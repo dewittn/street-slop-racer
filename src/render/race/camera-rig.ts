@@ -55,7 +55,7 @@ export class CameraRig {
   }
 
   update(vehicle: VehicleState, car: CarRig, dt: number): void {
-    const jumped = Math.hypot(vehicle.x - this.#lastPosition.x, vehicle.z - this.#lastPosition.z) > JUMP_M;
+    const jumped = Math.hypot(vehicle.x - this.#lastPosition.x, vehicle.z - this.#lastPosition.z) > JUMP_M + Math.hypot(vehicle.vx, vehicle.vz) * dt;
     this.#lastPosition.set(vehicle.x, vehicle.y, vehicle.z);
     this.#time += dt;
     this.#boost += ((vehicle.isBoosting ? 1 : 0) - this.#boost) * blend(tuning.boostResponse, dt);
@@ -72,9 +72,11 @@ export class CameraRig {
   }
 
   #widen({ forwardSpeed }: VehicleState, amount: number): void {
-    const { resting, atSpeed, boost, fullSpeed } = tuning.fov;
-    const pace = clamp(Math.abs(forwardSpeed) / fullSpeed, 0, 1);
-    const target = resting + (atSpeed - resting) * pace + boost * this.#boost;
+    const { resting, atSpeed, boost, fullSpeed, extreme, extremeSpeed } = tuning.fov;
+    const speed = Math.abs(forwardSpeed);
+    const pace = clamp(speed / fullSpeed, 0, 1);
+    const excess = clamp((speed - fullSpeed) / (extremeSpeed - fullSpeed), 0, 1);
+    const target = resting + (atSpeed - resting) * pace + extreme * excess + boost * this.#boost;
     this.camera.fov += (target - this.camera.fov) * amount;
     this.camera.updateProjectionMatrix();
   }

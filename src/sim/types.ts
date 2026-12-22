@@ -47,6 +47,8 @@ export type Racer = {
   lapTimes: number[];
   finishTime?: number;
   isGoingWrongWay: boolean;
+  isWrecked: boolean;
+  sinceRespawn: number;
   courseAlert?: CourseAlert;
   driftScore: number;
 };
@@ -70,7 +72,7 @@ export type TrafficCar = {
 export type RaceEvent =
   | { type: "count"; secondsLeft: number }
   | { type: "go" }
-  | { type: "crash"; racerId: number; at: Point & { y: number }; severity: number; isPlayer: boolean }
+  | { type: "crash"; racerId: number; at: Point & { y: number }; severity: number; isWreck: boolean; isPlayer: boolean }
   | { type: "scrape"; racerId: number; at: Point & { y: number }; isPlayer: boolean }
   | { type: "landing"; racerId: number; airTime: number; isPlayer: boolean }
   | { type: "near-miss"; count: number }

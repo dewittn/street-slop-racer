@@ -58,7 +58,8 @@ export class CourseSession {
   get isSaved(): boolean {
     const saved = this.#unchangedCourse;
     if (!saved || saved.name !== this.name || saved.isOpen !== this.editor.draft.isOpen) return false;
-    const { traffic, rivals, carId } = saved.setup;
+    const { traffic, speed, rivals, carId } = saved.setup;
+    if (speed !== this.setup.speed) return false;
     return traffic === this.setup.traffic && rivals === this.setup.rivals && carId === this.setup.carId;
   }
 

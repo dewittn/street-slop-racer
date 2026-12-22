@@ -284,7 +284,7 @@
   }
 
   .choices--stack .choice {
-    grid-template-columns: 4.2rem minmax(0, 1fr);
+    grid-template-columns: 5rem minmax(0, 1fr);
     align-items: baseline;
   }
 

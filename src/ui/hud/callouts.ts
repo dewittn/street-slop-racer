@@ -1,3 +1,4 @@
+import rules from "../../../config/scoring.json";
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
 import type { CourseAlert, RaceEvent } from "../../sim/types";
@@ -8,6 +9,13 @@ export type CalloutTone = "go" | "bonus" | "info" | "warning";
 export type Callout = { title: string; detail?: string; tone: CalloutTone; seconds: number };
 
 const { callouts, alerts } = text;
+const PERCENT = 100;
+const wreckCallout: Callout = {
+  title: callouts.wrecked,
+  detail: callouts.wreckedDetail,
+  tone: "warning",
+  seconds: callouts.wreckedSeconds,
+};
 
 export function calloutFor(event: RaceEvent, route: Route): Callout | undefined {
   const { laps, isOpen } = route;
@@ -20,6 +28,8 @@ export function calloutFor(event: RaceEvent, route: Route): Callout | undefined 
       return lapCallout(event.lap, event.seconds, laps);
     case "landing":
       return event.isPlayer ? airCallout(event.airTime) : undefined;
+    case "crash":
+      return event.isPlayer && event.isWreck ? wreckCallout : undefined;
     case "gate":
       return isOpen ? checkpointCallout(event.index, event.total - 1) : undefined;
     case "course-alert":
@@ -62,7 +72,8 @@ function lapCallout(completed: number, seconds: number, laps: number): Callout |
 function airCallout(airTime: number): Callout | undefined {
   if (airTime < callouts.minAirSeconds) return undefined;
   const title = airTime >= callouts.bigAirSeconds ? callouts.bigAir : callouts.air;
-  return { title, detail: fill(callouts.airDetail, { seconds: airTime.toFixed(1) }), tone: "bonus", seconds: 1.4 };
+  const boost = Math.round(airTime * rules.boostPerAirSecond * PERCENT);
+  return { title, detail: fill(callouts.airDetail, { seconds: airTime.toFixed(1), boost }), tone: "bonus", seconds: 1.4 };
 }
 
 export class CalloutBanner {

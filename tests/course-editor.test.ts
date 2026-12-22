@@ -14,7 +14,7 @@ const network = buildRoadNetwork(crossroads(), AREA);
 const START = at(-250, 0);
 const FINISH = at(0, 280);
 const ON_THE_WAY = at(-100, 0);
-const SETUP: RaceSetup = { traffic: "light", rivals: 3, carId: "comet" };
+const SETUP: RaceSetup = { traffic: "light", speed: "street", rivals: 3, carId: "comet" };
 
 let editor: CourseEditor;
 let changes: number;

@@ -1,6 +1,7 @@
 import physics from "../../config/physics.json";
 import type { Ground } from "../world/ground";
 import type { CarSpec } from "./cars";
+import { leavesGround } from "./take-off";
 import type { DriveInput, VehicleState } from "./types";
 
 export type Footing = { ground: Ground; isOnRoad: boolean };
@@ -10,11 +11,10 @@ const KMH_PER_MS = 3.6;
 const WHEEL_REACH_M = 1.35;
 const TRACK_REACH_M = 0.8;
 const TILT_RESPONSE = 14;
-const AIR_YAW_FACTOR = 0.35;
 const AIR_PITCH_RESPONSE = 1.8;
 const CLIMB_PROBE_S = 0.02;
 const STANDSTILL = 0.4;
-const { drift, boost, offRoad } = physics;
+const { drift, boost, offRoad, air, wreck } = physics;
 
 export const NO_INPUT: DriveInput = { throttle: 0, brake: 0, steer: 0, eBrake: false, boost: false };
 
@@ -60,18 +60,51 @@ export class Vehicle {
     const { state } = this;
     state.steer += (input.steer - state.steer) * blend(physics.steerResponse, dt);
     if (state.isGrounded) this.#drive(input, footing, dt);
-    else state.yawRate += (state.steer * AIR_YAW_FACTOR - state.yawRate) * blend(1.5, dt);
+    else this.#steerFlight(dt);
+    return this.#move(footing.ground, dt);
+  }
 
-    state.heading += state.yawRate * dt;
-    state.x += state.vx * dt;
-    state.z += state.vz * dt;
-    const report = this.#followGround(footing.ground, dt);
-    this.#measure();
-    return report;
+  wreck(impactSpeed: number): void {
+    const { state } = this;
+    state.yawRate = (Math.sign(state.yawRate) || 1) * wreck.spin;
+    state.vy = Math.min(wreck.maxHop, impactSpeed * wreck.hopShare);
+    state.isGrounded = false;
+    state.airTime = 0;
+    Object.assign(state, { steer: 0, isDrifting: false, isBraking: false, isBoosting: false });
+  }
+
+  tumble(ground: Ground, dt: number): void {
+    const { state } = this;
+    if (state.isGrounded) {
+      const kept = Math.max(0, this.speed - wreck.friction * dt) / Math.max(this.speed, STANDSTILL);
+      state.vx *= kept;
+      state.vz *= kept;
+      state.yawRate *= Math.exp(-wreck.spinDecay * dt);
+    }
+    this.#move(ground, dt);
   }
 
   addBoost(amount: number): void {
     this.state.boostCharge = clamp(this.state.boostCharge + amount, 0, 1);
+  }
+
+  #move(ground: Ground, dt: number): StepReport {
+    const { state } = this;
+    state.heading += state.yawRate * dt;
+    state.x += state.vx * dt;
+    state.z += state.vz * dt;
+    const report = this.#followGround(ground, dt);
+    this.#measure();
+    return report;
+  }
+
+  #steerFlight(dt: number): void {
+    const { state } = this;
+    const turn = state.steer * this.#tightestTurn(this.speed) * air.steerShare;
+    const [sin, cos] = [Math.sin(turn * dt), Math.cos(turn * dt)];
+    [state.vx, state.vz] = [state.vx * cos - state.vz * sin, state.vx * sin + state.vz * cos];
+    state.yawRate += (turn - state.yawRate) * blend(air.yawResponse, dt);
+    if (state.forwardSpeed > 0) state.heading += state.slipAngle * blend(air.straighten, dt);
   }
 
   #drive(input: DriveInput, footing: Footing, dt: number): void {
@@ -153,8 +186,11 @@ export class Vehicle {
     const speed = Math.abs(forward);
     if (speed < STANDSTILL) return 0;
     if (this.state.isDrifting) return this.#slideYaw(input, forward, sideways);
-    const tightest = Math.min(speed / this.spec.turnRadiusM, this.spec.grip / speed);
-    return this.state.steer * tightest * Math.sign(forward);
+    return this.state.steer * this.#tightestTurn(speed) * Math.sign(forward);
+  }
+
+  #tightestTurn(speed: number): number {
+    return Math.min(speed / this.spec.turnRadiusM, this.spec.grip / Math.max(speed, STANDSTILL));
   }
 
   #slideYaw(input: DriveInput, forward: number, sideways: number): number {
@@ -179,12 +215,11 @@ export class Vehicle {
     const { state } = this;
     const height = ground.heightAt(state.x, state.z, state.y);
     if (state.isGrounded) {
-      const climb = (height - state.y) / dt;
-      const drop = (state.vy - climb) / dt;
-      if (drop > physics.gravity * physics.airborneFactor && this.speed > 8) {
+      if (leavesGround(state, ground, height, dt)) {
         state.isGrounded = false;
         state.airTime = 0;
       } else {
+        const climb = (height - state.y) / dt;
         if (!this.#isStep(climb)) state.vy = climb;
         state.y = height;
         this.#tiltTo(ground, blend(TILT_RESPONSE, dt));

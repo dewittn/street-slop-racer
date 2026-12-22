@@ -12,7 +12,7 @@
   "doublesBackAngle": 2.6,
   "loadingSlowSeconds": 12,
   "loadingVerySlowSeconds": 120,
-  "defaults": { "laps": 2, "traffic": "light", "rivals": 3, "carId": "comet" },
+  "defaults": { "laps": 2, "traffic": "light", "speed": "street", "rivals": 3, "carId": "comet" },
   "statBarFloor": 0.3,
   "undoLimit": 100
 }

@@ -35,7 +35,8 @@ export type RouteProblem = "needs-start" | "needs-finish" | "needs-stop" | "no-p
 export type RoutePlan = { route: Route; problem?: undefined } | { route?: undefined; problem: RouteProblem };
 
 export type TrafficLevel = "none" | "light" | "heavy";
-export type RaceSetup = { traffic: TrafficLevel; rivals: number; carId: string };
+export type SpeedClass = "street" | "fast" | "extreme";
+export type RaceSetup = { traffic: TrafficLevel; speed: SpeedClass; rivals: number; carId: string };
 
 export type RaceRequest = {
   area: Area;

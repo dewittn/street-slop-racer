@@ -6,6 +6,7 @@ import type { Wall } from "../world/city";
 
 export type Body = Point & { y: number; heading: number; vx: number; vz: number; yawRate: number };
 export type Impact = Point & { y: number; speed: number };
+export type WallImpact = Impact & { directness: number };
 
 const { bodyRadius, bodyOffsets, wallBounce, wallScrub, wallAlign, carBounce, carSpin } = physics.collision;
 const REACH_M = bodyRadius + Math.max(...bodyOffsets);
@@ -16,8 +17,8 @@ const CONTACT_HEIGHT_M = 0.6;
 const SCRUB_FULL_SPEED = 22;
 const SPIN_FULL_SPEED = 14;
 
-export function collideWithWalls(body: Body, grid: SpatialGrid<Wall>): Impact | undefined {
-  let hardest: Impact | undefined;
+export function collideWithWalls(body: Body, grid: SpatialGrid<Wall>): WallImpact | undefined {
+  let hardest: WallImpact | undefined;
   for (const offset of bodyOffsets) {
     const centerX = body.x + Math.sin(body.heading) * offset;
     const centerZ = body.z - Math.cos(body.heading) * offset;
@@ -30,7 +31,7 @@ export function collideWithWalls(body: Body, grid: SpatialGrid<Wall>): Impact | 
   return hardest;
 }
 
-function pushFromWall(body: Body, offset: number, { a, b }: Wall): Impact | undefined {
+function pushFromWall(body: Body, offset: number, { a, b }: Wall): WallImpact | undefined {
   const x = body.x + Math.sin(body.heading) * offset;
   const z = body.z - Math.cos(body.heading) * offset;
   const { t, distanceSquared } = projectOnSegment({ x, z }, a, b);
@@ -45,7 +46,9 @@ function pushFromWall(body: Body, offset: number, { a, b }: Wall): Impact | unde
   body.z += normalZ * (bodyRadius - gap);
 
   const closing = -(body.vx * normalX + body.vz * normalZ);
-  if (closing <= 0) return { x: contactX, z: contactZ, y: body.y + CONTACT_HEIGHT_M, speed: 0 };
+  const at = { x: contactX, z: contactZ, y: body.y + CONTACT_HEIGHT_M };
+  if (closing <= 0) return { ...at, speed: 0, directness: 0 };
+  const directness = closing / Math.hypot(body.vx, body.vz);
   body.vx += normalX * closing * (1 + wallBounce);
   body.vz += normalZ * closing * (1 + wallBounce);
   const scrub = 1 - wallScrub * Math.min(1, closing / SCRUB_FULL_SPEED);
@@ -53,7 +56,7 @@ function pushFromWall(body: Body, offset: number, { a, b }: Wall): Impact | unde
   body.vz *= scrub;
   const push = normalX * Math.cos(body.heading) + normalZ * Math.sin(body.heading);
   body.yawRate += Math.sign(offset) * push * wallAlign * Math.min(1, closing / SPIN_FULL_SPEED);
-  return { x: contactX, z: contactZ, y: body.y + CONTACT_HEIGHT_M, speed: closing };
+  return { ...at, speed: closing, directness };
 }
 
 export function collideBodies(first: Body, firstMass: number, second: Body, secondMass: number): Impact | undefined {

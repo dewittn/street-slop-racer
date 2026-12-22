@@ -15,7 +15,7 @@ import { ParticlePool, type ParticleStyle } from "./particle-pool";
 import { SkidMarks, type SkidTrail } from "./skid-marks";
 
 type PropEvent = Extract<RaceEvent, { type: "prop" }>;
-type Wake = { trails: SkidTrail[]; smokeDebt: number; boost: number; flameDebt: number };
+type Wake = { trails: SkidTrail[]; smokeDebt: number; wreckDebt: number; boost: number; flameDebt: number };
 
 const SEED = 7331;
 const FLAMES_PER_CAR = 2;
@@ -83,6 +83,7 @@ export class RaceEffects {
     }
     this.#smokeTyres(racer, rig, wake, amount, dt);
     this.#burnBoost(racer, rig, wake, dt);
+    this.#smokeEngine(racer, rig, wake, dt);
   }
 
   #smokeTyres({ vehicle }: Racer, rig: CarRig, wake: Wake, amount: number, dt: number): void {
@@ -99,6 +100,15 @@ export class RaceEffects {
       const vx = vehicle.vx * carried + this.#spread(scatter);
       const vz = vehicle.vz * carried + this.#spread(scatter);
       this.#smoke.emit(particles.tyreSmoke, this.#point, vx, rise * (0.5 + this.#random()), vz, 0.7 + amount * 0.5, floorY);
+    }
+  }
+
+  #smokeEngine({ isWrecked }: Racer, rig: CarRig, wake: Wake, dt: number): void {
+    const { smokePerSecond, smokeRise, smokeScatter, engineY, engineZ } = look.wreck;
+    wake.wreckDebt = isWrecked ? wake.wreckDebt + smokePerSecond * dt : 0;
+    for (; wake.wreckDebt >= 1; wake.wreckDebt--) {
+      rig.bodyPoint([this.#spread(smokeScatter / 2), engineY, engineZ], this.#point);
+      this.#smoke.emit(particles.wreckSmoke, this.#point, this.#spread(smokeScatter), smokeRise * (0.6 + this.#random()), this.#spread(smokeScatter));
     }
   }
 
@@ -159,7 +169,7 @@ export class RaceEffects {
   #wakeOf(id: number): Wake {
     const known = this.#wakes.get(id);
     if (known) return known;
-    const wake = { trails: [SkidMarks.createTrail(), SkidMarks.createTrail()], smokeDebt: 0, boost: 0, flameDebt: 0 };
+    const wake = { trails: [SkidMarks.createTrail(), SkidMarks.createTrail()], smokeDebt: 0, wreckDebt: 0, boost: 0, flameDebt: 0 };
     this.#wakes.set(id, wake);
     return wake;
   }

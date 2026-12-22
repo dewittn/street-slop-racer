@@ -4,7 +4,7 @@ import type { BodySpec } from "../car-shape/body-spec";
 import { blend } from "../easing";
 import { BodyMotion, type MotionSample } from "./body-motion";
 
-export type CarSample = MotionSample & { x: number; y: number; z: number; steer: number; isBraking: boolean };
+export type CarSample = MotionSample & { x: number; y: number; z: number; steer: number; isBraking: boolean; size: number };
 
 const JUMP_M = 12;
 const GOLDEN_SHARE = 0.618034;
@@ -29,6 +29,7 @@ export class CarRig {
   readonly #turn = new THREE.Quaternion();
   readonly #lift = new THREE.Vector3();
   readonly #unit = new THREE.Vector3(1, 1, 1);
+  readonly #size = new THREE.Vector3(1, 1, 1);
   readonly #local = new THREE.Matrix4();
 
   constructor(spec: BodySpec, paint: string, id: number) {
@@ -39,7 +40,7 @@ export class CarRig {
 
   update(sample: CarSample, dt: number): void {
     const { x, y, z } = sample;
-    const hasJumped = Math.hypot(x - this.#position.x, z - this.#position.z) > JUMP_M;
+    const hasJumped = Math.hypot(x - this.#position.x, z - this.#position.z) > JUMP_M + Math.abs(sample.speed) * dt;
     if (hasJumped) this.motion.reset(sample);
     else this.motion.update(sample, dt);
     this.#position.set(x, y, z);
@@ -50,7 +51,7 @@ export class CarRig {
 
     const { pitch, roll, squat, lean, heave } = this.motion;
     this.#turn.setFromEuler(this.#euler.set(pitch, -sample.heading, -roll));
-    this.chassis.compose(this.#position, this.#turn, this.#unit);
+    this.chassis.compose(this.#position, this.#turn, this.#size.setScalar(sample.size));
     this.#turn.setFromEuler(this.#euler.set(squat, 0, -lean));
     this.#lift.copy(UP).multiplyScalar(heave);
     this.body.copy(this.chassis).multiply(this.#local.compose(this.#lift, this.#turn, this.#unit));

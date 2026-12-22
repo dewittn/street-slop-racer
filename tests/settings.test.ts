@@ -33,11 +33,11 @@ describe("SettingsStore", () => {
     let calls = 0;
     const stop = settings.onChange(() => calls++);
     settings.change({ steering: 1.2 });
-    settings.change({ units: "km" });
+    settings.change({ units: "km", wallCrashes: false });
     stop();
     settings.change({ steering: 1.3 });
     expect(calls).toBe(2);
-    expect(new SettingsStore(storage, "en-US")).toMatchObject({ steering: 1.3, units: "km" });
+    expect(new SettingsStore(storage, "en-US")).toMatchObject({ steering: 1.3, units: "km", wallCrashes: false });
   });
 
   test("keeps steering on its steps and within its limits", () => {
@@ -48,9 +48,9 @@ describe("SettingsStore", () => {
     expect(settings.steering).toBe(1.5);
   });
 
-  test.each(["{", "null", "[]", '{"steering":"fast","units":"leagues"}'])("falls back when the saved settings are %s", (saved) => {
+  test.each(["{", "null", "[]", '{"steering":"fast","units":"leagues","wallCrashes":"no"}'])("falls back when the saved settings are %s", (saved) => {
     const storage = new MemoryStorage();
     storage.setItem("streetview-racer.settings", saved);
-    expect(new SettingsStore(storage, "en-US")).toMatchObject({ steering: 1, units: "mi" });
+    expect(new SettingsStore(storage, "en-US")).toMatchObject({ steering: 1, units: "mi", wallCrashes: true });
   });
 });

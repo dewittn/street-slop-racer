@@ -90,6 +90,10 @@ describe("callouts", () => {
     expect(calloutFor({ type: "near-miss", count: 3 }, route(false, 2))?.title).toBe("NEAR MISS x3");
     expect(calloutFor({ type: "landing", racerId: 0, airTime: 1.4, isPlayer: true }, route(false, 2))?.title).toBe("BIG AIR");
     expect(calloutFor({ type: "landing", racerId: 0, airTime: 0.2, isPlayer: true }, route(false, 2))).toBeUndefined();
+    expect(calloutFor({ type: "landing", racerId: 0, airTime: 1, isPlayer: true }, route(false, 2))?.detail).toBe("1.0 s, +12% boost");
+    const crash = { type: "crash", racerId: 0, at: { x: 0, y: 0, z: 0 }, severity: 1, isPlayer: true } as const;
+    expect(calloutFor({ ...crash, isWreck: true }, route(false, 2))?.title).toBe("WRECKED");
+    expect(calloutFor({ ...crash, isWreck: false }, route(false, 2))).toBeUndefined();
     expect(calloutFor({ type: "landing", racerId: 2, airTime: 2, isPlayer: false }, route(false, 2))).toBeUndefined();
     expect(calloutFor({ type: "drift-end", score: 0, seconds: 1 }, route(false, 2))).toBeUndefined();
   });

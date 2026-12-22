@@ -5,5 +5,9 @@
   "less": "Less",
   "more": "More",
   "percent": "{value}%",
-  "units": "Distances and speed"
+  "units": "Distances and speed",
+  "wallCrashes": "Hitting a wall hard",
+  "wrecks": "Wrecks the car",
+  "bounces": "Bounces off",
+  "wallCrashesHint": "A wrecked car comes back on the course, starting from a stop."
 }

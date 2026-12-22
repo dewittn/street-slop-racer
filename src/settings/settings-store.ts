@@ -1,7 +1,7 @@
 import controls from "../../config/controls.json";
 import { isUnits, unitsFor, type Units } from "./units";
 
-export type Settings = { steering: number; units: Units };
+export type Settings = { steering: number; units: Units; wallCrashes: boolean };
 
 const STORAGE_KEY = "streetview-racer.settings";
 const { min, max, step, default: usualSteering } = controls.sensitivity;
@@ -13,7 +13,7 @@ export class SettingsStore {
 
   constructor(storage: Storage, language: string) {
     this.#storage = storage;
-    this.#current = { steering: usualSteering, units: unitsFor(language), ...readSaved(storage) };
+    this.#current = { steering: usualSteering, units: unitsFor(language), wallCrashes: true, ...readSaved(storage) };
   }
 
   get steering(): number {
@@ -22,6 +22,10 @@ export class SettingsStore {
 
   get units(): Units {
     return this.#current.units;
+  }
+
+  get wallCrashes(): boolean {
+    return this.#current.wallCrashes;
   }
 
   change(changes: Partial<Settings>): void {
@@ -45,6 +49,7 @@ function readSaved(storage: Storage): Partial<Settings> {
   return {
     ...(typeof saved.steering === "number" && Number.isFinite(saved.steering) ? { steering: roundToStep(saved.steering) } : {}),
     ...(isUnits(saved.units) ? { units: saved.units } : {}),
+    ...(typeof saved.wallCrashes === "boolean" ? { wallCrashes: saved.wallCrashes } : {}),
   };
 }
 

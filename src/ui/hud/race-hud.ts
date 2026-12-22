@@ -1,9 +1,10 @@
+import rules from "../../../config/scoring.json";
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
 import type { RaceEvent, RaceView } from "../../sim/types";
 import type { SettingsStore } from "../../settings/settings-store";
 import type { City } from "../../world/city";
-import { el } from "../dom";
+import { el, fill } from "../dom";
 import { SettingsPanel } from "../settings-panel";
 import { CalloutBanner, calloutFor } from "./callouts";
 import { field } from "./fields";
@@ -12,6 +13,7 @@ import { Minimap } from "./minimap";
 import { pauseMenu, resultsScreen, type Best, type MenuCallbacks } from "./overlays";
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
 import { StreetBlade } from "./street-blade";
+import { StuntReadout } from "./stunt-readout";
 
 type Options = { city: City; route: Route; settings: SettingsStore } & MenuCallbacks;
 
@@ -30,11 +32,8 @@ export class RaceHud {
   readonly #banner = new CalloutBanner();
   readonly #count = field("hud-count");
   readonly #wrongWay = field("hud-wrong-way", text.callouts.wrongWay);
-  readonly #driftScore = field("hud-drift-score");
-  readonly #drift = el("div", { class: "hud-drift" }, [
-    el("div", { class: "hud-drift-label", text: text.callouts.drift }),
-    this.#driftScore.element,
-  ]);
+  readonly #drift = new StuntReadout(text.callouts.drift);
+  readonly #air = new StuntReadout(text.callouts.flying);
   #overlay: HTMLElement | undefined;
   #hasResults = false;
 
@@ -45,7 +44,6 @@ export class RaceHud {
     this.#minimap = new Minimap(options.city, options.route);
     this.#count.show(false);
     this.#wrongWay.show(false);
-    this.#drift.hidden = true;
     this.#settingsPanel = new SettingsPanel(options.settings);
     this.#element = el("div", { class: "hud" }, [
       this.#standing.element,
@@ -55,7 +53,8 @@ export class RaceHud {
       el("div", { class: "hud-corner hud-map" }, [this.#minimap.element]),
       this.#speed.element,
       el("div", { class: "hud-centre" }, [this.#count.element, this.#banner.element, this.#wrongWay.element]),
-      this.#drift,
+      this.#drift.element,
+      this.#air.element,
       this.#hints.element,
     ]);
     root.append(this.#element);
@@ -70,7 +69,7 @@ export class RaceHud {
     this.#updatePointer(view, dt);
     this.#hints.update(this.usesGamepad, view.phase === "racing", dt);
     this.#banner.tick(dt);
-    this.#updateDrift(view);
+    this.#updateStunts(view);
     for (const event of events) this.#handle(event);
     this.#count.show(view.phase === "countdown");
     const { isGoingWrongWay, courseAlert } = view.player;
@@ -120,11 +119,13 @@ export class RaceHud {
     this.#pointer.show(heading, player, { units: this.#options.settings.units, usesGamepad: this.usesGamepad }, dt);
   }
 
-  #updateDrift({ phase, player }: RaceView): void {
+  #updateStunts({ phase, player }: RaceView): void {
+    const isRacing = phase === "racing" && !player.isWrecked;
+    const { airTime } = player.vehicle;
+    const isFlying = isRacing && airTime >= rules.minAirSeconds;
     const score = Math.round(player.driftScore);
-    const isShown = score > 0 && phase === "racing";
-    if (this.#drift.hidden === isShown) this.#drift.hidden = !isShown;
-    if (isShown) this.#driftScore.set(String(score));
+    this.#air.show(isFlying ? fill(text.callouts.flyingSeconds, { seconds: airTime.toFixed(1) }) : undefined);
+    this.#drift.show(isRacing && !isFlying && score > 0 ? String(score) : undefined);
   }
 
   #openOverlay(overlay: HTMLElement): void {

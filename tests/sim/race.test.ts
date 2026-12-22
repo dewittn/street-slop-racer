@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { planRoute, snapToRoad } from "../../src/course/planner";
+import { isInsidePolygon } from "../../src/geo/polygon";
 import { nearestRoad } from "../../src/world/road-network";
 import type { Anchor, CourseDraft, RaceSetup, Route } from "../../src/course/types";
 import { Race } from "../../src/sim/race";
@@ -36,7 +37,7 @@ beforeAll(async () => {
 });
 
 function startRace(course: Route, setup: Partial<RaceSetup> = {}): Race {
-  const full: RaceSetup = { traffic: "none", rivals: 0, carId: "comet", ...setup };
+  const full: RaceSetup = { traffic: "none", rivals: 0, carId: "comet", speed: "street", ...setup };
   return new Race({ city, route: course, setup: full, closedEdges: new Set(), playerName: "You" });
 }
 
@@ -134,4 +135,63 @@ describe("a race through Russian Hill", () => {
   }, 20000);
 
   test("no traffic means an empty city", () => expect(startRace(route).traffic).toHaveLength(0));
+});
+
+describe("hitting a wall", () => {
+  const ram = (race: Race, speed: number, turn: number): RaceEvent[] => {
+    while (race.phase === "countdown") race.update(FRAME, NO_INPUT);
+    const { vehicle } = race.player;
+    const heading = vehicle.heading + turn;
+    Object.assign(vehicle, { heading, vx: Math.sin(heading) * speed, vz: -Math.cos(heading) * speed });
+    const events: RaceEvent[] = [];
+    while (race.time < 3 && !events.some(({ type }) => type === "crash")) events.push(...race.update(FRAME, NO_INPUT));
+    return events.filter(({ type }) => type === "crash");
+  };
+
+  test("hard wrecks the car, which returns to the course from a stop", () => {
+    const race = startRace(route);
+    expect(ram(race, 40, Math.PI / 2)).toMatchObject([{ isWreck: true, isPlayer: true, severity: 1 }]);
+    expect(race.player.isWrecked).toBe(true);
+    const events: RaceEvent[] = [];
+    for (let i = 0; i < 3 / FRAME && race.player.isWrecked; i++) events.push(...race.update(FRAME, { ...NO_INPUT, throttle: 1 }));
+    expect(events.filter(({ type }) => type === "respawn")).toHaveLength(1);
+    expect(race.player.car.speed).toBeLessThan(1);
+    expect(route.line.nearest(race.player.vehicle).distance).toBeLessThan(1);
+    for (let i = 0; i < 2 / FRAME; i++) race.update(FRAME, { ...NO_INPUT, throttle: 1 });
+    expect(race.player.car.speed).toBeGreaterThan(10);
+  });
+
+  test("softly does not", () => {
+    const race = startRace(route);
+    expect(ram(race, 12, Math.PI / 2)).toMatchObject([{ isWreck: false }]);
+    expect(race.player.isWrecked).toBe(false);
+  });
+
+  test("only bounces when wrecks are turned off", () => {
+    const race = startRace(route);
+    race.canWreck = false;
+    expect(ram(race, 40, Math.PI / 2)).toMatchObject([{ isWreck: false }]);
+    expect(race.player.isWrecked).toBe(false);
+  });
+
+  test("at the highest speed never puts the car inside a building", () => {
+    const isInside = ({ x, z }: { x: number; z: number }) => city.buildings.some((building) => isInsidePolygon({ x, z }, building));
+    for (let turn = 0.2; turn < Math.PI * 2; turn += 0.4) {
+      const race = startRace(route, { speed: "extreme" });
+      race.canWreck = false;
+      expect(ram(race, 150, turn).length).toBeGreaterThan(0);
+      for (let i = 0; i < 4 / FRAME; i++) race.update(FRAME, NO_INPUT);
+      expect({ turn, isInside: isInside(race.player.vehicle) }).toEqual({ turn, isInside: false });
+    }
+  });
+});
+
+test("rivals finish at every speed, and sooner in the faster ones", () => {
+  const times = (["street", "fast", "extreme"] as const).map((speed) => {
+    const race = startRace(route, { speed, rivals: 3 });
+    runToEnd(race, 120);
+    return Math.max(...race.racers.map(({ finishTime }) => finishTime ?? Infinity));
+  });
+  expect(times).toEqual([...times].sort((a, b) => b - a));
+  expect(times[0]).toBeLessThan(Infinity);
 });

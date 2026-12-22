@@ -17,6 +17,7 @@ describe("walls", () => {
     const car = body({ vz: -20 });
     const impact = collideWithWalls(car, wallAt(-1, 10));
     expect(impact?.speed).toBe(20);
+    expect(impact?.directness).toBe(1);
     expect(car.vz).toBeGreaterThan(0);
     expect(car.z).toBeCloseTo(0.3, 5);
   });
@@ -28,7 +29,8 @@ describe("walls", () => {
 
   test("a glancing hit keeps most of the speed", () => {
     const car = body({ vz: -4, vx: 30, heading: Math.PI / 2, z: -1.2 });
-    collideWithWalls(car, wallAt(-1, 10));
+    const impact = collideWithWalls(car, wallAt(-1, 10));
+    expect(impact?.directness).toBeLessThan(0.2);
     expect(car.vx).toBeGreaterThan(26);
   });
 });

@@ -3,6 +3,7 @@ import settings from "../../config/rivals.json";
 import { wrapRouteS } from "../course/planner";
 import type { Route } from "../course/types";
 import type { Point } from "../geo/projection";
+import type { Tuning } from "./cars";
 import type { Obstacle } from "./traffic";
 import type { DriveInput } from "./types";
 import type { Vehicle } from "./vehicle";
@@ -19,30 +20,30 @@ const PLAN_PASSES = 2;
 const KERB_MARGIN_M = 1.5;
 const CAR_WIDTH_M = 1.9;
 
-export function planSpeeds(route: Route, heightAt: HeightAt): SpeedPlan {
+export function planSpeeds(route: Route, heightAt: HeightAt, { grip, braking }: Pick<Tuning, "grip" | "braking">): SpeedPlan {
   const count = Math.ceil(route.line.length / PLAN_STEP_M) + 1;
   const limits = new Float32Array(count);
   for (let i = 0; i < count; i++) {
     const s = i * PLAN_STEP_M;
-    limits[i] = Math.min(cornerSpeed(route, s), crestSpeed(route, s, heightAt));
+    limits[i] = Math.min(cornerSpeed(route, s, grip), crestSpeed(route, s, heightAt));
   }
   for (let pass = 0; pass < PLAN_PASSES; pass++) {
     for (let i = count - 1; i >= 0; i--) {
       const isLast = i === count - 1;
       if (isLast && !route.isCircuit) continue;
       const next = limits[isLast ? 0 : i + 1];
-      limits[i] = Math.min(limits[i], Math.sqrt(next * next + 2 * settings.comfortBraking * PLAN_STEP_M));
+      limits[i] = Math.min(limits[i], Math.sqrt(next * next + 2 * settings.comfortBraking * braking * PLAN_STEP_M));
     }
   }
   return { limits, step: PLAN_STEP_M };
 }
 
-function cornerSpeed(route: Route, s: number): number {
+function cornerSpeed(route: Route, s: number, grip: number): number {
   const before = route.line.at(wrapRouteS(route, s - CURVE_REACH_M));
   const after = route.line.at(wrapRouteS(route, s + CURVE_REACH_M));
   const cross = before.dirX * after.dirZ - before.dirZ * after.dirX;
   const angle = Math.abs(Math.atan2(cross, before.dirX * after.dirX + before.dirZ * after.dirZ));
-  return Math.sqrt(settings.lateralGrip / Math.max(MIN_CURVATURE, angle / (CURVE_REACH_M * 2)));
+  return Math.sqrt((settings.lateralGrip * grip) / Math.max(MIN_CURVATURE, angle / (CURVE_REACH_M * 2)));
 }
 
 function crestSpeed(route: Route, s: number, heightAt: HeightAt): number {

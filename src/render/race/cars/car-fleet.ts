@@ -9,11 +9,13 @@ import { buildWheelGeometry } from "../car-shape/wheel-geometry";
 import { CarBatch } from "./car-batch";
 import { createCarMaterial } from "./car-material";
 import { CarRig, type CarSample } from "./car-rig";
+import { clamp } from "../easing";
 import { ContactShadows } from "./contact-shadows";
 import { createPlateGlyphs } from "./plate-glyphs";
 
 const WHEELS_PER_CAR = 4;
 const HAZARD_RATE = 5;
+const SMALLEST_SHARE = 0.02;
 const SHADOW_LIFT_M = 0.04;
 const SHADOW_FADE_HEIGHT_M = 2.5;
 const { shadowHalfWidth, shadowHalfLength } = look.cars;
@@ -32,7 +34,7 @@ export class CarFleet {
   readonly #trafficRigs = new Map<number, CarRig>();
   readonly #capacity: number;
   readonly #sample: CarSample = {
-    x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, speed: 0, vy: 0, steer: 0, isGrounded: true, isBraking: false,
+    x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, speed: 0, vy: 0, steer: 0, isGrounded: true, isBraking: false, size: 1,
   };
   readonly #matrix = new THREE.Matrix4();
   readonly #turn = new THREE.Quaternion();
@@ -119,6 +121,7 @@ export class CarFleet {
     sample.steer = vehicle.steer;
     sample.isGrounded = vehicle.isGrounded;
     sample.isBraking = vehicle.isBraking;
+    sample.size = returnSize(racer.sinceRespawn);
     const rig = this.rigFor(racer);
     rig.update(sample, dt);
     this.#draw(rig, racer.carId, vehicle.isGrounded ? vehicle.y : this.#ground.heightAt(vehicle.x, vehicle.z, vehicle.y), vehicle.y);
@@ -127,6 +130,7 @@ export class CarFleet {
   #drawTraffic(car: TrafficCar, worldTime: number, dt: number): void {
     const sample = this.#samplePlace(car);
     sample.speed = car.speed;
+    sample.size = 1;
     sample.vy = 0;
     sample.steer = 0;
     sample.isGrounded = true;
@@ -174,4 +178,9 @@ export class CarFleet {
       batch.add(this.#matrix.premultiply(rig.chassis));
     }
   }
+}
+
+function returnSize(sinceRespawn: number): number {
+  const share = clamp(sinceRespawn / look.wreck.returnSeconds, SMALLEST_SHARE, 1);
+  return share * (2 - share);
 }

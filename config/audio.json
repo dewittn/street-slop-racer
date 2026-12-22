@@ -3,7 +3,7 @@
   "muteStorageKey": "streetview-racer.muted",
   "engine": {
     "volume": 0.2,
-    "gearTops": [13, 23, 33, 44, 55, 75],
+    "gearTops": [13, 23, 33, 44, 55, 75, 96, 120, 150],
     "idleHz": 46,
     "redlineHz": 148,
     "shiftDownRatio": 0.86,

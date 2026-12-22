@@ -15,6 +15,7 @@ export class SettingsPanel {
   readonly #less: HTMLButtonElement;
   readonly #more: HTMLButtonElement;
   readonly #units: Map<Units, HTMLButtonElement>;
+  readonly #wallCrashes: Map<boolean, HTMLButtonElement>;
   readonly #stopListening: () => void;
 
   constructor(settings: SettingsStore) {
@@ -23,9 +24,13 @@ export class SettingsPanel {
     this.#less = settingButton("−", nudge(-1), text.less);
     this.#more = settingButton("+", nudge(1), text.more);
     this.#units = new Map(UNITS.map((units) => [units, settingButton(unitNames[units].label, () => settings.change({ units }))]));
+    const wallCrash = (wallCrashes: boolean, label: string) =>
+      [wallCrashes, settingButton(label, () => settings.change({ wallCrashes }))] as const;
+    this.#wallCrashes = new Map([wallCrash(true, text.wrecks), wallCrash(false, text.bounces)]);
     this.element = el("section", { class: "settings", attributes: { "aria-label": text.title } }, [
       group(text.steering, [el("div", { class: "stepper" }, [this.#less, this.#value, this.#more])], text.steeringHint),
       group(text.units, [el("div", { class: "settings__units" }, [...this.#units.values()])]),
+      group(text.wallCrashes, [el("div", { class: "settings__units" }, [...this.#wallCrashes.values()])], text.wallCrashesHint),
     ]);
     this.#stopListening = settings.onChange(() => this.#show());
     this.#show();
@@ -36,11 +41,12 @@ export class SettingsPanel {
   }
 
   #show(): void {
-    const { steering, units } = this.#settings;
+    const { steering, units, wallCrashes } = this.#settings;
     this.#value.textContent = fill(text.percent, { value: Math.round(steering * 100) });
     this.#less.setAttribute("aria-disabled", String(steering <= min));
     this.#more.setAttribute("aria-disabled", String(steering >= max));
     for (const [name, button] of this.#units) button.setAttribute("aria-pressed", String(name === units));
+    for (const [wrecks, button] of this.#wallCrashes) button.setAttribute("aria-pressed", String(wrecks === wallCrashes));
   }
 }
 

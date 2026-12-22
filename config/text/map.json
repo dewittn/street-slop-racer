@@ -34,6 +34,7 @@
     "place": "{length} in a {size} square",
     "openPlace": "Open course, at least {length} in a {size} square",
     "bestTime": "Best {time}, {traffic}",
+    "bestFastTime": "Best {time}, {traffic}, {speed} speed",
     "noTime": "Not finished yet",
     "load": "Load",
     "rename": "Rename",
@@ -111,6 +112,12 @@
       "none": { "label": "None", "detail": "Empty streets. It's you and your rivals." },
       "light": { "label": "Light", "detail": "A few cars that stop at red lights. You don't have to." },
       "heavy": { "label": "Heavy", "detail": "Rush hour. Everyone else obeys the signals, so expect queues." }
+    },
+    "speedLabel": "Speed",
+    "speed": {
+      "street": { "label": "Street", "detail": "Tops out near {speed}. Fits any course." },
+      "fast": { "label": "Fast", "detail": "Near {speed}, with quicker pickup and brakes." },
+      "extreme": { "label": "Extreme", "detail": "Near {speed}. Needs long, straight streets." }
     },
     "rivalsLabel": "Rivals",
     "rivals": { "0": "Alone" },

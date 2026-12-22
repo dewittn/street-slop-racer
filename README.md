@@ -17,7 +17,7 @@ itself, and tells you in the terminal when a new commit is ready. Refresh the pa
 
 1. **Find** a place and frame the area you want, up to 10 km (6.2 miles) across.
 2. **Build** a course: set a start, checkpoints and a finish. Erase streets to close them.
-3. **Race**: choose traffic, rivals and a car.
+3. **Race**: choose traffic, rivals, a car and a speed.
 
 There are three course types:
 
@@ -28,7 +28,11 @@ There are three course types:
 
 Miss a checkpoint or leave the route and an orange arrow points the way back. Press R to jump back on course.
 
-A saved course keeps its open and normal best times apart, and separately for each traffic level.
+There are three speeds, and rivals get the same one as you. In the Comet, **Street** tops out near 125 mph (205 km/h),
+**Fast** near 185 mph (295 km/h) and **Extreme** near 250 mph (400 km/h). The faster ones also accelerate and brake harder,
+but you still need long, straight streets to reach those numbers.
+
+A saved course keeps its open and normal best times apart, and separately for each traffic level and speed.
 
 The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on its size
 and on how busy the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.
@@ -50,15 +54,22 @@ Courses and best times are saved in your browser.
 To drift, turn in and pull the e-brake above about 15 mph (25 km/h). A tap loosens the tail and a hold swings it out. Steer
 the other way to catch it. Drifts, near misses and jumps fill the boost meter.
 
-Steering sensitivity and miles or kilometers are under **Settings**, in the pause menu and in the Race step.
+Cars fly when they crest a hill faster than the road falls away, so jumps come from steep blocks that level out or drop, not
+from bumps. You can steer in the air, and the longer you fly, the more boost you land with.
+
+Hit a wall hard and fairly head-on, or land on a building, and the car is wrecked. It comes back on the course a moment later,
+starting from a stop. Scrapes and glancing hits only cost speed. Rivals follow the same rules.
+
+Steering sensitivity, miles or kilometers, and whether walls wreck cars are under **Settings**, in the pause menu and in the
+Race step.
 
 ## Change things
 
 | File | What it controls |
 |---|---|
 | `config/cars.json` | Cars, rivals and their stats |
-| `config/physics.json` | Gravity, grip, drifting, boost and crashes |
-| `config/race.json` | Traffic levels, laps and rivals |
+| `config/physics.json` | Gravity, grip, drifting, boost, jumps and wrecks |
+| `config/race.json` | Speeds, traffic levels, laps and rivals |
 | `config/rivals.json` | How rivals drive, and how far their routes spread out in open races |
 | `config/traffic.json` | How other drivers behave |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |

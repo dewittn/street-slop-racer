@@ -1,6 +1,5 @@
 import text from "../../../config/text/map.json";
-import { timesFor, type SavedCourse } from "../../course/course-store";
-import type { TrafficLevel } from "../../course/types";
+import { RACE_STYLES, timeKey, timesFor, type SavedCourse } from "../../course/course-store";
 import type { SettingsStore } from "../../settings/settings-store";
 import { formatDistance, type Units } from "../../settings/units";
 import { el, fill } from "../dom";
@@ -109,9 +108,13 @@ function describeCourse({ raceLength, area, isOpen }: SavedCourse, units: Units)
 }
 
 function describeTimes(course: SavedCourse): string[] {
-  const times = Object.entries(timesFor(course, course.isOpen)) as [TrafficLevel, number][];
-  if (times.length === 0) return [text.saved.noTime];
-  return times.map(([traffic, seconds]) =>
-    fill(text.saved.bestTime, { time: formatTime(seconds), traffic: text.saved.traffic[traffic] }),
-  );
+  const times = timesFor(course, course.isOpen);
+  const described = RACE_STYLES.flatMap(({ traffic, speed }) => {
+    const seconds = times[timeKey({ traffic, speed })];
+    if (seconds === undefined) return [];
+    const template = speed === "street" ? text.saved.bestTime : text.saved.bestFastTime;
+    const { label } = text.setup.speed[speed];
+    return [fill(template, { time: formatTime(seconds), traffic: text.saved.traffic[traffic], speed: label })];
+  });
+  return described.length > 0 ? described : [text.saved.noTime];
 }

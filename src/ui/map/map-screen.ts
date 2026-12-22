@@ -2,7 +2,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "../../styles/map.css";
 import text from "../../../config/text/map.json";
 import type { CourseStore, SavedCourse } from "../../course/course-store";
-import type { RaceRequest, RaceSetup, TrafficLevel } from "../../course/types";
+import type { RaceRequest, RaceSetup, SpeedClass, TrafficLevel } from "../../course/types";
 import type { Area, Point } from "../../geo/projection";
 import type { SettingsStore } from "../../settings/settings-store";
 import type { WorldApi } from "../../world/api";
@@ -26,6 +26,7 @@ type AreaRequest = { area: Area; course?: SavedCourse };
 
 const DEFAULT_SETUP: RaceSetup = {
   traffic: settings.defaults.traffic as TrafficLevel,
+  speed: settings.defaults.speed as SpeedClass,
   rivals: settings.defaults.rivals,
   carId: settings.defaults.carId,
 };

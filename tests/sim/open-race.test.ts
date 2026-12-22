@@ -28,7 +28,7 @@ function planOpen(changes: Partial<CourseDraft> = {}): Route {
 
 function startRace(rivals: number, course = route, traffic: "none" | "heavy" = "none"): Race {
   const rivalRoutes = planRivalRoutes(city.network, draft, rivals);
-  const race = new Race({ city, route: course, rivalRoutes, setup: { traffic, rivals, carId: "comet" }, closedEdges: new Set(), playerName: "You" });
+  const race = new Race({ city, route: course, rivalRoutes, setup: { traffic, rivals, carId: "comet", speed: "street" }, closedEdges: new Set(), playerName: "You" });
   while (race.phase === "countdown") race.update(FRAME, NO_INPUT);
   return race;
 }

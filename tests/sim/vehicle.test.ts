@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { cars, findCar } from "../../src/sim/cars";
+import { cars, findCar, tuneCar } from "../../src/sim/cars";
 import type { DriveInput } from "../../src/sim/types";
 import { NO_INPUT, Vehicle } from "../../src/sim/vehicle";
 import { flatGround } from "../flat-world";
@@ -133,4 +133,51 @@ test("a car that climbs a sheer step is not thrown into the air", () => {
   }
   expect(car.state.x).toBeGreaterThan(-690);
   expect(highest).toBeLessThan(13);
+});
+
+describe("in the air", () => {
+  const cliff = flatGround((x) => (x < -700 ? 0 : -40));
+  const jump = (steer: number) => {
+    const car = newCar("comet", cliff);
+    while (car.state.isGrounded) drive(car, DT, { throttle: 1 }, cliff);
+    const { x, z } = car.state;
+    drive(car, 0.8, { steer }, cliff);
+    expect(car.state.isGrounded).toBe(false);
+    return { ahead: car.state.x - x, sideways: car.state.z - z, slip: car.state.slipAngle };
+  };
+
+  test("steering bends the flight and not only the nose", () => {
+    const straight = jump(0);
+    const right = jump(1);
+    expect(straight.sideways).toBeCloseTo(0, 3);
+    expect(right.sideways).toBeGreaterThan(5);
+    expect(jump(-1).sideways).toBeCloseTo(-right.sideways, 3);
+    expect(Math.abs(right.slip)).toBeLessThan(0.15);
+  });
+
+  test("small bumps do not launch a car, even at the highest speed", () => {
+    const bumpy = flatGround((x) => (Math.round(x / 5) % 2) * 0.12);
+    const car = new Vehicle(tuneCar(findCar("comet"), "extreme"), { x: -900, z: 0, heading: EAST }, bumpy);
+    let flew = 0;
+    while (car.state.x < 800) {
+      drive(car, DT, { throttle: 1 }, bumpy);
+      if (!car.state.isGrounded) flew++;
+    }
+    expect(car.speed).toBeGreaterThan(95);
+    expect(flew).toBe(0);
+  });
+});
+
+test("each speed class has its own top speed", () => {
+  const reach = (speed: "street" | "fast" | "extreme") => {
+    const car = new Vehicle(tuneCar(findCar("comet"), speed), { x: 0, z: 0, heading: EAST }, flat);
+    for (let i = 0; i < 25 / DT; i++) {
+      car.step({ ...NO_INPUT, throttle: 1 }, { ground: flat, isOnRoad: true }, DT);
+      car.state.x = 0;
+    }
+    return car.speed * 2.237;
+  };
+  expect(reach("street")).toBeWithin(115, 130);
+  expect(reach("fast")).toBeWithin(170, 190);
+  expect(reach("extreme")).toBeWithin(235, 255);
 });

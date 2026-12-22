@@ -26,7 +26,7 @@ export function insertWall(grid: SpatialGrid<Wall>, wall: Wall): void {
 export function buildWalls(buildings: readonly PlacedBuilding[], ground: Ground, network: RoadNetwork): SpatialGrid<Wall> {
   const grid = new SpatialGrid<Wall>(CELL_M);
   for (const building of buildings) {
-    if (building.raisedBy >= DRIVE_UNDER_M) continue;
+    if (canDriveUnder(building)) continue;
     for (const ring of [building.ring, ...building.holes]) {
       forEachSide(ring, (a, b) => insertWall(grid, { a, b, minY: building.baseY, maxY: building.topY, kind: "building" }));
     }
@@ -36,6 +36,10 @@ export function buildWalls(buildings: readonly PlacedBuilding[], ground: Ground,
     for (const wall of railsFor(deck, ground, network)) insertWall(grid, wall);
   }
   return grid;
+}
+
+export function canDriveUnder({ raisedBy }: PlacedBuilding): boolean {
+  return raisedBy >= DRIVE_UNDER_M;
 }
 
 function edgeWalls(reach: number): Wall[] {

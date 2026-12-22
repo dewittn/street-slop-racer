@@ -1,10 +1,12 @@
 import text from "../../config/text/map.json";
 import type { Area, Point } from "../geo/projection";
 import { fill } from "../ui/dom";
-import type { RaceSetup, TrafficLevel } from "./types";
+import type { RaceSetup, SpeedClass, TrafficLevel } from "./types";
 
-export type BestTimes = Partial<Record<TrafficLevel, number>>;
-export type CourseResult = { seconds: number; traffic: TrafficLevel; isOpen: boolean };
+export type RaceStyle = Pick<RaceSetup, "traffic" | "speed">;
+export type TimeKey = TrafficLevel | `${Exclude<SpeedClass, "street">}-${TrafficLevel}`;
+export type BestTimes = Partial<Record<TimeKey, number>>;
+export type CourseResult = RaceStyle & { seconds: number; isOpen: boolean };
 
 export type CourseDetails = {
   name: string;
@@ -24,7 +26,9 @@ export type SavedCourse = CourseDetails & { id: string; savedAt: string; bestTim
 
 const STORAGE_KEY = "streetview-racer.courses";
 const FORMAT_VERSION = 1;
-const TRAFFIC_LEVELS: readonly TrafficLevel[] = ["none", "light", "heavy"];
+export const TRAFFIC_LEVELS: readonly TrafficLevel[] = ["none", "light", "heavy"];
+export const SPEED_CLASSES: readonly SpeedClass[] = ["street", "fast", "extreme"];
+export const RACE_STYLES: readonly RaceStyle[] = SPEED_CLASSES.flatMap((speed) => TRAFFIC_LEVELS.map((traffic) => ({ speed, traffic })));
 
 type Fields = Record<string, unknown>;
 
@@ -76,18 +80,19 @@ export class CourseStore {
     this.#write(this.list().filter((course) => course.id !== id));
   }
 
-  recordResult(id: string, { seconds, traffic, isOpen }: CourseResult): void {
+  recordResult(id: string, { seconds, isOpen, ...style }: CourseResult): void {
     const courses = this.list();
     const course = findCourse(courses, id);
     const times = timesFor(course, isOpen);
-    const improved = { ...times, [traffic]: Math.min(seconds, times[traffic] ?? Infinity) };
+    const key = timeKey(style);
+    const improved = { ...times, [key]: Math.min(seconds, times[key] ?? Infinity) };
     const updated = checkCourse({ ...course, ...(isOpen ? { openTimes: improved } : { bestTimes: improved }) });
     this.#write(courses.map((other) => (other.id === id ? updated : other)));
   }
 
-  bestTime(id: string, traffic: TrafficLevel, isOpen: boolean): number | undefined {
+  bestTime(id: string, style: RaceStyle, isOpen: boolean): number | undefined {
     const course = this.list().find((candidate) => candidate.id === id);
-    return course && timesFor(course, isOpen)[traffic];
+    return course && timesFor(course, isOpen)[timeKey(style)];
   }
 
   #write(courses: SavedCourse[]): void {
@@ -97,6 +102,10 @@ export class CourseStore {
       throw new CourseStoreError(fill(text.store.blocked, { detail: describe(error) }));
     }
   }
+}
+
+export function timeKey({ traffic, speed }: RaceStyle): TimeKey {
+  return speed === "street" ? traffic : `${speed}-${traffic}`;
 }
 
 export function timesFor({ bestTimes, openTimes }: SavedCourse, isOpen: boolean): BestTimes {
@@ -166,19 +175,21 @@ function readPoint(value: unknown, path: string): Point {
 }
 
 function readSetup(value: unknown, path: string): RaceSetup {
-  const { traffic, rivals, carId } = readFields(value, path);
+  const { traffic, speed = "street", rivals, carId } = readFields(value, path);
   const level = TRAFFIC_LEVELS.find((known) => known === traffic);
   if (!level) throw new Error(`${path}.traffic is not a traffic level`);
+  const speedClass = SPEED_CLASSES.find((known) => known === speed);
+  if (!speedClass) throw new Error(`${path}.speed is not a speed class`);
   const count = readNumber(rivals, `${path}.rivals`);
   if (count < 0) throw new Error(`${path}.rivals is negative`);
-  return { traffic: level, rivals: count, carId: readText(carId, `${path}.carId`) };
+  return { traffic: level, speed: speedClass, rivals: count, carId: readText(carId, `${path}.carId`) };
 }
 
 function readBestTimes(value: unknown, path: string): BestTimes {
   const fields = readFields(value, path);
   const times: BestTimes = {};
-  for (const level of TRAFFIC_LEVELS) {
-    if (fields[level] !== undefined) times[level] = readPositive(fields[level], `${path}.${level}`);
+  for (const key of RACE_STYLES.map(timeKey)) {
+    if (fields[key] !== undefined) times[key] = readPositive(fields[key], `${path}.${key}`);
   }
   return times;
 }

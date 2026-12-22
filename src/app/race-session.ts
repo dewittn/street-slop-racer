@@ -88,6 +88,7 @@ export class RaceSession {
     if (this.#isPaused || this.#hasResults) this.#menus.update();
     if (this.#isPaused) return;
 
+    this.race.canWreck = this.#options.settings.wallCrashes;
     const events = this.race.update(dt, this.#options.isDemo ? this.race.demoInput(dt) : input);
     this.#rumble(events);
     this.#renderer.frame(dt, events);

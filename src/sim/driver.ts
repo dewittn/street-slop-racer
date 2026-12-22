@@ -45,7 +45,9 @@ export class Driver implements Racer {
   driftScore = 0;
   stuckFor = 0;
   sinceCrash = Infinity;
+  sinceRespawn = Infinity;
   roadHalfWidth: number;
+  #wreckLeft = 0;
   #rescuedAt = -Infinity;
   #rescues = 0;
   #restedAt = { x: Infinity, z: Infinity };
@@ -91,6 +93,10 @@ export class Driver implements Racer {
     return this.progress.isGoingWrongWay;
   }
 
+  get isWrecked(): boolean {
+    return this.#wreckLeft > 0;
+  }
+
   get courseAlert(): CourseAlert | undefined {
     return this.progress.courseAlert;
   }
@@ -102,8 +108,20 @@ export class Driver implements Racer {
       this.car.addBoost(landedAfter * rules.boostPerAirSecond);
       events.push({ type: "landing", racerId: this.id, airTime: landedAfter, isPlayer: this.isPlayer });
     }
-    this.sinceCrash += dt;
+    this.#tickClocks(dt);
     this.#scoreDrift(dt, events);
+  }
+
+  wreck(impactSpeed: number): void {
+    this.loseDrift();
+    this.car.wreck(impactSpeed);
+    this.#wreckLeft = physics.wreck.seconds;
+  }
+
+  tumble(city: City, dt: number): void {
+    this.car.tumble(city.ground, dt);
+    this.#wreckLeft -= dt;
+    this.#tickClocks(dt);
   }
 
   rescueDistance(): number {
@@ -132,6 +150,13 @@ export class Driver implements Racer {
     this.car.settle(city.ground);
     this.loseDrift();
     this.stuckFor = 0;
+    this.sinceRespawn = 0;
+    this.#wreckLeft = 0;
+  }
+
+  #tickClocks(dt: number): void {
+    this.sinceCrash += dt;
+    this.sinceRespawn += dt;
   }
 
   #feelRoad(city: City): void {

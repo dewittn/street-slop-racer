@@ -1,0 +1,9 @@
+{
+  "lampSpacingM": 38,
+  "streetTreeSpacingM": 15,
+  "streetTreeChance": 0.42,
+  "parkTreeAreaM2": 260,
+  "woodTreeAreaM2": 55,
+  "maxTrees": 7000,
+  "treeScale": [0.75, 1.35]
+}

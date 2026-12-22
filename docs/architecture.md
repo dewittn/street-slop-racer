@@ -1,0 +1,46 @@
+# Architecture
+
+Street View Racer turns a square of the real world into an arcade race track, in the browser.
+
+## Flow
+
+1. **Map screen** (`src/ui/map/`): pick a square, load its streets, build a course, choose traffic, rivals and car.
+2. **City build** (`src/world/`): streets, buildings, landscape and elevation become one `City`.
+3. **Race** (`src/sim/`): a fixed-step simulation with no DOM and no Three.js. It runs headless in tests.
+4. **Drawing** (`src/render/`): reads `City` once and `RaceView` every frame. It never changes simulation state.
+
+`src/main.ts` connects the four. Nothing is fetched while a race is running.
+
+## Data
+
+The Bun server (`server/`) fetches from OpenStreetMap (Overpass), AWS elevation tiles and Nominatim, and stores every
+reply in `.cache/`. An area is downloaded once. Google Maps is not used for the world, because its terms forbid
+extracting roads or collision shapes from its tiles.
+
+## Coordinates
+
+- Metres, relative to the centre of the chosen square. `x` is east, `z` is south, `y` is up. This matches Three.js.
+- The playable square spans `-city.half` to `city.half` in `x` and `z`. The terrain grid extends 300 m further.
+- `heading` is in radians, clockwise from north. Forward is `(sin h, -cos h)` in `(x, z)` and right is `(cos h, sin h)`.
+- A Three.js model that faces `-Z` takes `rotation.y = -heading`. `pitch` is positive nose up. `roll` is positive when
+  the right side is lower.
+- `city.ground.heightAt(x, z, currentY)` is the only source of ground height. Pass `Infinity` for the topmost surface.
+  Bridges are separate decks above the terrain, in `city.ground.decks`.
+- Terrain vertices under roads have `terrain.roadBed[i] > 0`. Draw those vertices lower by that amount so the road
+  surface, which follows `heightAt`, covers them.
+
+## Rules for the code
+
+- No comments. ESLint enforces this. Name things so they aren't needed, and put quirks in `docs/`.
+- Files stay under 600 lines and functions under 50.
+- Tunable values live in `config/*.json`, and wording lives in `config/text/*.json`.
+- Never use `innerHTML`. Build elements with `el()` from `src/ui/dom.ts`.
+- Seed randomness with `createRandom` so a city looks the same every time.
+
+## Look
+
+- Bright late-afternoon arcade style, clean shapes, saturated but believable colours.
+- The interface borrows from real road signs: Overpass typeface (drawn from Highway Gothic), guide-sign green, lane
+  yellow, and construction orange for closed streets. The signature element is the green street-name blade that shows
+  the real street you are driving on.
+- Colours and spacing come from the custom properties in `src/styles/base.css`.

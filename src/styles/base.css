@@ -1,0 +1,68 @@
+@import "@fontsource/overpass/400.css";
+@import "@fontsource/overpass/600.css";
+@import "@fontsource/overpass/700.css";
+@import "@fontsource/overpass/800.css";
+@import "@fontsource/overpass/900.css";
+
+:root {
+  --color-asphalt: #17191c;
+  --color-asphalt-raised: #23262b;
+  --color-kerb: #3a3f46;
+  --color-sign-green: #006b4f;
+  --color-sign-green-bright: #0a8f6a;
+  --color-sign-white: #f7f6f1;
+  --color-lane-yellow: #ffc72c;
+  --color-detour-orange: #ff6a13;
+  --color-stop-red: #c8202f;
+  --color-muted: #a9b0b8;
+
+  --font-sign: "Overpass", system-ui, sans-serif;
+  --radius-sign: 6px;
+  --space-xs: 0.35rem;
+  --space-s: 0.65rem;
+  --space-m: 1.1rem;
+  --space-l: 1.8rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--color-asphalt);
+  color: var(--color-sign-white);
+  font-family: var(--font-sign);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-lane-yellow);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

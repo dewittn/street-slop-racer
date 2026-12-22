@@ -1,0 +1,26 @@
+{
+  "storeyM": 3.3,
+  "maxHeightM": 420,
+  "passageClearanceM": 5.5,
+  "tagKinds": {
+    "house": "house", "detached": "house", "semidetached_house": "house", "bungalow": "house", "cabin": "house",
+    "terrace": "rowhouse", "residential": "rowhouse", "apartments": "apartments", "dormitory": "apartments",
+    "hotel": "apartments", "commercial": "commercial", "office": "commercial", "retail": "shop", "supermarket": "shop",
+    "kiosk": "shop", "industrial": "industrial", "warehouse": "industrial", "garage": "shed", "garages": "shed",
+    "shed": "shed", "carport": "shed", "hut": "shed", "church": "civic", "cathedral": "civic", "school": "civic",
+    "university": "civic", "public": "civic", "civic": "civic", "hospital": "civic", "train_station": "civic"
+  },
+  "skippedTags": ["no", "roof", "ruins", "construction", "demolished", "collapsed"],
+  "kinds": {
+    "house": { "levels": [1, 2], "facade": "clapboard", "canHavePitchedRoof": true, "tints": ["#f3ead8", "#d9e2e4", "#e8d3b5", "#c7d3c0", "#efe9df", "#d8c4bd", "#b9c7d3"] },
+    "rowhouse": { "levels": [3, 4], "facade": "clapboard", "canHavePitchedRoof": false, "tints": ["#f1e3c6", "#e7c9b1", "#cfdcd9", "#e9e4da", "#d6bfc0", "#bccbd8", "#e3d9a9", "#c9d6bd"] },
+    "apartments": { "levels": [4, 6], "facade": "stucco", "canHavePitchedRoof": false, "tints": ["#e9ddc9", "#d8c8b4", "#e4d6cf", "#cfd2cd", "#dcc6a6", "#f0e8da"] },
+    "commercial": { "levels": [4, 9], "facade": "office", "canHavePitchedRoof": false, "tints": ["#c9c4ba", "#b8bcc0", "#d6cec1", "#a9a59d"] },
+    "tower": { "levels": [14, 26], "facade": "glass", "canHavePitchedRoof": false, "tints": ["#9fb8c8", "#8ea6b4", "#b7c6cc", "#7f98a8"] },
+    "shop": { "levels": [1, 2], "facade": "brick", "canHavePitchedRoof": false, "tints": ["#b77a5e", "#a86650", "#c99a78", "#d8c3a5"] },
+    "brick": { "levels": [2, 4], "facade": "brick", "canHavePitchedRoof": false, "tints": ["#a9614b", "#b5735a", "#8f5444", "#c58d70"] },
+    "industrial": { "levels": [2, 3], "facade": "office", "canHavePitchedRoof": false, "tints": ["#a7a9a6", "#b8b2a4", "#8f979c"] },
+    "civic": { "levels": [3, 4], "facade": "stucco", "canHavePitchedRoof": false, "tints": ["#e8e0d0", "#d9cdb8", "#cdbfa9"] },
+    "shed": { "levels": [1, 1], "facade": "clapboard", "canHavePitchedRoof": true, "tints": ["#c9c2b4", "#b5ada0", "#d8d2c6"] }
+  }
+}

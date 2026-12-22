@@ -1,0 +1,148 @@
+import { boxOf, isInsidePolygon, type Box } from "../geo/polygon";
+import type { Surface } from "./landscape";
+import type { RoadNetwork } from "./road-network";
+
+export type GridShape = { cells: number; cellSize: number; half: number };
+
+const BLUR_PASSES = 2;
+const BLUR_KERNEL = [0.06, 0.24, 0.4, 0.24, 0.06];
+const ROAD_SAMPLE_M = 2.5;
+const ROAD_HEIGHT_SPREAD_M = 4;
+const ROAD_FLAT_MARGIN_M = 2.8;
+const ROAD_BLEND_M = 7;
+const ROAD_BED_DEPTH_M = 0.35;
+const WATER_BED_DEPTH_M = 1.6;
+const DEEPEST_SEA_M = -4;
+
+export class Terrain {
+  readonly shape: GridShape;
+  readonly heights: Float32Array;
+  readonly roadBed: Float32Array;
+  readonly seaLevel: number;
+
+  constructor(shape: GridShape, elevations: Float32Array) {
+    if (elevations.length !== shape.cells ** 2) throw new Error("the elevation grid does not match its header");
+    this.shape = shape;
+    this.roadBed = new Float32Array(elevations.length);
+    const base = elevations[Math.floor(elevations.length / 2)];
+    this.seaLevel = -base;
+    this.heights = blur(
+      elevations.map((height) => Math.max(DEEPEST_SEA_M, height) - base),
+      shape.cells,
+    );
+  }
+
+  at(x: number, z: number): number {
+    const { cells, cellSize, half } = this.shape;
+    const column = clamp((x + half) / cellSize, 1, cells - 2.001);
+    const row = clamp((z + half) / cellSize, 1, cells - 2.001);
+    const left = Math.floor(column);
+    const top = Math.floor(row);
+    const tx = column - left;
+    const rows = [0, 0, 0, 0];
+    for (let i = 0; i < 4; i++) {
+      const start = (top - 1 + i) * cells + left - 1;
+      const { heights } = this;
+      rows[i] = catmullRom(heights[start], heights[start + 1], heights[start + 2], heights[start + 3], tx);
+    }
+    return catmullRom(rows[0], rows[1], rows[2], rows[3], row - top);
+  }
+
+  flattenRoads(network: RoadNetwork): void {
+    const weighted = new Float64Array(this.heights.length);
+    const weights = new Float64Array(this.heights.length);
+    const influence = new Float32Array(this.heights.length);
+    for (const edge of network.edges) {
+      if (edge.isBridge) continue;
+      const flat = edge.halfWidth + (edge.hasSidewalk ? ROAD_FLAT_MARGIN_M : 0.5);
+      for (const pose of edge.line.resampled(ROAD_SAMPLE_M)) {
+        const height = this.at(pose.x, pose.z);
+        this.#forEachVertexWithin(pose.x, pose.z, flat + ROAD_BLEND_M, (index, gap) => {
+          const weight = Math.exp(-(gap * gap) / (2 * ROAD_HEIGHT_SPREAD_M ** 2)) + 1e-9;
+          weighted[index] += weight * height;
+          weights[index] += weight;
+          influence[index] = Math.max(influence[index], 1 - smoothstep(flat, flat + ROAD_BLEND_M, gap));
+          if (gap < flat) this.roadBed[index] = ROAD_BED_DEPTH_M;
+        });
+      }
+    }
+    for (let i = 0; i < this.heights.length; i++) {
+      if (weights[i] === 0) continue;
+      this.heights[i] += (weighted[i] / weights[i] - this.heights[i]) * influence[i];
+    }
+  }
+
+  sinkWater(surfaces: readonly Surface[]): Map<Surface, number> {
+    const levels = new Map<Surface, number>();
+    for (const surface of surfaces) {
+      if (surface.kind !== "water") continue;
+      levels.set(surface, Math.min(...surface.ring.map(({ x, z }) => this.at(x, z))));
+    }
+    for (const [surface, level] of levels) {
+      this.forEachVertexInside(surface, (index) => {
+        if (this.roadBed[index] === 0) this.heights[index] = Math.min(this.heights[index], level - WATER_BED_DEPTH_M);
+      });
+    }
+    return levels;
+  }
+
+  forEachVertexInside(surface: Surface, visit: (index: number) => void): void {
+    this.#forEachVertexInBox(boxOf(surface.ring), (index, x, z) => {
+      if (isInsidePolygon({ x, z }, surface)) visit(index);
+    });
+  }
+
+  #forEachVertexWithin(x: number, z: number, radius: number, visit: (index: number, gap: number) => void): void {
+    this.#forEachVertexInBox({ minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius }, (index, vx, vz) => {
+      const gap = Math.hypot(vx - x, vz - z);
+      if (gap <= radius) visit(index, gap);
+    });
+  }
+
+  #forEachVertexInBox(box: Box, visit: (index: number, x: number, z: number) => void): void {
+    const { cells, cellSize, half } = this.shape;
+    const lastRow = Math.min(cells - 1, Math.floor((box.maxZ + half) / cellSize));
+    const lastColumn = Math.min(cells - 1, Math.floor((box.maxX + half) / cellSize));
+    for (let row = Math.max(0, Math.ceil((box.minZ + half) / cellSize)); row <= lastRow; row++) {
+      for (let column = Math.max(0, Math.ceil((box.minX + half) / cellSize)); column <= lastColumn; column++) {
+        visit(row * cells + column, column * cellSize - half, row * cellSize - half);
+      }
+    }
+  }
+}
+
+function blur(heights: Float32Array, cells: number): Float32Array {
+  let current = heights;
+  for (let pass = 0; pass < BLUR_PASSES; pass++) {
+    current = blurAxis(blurAxis(current, cells, 1), cells, cells);
+  }
+  return current;
+}
+
+function blurAxis(heights: Float32Array, cells: number, stride: number): Float32Array {
+  const reach = (BLUR_KERNEL.length - 1) / 2;
+  const result = new Float32Array(heights.length);
+  for (let index = 0; index < heights.length; index++) {
+    const position = stride === 1 ? index % cells : Math.floor(index / cells);
+    let total = 0;
+    for (let k = -reach; k <= reach; k++) {
+      const neighbour = clamp(position + k, 0, cells - 1) - position;
+      total += heights[index + neighbour * stride] * BLUR_KERNEL[k + reach];
+    }
+    result[index] = total;
+  }
+  return result;
+}
+
+function catmullRom(a: number, b: number, c: number, d: number, t: number): number {
+  return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+}
+
+function smoothstep(from: number, to: number, value: number): number {
+  const t = clamp((value - from) / (to - from), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function clamp(value: number, low: number, high: number): number {
+  return Math.min(high, Math.max(low, value));
+}

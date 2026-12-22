@@ -1,0 +1,23 @@
+{
+  "laneWidthM": 3.4,
+  "sidewalkWidthM": 2.8,
+  "minWidthM": 5,
+  "maxLanes": 10,
+  "classes": {
+    "motorway": { "lanes": 6, "onewayLanes": 3, "shoulderM": 1.6, "speedKmh": 100, "rank": 6, "sidewalk": false, "traffic": true },
+    "motorway_link": { "lanes": 2, "onewayLanes": 1, "shoulderM": 1.4, "speedKmh": 60, "rank": 5, "sidewalk": false, "traffic": true },
+    "trunk": { "lanes": 4, "onewayLanes": 2, "shoulderM": 1, "speedKmh": 70, "rank": 6, "sidewalk": true, "traffic": true },
+    "trunk_link": { "lanes": 2, "onewayLanes": 1, "shoulderM": 1, "speedKmh": 50, "rank": 5, "sidewalk": false, "traffic": true },
+    "primary": { "lanes": 4, "onewayLanes": 3, "shoulderM": 1, "speedKmh": 55, "rank": 5, "sidewalk": true, "traffic": true },
+    "primary_link": { "lanes": 2, "onewayLanes": 1, "shoulderM": 1, "speedKmh": 45, "rank": 4, "sidewalk": true, "traffic": true },
+    "secondary": { "lanes": 4, "onewayLanes": 2, "shoulderM": 0.8, "speedKmh": 50, "rank": 4, "sidewalk": true, "traffic": true },
+    "secondary_link": { "lanes": 2, "onewayLanes": 1, "shoulderM": 0.8, "speedKmh": 40, "rank": 3, "sidewalk": true, "traffic": true },
+    "tertiary": { "lanes": 2, "onewayLanes": 2, "shoulderM": 2, "speedKmh": 45, "rank": 3, "sidewalk": true, "traffic": true },
+    "tertiary_link": { "lanes": 2, "onewayLanes": 1, "shoulderM": 1, "speedKmh": 40, "rank": 2, "sidewalk": true, "traffic": true },
+    "unclassified": { "lanes": 2, "onewayLanes": 1, "shoulderM": 1.8, "speedKmh": 40, "rank": 2, "sidewalk": true, "traffic": true },
+    "residential": { "lanes": 2, "onewayLanes": 1, "shoulderM": 2.2, "speedKmh": 38, "rank": 2, "sidewalk": true, "traffic": true },
+    "living_street": { "lanes": 2, "onewayLanes": 1, "shoulderM": 0.4, "speedKmh": 25, "rank": 1, "sidewalk": true, "traffic": true },
+    "service": { "lanes": 1, "onewayLanes": 1, "shoulderM": 0.9, "speedKmh": 20, "rank": 0, "sidewalk": false, "traffic": false }
+  },
+  "skippedServiceKinds": ["driveway", "parking_aisle", "drive-through"]
+}

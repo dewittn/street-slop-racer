@@ -1,0 +1,90 @@
+import type { Point } from "../geo/projection";
+
+export type DriveInput = {
+  throttle: number;
+  brake: number;
+  steer: number;
+  eBrake: boolean;
+  boost: boolean;
+};
+
+export type VehicleState = {
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+  pitch: number;
+  roll: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  yawRate: number;
+  forwardSpeed: number;
+  slipAngle: number;
+  steer: number;
+  isGrounded: boolean;
+  isDrifting: boolean;
+  isBraking: boolean;
+  isBoosting: boolean;
+  boostCharge: number;
+  airTime: number;
+};
+
+export type Racer = {
+  id: number;
+  name: string;
+  isPlayer: boolean;
+  carId: string;
+  paint: string;
+  vehicle: VehicleState;
+  travelled: number;
+  nextGate: number;
+  lap: number;
+  place: number;
+  lapTimes: number[];
+  finishTime?: number;
+  isGoingWrongWay: boolean;
+  driftScore: number;
+};
+
+export type TrafficKind = "sedan" | "suv" | "van" | "taxi";
+export type TrafficCar = {
+  id: number;
+  kind: TrafficKind;
+  paint: string;
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+  pitch: number;
+  roll: number;
+  speed: number;
+  isBraking: boolean;
+  isWrecked: boolean;
+};
+
+export type RaceEvent =
+  | { type: "count"; secondsLeft: number }
+  | { type: "go" }
+  | { type: "crash"; racerId: number; at: Point & { y: number }; severity: number; isPlayer: boolean }
+  | { type: "scrape"; racerId: number; at: Point & { y: number }; isPlayer: boolean }
+  | { type: "landing"; racerId: number; airTime: number; isPlayer: boolean }
+  | { type: "near-miss"; count: number }
+  | { type: "drift-end"; score: number; seconds: number }
+  | { type: "prop"; propId: number; at: Point & { y: number }; speed: number }
+  | { type: "gate"; index: number; total: number }
+  | { type: "lap"; lap: number; seconds: number }
+  | { type: "respawn"; racerId: number; isPlayer: boolean }
+  | { type: "finish"; racerId: number; place: number; seconds: number; isPlayer: boolean };
+
+export type RacePhase = "countdown" | "racing" | "finished";
+
+export type RaceView = {
+  readonly phase: RacePhase;
+  readonly time: number;
+  readonly worldTime: number;
+  readonly racers: readonly Racer[];
+  readonly player: Racer;
+  readonly traffic: readonly TrafficCar[];
+  readonly brokenProps: ReadonlySet<number>;
+};

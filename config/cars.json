@@ -1,0 +1,15 @@
+{
+  "cars": [
+    { "id": "comet", "name": "Comet", "blurb": "Balanced and forgiving", "topSpeedKmh": 205, "acceleration": 13, "braking": 24, "grip": 15, "driftGrip": 2.1, "turnRadiusM": 6.5, "massKg": 1250, "boost": 1.0, "paint": "#e4572e" },
+    { "id": "sidewinder", "name": "Sidewinder", "blurb": "Lives sideways", "topSpeedKmh": 200, "acceleration": 13.5, "braking": 22, "grip": 13.5, "driftGrip": 1.5, "turnRadiusM": 5.8, "massKg": 1180, "boost": 1.05, "paint": "#ffc72c" },
+    { "id": "arrow", "name": "Arrow", "blurb": "Fastest in a straight line", "topSpeedKmh": 240, "acceleration": 14.5, "braking": 25, "grip": 15.5, "driftGrip": 2.4, "turnRadiusM": 7.6, "massKg": 1350, "boost": 1.1, "paint": "#1c7ed6" },
+    { "id": "hauler", "name": "Hauler", "blurb": "Heavy, shoves traffic aside", "topSpeedKmh": 185, "acceleration": 11.5, "braking": 20, "grip": 13.5, "driftGrip": 1.9, "turnRadiusM": 7, "massKg": 2400, "boost": 0.95, "paint": "#2b8a3e" }
+  ],
+  "rivals": [
+    { "name": "Marlowe", "carId": "arrow", "paint": "#7048e8", "skill": 0.97 },
+    { "name": "Dot", "carId": "sidewinder", "paint": "#f06595", "skill": 0.94 },
+    { "name": "Ozzie", "carId": "comet", "paint": "#12b886", "skill": 0.91 },
+    { "name": "Big Lou", "carId": "hauler", "paint": "#495057", "skill": 0.9 },
+    { "name": "Pilar", "carId": "comet", "paint": "#f8f9fa", "skill": 0.88 }
+  ]
+}

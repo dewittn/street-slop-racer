@@ -1,0 +1,27 @@
+{
+  "name": "streetview-racer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --hot server/index.ts",
+    "start": "NODE_ENV=production bun server/index.ts",
+    "test": "bun test",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "check": "bun run typecheck && bun run lint && bun test"
+  },
+  "dependencies": {
+    "@fontsource/overpass": "^5.3.1",
+    "maplibre-gl": "6.23.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/geojson": "^7946.0.16",
+    "@types/three": "0.188.0",
+    "eslint": "^10.17.0",
+    "typescript": "6",
+    "typescript-eslint": "^8.77.0"
+  }
+}

@@ -1,0 +1,46 @@
+import type { Polyline } from "../geo/polyline";
+import type { Area, Point } from "../geo/projection";
+import type { RoadNetwork } from "../world/road-network";
+
+export type Anchor = Point & { edgeId: number; s: number };
+
+export type CourseDraft = {
+  isCircuit: boolean;
+  laps: number;
+  start?: Anchor;
+  finish?: Anchor;
+  stops: Anchor[];
+  closedEdges: Set<number>;
+};
+
+export type GateKind = "start" | "checkpoint" | "finish";
+export type Gate = Point & { s: number; dirX: number; dirZ: number; halfWidth: number; kind: GateKind };
+export type Turn = Point & { s: number; dirX: number; dirZ: number; direction: "left" | "right"; angle: number };
+
+export type Route = {
+  line: Polyline;
+  isCircuit: boolean;
+  laps: number;
+  startS: number;
+  lapLength: number;
+  raceLength: number;
+  gates: Gate[];
+  turns: Turn[];
+  edgeIds: number[];
+};
+
+export type RouteProblem = "needs-start" | "needs-finish" | "needs-stop" | "no-path" | "too-short";
+export type RoutePlan = { route: Route; problem?: undefined } | { route?: undefined; problem: RouteProblem };
+
+export type TrafficLevel = "none" | "light" | "heavy";
+export type RaceSetup = { traffic: TrafficLevel; rivals: number; carId: string };
+
+export type RaceRequest = {
+  area: Area;
+  network: RoadNetwork;
+  draft: CourseDraft;
+  route: Route;
+  setup: RaceSetup;
+  courseId?: string;
+  courseName: string;
+};

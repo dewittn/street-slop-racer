@@ -1,0 +1,42 @@
+import { SpatialGrid } from "../geo/spatial-grid";
+import type { Point } from "../geo/projection";
+import type { RoadEdge, RoadNetwork } from "./road-network";
+
+export type RoadHit = { edge: RoadEdge; s: number; distance: number; side: number };
+
+const CELL_M = 30;
+
+export class RoadIndex {
+  readonly #grid = new SpatialGrid<RoadEdge>(CELL_M);
+
+  constructor(network: RoadNetwork) {
+    for (const edge of network.edges) {
+      edge.line.points.slice(1).forEach((b, i) => {
+        const a = edge.line.points[i];
+        this.#grid.insert(edge, {
+          minX: Math.min(a.x, b.x),
+          maxX: Math.max(a.x, b.x),
+          minZ: Math.min(a.z, b.z),
+          maxZ: Math.max(a.z, b.z),
+        });
+      });
+    }
+  }
+
+  hitsNear(point: Point, radius: number): RoadHit[] {
+    const hits: RoadHit[] = [];
+    for (const edge of this.#grid.near(point.x, point.z, radius)) {
+      const { s, distance, side } = edge.line.nearest(point);
+      if (distance <= radius) hits.push({ edge, s, distance, side });
+    }
+    return hits.sort((a, b) => a.distance - b.distance);
+  }
+
+  surfaceAt(point: Point, radius = 14): RoadHit | undefined {
+    return this.hitsNear(point, radius).find(({ edge, distance }) => distance <= edge.halfWidth);
+  }
+
+  isClearOfRoads(point: Point, margin: number, reach = 20): boolean {
+    return this.hitsNear(point, reach).every(({ edge, distance }) => distance > edge.halfWidth + margin);
+  }
+}

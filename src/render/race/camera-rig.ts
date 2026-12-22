@@ -33,7 +33,6 @@ export class CameraRig {
   #pivotY = 0;
   #wantedY = 0;
   #openFraction = 1;
-  #crestLift = 0;
   readonly #aim = new THREE.Vector3();
   readonly #bonnetPoint = [0, tuning.bonnet.height, tuning.bonnet.z];
 
@@ -117,31 +116,9 @@ export class CameraRig {
     position.y = this.#wantedY + (1 - this.#clearance) * tuning.liftWhenClose;
     const floor = this.#city.ground.heightAt(position.x, position.z, Math.max(vehicle.y, position.y - ABOVE_EVERYTHING_M));
     position.y = Math.max(position.y, floor + tuning.groundClearance);
-    const lift = this.#crestLiftFor(vehicle);
-    this.#crestLift += (lift - this.#crestLift) * (jumped ? 1 : blend(lift > this.#crestLift ? tuning.crest.rise : tuning.crest.fall, dt));
-    position.y += this.#crestLift;
     this.#aim.set(vehicle.x + forwardX * view.aimAhead, this.#height + view.aimHeight + Math.sin(tilt) * view.aimAhead, vehicle.z + forwardZ * view.aimAhead);
     this.camera.up.set(0, 1, 0);
     this.camera.lookAt(this.#aim);
-  }
-
-  #crestLiftFor({ x, y, z, isGrounded }: VehicleState): number {
-    const { rearM, nearestM, samples, margin, maxLift } = tuning.crest;
-    const { position } = this.camera;
-    const reach = Math.hypot(position.x - x, position.z - z);
-    const span = reach - rearM;
-    if (span <= nearestM) return 0;
-    const stepX = (position.x - x) / reach;
-    const stepZ = (position.z - z) / reach;
-    const groundAt = (distance: number) => this.#city.ground.heightAt(x + stepX * distance, z + stepZ * distance, y);
-    const tyreY = isGrounded ? groundAt(rearM) : y;
-    let neededY = position.y;
-    for (let i = 0; i < samples; i++) {
-      const distance = nearestM + ((span - nearestM) * i) / samples;
-      const slope = (groundAt(rearM + distance) - tyreY) / distance;
-      neededY = Math.max(neededY, tyreY + slope * span + margin);
-    }
-    return Math.min(maxLift, neededY - position.y);
   }
 
   #avoidWalls(pivotY: number, dt: number): void {

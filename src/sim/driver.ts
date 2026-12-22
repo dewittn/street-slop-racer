@@ -124,7 +124,8 @@ export class Driver implements Racer {
 
   moveTo(place: Place, city: City): void {
     Object.assign(this.vehicle, place, { y: city.ground.heightAt(place.x, place.z, place.y) });
-    Object.assign(this.vehicle, { vx: 0, vy: 0, vz: 0, yawRate: 0, steer: 0, roll: 0, isGrounded: true, airTime: 0 });
+    Object.assign(this.vehicle, { vx: 0, vy: 0, vz: 0, yawRate: 0, steer: 0, isGrounded: true, airTime: 0 });
+    this.car.settle(city.ground);
     this.loseDrift();
     this.stuckFor = 0;
   }

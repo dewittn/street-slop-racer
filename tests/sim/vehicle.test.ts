@@ -93,3 +93,12 @@ test("a fast car leaves the ground over a sharp crest and settles after landing"
   expect(car.state.isGrounded).toBe(true);
   expect(car.state.y).toBeCloseTo(crest.heightAt(car.state.x, 0, Infinity), 3);
 });
+
+test("a car placed on a hill already sits on the slope", () => {
+  const downhill = flatGround((x) => -x * 0.25);
+  const { state } = newCar("comet", downhill, 0);
+  expect(state.pitch).toBeCloseTo(-Math.atan(0.25), 2);
+  const acrossHill = new Vehicle(findCar("comet"), { x: 0, z: 0, heading: 0 }, downhill);
+  expect(acrossHill.state.pitch).toBeCloseTo(0, 2);
+  expect(acrossHill.state.roll).toBeCloseTo(Math.atan(0.25), 2);
+});

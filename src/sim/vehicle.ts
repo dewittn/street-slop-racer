@@ -45,6 +45,11 @@ export class Vehicle {
       boostCharge: boost.initial,
       airTime: 0,
     };
+    this.settle(ground);
+  }
+
+  settle(ground: Ground): void {
+    this.#tiltTo(ground, 1);
   }
 
   get speed(): number {
@@ -182,7 +187,7 @@ export class Vehicle {
       } else {
         state.vy = climb;
         state.y = height;
-        this.#tiltTo(ground, dt);
+        this.#tiltTo(ground, blend(TILT_RESPONSE, dt));
         return { landedAfter: 0 };
       }
     }
@@ -213,13 +218,12 @@ export class Vehicle {
     return (ground.heightAt(x + vx * CLIMB_PROBE_S, z + vz * CLIMB_PROBE_S, y) - height) / CLIMB_PROBE_S;
   }
 
-  #tiltTo(ground: Ground, dt: number): void {
+  #tiltTo(ground: Ground, amount: number): void {
     const { state } = this;
     const { x, y, z, heading } = state;
     const rightX = Math.cos(heading) * TRACK_REACH_M;
     const rightZ = Math.sin(heading) * TRACK_REACH_M;
     const lean = ground.heightAt(x - rightX, z - rightZ, y) - ground.heightAt(x + rightX, z + rightZ, y);
-    const amount = blend(TILT_RESPONSE, dt);
     state.pitch += (Math.atan(this.#slope(ground)) - state.pitch) * amount;
     state.roll += (Math.atan(clamp(lean / (TRACK_REACH_M * 2), -0.7, 0.7)) - state.roll) * amount;
   }

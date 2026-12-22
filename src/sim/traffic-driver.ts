@@ -97,10 +97,10 @@ export class TrafficDriver implements TrafficCar {
     this.#takePose(ground, 1 - Math.exp(-10 * dt));
   }
 
-  wreck(impactSpeed: number): void {
+  wreck(impactSpeed: number): boolean {
     this.isBraking = true;
     if (!this.#tumble) this.#tumble = new Tumble(this, { halfWidthM: settings.wreck.halfWidthM, heightM: settings.kinds[this.kind].heightM });
-    this.#tumble.throwOff(impactSpeed);
+    return this.#tumble.strike(impactSpeed);
   }
 
   slide(dt: number, city: City): void {

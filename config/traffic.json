@@ -17,6 +17,7 @@
     "bodyFriction": 13,
     "yawDecay": 1.6,
     "rollDecay": 0.9,
+    "sameHitSeconds": 0.3,
     "tumbleFrom": 9,
     "leastHop": 1.6,
     "hopPerSpeed": 0.15,

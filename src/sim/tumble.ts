@@ -16,6 +16,7 @@ export class Tumble {
   readonly #shape: Shape;
   #vy = 0;
   #rollRate = 0;
+  #lastHit = { at: -Infinity, speed: 0 };
   seconds = 0;
 
   constructor(body: Body & { roll: number; pitch: number }, shape: Shape) {
@@ -23,15 +24,11 @@ export class Tumble {
     this.#shape = shape;
   }
 
-  throwOff(impactSpeed: number): void {
-    if (impactSpeed < wreck.tumbleFrom) return;
-    const { heading, vx, vz } = this.#body;
-    const speed = Math.hypot(vx, vz) || 1;
-    const rightwards = (vx * Math.cos(heading) + vz * Math.sin(heading)) / speed;
-    const share = wreck.leastRollShare + (1 - wreck.leastRollShare) * Math.abs(rightwards);
-    const force = impactSpeed - wreck.tumbleFrom;
-    this.#vy = Math.max(this.#vy, Math.min(wreck.maxHop, wreck.leastHop + force * wreck.hopPerSpeed));
-    this.#rollRate += (Math.sign(rightwards) || 1) * share * Math.min(wreck.maxRoll, force * wreck.rollPerSpeed);
+  strike(impactSpeed: number): boolean {
+    const isSameHit = this.seconds - this.#lastHit.at < wreck.sameHitSeconds && impactSpeed <= this.#lastHit.speed;
+    this.#lastHit = { at: this.seconds, speed: isSameHit ? this.#lastHit.speed : impactSpeed };
+    if (!isSameHit && impactSpeed >= wreck.tumbleFrom) this.#throwOff(impactSpeed);
+    return !isSameHit;
   }
 
   step(dt: number, city: City): void {
@@ -49,6 +46,16 @@ export class Tumble {
     body.y += this.#vy * dt;
     if (body.y <= floor) this.#touchDown(floor, dt);
     if (speed > RESTING_SPEED) collideWithWalls(body, city.walls);
+  }
+
+  #throwOff(impactSpeed: number): void {
+    const { heading, vx, vz } = this.#body;
+    const speed = Math.hypot(vx, vz) || 1;
+    const rightwards = (vx * Math.cos(heading) + vz * Math.sin(heading)) / speed;
+    const share = wreck.leastRollShare + (1 - wreck.leastRollShare) * Math.abs(rightwards);
+    const force = impactSpeed - wreck.tumbleFrom;
+    this.#vy = Math.max(this.#vy, Math.min(wreck.maxHop, wreck.leastHop + force * wreck.hopPerSpeed));
+    this.#rollRate += (Math.sign(rightwards) || 1) * share * Math.min(wreck.maxRoll, force * wreck.rollPerSpeed);
   }
 
   get #friction(): number {

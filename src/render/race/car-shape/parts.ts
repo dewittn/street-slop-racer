@@ -10,8 +10,9 @@ export type BoxSpec = {
   tilt?: number;
   mirror?: boolean;
   soft?: number;
+  panel?: string;
 };
-export type TubeSpec = { surface: string; from: number[]; to: number[]; radius: number; mirror?: boolean };
+export type TubeSpec = { surface: string; from: number[]; to: number[]; radius: number; mirror?: boolean; panel?: string };
 
 const TUBE_SIDES = 20;
 const PIPE_WALL = 0.82;

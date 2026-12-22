@@ -39,10 +39,10 @@ export class Debris {
     this.mesh.visible = false;
   }
 
-  burst(kind: DebrisKind, x: number, y: number, z: number, vx: number, vz: number, tint?: THREE.Color): void {
+  burst(kind: DebrisKind, x: number, y: number, z: number, vx: number, vz: number, tint?: THREE.Color, share = 1): void {
     const { count, size, spread, rise, height } = kinds[kind];
     const palette = this.#palettes[kind];
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count * share; i++) {
       const index = this.#next;
       this.#next = (index + 1) % capacity;
       const shard = this.#shards[index];

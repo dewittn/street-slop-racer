@@ -3,14 +3,31 @@ import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import type { BodySpec } from "./body-spec";
 import { applyDecals } from "./decals";
 import { buildLoft, LoftProfile, type WheelArches } from "./loft";
+import { backOf, bitOf, cutPanels, facesOfPanel, hideWithPanel, PANEL_NAMES, type PanelName } from "./panels";
 import { addArchLips, addBox, addTube } from "./parts";
 import { Shell, type Facets } from "./shell";
 import { finishOf, surfaceFor, type SurfaceName } from "./surfaces";
 
 const BOW_REACH_M = 0.55;
 const WELL_CLEARANCE_M = 0.06;
+const PANEL_THICKNESS_M = 0.02;
 
-export function buildCarGeometry(spec: BodySpec, step: number): THREE.BufferGeometry {
+export type CarPart = { geometry: THREE.BufferGeometry; center: THREE.Vector3; half: THREE.Vector3 };
+export type CarModel = { body: THREE.BufferGeometry; parts: ReadonlyMap<PanelName, CarPart> };
+
+export function buildCarModel(spec: BodySpec, step: number): CarModel {
+  const { hull, cabin, fittings } = buildShells(spec, step);
+  const decals = [applyDecals(spec.decals, "hull", hull), applyDecals(spec.decals, "cabin", cabin)];
+  const extras = [...fittings, ...decals];
+  const parts = new Map<PanelName, CarPart>();
+  for (const name of PANEL_NAMES) {
+    const part = buildPart(name, [hull, cabin], extras, spec);
+    if (part) parts.set(name, part);
+  }
+  return { body: withCabin(assemble([hull, cabin, ...extras]), spec.cabin), parts };
+}
+
+function buildShells(spec: BodySpec, step: number): { hull: Facets; cabin: Facets; fittings: Facets[] } {
   const hull = new LoftProfile(spec.hull);
   const arches: WheelArches = {
     centers: [spec.wheel.frontZ, spec.wheel.rearZ],
@@ -26,16 +43,41 @@ export function buildCarGeometry(spec: BodySpec, step: number): THREE.BufferGeom
   const cabinShell = new Shell();
   buildLoft(cabinShell, new LoftProfile(spec.cabin), "paint", { step });
 
-  const partShell = new Shell();
-  addArchLips(partShell, hull, arches, spec.arch.flare, spec.arch.surface as SurfaceName);
-  for (const box of spec.boxes) addBox(partShell, box);
-  for (const tube of spec.tubes) addTube(partShell, tube);
+  const lipShell = new Shell();
+  addArchLips(lipShell, hull, arches, spec.arch.flare, spec.arch.surface as SurfaceName);
+  return {
+    hull: cutPanels(hullShell.toFacets(), spec.panels, "hull"),
+    cabin: cutPanels(cabinShell.toFacets(), spec.panels, "cabin"),
+    fittings: [lipShell.toFacets(), ...buildFittings(spec)],
+  };
+}
 
-  const hullFacets = hullShell.toFacets();
-  const cabinFacets = cabinShell.toFacets();
-  const decals = [applyDecals(spec.decals, "hull", hullFacets), applyDecals(spec.decals, "cabin", cabinFacets)];
-  const geometry = assemble([hullFacets, cabinFacets, partShell.toFacets(), ...decals]);
-  return withCabin(geometry, spec.cabin);
+function buildFittings({ boxes, tubes }: BodySpec): Facets[] {
+  const shells = new Map<number, Shell>();
+  const shellFor = (panel?: string): Shell => {
+    const bit = panel ? bitOf(panel) : 0;
+    const shell = shells.get(bit) ?? new Shell();
+    shells.set(bit, shell);
+    return shell;
+  };
+  for (const box of boxes) addBox(shellFor(box.panel), box);
+  for (const tube of tubes) addTube(shellFor(tube.panel), tube);
+  return [...shells].map(([bit, shell]) => {
+    const facets = shell.toFacets();
+    return hideWithPanel(facets, new Uint8Array(facets.surfaces.length).fill(bit));
+  });
+}
+
+function buildPart(name: PanelName, skins: readonly Facets[], extras: readonly Facets[], spec: BodySpec): CarPart | undefined {
+  const bit = bitOf(name);
+  const pick = (pieces: readonly Facets[]) => pieces.flatMap((piece) => facesOfPanel(piece, bit) ?? []);
+  const skin = pick(skins);
+  const pieces = [...skin, ...skin.map((piece) => backOf(piece, PANEL_THICKNESS_M)), ...pick(extras)];
+  if (pieces.length === 0) return undefined;
+  const geometry = withCabin(assemble(pieces), spec.cabin);
+  geometry.computeBoundingBox();
+  const box = geometry.boundingBox as THREE.Box3;
+  return { geometry, center: box.getCenter(new THREE.Vector3()), half: box.getSize(new THREE.Vector3()).multiplyScalar(0.5) };
 }
 
 function bowEnds({ bow }: BodySpec, hull: LoftProfile): (point: THREE.Vector3) => void {
@@ -54,11 +96,13 @@ export function assemble(pieces: readonly Facets[]): THREE.BufferGeometry {
   const colors = new Float32Array(vertexCount * 3);
   const finishes = new Float32Array(vertexCount * 4);
   const details = new Float32Array(vertexCount * 4);
+  const panels = new Float32Array(vertexCount * 4);
   let vertex = 0;
   for (const piece of pieces) {
     positions.set(piece.positions, vertex * 3);
     normals.set(piece.normals, vertex * 3);
     if (piece.details) details.set(piece.details, vertex * 4);
+    if (piece.panels) writePanels(piece, panels, vertex);
     piece.surfaces.forEach((name, face) => {
       const surface = surfaceFor(name);
       const finish = finishOf(surface);
@@ -76,7 +120,16 @@ export function assemble(pieces: readonly Facets[]): THREE.BufferGeometry {
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.setAttribute("finish", new THREE.BufferAttribute(finishes, 4));
   geometry.setAttribute("detail", new THREE.BufferAttribute(details, 4));
+  geometry.setAttribute("panel", new THREE.BufferAttribute(panels, 4));
   return mergeVertices(geometry);
+}
+
+function writePanels({ panels, recesses, surfaces }: Facets, out: Float32Array, firstVertex: number): void {
+  for (let corner = 0; corner < surfaces.length * 3; corner++) {
+    const at = (firstVertex + corner) * 4;
+    out[at] = panels?.[Math.floor(corner / 3)] ?? 0;
+    if (recesses) out.set(recesses.subarray(corner * 3, corner * 3 + 3), at + 1);
+  }
 }
 
 function withCabin(geometry: THREE.BufferGeometry, cabin: BodySpec["cabin"]): THREE.BufferGeometry {

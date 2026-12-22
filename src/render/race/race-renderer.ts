@@ -42,7 +42,7 @@ export class RaceRenderer {
     this.#renderer = createRenderer(canvas);
     this.#scene.fog = installHaze();
     this.#sky.light(this.#scene, this.#renderer);
-    this.#fleet = new CarFleet(race, city.ground);
+    this.#fleet = new CarFleet(race, city);
     this.#effects = new RaceEffects(city, race);
     this.#furniture = new CourseFurniture(route, city);
     this.#cameraRig = new CameraRig(city, 1);
@@ -68,10 +68,10 @@ export class RaceRenderer {
   frame(dt: number, events: readonly RaceEvent[]): void {
     const { player } = this.#race;
     const { vehicle } = player;
-    this.#fleet.update(this.#race, dt);
-    this.#cameraRig.react(events);
-    this.#cameraRig.update(vehicle, this.#fleet.rigFor(player), dt);
     const { camera } = this.#cameraRig;
+    this.#fleet.update(this.#race, events, camera.position, dt);
+    this.#cameraRig.react(events, vehicle);
+    this.#cameraRig.update(player, this.#fleet.rigFor(player), dt);
     this.#effects.update(this.#race, events, this.#fleet, camera, dt);
     this.#speedLines.update(vehicle.isBoosting, camera.aspect, dt);
     this.#furniture.update(this.#race, dt);

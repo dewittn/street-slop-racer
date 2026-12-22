@@ -1,3 +1,5 @@
+import { clipByEdge } from "./clip";
+import { hideWithPanel } from "./panels";
 import type { Facets } from "./shell";
 import type { SurfaceName } from "./surfaces";
 
@@ -24,7 +26,6 @@ const VIEWS: Record<DecalSide, readonly View[]> = {
   ],
   top: [{ axis: 1, sign: 1, u: 0, v: 2 }],
 };
-const VERTEX_SIZE = 8;
 const FACING_LIMIT = 0.06;
 const HULL_END_M = 1.72;
 const CORNER_STEPS = 4;
@@ -36,21 +37,26 @@ export function applyDecals(specs: readonly DecalSpec[], on: string, base: Facet
   const normals: number[] = [];
   const surfaces: SurfaceName[] = [];
   const details: number[] = [];
+  const panels: number[] = [];
   specs.forEach((spec, order) => {
     if (spec.on !== on) return;
     const lift = FIRST_LIFT_M + order * LIFT_STEP_M;
     for (const outline of outlinesOf(spec)) {
       const frame = frameOf(outline);
       for (const view of VIEWS[spec.from as DecalSide]) {
-        forEachPiece(base, outline, view, on === "hull", (piece) => {
+        forEachPiece(base, outline, frame, view, on === "hull", (piece, face) => {
           pushFan(piece, lift, positions, normals);
           pushDetails(piece, frame, details);
-          for (let i = 2; i < piece.length; i++) surfaces.push(spec.surface as SurfaceName);
+          for (let i = 2; i < piece.length; i++) {
+            surfaces.push(spec.surface as SurfaceName);
+            panels.push(base.panels?.[face] ?? 0);
+          }
         });
       }
     }
   });
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), surfaces, details: new Float32Array(details) };
+  const facets = { positions: new Float32Array(positions), normals: new Float32Array(normals), surfaces, details: new Float32Array(details) };
+  return hideWithPanel(facets, new Uint8Array(panels));
 }
 
 function frameOf(outline: readonly Flat[]): Frame {
@@ -100,23 +106,40 @@ function counterClockwise(outline: Flat[]): Flat[] {
   return area >= 0 ? outline : [...outline].reverse();
 }
 
-function forEachPiece(base: Facets, outline: Flat[], view: View, isHull: boolean, visit: (piece: number[][]) => void): void {
+type Visit = (piece: number[][], face: number) => void;
+
+function forEachPiece(base: Facets, outline: Flat[], frame: Frame, view: View, isHull: boolean, visit: Visit): void {
   const { positions, normals, surfaces } = base;
   const isEndOn = isHull && view.axis === 2;
   for (let face = 0; face < surfaces.length; face++) {
     if (surfaces[face] !== "paint") continue;
     const start = face * 9;
     if (isEndOn && positions[start + 2] * view.sign < HULL_END_M) continue;
-    let isFacing = true;
-    const corners = [0, 3, 6].map((offset) => {
-      const at = start + offset;
-      if (normals[at + view.axis] * view.sign < FACING_LIMIT) isFacing = false;
-      return [positions[at + view.u], positions[at + view.v], ...positions.subarray(at, at + 3), ...normals.subarray(at, at + 3)];
-    });
-    if (!isFacing) continue;
+    if (!isFacing(normals, start, view) || isBeside(positions, start, view, frame)) continue;
+    const corners = [start, start + 3, start + 6].map((at) => [
+      positions[at + view.u],
+      positions[at + view.v],
+      ...positions.subarray(at, at + 3),
+      ...normals.subarray(at, at + 3),
+    ]);
     const piece = clipTo(corners, outline);
-    if (piece.length >= 3) visit(piece);
+    if (piece.length >= 3) visit(piece, face);
   }
+}
+
+function isFacing(normals: Float32Array, start: number, { axis, sign }: View): boolean {
+  const at = start + axis;
+  return Math.min(normals[at] * sign, normals[at + 3] * sign, normals[at + 6] * sign) >= FACING_LIMIT;
+}
+
+function isBeside(positions: Float32Array, start: number, view: View, { u, v, halfWidth, halfHeight }: Frame): boolean {
+  const [a, b] = [start + view.u, start + view.v];
+  return (
+    Math.min(positions[a], positions[a + 3], positions[a + 6]) > u + halfWidth ||
+    Math.max(positions[a], positions[a + 3], positions[a + 6]) < u - halfWidth ||
+    Math.min(positions[b], positions[b + 3], positions[b + 6]) > v + halfHeight ||
+    Math.max(positions[b], positions[b + 3], positions[b + 6]) < v - halfHeight
+  );
 }
 
 function clipTo(corners: number[][], outline: Flat[]): number[][] {
@@ -128,19 +151,6 @@ function clipTo(corners: number[][], outline: Flat[]): number[][] {
     piece = clipByEdge(piece, gapOf);
   }
   return piece;
-}
-
-function clipByEdge(piece: number[][], gapOf: (vertex: number[]) => number): number[][] {
-  return piece.flatMap((current, i) => {
-    const next = piece[(i + 1) % piece.length];
-    const here = gapOf(current);
-    const there = gapOf(next);
-    const kept = here >= 0 ? [current] : [];
-    if (here >= 0 === there >= 0) return kept;
-    const t = here / (here - there);
-    kept.push(Array.from({ length: VERTEX_SIZE }, (_, k) => current[k] + (next[k] - current[k]) * t));
-    return kept;
-  });
 }
 
 function pushDetails(piece: number[][], { u, v, halfWidth, halfHeight }: Frame, details: number[]): void {

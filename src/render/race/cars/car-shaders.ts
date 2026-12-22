@@ -1,17 +1,19 @@
 import { SOUND_COLOR } from "../picture/fullscreen";
+import { DAMAGE_INPUTS, HARM, HURT_DRESSING } from "./damage-shaders";
 
 export const VERTEX_INPUTS = `
 attribute vec4 finish;
 attribute vec4 detail;
 attribute vec4 cabin;
 attribute vec3 carPaint;
-attribute vec2 carState;
+${DAMAGE_INPUTS}
 varying vec4 vFinish;
 varying vec4 vDetail;
 varying vec4 vCabin;
 varying vec3 vBody;
 varying vec3 vBodyEye;
 varying vec2 vState;
+varying vec3 vHarm;
 void main() {`;
 
 export const VERTEX_COLOR = `
@@ -22,7 +24,8 @@ vDetail = detail;
 vCabin = cabin;
 vBody = position;
 vBodyEye = transpose( mat3( instanceMatrix ) ) * ( cameraPosition - instanceMatrix[ 3 ].xyz );
-vState = carState;`;
+vState = carState.xy;
+vHarm = vec3( crushAt( position ) * min( 1.0, dent.w * 3.0 ), isPanelGone(), carState.w );`;
 
 export const SURROUNDINGS = `
 uniform samplerCube surroundings;
@@ -49,6 +52,7 @@ varying vec4 vCabin;
 varying vec3 vBody;
 varying vec3 vBodyEye;
 varying vec2 vState;
+varying vec3 vHarm;
 uniform vec2 headGlow;
 uniform vec2 tailGlow;
 uniform vec4 grime;
@@ -204,14 +208,13 @@ Dressing dressSurface( vec3 color ) {
   else if ( isPattern( 6.0 ) ) dressTyre( d );
   else if ( isPattern( 7.0 ) ) d.glow = color * headGlow.x;
   return d;
-}
-void main() {`;
+}`;
 
-export const FRAGMENT_INPUTS = [HELPERS, PAINT, LAMPS, FITTINGS, GLASS, DRESS].join("\n");
+export const FRAGMENT_INPUTS = [HELPERS, PAINT, LAMPS, FITTINGS, GLASS, DRESS, HARM, HURT_DRESSING, "void main() {"].join("\n");
 
 export const FRAGMENT_COLOR = `
 #include <color_fragment>
-Dressing dressing = dressSurface( diffuseColor.rgb );
+Dressing dressing = hurtSurface( diffuseColor.rgb );
 diffuseColor.rgb = dressing.color;`;
 
 export const FRAGMENT_GLOW = `

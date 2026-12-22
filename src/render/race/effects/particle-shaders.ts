@@ -39,10 +39,12 @@ void main() {
 export const SPARK_FRAGMENT = `
 varying vec2 vUv;
 varying vec4 vTint;
+varying float vHaze;
 #include <common>
 #include <fog_pars_fragment>
 void main() {
   float core = 1.0 - smoothstep( 0.0, 1.0, length( vUv ) );
+  core = mix( core, core * core * core, vHaze );
   vec3 color = mix( vTint.rgb, vec3( 1.0, 0.93, 0.7 ), core * core * 0.6 );
   gl_FragColor = vec4( color, core * vTint.a );
   #include <colorspace_fragment>

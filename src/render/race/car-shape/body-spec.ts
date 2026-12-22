@@ -1,6 +1,7 @@
 import bodies from "../../../../config/car-bodies.json";
 import type { DecalSpec } from "./decals";
 import type { StationRow } from "./loft";
+import type { PanelZone } from "./panels";
 import type { BoxSpec, TubeSpec } from "./parts";
 
 export type WheelSpec = { radius: number; width: number; frontZ: number; rearZ: number; trackX: number; style: WheelStyle };
@@ -12,6 +13,7 @@ export type BodySpec = {
   bow: { front: number; rear: number };
   hull: StationRow[];
   cabin: StationRow[];
+  panels: PanelZone[];
   decals: DecalSpec[];
   boxes: BoxSpec[];
   tubes: TubeSpec[];

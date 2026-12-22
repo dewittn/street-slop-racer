@@ -304,8 +304,7 @@ export class Race implements RaceView {
   }
 
   #throwTraffic(car: TrafficDriver, impact: Impact, racer?: Driver): void {
-    if (impact.speed <= WRECK_SPEED) return;
-    car.wreck(impact.speed);
+    if (impact.speed <= WRECK_SPEED || !car.wreck(impact.speed)) return;
     this.#events.push({
       type: "traffic-hit",
       carId: car.id,

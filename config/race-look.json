@@ -66,7 +66,8 @@
     "wallGrace": 0.08,
     "closestFraction": 0.22,
     "liftWhenClose": 0.9,
-    "shake": { "crash": 0.95, "landing": 0.8, "boost": 0.05, "decay": 1.7, "rate": 34, "angle": 0.05 }
+    "wreckShot": { "distance": 6.6, "height": 2.3, "aimHeight": 0.55, "aimAhead": 0, "offWall": 0.95, "response": 6.5, "punch": 9, "kickDecay": 7 },
+    "shake": { "crash": 0.95, "wreck": 1.3, "landing": 0.8, "boost": 0.05, "decay": 1.7, "rate": 34, "angle": 0.05 }
   },
   "suspension": {
     "tiltSmoothing": 16,
@@ -107,6 +108,41 @@
     "steerSmoothing": 14,
     "brakeSmoothing": 22
   },
+  "damage": {
+    "reach": 1.5,
+    "spread": 1.5,
+    "unevenness": 0.38,
+    "buckle": 0.16,
+    "sag": 0.035,
+    "dent": { "shallowest": 0.08, "deepest": 0.5 },
+    "wreck": { "from": 0, "always": 3, "chance": 0.45, "wheelFrom": 0, "wheelChances": [1, 0.55, 0.25] },
+    "hit": { "from": 0.3, "always": 3, "chance": 0.08, "wheelFrom": 0.6, "wheelChances": [0.7, 0.2] }
+  },
+  "looseParts": {
+    "capacity": 110,
+    "perKind": 16,
+    "gravity": 15,
+    "carried": 0.5,
+    "outwards": 3.4,
+    "rise": [2.4, 6.4],
+    "scatter": 1.6,
+    "spin": 8,
+    "bounce": 0.34,
+    "bounceFrom": 1.1,
+    "wheelBounce": 0.52,
+    "wallBounce": 0.35,
+    "friction": 6.5,
+    "rolling": 1.1,
+    "spinLoss": 3.4,
+    "layDown": 26,
+    "wheelSteer": 5,
+    "wheelFallBelow": 3.2,
+    "wheelFall": 6,
+    "scrapesPerSecond": 26,
+    "sparkSpeed": 4,
+    "hiddenWithin": 1.1,
+    "leaveSeconds": 0.22
+  },
   "tyreSmoke": {
     "capacity": 700,
     "shade": "#a3aab6",
@@ -131,19 +167,38 @@
     "brakeSpeed": 12,
     "brakeDarkness": 0.4
   },
-  "sparks": { "capacity": 420, "perCrash": 90, "perScrape": 5, "perProp": 26, "dustPerCrash": 16, "height": 0.5, "rise": 6, "spread": 5 },
+  "impact": {
+    "wreckSparks": 220,
+    "wreckSpread": 1.35,
+    "awayFromWall": 5,
+    "wreckDust": 14,
+    "flashes": 2,
+    "flashY": 0.75,
+    "glassY": 0.95,
+    "glints": 46,
+    "spread": 5.5,
+    "rise": 6,
+    "fromSeverity": 0.3,
+    "hitSparks": 80,
+    "hitDust": 12,
+    "scrapeSparks": 2,
+    "scrapeSpread": 0.3
+  },
+  "sparks": { "capacity": 1100, "perCrash": 90, "perScrape": 5, "perProp": 26, "dustPerCrash": 16, "height": 0.5, "rise": 6, "spread": 5 },
   "particles": {
     "tyreSmoke": { "life": [0.8, 1.5], "size": [0.65, 1.0], "growth": 4.4, "alpha": 0.11, "drag": 1.6, "gravity": -0.25, "stretch": 0, "bounce": 0, "color": "#f7f8fa", "fadeTo": "#e6e9ee" },
     "wreckSmoke": { "life": [0.9, 1.7], "size": [0.5, 0.9], "growth": 3.6, "alpha": 0.3, "drag": 1.3, "gravity": -0.8, "stretch": 0, "bounce": 0, "color": "#4b4d52", "fadeTo": "#8b8f96" },
     "dust": { "life": [0.6, 1.2], "size": [0.6, 1.1], "growth": 3, "alpha": 0.22, "drag": 2.2, "gravity": 0, "stretch": 0, "bounce": 0, "color": "#b9ae9d", "fadeTo": "#cfc8bd" },
     "spark": { "life": [0.25, 0.75], "size": [0.05, 0.09], "growth": 0.5, "alpha": 1, "drag": 0.6, "gravity": 12, "stretch": 0.045, "bounce": 0.45, "color": "#ffc45e", "fadeTo": "#ff5a1f" },
+    "glint": { "life": [0.4, 1.1], "size": [0.03, 0.06], "growth": 0.8, "alpha": 0.95, "drag": 0.5, "gravity": 14, "stretch": 0.02, "bounce": 0.3, "brightness": 2.5, "color": "#f4fbff", "fadeTo": "#b9d6e2" },
+    "flash": { "life": [0.09, 0.14], "size": [4.2, 5], "growth": 1.3, "alpha": 0.95, "brightness": 4, "drag": 1, "gravity": 0, "stretch": 0, "bounce": 0, "color": "#fff0cc", "fadeTo": "#ffb060" },
     "ember": { "life": [0.15, 0.4], "size": [0.06, 0.12], "growth": 0.3, "alpha": 0.9, "drag": 1.5, "gravity": -0.5, "stretch": 0.03, "bounce": 0, "color": "#8fd0ff", "fadeTo": "#ff8a2b" }
   },
   "boostFlames": { "core": "#eaf6ff", "body": "#45a6ff", "edge": "#ff7a1a", "length": 1.25, "width": 0.46, "response": 12, "embersPerSecond": 60 },
   "speedLines": { "color": "#ffffff", "opacity": 0.2, "response": 7 },
-  "wreck": { "smokePerSecond": 26, "smokeRise": 1.6, "smokeScatter": 0.8, "engineZ": -1.4, "engineY": 0.8, "returnSeconds": 0.35 },
+  "wreck": { "smokePerSecond": 16, "smokeRise": 1.6, "smokeScatter": 0.8, "engineZ": -1.4, "engineY": 0.8, "returnSeconds": 0.35 },
   "debris": {
-    "capacity": 160,
+    "capacity": 420,
     "gravity": 16,
     "bounce": 0.36,
     "slide": 0.62,
@@ -155,7 +210,9 @@
       "tree": { "count": 34, "size": [0.1, 0.34], "spread": 4, "rise": 6, "height": [0.6, 3.4], "colors": ["#4f8a3c", "#6aa84a", "#3d6f30", "#6b4a30"] },
       "lamp": { "count": 18, "size": [0.08, 0.24], "spread": 4, "rise": 6, "height": [0.3, 1.8], "colors": ["#5b6268", "#8b9298", "#fff0c0"] },
       "signal": { "count": 22, "size": [0.08, 0.26], "spread": 4, "rise": 6, "height": [0.4, 2.6], "colors": ["#23272b", "#ffc72c", "#5b6268"] },
-      "car": { "count": 12, "size": [0.06, 0.2], "spread": 4, "rise": 5, "height": [0.3, 0.9], "colors": ["#1b1d20", "#c9d2d8", "#3a3f46"] }
+      "car": { "count": 12, "size": [0.06, 0.2], "spread": 4, "rise": 5, "height": [0.3, 0.9], "colors": ["#1b1d20", "#c9d2d8", "#3a3f46"] },
+      "wreck": { "count": 34, "size": [0.05, 0.24], "spread": 5.5, "rise": 6.5, "height": [0.2, 1.1], "colors": ["#1b1d20", "#8d959c", "#3a3f46"] },
+      "glass": { "count": 60, "size": [0.025, 0.07], "spread": 4.5, "rise": 4.5, "height": [0.7, 1.2], "colors": ["#dff3f0", "#a9c6c4", "#f3fbfb"] }
     }
   },
   "signs": {

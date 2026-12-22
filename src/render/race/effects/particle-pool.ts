@@ -13,6 +13,7 @@ export type ParticleStyle = {
   bounce: number;
   color: string;
   fadeTo: string;
+  brightness?: number;
 };
 
 type Swatch = { from: THREE.Color; to: THREE.Color };
@@ -26,11 +27,13 @@ attribute vec4 tint;
 varying vec2 vUv;
 varying vec4 vTint;
 varying float vAbove;
+varying float vHaze;
 #include <common>
 #include <fog_pars_vertex>
 void main() {
   vUv = position.xy * 2.0;
   vTint = tint;
+  vHaze = smoothstep( 1.0, 2.0, look.x );
   vec4 mvPosition = viewMatrix * vec4( center, 1.0 );
   vec2 corner;
   vec2 along = ( viewMatrix * vec4( motion, 0.0 ) ).xy;
@@ -188,7 +191,8 @@ export class ParticlePool {
   #swatchFor(style: ParticleStyle): Swatch {
     const known = this.#swatches.get(style);
     if (known) return known;
-    const swatch = { from: new THREE.Color(style.color), to: new THREE.Color(style.fadeTo) };
+    const { color, fadeTo, brightness = 1 } = style;
+    const swatch = { from: new THREE.Color(color).multiplyScalar(brightness), to: new THREE.Color(fadeTo).multiplyScalar(brightness) };
     this.#swatches.set(style, swatch);
     return swatch;
   }

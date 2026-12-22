@@ -29,6 +29,14 @@ export class BodyMotion {
     this.#push = this.#sideways = 0;
   }
 
+  follow(sample: MotionSample, dt: number): void {
+    Object.assign(this.#last, sample);
+    this.pitch = sample.pitch;
+    this.roll = sample.roll;
+    this.#push = this.#sideways = 0;
+    this.#spring(dt);
+  }
+
   update(sample: MotionSample, dt: number): void {
     if (dt <= 0) return;
     const smoothing = blend(suspension.tiltSmoothing, dt);
@@ -47,6 +55,7 @@ export class BodyMotion {
   }
 
   #spring(dt: number): void {
+    if (dt <= 0) return;
     const steps = Math.min(MAX_SUBSTEPS, Math.ceil(dt / MAX_STEP_S));
     const step = dt / steps;
     const squatTarget = clamp(this.#push * suspension.squatPerLoad, -suspension.maxDive, suspension.maxSquat);

@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import type { Point } from "../../../geo/projection";
 import type { BodySpec } from "../car-shape/body-spec";
-import { blend } from "../easing";
+import { blend, clamp } from "../easing";
 import { BodyMotion, type MotionSample } from "./body-motion";
+import { CarDamage, type Outline } from "./car-damage";
 
-export type CarSample = MotionSample & { x: number; y: number; z: number; steer: number; isBraking: boolean; size: number };
+export type CarSample = MotionSample & { x: number; y: number; z: number; steer: number; isBraking: boolean; size: number; isTumbling: boolean };
 
 const JUMP_M = 12;
 const GOLDEN_SHARE = 0.618034;
@@ -21,9 +23,13 @@ export class CarRig {
   readonly chassis = new THREE.Matrix4();
   readonly body = new THREE.Matrix4();
   readonly motion = new BodyMotion();
+  readonly damage = new CarDamage();
+  readonly outline: Outline;
+  readonly height: number;
   brake = 0;
   steer = 0;
   spin = 0;
+  #heading = 0;
   readonly #position = new THREE.Vector3(Infinity, 0, 0);
   readonly #euler = new THREE.Euler(0, 0, 0, "YXZ");
   readonly #turn = new THREE.Quaternion();
@@ -36,23 +42,27 @@ export class CarRig {
     this.seed = (id * GOLDEN_SHARE) % 1;
     this.spec = spec;
     this.paint = deepen(new THREE.Color(paint));
+    this.outline = { halfWidth: Math.max(...spec.hull.map((row) => widthOf(row))), front: spec.hull[0][0], rear: spec.hull[spec.hull.length - 1][0] };
+    this.height = Math.max(...spec.cabin.map((row) => row[row.length - 1]));
   }
 
   update(sample: CarSample, dt: number): void {
     const { x, y, z } = sample;
     const hasJumped = Math.hypot(x - this.#position.x, z - this.#position.z) > JUMP_M + Math.abs(sample.speed) * dt;
     if (hasJumped) this.motion.reset(sample);
+    else if (sample.isTumbling) this.motion.follow(sample, dt);
     else this.motion.update(sample, dt);
     this.#position.set(x, y, z);
+    this.#heading = sample.heading;
     this.brake += ((sample.isBraking ? 1 : 0) - this.brake) * blend(brakeSmoothing, dt);
-    this.steer += (sample.steer * maxSteer - this.steer) * blend(steerSmoothing, dt);
+    this.steer += (clamp(sample.steer, -1, 1) * maxSteer - this.steer) * blend(steerSmoothing, dt);
     const spinRate = Math.min(maxSpin, Math.abs(sample.speed) / this.spec.wheel.radius) * Math.sign(sample.speed);
     this.spin = (this.spin + spinRate * dt) % FULL_TURN;
 
     const { pitch, roll, squat, lean, heave } = this.motion;
     this.#turn.setFromEuler(this.#euler.set(pitch, -sample.heading, -roll));
     this.chassis.compose(this.#position, this.#turn, this.#size.setScalar(sample.size));
-    this.#turn.setFromEuler(this.#euler.set(squat, 0, -lean));
+    this.#turn.setFromEuler(this.#euler.set(squat + this.damage.sagPitch, 0, -lean - this.damage.sagLean));
     this.#lift.copy(UP).multiplyScalar(heave);
     this.body.copy(this.chassis).multiply(this.#local.compose(this.#lift, this.#turn, this.#unit));
   }
@@ -61,10 +71,24 @@ export class CarRig {
     return out.set(local[0], local[1], local[2]).applyMatrix4(this.body);
   }
 
+  toBody({ x, z }: Point): Point {
+    return this.turnToBody({ x: x - this.#position.x, z: z - this.#position.z });
+  }
+
+  turnToBody({ x, z }: Point): Point {
+    const sin = Math.sin(this.#heading);
+    const cos = Math.cos(this.#heading);
+    return { x: x * cos + z * sin, z: z * cos - x * sin };
+  }
+
   rearTyreContact(side: number, out: THREE.Vector3): THREE.Vector3 {
     const { trackX, rearZ } = this.spec.wheel;
     return out.set(side * trackX, 0, rearZ).applyMatrix4(this.chassis);
   }
+}
+
+function widthOf(row: readonly number[]): number {
+  return Math.max(...row.filter((_, column) => column % 2 === 1));
 }
 
 function deepen(paint: THREE.Color): THREE.Color {

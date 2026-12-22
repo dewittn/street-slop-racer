@@ -11,7 +11,7 @@ const city = { ground: flatGround(), walls: new SpatialGrid<Wall>(12) } as City;
 function hit(vx: number, vz: number) {
   const car = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, vx, vz, yawRate: 0 };
   const tumble = new Tumble(car, SHAPE);
-  tumble.throwOff(Math.hypot(vx, vz));
+  tumble.strike(Math.hypot(vx, vz));
   let highest = 0;
   let deepest = 0;
   for (let i = 0; i < 12 / DT; i++) {
@@ -48,6 +48,19 @@ describe("a struck car", () => {
       expect(deepest).toBeGreaterThan(-0.35);
     }
   });
+});
+
+test("one long contact counts as one hit, unless it gets harder", () => {
+  const tumble = new Tumble({ x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, vx: 0, vz: -10, yawRate: 0 }, SHAPE);
+  const strikeAfter = (seconds: number, speed: number) => {
+    for (let i = 0; i < seconds / DT; i++) tumble.step(DT, city);
+    return tumble.strike(speed);
+  };
+  expect(tumble.strike(8)).toBe(true);
+  expect(strikeAfter(0.2, 6)).toBe(false);
+  expect(strikeAfter(0.2, 6)).toBe(false);
+  expect(strikeAfter(0.1, 20)).toBe(true);
+  expect(strikeAfter(0.5, 6)).toBe(true);
 });
 
 test("the lift keeps a rolled body on the ground", () => {

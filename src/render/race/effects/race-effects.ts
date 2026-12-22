@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import { createRandom } from "../../../geo/random";
-import type { RaceEvent, RaceView, Racer, VehicleState } from "../../../sim/types";
+import type { CrashEvent, RaceEvent, RaceView, Racer, TrafficHitEvent, VehicleState } from "../../../sim/types";
 import type { City, PropKind } from "../../../world/city";
 import type { Ground } from "../../../world/ground";
 import type { CarFleet } from "../cars/car-fleet";
 import type { CarRig } from "../cars/car-rig";
 import { blend, clamp } from "../easing";
+import { prefersCalm } from "../prefers-calm";
 import { sunDirection } from "../stage/haze";
 import { BoostFlames } from "./boost-flames";
 import { Debris } from "./debris";
@@ -19,7 +20,9 @@ type Wake = { trails: SkidTrail[]; smokeDebt: number; wreckDebt: number; boost: 
 
 const SEED = 7331;
 const FLAMES_PER_CAR = 2;
-const { tyreSmoke, sparks, particles } = look;
+const SPARK_FLOOR_M = 0.04;
+const DUST_AHEAD = 0.25;
+const { tyreSmoke, sparks, particles, impact } = look;
 
 export class RaceEffects {
   readonly group = new THREE.Group();
@@ -34,6 +37,7 @@ export class RaceEffects {
   readonly #propKinds: Map<number, PropKind>;
   readonly #sunInView = new THREE.Vector3();
   readonly #point = new THREE.Vector3();
+  readonly #prefersCalm = prefersCalm();
 
   constructor(city: City, race: RaceView) {
     this.#ground = city.ground;
@@ -57,6 +61,7 @@ export class RaceEffects {
     this.#flames.begin(dt);
     for (const racer of race.racers) this.#trackRacer(racer, fleet.rigFor(racer), dt);
     for (const event of events) this.#react(event, race, fleet);
+    this.#sparkScrapes(fleet);
     this.#flames.commit();
     this.#smoke.update(dt);
     this.#sparks.update(dt);
@@ -72,7 +77,7 @@ export class RaceEffects {
     const wake = this.#wakeOf(racer.id);
     const speed = Math.hypot(vehicle.vx, vehicle.vz);
     const slide = clamp((Math.abs(vehicle.slipAngle) - tyreSmoke.startSlip) / tyreSmoke.fullSlip, 0, 1);
-    const isSliding = vehicle.isGrounded && speed > tyreSmoke.minSpeed && (vehicle.isDrifting || slide > 0.35);
+    const isSliding = vehicle.isGrounded && !racer.isWrecked && speed > tyreSmoke.minSpeed && (vehicle.isDrifting || slide > 0.35);
     const amount = isSliding ? Math.max(slide, vehicle.isDrifting ? 0.3 : 0) : 0;
     const isLockedUp = vehicle.isGrounded && vehicle.isBraking && speed > look.skidMarks.brakeSpeed;
     const darkness = Math.max(amount > 0 ? 0.45 + amount * 0.55 : 0, isLockedUp ? look.skidMarks.brakeDarkness : 0);
@@ -126,6 +131,7 @@ export class RaceEffects {
 
   #react(event: RaceEvent, race: RaceView, fleet: CarFleet): void {
     if (event.type === "prop") this.#shatterProp(event, race.player.vehicle);
+    if (event.type === "traffic-hit") this.#burstTraffic(event, race, fleet);
     if (event.type !== "crash" && event.type !== "scrape") return;
     const racer = race.racers.find(({ id }) => id === event.racerId);
     if (!racer) return;
@@ -136,10 +142,60 @@ export class RaceEffects {
       this.#throwSparks(x, floorY, z, vx * 0.5, vz * 0.5, sparks.perScrape);
       return;
     }
+    if (event.isWreck) {
+      this.#burstWreck(event, racer.vehicle, fleet.rigFor(racer));
+      return;
+    }
     const force = clamp(event.severity, 0.2, 1);
     this.#throwSparks(x, floorY, z, vx * 0.3, vz * 0.3, Math.round(sparks.perCrash * force));
     this.#puff(particles.dust, x, floorY, z, Math.round(sparks.dustPerCrash * force));
     if (force > look.debris.minSeverity) this.#debris.burst("car", x, floorY, z, vx * 0.35, vz * 0.35, fleet.rigFor(racer).paint);
+  }
+
+  #burstWreck({ at, velocity }: CrashEvent, { vx, vz }: VehicleState, rig: CarRig): void {
+    const floorY = this.#ground.heightAt(at.x, at.z, at.y);
+    const away = impact.awayFromWall / (Math.hypot(vx - velocity.x, vz - velocity.z) || 1);
+    const driftX = (vx + velocity.x * 0.4) * 0.5 + (vx - velocity.x) * away;
+    const driftZ = (vz + velocity.z * 0.4) * 0.5 + (vz - velocity.z) * away;
+    this.#throwSparks(at.x, floorY, at.z, driftX, driftZ, impact.wreckSparks, impact.wreckSpread);
+    this.#puff(particles.dust, at.x + (vx - velocity.x) * away * DUST_AHEAD, floorY, at.z + (vz - velocity.z) * away * DUST_AHEAD, impact.wreckDust);
+    this.#debris.burst("wreck", at.x, floorY, at.z, driftX, driftZ, rig.paint);
+    rig.bodyPoint([0, impact.glassY, 0], this.#point);
+    this.#breakGlass(this.#point.x, this.#point.y, this.#point.z, driftX, driftZ, 1);
+    if (this.#prefersCalm) return;
+    this.#point.set(at.x, floorY + impact.flashY, at.z);
+    for (let i = 0; i < impact.flashes; i++) this.#sparks.emit(particles.flash, this.#point, vx * 0.2, 0.4, vz * 0.2, 1 - i * 0.3);
+  }
+
+  #burstTraffic({ at, velocity, severity, carId }: TrafficHitEvent, race: RaceView, fleet: CarFleet): void {
+    if (severity < impact.fromSeverity) return;
+    const car = race.traffic.find(({ id }) => id === carId);
+    if (!car) return;
+    const floorY = this.#ground.heightAt(at.x, at.z, at.y);
+    const driftX = velocity.x * 0.6;
+    const driftZ = velocity.z * 0.6;
+    this.#throwSparks(at.x, floorY, at.z, driftX, driftZ, Math.round(impact.hitSparks * severity));
+    this.#puff(particles.dust, at.x, floorY, at.z, Math.round(impact.hitDust * severity));
+    this.#debris.burst("car", at.x, floorY, at.z, driftX, driftZ, fleet.rigForTraffic(car).paint);
+    this.#breakGlass(at.x, floorY + impact.glassY, at.z, driftX, driftZ, severity);
+  }
+
+  #breakGlass(x: number, y: number, z: number, vx: number, vz: number, share: number): void {
+    const floorY = this.#ground.heightAt(x, z, y);
+    this.#debris.burst("glass", x, floorY, z, vx, vz, undefined, share);
+    const { spread, rise, glints } = impact;
+    for (let i = 0; i < glints * share; i++) {
+      this.#point.set(x + this.#spread(0.7), y + this.#spread(0.3), z + this.#spread(0.7));
+      this.#sparks.emit(particles.glint, this.#point, vx + this.#spread(spread), this.#random() * rise, vz + this.#spread(spread), 1, floorY + 0.03);
+    }
+  }
+
+  #sparkScrapes(fleet: CarFleet): void {
+    const { scrapes, scrapeCount } = fleet.looseParts;
+    for (let i = 0; i < scrapeCount; i++) {
+      const { x, y, z, vx, vz } = scrapes[i];
+      this.#throwSparks(x, y - sparks.height, z, vx * 0.6, vz * 0.6, impact.scrapeSparks, impact.scrapeSpread);
+    }
   }
 
   #shatterProp({ propId, at, speed }: PropEvent, { vx, vz }: VehicleState): void {
@@ -150,12 +206,14 @@ export class RaceEffects {
     if (kind !== "tree") this.#throwSparks(at.x, floorY, at.z, vx * 0.3, vz * 0.3, sparks.perProp);
   }
 
-  #throwSparks(x: number, floorY: number, z: number, vx: number, vz: number, count: number): void {
-    const { height, spread, rise } = sparks;
+  #throwSparks(x: number, floorY: number, z: number, vx: number, vz: number, count: number, share = 1): void {
+    const { height } = sparks;
+    const spread = sparks.spread * share;
+    const rise = sparks.rise * share;
     for (let i = 0; i < count; i++) {
       this.#point.set(x + this.#spread(0.25), floorY + height + this.#spread(0.25), z + this.#spread(0.25));
       const lift = this.#random() * rise;
-      this.#sparks.emit(particles.spark, this.#point, vx + this.#spread(spread), lift, vz + this.#spread(spread), 1, floorY + 0.04);
+      this.#sparks.emit(particles.spark, this.#point, vx + this.#spread(spread), lift, vz + this.#spread(spread), 1, floorY + SPARK_FLOOR_M);
     }
   }
 

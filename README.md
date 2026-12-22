@@ -60,6 +60,9 @@ from bumps. You can steer in the air, and the longer you fly, the more boost you
 Hit a wall hard and fairly head-on, or land on a building, and the car is wrecked. It comes back on the course a moment later,
 starting from a stop. Scrapes and glancing hits only cost speed. Rivals follow the same rules.
 
+Wrecked cars come apart: wheels, doors, hoods and bumpers fly off, and the car is whole again when it's back on the course.
+Traffic you hit loses parts too, and stays damaged.
+
 Hitting other cars doesn't wreck you. You plough through and lose some speed, while the other car is thrown and can take more
 traffic with it. Ram a rival and it loses its grip for a moment, which is a good time to do it next to a wall.
 

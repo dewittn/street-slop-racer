@@ -17,6 +17,20 @@ The Bun server (`server/`) fetches from OpenStreetMap (Overpass), AWS elevation 
 reply in `.cache/`. An area is downloaded once. Google Maps is not used for the world, because its terms forbid
 extracting roads or collision shapes from its tiles.
 
+Squares over 3 km (`area.detailedMaxM` in `config/services.json`) ask Overpass only for the streets. Their buildings, parks
+and water come from OpenFreeMap vector tiles, because Overpass can't return that much detail for a whole city.
+
+## Drawing large cities
+
+The whole city model is built while loading, but its meshes are built in 300 m chunks around the car. `ChunkStream` opens the
+nearest chunks first, spends at most `stream.budgetMs` per frame on them, and frees the ones the car has left behind. Small
+squares use the same path.
+
+- `stream.loadM` in `config/world-look.json` must be at least `haze.closedAt` in `config/race-look.json`, or buildings pop up
+  in plain sight.
+- To draw something new per chunk, write a `ChunkMaker` (`src/render/world/chunk-mesh.ts`). Its `primers` are tiny meshes that
+  make the graphics card prepare each material before the race starts.
+
 ## Coordinates
 
 - Metres, relative to the centre of the chosen square. `x` is east, `z` is south, `y` is up. This matches Three.js.

@@ -1,16 +1,16 @@
 import roads from "../../../config/roads.json";
 import type { City, DrivingSide } from "../../world/city";
 import type { RoadEdge } from "../../world/road-network";
-import type { ChunkField } from "./chunk-field";
-import type { JunctionShapes } from "./junction-shapes";
 import { linear, look, type Rgb } from "./look";
-import type { Surface } from "./mesh-builder";
-import { layStrip, type StreetFrame, type Uv } from "./street-frame";
-import { isBrickLane, type StreetFrames } from "./street-mesh";
+import type { MeshBuilder, Surface } from "./mesh-builder";
+import { layStrip, type StreetSpan, type Uv } from "./street-frame";
+import { isBrickLane } from "./street-mesh";
+import type { StreetPlan } from "./street-plan";
 import { photoLayer } from "./surface/photo-files";
 
 type LanePlan = { left: number; right: number; divider: number | undefined; dashes: number[] };
 type End = { isStart: boolean; reach: number; isSignalled: boolean };
+type Canvas = StreetSpan & { builder: MeshBuilder };
 type Line = { from: number; to: number; offset: number; width: number; colour: Rgb };
 
 const { markings: style } = look;
@@ -36,42 +36,34 @@ function planLanes(edge: RoadEdge, drivingSide: DrivingSide): LanePlan {
 
 export class MarkingsPainter {
   readonly #city: City;
-  readonly #frames: StreetFrames;
-  readonly #shapes: JunctionShapes;
-  readonly #field: ChunkField;
+  readonly #plan: StreetPlan;
 
-  constructor(city: City, frames: StreetFrames, shapes: JunctionShapes, field: ChunkField) {
+  constructor(city: City, plan: StreetPlan) {
     this.#city = city;
-    this.#frames = frames;
-    this.#shapes = shapes;
-    this.#field = field;
+    this.#plan = plan;
   }
 
-  build(): void {
-    for (const frame of this.#frames.values()) {
-      if (frame.edge.rank > 0) this.#paintStreet(frame);
-    }
-  }
-
-  #paintStreet(frame: StreetFrame): void {
-    const { edge } = frame;
+  paintStreet(span: StreetSpan, builder: MeshBuilder): void {
+    const { edge } = span.frame;
+    if (edge.rank === 0) return;
+    const canvas = { ...span, builder };
     const lanes = planLanes(edge, this.#city.drivingSide);
     const [start, end] = [this.#endOf(edge, true), this.#endOf(edge, false)];
     for (const side of [start, end]) {
-      if (side.isSignalled) this.#paintCrossing(frame, side, lanes);
+      if (side.isSignalled) this.#paintCrossing(canvas, side, lanes);
     }
     const from = this.#lineStart(start);
     const to = edge.line.length - this.#lineStart(end);
     if (to - from < MIN_LINE_M || isBrickLane(edge)) return;
-    this.#paintCentre(frame, lanes, from, to);
-    for (const offset of lanes.dashes) this.#paintDashes(frame, offset, from, to);
-    if (edge.rank >= style.edgeLineRank) this.#paintEdges(frame, lanes, from, to);
+    this.#paintCentre(canvas, lanes, from, to);
+    for (const offset of lanes.dashes) this.#paintDashes(canvas, offset, from, to);
+    if (edge.rank >= style.edgeLineRank) this.#paintEdges(canvas, lanes, from, to);
   }
 
   #endOf(edge: RoadEdge, isStart: boolean): End {
     const nodeId = isStart ? edge.from : edge.to;
     const isSignalled = this.#city.signals.junctions.has(nodeId) && edge.hasTraffic;
-    return { isStart, isSignalled, reach: this.#shapes.markingReach({ edge, isStart }, isSignalled) };
+    return { isStart, isSignalled, reach: this.#plan.shapes.markingReach({ edge, isStart }, isSignalled) };
   }
 
   #lineStart({ reach, isSignalled }: End): number {
@@ -80,8 +72,8 @@ export class MarkingsPainter {
     return reach > 0 ? reach + style.junctionGapM : 0;
   }
 
-  #paintCrossing(frame: StreetFrame, end: End, lanes: LanePlan): void {
-    const { edge } = frame;
+  #paintCrossing(canvas: Canvas, end: End, lanes: LanePlan): void {
+    const { edge } = canvas.frame;
     const { setbackM, depthM, stripeM, gapM, stopGapM, stopLineM } = style.crosswalk;
     const near = end.reach + setbackM;
     const far = near + depthM;
@@ -93,45 +85,52 @@ export class MarkingsPainter {
     const count = Math.floor((edge.halfWidth * 2 - 0.4) / pitch);
     for (let i = 0; i < count; i++) {
       const offset = (i - (count - 1) / 2) * pitch;
-      this.#paintLine(frame, { ...along(near, far), offset, width: stripeM, colour });
+      this.#paintLine(canvas, { ...along(near, far), offset, width: stripeM, colour });
     }
     const arrival = arrivalLanes(edge, end.isStart, this.#city.drivingSide, lanes);
     if (!arrival) return;
     const [left, right] = arrival;
     const stop = along(far + stopGapM, far + stopGapM + stopLineM);
-    this.#paintLine(frame, { ...stop, offset: (left + right) / 2, width: right - left, colour });
+    this.#paintLine(canvas, { ...stop, offset: (left + right) / 2, width: right - left, colour });
   }
 
-  #paintCentre(frame: StreetFrame, { divider }: LanePlan, from: number, to: number): void {
+  #paintCentre(canvas: Canvas, { divider }: LanePlan, from: number, to: number): void {
     if (divider === undefined) return;
     const colour = linear(style.yellow);
-    const isDouble = frame.edge.rank >= style.doubleCentreRank;
+    const isDouble = canvas.frame.edge.rank >= style.doubleCentreRank;
     const shift = isDouble ? (style.lineM + style.centreGapM) / 2 : 0;
     const width = style.lineM;
-    this.#paintLine(frame, { from, to, offset: divider - shift, width, colour });
-    if (isDouble) this.#paintLine(frame, { from, to, offset: divider + shift, width, colour });
+    this.#paintLine(canvas, { from, to, offset: divider - shift, width, colour });
+    if (isDouble) this.#paintLine(canvas, { from, to, offset: divider + shift, width, colour });
   }
 
-  #paintDashes(frame: StreetFrame, offset: number, from: number, to: number): void {
+  #paintDashes(canvas: Canvas, offset: number, from: number, to: number): void {
     const colour = linear(style.white);
     const pitch = style.dashM + style.dashGapM;
     for (let s = from; s + style.dashM * 0.5 < to; s += pitch) {
-      this.#paintLine(frame, { from: s, to: Math.min(to, s + style.dashM), offset, width: style.lineM, colour });
+      this.#paintLine(canvas, { from: s, to: Math.min(to, s + style.dashM), offset, width: style.lineM, colour });
     }
   }
 
-  #paintEdges(frame: StreetFrame, { left, right }: LanePlan, from: number, to: number): void {
+  #paintEdges(canvas: Canvas, { left, right }: LanePlan, from: number, to: number): void {
     const white = linear(style.white);
-    const leftColour = frame.edge.isOneway ? linear(style.yellow) : white;
-    this.#paintLine(frame, { from, to, offset: left, width: style.lineM, colour: leftColour });
-    this.#paintLine(frame, { from, to, offset: right, width: style.lineM, colour: white });
+    const leftColour = canvas.frame.edge.isOneway ? linear(style.yellow) : white;
+    this.#paintLine(canvas, { from, to, offset: left, width: style.lineM, colour: leftColour });
+    this.#paintLine(canvas, { from, to, offset: right, width: style.lineM, colour: white });
   }
 
-  #paintLine(frame: StreetFrame, { from, to, offset, width, colour }: Line): void {
+  #paintLine({ frame, builder, ...span }: Canvas, { from, to, offset, width, colour }: Line): void {
     const uv: Uv = (_, s, across) => [across, s];
     const count = Math.max(1, Math.ceil(width / look.streets.columnM));
     const columns = Array.from({ length: count + 1 }, (_, i) => ({ offset: offset - width / 2 + (width * i) / count, colour }));
-    layStrip(this.#field, frame, { from, to, columns, lift: look.streets.lifts.markings, surface: ROAD_PAINT, uv });
+    layStrip(builder, frame, {
+      from: Math.max(from, span.from),
+      to: Math.min(to, span.to),
+      columns,
+      lift: look.streets.lifts.markings,
+      surface: ROAD_PAINT,
+      uv,
+    });
   }
 }
 

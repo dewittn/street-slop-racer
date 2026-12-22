@@ -1,22 +1,38 @@
 import type { Material, Mesh } from "three";
-import type { City } from "../../world/city";
+import type { City, PlacedBuilding } from "../../world/city";
 import { planBuilding } from "./building-plan";
-import { ChunkField, type ChunkLayout } from "./chunk-field";
+import { ChunkGroups, type ChunkLayout } from "./chunk-layout";
+import { inBatches, primerOf, showing, type ChunkMaker, type MeshLook, type Show, type Step } from "./chunk-mesh";
 import type { Paintings } from "./ground-floor-tiles";
-import { regionOf } from "./region";
+import { look } from "./look";
+import { MeshBuilder } from "./mesh-builder";
+import { regionOf, type Region } from "./region";
 import { RoofMesher } from "./roof-mesher";
 import { WallMesher } from "./wall-mesher";
 
-export function buildBuildings(city: City, layout: ChunkLayout, material: Material, paintings: Paintings): Mesh[] {
-  const field = new ChunkField(layout);
-  const walls = new WallMesher(city, paintings);
-  const roofs = new RoofMesher();
-  const region = regionOf(city.area);
-  for (const building of city.buildings) {
-    const plan = planBuilding(building, region);
-    const mesh = field.at(building.center);
-    walls.addWalls(mesh, plan);
-    roofs.addRoof(mesh, plan);
+export class BuildingMaker implements ChunkMaker {
+  readonly primers: readonly Mesh[];
+  readonly #groups: ChunkGroups<PlacedBuilding>;
+  readonly #walls: WallMesher;
+  readonly #roofs = new RoofMesher();
+  readonly #region: Region;
+  readonly #look: MeshLook;
+
+  constructor(city: City, layout: ChunkLayout, material: Material, paintings: Paintings) {
+    this.#groups = new ChunkGroups(layout, city.buildings, ({ center }) => center);
+    this.#walls = new WallMesher(city, paintings);
+    this.#region = regionOf(city.area);
+    this.#look = { name: "buildings", material, castShadow: true, receiveShadow: true };
+    this.primers = [primerOf(this.#look)];
   }
-  return field.toMeshes("buildings", material, { castShadow: true, receiveShadow: true });
+
+  stepsFor(key: number, show: Show): Step[] {
+    const builder = new MeshBuilder();
+    const add = (building: PlacedBuilding) => {
+      const plan = planBuilding(building, this.#region);
+      this.#walls.addWalls(builder, plan);
+      this.#roofs.addRoof(builder, plan);
+    };
+    return [...inBatches(this.#groups.at(key), look.stream.buildingsPerStep, add), showing(show, builder, this.#look)];
+  }
 }

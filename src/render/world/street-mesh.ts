@@ -2,18 +2,18 @@ import type { Point } from "../../geo/projection";
 import roads from "../../../config/roads.json";
 import type { City } from "../../world/city";
 import type { RoadEdge } from "../../world/road-network";
-import { distance } from "../../geo/polyline";
-import type { ChunkField } from "./chunk-field";
-import type { JunctionShapes } from "./junction-shapes";
+import { boxOf, type Box } from "../../geo/polygon";
+import { distance, type Polyline } from "../../geo/polyline";
 import { linear, look, shade, type Rgb } from "./look";
-import { layStrip, spread, terrainNormal, type Column, type Covered, type StreetFrame, type Uv } from "./street-frame";
-import type { Surface } from "./mesh-builder";
+import type { MeshBuilder, Surface } from "./mesh-builder";
+import { layStrip, spread, terrainNormal, type Column, type Covered, type StreetSpan, type Uv } from "./street-frame";
+import type { StreetPlan } from "./street-plan";
 import { photoLayer } from "./surface/photo-files";
 
-export type StreetFields = { sidewalk: ChunkField; asphalt: ChunkField };
-export type StreetFrames = ReadonlyMap<number, StreetFrame>;
+export type StreetBuilders = { sidewalk: MeshBuilder; asphalt: MeshBuilder };
 
-type Outline = { points: readonly Point[]; lift: number; surface: Surface; colour: Rgb; field: ChunkField };
+type Carriageway = { line: Polyline; reach: number; box: Box };
+type Outline = { points: readonly Point[]; lift: number; surface: Surface; colour: Rgb };
 
 const { streets: style } = look;
 const DIRECTION_LIFT_M = 0.008;
@@ -28,28 +28,21 @@ const alongStreet: Uv = (_, s, offset) => [offset, s];
 
 export class StreetMesher {
   readonly #city: City;
-  readonly #frames: StreetFrames;
-  readonly #shapes: JunctionShapes;
-  readonly #fields: StreetFields;
+  readonly #plan: StreetPlan;
 
-  constructor(city: City, frames: StreetFrames, shapes: JunctionShapes, fields: StreetFields) {
+  constructor(city: City, plan: StreetPlan) {
     this.#city = city;
-    this.#frames = frames;
-    this.#shapes = shapes;
-    this.#fields = fields;
+    this.#plan = plan;
   }
 
-  build(): void {
-    for (const frame of this.#frames.values()) {
-      if (frame.edge.hasSidewalk && !frame.edge.isBridge) this.#laySidewalks(frame);
-      this.#layAsphalt(frame);
-    }
-    for (const node of this.#city.network.nodes) {
-      if (node.edges.length > 1) this.#fillJunction(node.id);
-    }
+  layStreet(span: StreetSpan, builders: StreetBuilders): void {
+    const { edge } = span.frame;
+    const isCovered = this.#coveredBeside(edge);
+    if (edge.hasSidewalk && !edge.isBridge) this.#laySidewalks(span, builders, isCovered);
+    this.#layAsphalt(span, builders.asphalt, isCovered);
   }
 
-  #laySidewalks(frame: StreetFrame): void {
+  #laySidewalks({ frame, from, to }: StreetSpan, builders: StreetBuilders, isCovered: Covered): void {
     const { edge } = frame;
     const { dirX } = edge.line.at(edge.line.length / 2);
     const lift = style.lifts.sidewalk + DIRECTION_LIFT_M * dirX * dirX;
@@ -73,27 +66,38 @@ export class StreetMesher {
       { offset: outer + 0.02, colour: shade(slab, 0.6), drop: style.vergeSkirtM },
     ];
     const uv: Uv = (_, s, offset) => [Math.abs(offset) - inner, s];
-    const strip = { from: 0, to: edge.line.length, lift, uv, isCovered: this.#coveredBeside(edge) };
+    const strip = { from, to, lift, uv, isCovered };
     if (this.#isInsideCrossing(edge)) {
-      this.#widenCrossing(frame, outer);
+      this.#widenCrossing({ frame, from, to }, outer, builders.asphalt);
       return;
     }
     for (const { columns, paving } of [{ columns: kerbside, paving: KERB }, { columns: surface, paving: SLABS }]) {
       const right = columns.map((column) => ({ ...column, whenCovered: sunk }));
       const left = right.map((column) => ({ ...column, offset: -column.offset, lean: -(column.lean ?? 0) })).reverse();
       const surface = { ...paving, seed: edge.id % SEEDS };
-      for (const side of [left, right]) layStrip(this.#fields.sidewalk, frame, { ...strip, surface, columns: side });
+      for (const side of [left, right]) layStrip(builders.sidewalk, frame, { ...strip, surface, columns: side });
     }
   }
 
   #coveredBeside(edge: RoadEdge): Covered {
     const { length } = edge.line;
+    const [start, end] = [edge.from, edge.to].map((nodeId) => this.#carriagewaysNear(nodeId, edge));
     return (point, s) => {
       if (Math.min(s, length - s) > style.crossingReachM) return false;
-      return this.#city.roads
-        .hitsNear(point, style.crossingReachM / 2)
-        .some((hit) => hit.edge !== edge && !hit.edge.isBridge && hit.distance < hit.edge.halfWidth - style.coverMarginM);
+      return (s < length / 2 ? start : end).some(
+        ({ line, box, reach }) => isInsideBox(point, box) && line.nearest(point).distance < reach,
+      );
     };
+  }
+
+  #carriagewaysNear(nodeId: number, beside: RoadEdge): Carriageway[] {
+    const around = this.#city.roads.edgesNear(this.#city.network.nodes[nodeId], style.crossingReachM * 2);
+    const others = [...around].filter((edge) => edge !== beside && !edge.isBridge);
+    return others.map(({ line, halfWidth }) => {
+      const reach = halfWidth - style.coverMarginM;
+      const { minX, maxX, minZ, maxZ } = boxOf(line.points);
+      return { line, reach, box: { minX: minX - reach, maxX: maxX + reach, minZ: minZ - reach, maxZ: maxZ + reach } };
+    });
   }
 
   #isInsideCrossing({ line, from, to }: RoadEdge): boolean {
@@ -101,50 +105,48 @@ export class StreetMesher {
     return line.length < style.crossingEdgeM && nodes[from].edges.length > 2 && nodes[to].edges.length > 2;
   }
 
-  #widenCrossing(frame: StreetFrame, outer: number): void {
-    const { edge } = frame;
+  #widenCrossing({ frame, from, to }: StreetSpan, outer: number, builder: MeshBuilder): void {
     const columns = spread(-outer, outer, style.columnM, linear(style.asphalt));
-    layStrip(this.#fields.asphalt, frame, { from: 0, to: edge.line.length, columns, lift: style.lifts.sidewalk, surface: ASPHALT, uv: inWorld });
+    layStrip(builder, frame, { from, to, columns, lift: style.lifts.sidewalk, surface: ASPHALT, uv: inWorld });
   }
 
-  #layAsphalt(frame: StreetFrame): void {
+  #layAsphalt({ frame, from, to }: StreetSpan, builder: MeshBuilder, isCovered: Covered): void {
     const { edge } = frame;
     const surface = surfaceOf(edge);
-    layStrip(this.#fields.asphalt, frame, {
-      from: 0,
-      to: edge.line.length,
+    layStrip(builder, frame, {
+      from,
+      to,
       columns: asphaltColumns(edge, surface.colour),
       lift: style.lifts.asphalt,
       surface: surface.paving,
       uv: alongStreet,
-      isCovered: this.#coveredBeside(edge),
+      isCovered,
     });
   }
 
-  #fillJunction(nodeId: number): void {
-    const arms = this.#shapes.armsAt(nodeId);
+  fillJunction(nodeId: number, { asphalt, sidewalk }: StreetBuilders): void {
+    const { shapes } = this.#plan;
+    const arms = shapes.armsAt(nodeId);
     const widest = [...arms].sort((a, b) => b.halfWidth - a.halfWidth)[0];
     const paving = junctionPaving(arms.map(({ edge }) => edge));
-    this.#fill(nodeId, {
-      points: this.#shapes.asphaltOutline(nodeId),
+    this.#fill(asphalt, nodeId, {
+      points: shapes.asphaltOutline(nodeId),
       lift: style.lifts.junction,
       surface: paving.surface,
       colour: linear(paving.colour),
-      field: this.#fields.asphalt,
     });
     if (widest.edge.isBridge) return;
-    for (const wedge of this.#shapes.sidewalkWedges(nodeId, SIDEWALK_WIDTH_M)) {
+    for (const wedge of shapes.sidewalkWedges(nodeId, SIDEWALK_WIDTH_M)) {
       const lift = style.lifts.sidewalk - DIRECTION_LIFT_M;
-      const field = this.#fields.sidewalk;
-      this.#fill(nodeId, { points: wedge, lift, surface: SLABS, colour: linear(style.sidewalk), field }, false);
+      this.#fill(sidewalk, nodeId, { points: wedge, lift, surface: SLABS, colour: linear(style.sidewalk) }, false);
     }
   }
 
-  #fill(nodeId: number, { points, lift, surface, colour, field }: Outline, isClosed = true): void {
+  #fill(builder: MeshBuilder, nodeId: number, { points, lift, surface, colour }: Outline, isClosed = true): void {
     const node = this.#city.network.nodes[nodeId];
     const border = subdivided(points, isClosed);
     const rings = Math.max(1, Math.ceil(Math.max(...border.map((point) => distance(point, node))) / style.junctionRowM));
-    const builder = field.at(node).covered(surface).tinted(colour).shaded(1);
+    builder.covered(surface).tinted(colour).shaded(1);
     const heightAt = this.#heightNear(nodeId);
     const add = (point: Point) => {
       builder.facing(...terrainNormal(this.#city.ground, point));
@@ -166,16 +168,20 @@ export class StreetMesher {
   }
 
   #heightNear(nodeId: number): (point: Point) => number {
-    const arms = this.#shapes.armsAt(nodeId);
+    const arms = this.#plan.shapes.armsAt(nodeId);
     const { terrain } = this.#city.ground;
     if (!arms.some(({ edge }) => edge.isBridge)) return ({ x, z }) => terrain.at(x, z);
     return (point) => {
       const nearest = arms
         .map(({ edge }) => ({ edge, ...edge.line.nearest(point) }))
         .sort((a, b) => a.distance - b.distance)[0];
-      return this.#frames.get(nearest.edge.id)?.heightAt(point, nearest.s) ?? terrain.at(point.x, point.z);
+      return this.#plan.frameOf(nearest.edge.id)?.heightAt(point, nearest.s) ?? terrain.at(point.x, point.z);
     };
   }
+}
+
+function isInsideBox({ x, z }: Point, { minX, maxX, minZ, maxZ }: Box): boolean {
+  return x > minX && x < maxX && z > minZ && z < maxZ;
 }
 
 function junctionPaving(edges: readonly RoadEdge[]): { surface: Surface; colour: string } {
@@ -193,8 +199,15 @@ function surfaceOf(edge: RoadEdge): { colour: Rgb; paving: Surface } {
 }
 
 export function isBrickLane({ line, rank, isOneway }: RoadEdge): boolean {
-  const chord = distance(line.points[0], line.points[line.points.length - 1]);
-  return rank > 0 && isOneway && chord > 1 && line.length / chord > style.brickSinuosity;
+  if (rank === 0 || !isOneway) return false;
+  const turn = turnAlong(line.points);
+  return turn > style.crooked.turn && turn / line.length > style.crooked.turnPerM;
+}
+
+function turnAlong(points: readonly Point[]): number {
+  const headings = points.slice(1).map(({ x, z }, i) => Math.atan2(z - points[i].z, x - points[i].x));
+  const turns = headings.slice(1).map((heading, i) => Math.abs(heading - headings[i]));
+  return turns.reduce((total, turn) => total + Math.min(turn, Math.PI * 2 - turn), 0);
 }
 
 function asphaltColumns({ halfWidth, rank }: RoadEdge, colour: Rgb): Column[] {

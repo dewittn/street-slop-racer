@@ -36,6 +36,20 @@ const KINDS = {
 
 export type SurfaceKind = keyof typeof KINDS;
 
+const { wear } = look;
+const WEAR = {
+  WALL_STAINS: wear.wallStains,
+  WALL_STREAKS: wear.wallStreaks,
+  WINDOW_STAIN: wear.windowStain,
+  TYRE_WEAR: wear.tyres,
+  ROAD_STAINS: wear.roadStains,
+  CRACKS_ABOVE: wear.cracksAbove,
+  CRACK_STRENGTH: wear.crackStrength,
+  PATCH_SHARE: wear.patchShare,
+  PATCH_SPACING_M: wear.patchSpacingM,
+  MANHOLE_SHARE: wear.manholeShare,
+  MANHOLE_SPACING_M: wear.manholeSpacingM,
+};
 const PAINTING_CODE = 100;
 const INTERIOR_CODE = 160;
 const windowNames = Object.keys(look.windowStyles) as WindowName[];
@@ -84,7 +98,7 @@ export class SurfaceMaterials {
   }
 
   #defines(): Record<string, string> {
-    const { wear, glass, groundFloors, windowStyles, streets, markings } = look;
+    const { glass, groundFloors, windowStyles, streets, markings } = look;
     const { interiors, layerOf } = this.#paintings;
     const whole = {
       PHOTO_COUNT: photoNames.length,
@@ -104,15 +118,7 @@ export class SurfaceMaterials {
     };
     const real = {
       PHOTO_GAIN: 1 / look.photoMean,
-      WALL_STAINS: wear.wallStains,
-      WALL_STREAKS: wear.wallStreaks,
-      WINDOW_STAIN: wear.windowStain,
-      TYRE_WEAR: wear.tyres,
-      ROAD_STAINS: wear.roadStains,
-      PATCH_SHARE: wear.patchShare,
-      PATCH_SPACING_M: wear.patchSpacingM,
-      MANHOLE_SHARE: wear.manholeShare,
-      MANHOLE_SPACING_M: wear.manholeSpacingM,
+      ...WEAR,
       PAINT_COVER: markings.cover,
       LANE_M: streets.laneM,
       SLAB_M: streets.slabM,

@@ -3,13 +3,15 @@ import buildingSettings from "../../../config/buildings.json";
 import type { Point } from "../../geo/projection";
 import { createRandom, pick, rangeOf, type Random } from "../../geo/random";
 import type { City } from "../../world/city";
-import { meshFrom } from "./chunk-field";
+import type { ChunkLayout } from "./chunk-layout";
+import { primerOf, showing, type ChunkMaker, type MeshLook, type Show, type Step } from "./chunk-mesh";
 import { linear, look, type Rgb } from "./look";
 import { MeshBuilder, type Surface } from "./mesh-builder";
 import { photoLayer } from "./surface/photo-files";
 import { windowPattern } from "./surface/surface-material";
 
 type Axes = { x: number; z: number };
+type Site = { centre: Point; random: Random };
 type Lot = { corners: Point[]; bottom: number; top: number; tint: Rgb; wall: Surface };
 
 const { backdrop: style, buildings } = look;
@@ -20,27 +22,60 @@ const LOT_FILL = 0.86;
 const EMPTY_SHARE = 0.08;
 const EDGE_GAP_M = 14;
 const SEEDS = 251;
+const COLUMN_STRIDE = 7919;
+const ROW_STRIDE = 104729;
 const WINDOWS = ["marina", "apartment", "edwardian", "victorian"];
 
-export function buildBackdrop(city: City, material: Material): Mesh[] {
-  const builders = Array.from({ length: 4 }, () => new MeshBuilder());
-  const random = createRandom(look.seed);
-  const axes = dominantDirection(city);
-  const [lotLong, lotDeep] = style.lotM;
-  const [lotsLong, lotsDeep] = style.blockLots;
-  const reach = Math.min(style.reachM, city.ground.terrain.shape.half) * Math.SQRT2;
-  for (let column = Math.floor(-reach / lotLong); column < reach / lotLong; column++) {
-    for (let row = Math.floor(-reach / lotDeep); row < reach / lotDeep; row++) {
-      const along = column * lotLong + Math.floor(column / lotsLong) * style.streetM;
-      const across = row * lotDeep + Math.floor(row / lotsDeep) * style.streetM;
-      const centre = { x: axes.x * along - axes.z * across, z: axes.z * along + axes.x * across };
-      const roll = random();
-      if (roll < EMPTY_SHARE || !isBuildable(city, centre)) continue;
-      const quarter = (centre.x > 0 ? 1 : 0) + (centre.z > 0 ? 2 : 0);
-      addLot(builders[quarter], describeLot(city, centre, axes, random));
+export class BackdropMaker implements ChunkMaker {
+  readonly primers: readonly Mesh[];
+  readonly #city: City;
+  readonly #layout: ChunkLayout;
+  readonly #axes: Axes;
+  readonly #look: MeshLook;
+
+  constructor(city: City, layout: ChunkLayout, material: Material) {
+    this.#city = city;
+    this.#layout = layout;
+    this.#axes = dominantDirection(city);
+    this.#look = { name: "backdrop", material };
+    this.primers = [primerOf(this.#look)];
+  }
+
+  stepsFor(key: number, show: Show): Step[] {
+    const { minX, maxX, minZ, maxZ } = this.#layout.boxOf(key);
+    if (Math.max(-minX, maxX, -minZ, maxZ) <= this.#city.half) return [];
+    const builder = new MeshBuilder();
+    const addLots = () => {
+      for (const { centre, random } of this.#sitesIn(key)) addLot(builder, describeLot(this.#city, centre, this.#axes, random));
+    };
+    return [addLots, showing(show, builder, this.#look)];
+  }
+
+  *#sitesIn(key: number): Generator<Site> {
+    const { x: cos, z: sin } = this.#axes;
+    const { minX, maxX, minZ, maxZ } = this.#layout.boxOf(key);
+    const corners = [minX, maxX].flatMap((x) => [minZ, maxZ].map((z) => ({ along: x * cos + z * sin, across: z * cos - x * sin })));
+    const columns = lotsBetween(corners.map(({ along }) => along), style.lotM[0], style.blockLots[0]);
+    const rows = lotsBetween(corners.map(({ across }) => across), style.lotM[1], style.blockLots[1]);
+    for (const column of columns) {
+      for (const row of rows) {
+        const centre = { x: cos * column.at - sin * row.at, z: sin * column.at + cos * row.at };
+        if (this.#layout.keyAt(centre) !== key || !isBuildable(this.#city, centre)) continue;
+        const random = createRandom(look.seed + column.index * COLUMN_STRIDE + row.index * ROW_STRIDE);
+        if (random() >= EMPTY_SHARE) yield { centre, random };
+      }
     }
   }
-  return builders.filter((builder) => !builder.isEmpty).map((builder) => meshFrom(builder, "backdrop", material));
+}
+
+function lotsBetween(reach: readonly number[], lotM: number, perBlock: number): { index: number; at: number }[] {
+  const [low, high] = [Math.min(...reach), Math.max(...reach)];
+  const pitch = lotM * perBlock + style.streetM;
+  const lots: { index: number; at: number }[] = [];
+  for (let block = Math.floor(low / pitch); block * pitch <= high; block++) {
+    for (let i = 0; i < perBlock; i++) lots.push({ index: block * perBlock + i, at: block * pitch + i * lotM });
+  }
+  return lots;
 }
 
 function isBuildable(city: City, { x, z }: Point): boolean {

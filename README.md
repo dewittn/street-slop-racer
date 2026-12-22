@@ -15,7 +15,7 @@ Open <http://127.0.0.1:5180>.
 To play while the code is being changed, use `bun run play` instead. It runs the last commit, never reloads the page by
 itself, and tells you in the terminal when a new commit is ready. Refresh the page to get it.
 
-1. **Find** a place and frame the area you want.
+1. **Find** a place and frame the area you want, up to 10 km (6.2 miles) across.
 2. **Build** a course: set a start, checkpoints and a finish. Erase streets to close them.
 3. **Race**: choose traffic, rivals and a car.
 
@@ -30,8 +30,8 @@ Miss a checkpoint or leave the route and an orange arrow points the way back. Pr
 
 A saved course keeps its open and normal best times apart, and separately for each traffic level.
 
-The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on how busy
-the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.
+The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on its size
+and on how busy the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.
 Courses and best times are saved in your browser.
 
 ## Controls

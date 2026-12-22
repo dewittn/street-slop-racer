@@ -1,6 +1,7 @@
 import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, RGBAFormat, ShapeUtils, Vector2, type Mesh } from "three";
 import type { City } from "../../world/city";
-import { meshFrom } from "./chunk-field";
+import type { Terrain } from "../../world/terrain";
+import { meshFrom } from "./chunk-mesh";
 import { look } from "./look";
 import { MeshBuilder } from "./mesh-builder";
 import { layeredNoise } from "./noise";
@@ -40,7 +41,7 @@ export function buildWater(city: City, bin: ResourceBin): Water {
     }
     return meshFrom(builder, "water", material, { receiveShadow: true });
   });
-  if (city.landscape.hasCoastline) meshes.push(seaMesh(city.ground.terrain.seaLevel, material));
+  if (city.landscape.hasCoastline) meshes.push(seaMesh(city.ground.terrain, material));
 
   const [flowX, flowZ] = style.flowPerSecond;
   const flow = (dt: number) => {
@@ -50,11 +51,11 @@ export function buildWater(city: City, bin: ResourceBin): Water {
   return { meshes, flow };
 }
 
-function seaMesh(level: number, material: MeshStandardMaterial): Mesh {
+function seaMesh({ seaLevel, shape }: Terrain, material: MeshStandardMaterial): Mesh {
   const builder = new MeshBuilder();
-  const reach = style.seaReachM;
+  const reach = shape.half + style.seaBeyondM;
   const tile = reach / style.rippleM;
-  const corner = (x: number, z: number) => builder.vertex(x * reach, level, z * reach, x * tile, z * tile);
+  const corner = (x: number, z: number) => builder.vertex(x * reach, seaLevel, z * reach, x * tile, z * tile);
   builder.quad(corner(-1, 1), corner(1, 1), corner(1, -1), corner(-1, -1));
   return meshFrom(builder, "sea", material, { receiveShadow: true });
 }

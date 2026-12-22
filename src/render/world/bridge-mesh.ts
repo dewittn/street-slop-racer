@@ -1,11 +1,11 @@
 import type { Material, Mesh } from "three";
 import type { City } from "../../world/city";
 import { junctionRadius } from "../../world/road-network";
-import { ChunkField, type ChunkLayout } from "./chunk-field";
+import { inBatches, primerOf, showing, type ChunkMaker, type MeshLook, type Show, type Step } from "./chunk-mesh";
 import { linear, look, type Rgb } from "./look";
-import type { MeshBuilder, Surface } from "./mesh-builder";
-import type { StreetFrame } from "./street-frame";
-import type { StreetFrames } from "./street-mesh";
+import { MeshBuilder, type Surface } from "./mesh-builder";
+import type { StreetFrame, StreetSpan } from "./street-frame";
+import type { StreetPlan } from "./street-plan";
 import { photoLayer } from "./surface/photo-files";
 
 type Corner = { offset: number; rise: number };
@@ -18,14 +18,25 @@ const PIER_HALF_M = 0.7;
 const PIER_ROAD_GAP_M = 1.2;
 const POST_M = 0.09;
 
-export function buildBridges(city: City, layout: ChunkLayout, frames: StreetFrames, material: Material): Mesh[] {
-  const field = new ChunkField(layout);
-  const mesher = new BridgeMesher(city);
-  for (const { edge } of city.ground.decks) {
-    const frame = frames.get(edge.id);
-    if (frame) mesher.addBridge(field.at(edge.line.at(edge.line.length / 2)), frame);
+export class BridgeMaker implements ChunkMaker {
+  readonly primers: readonly Mesh[];
+  readonly #plan: StreetPlan;
+  readonly #mesher: BridgeMesher;
+  readonly #look: MeshLook;
+
+  constructor(city: City, plan: StreetPlan, material: Material) {
+    this.#plan = plan;
+    this.#mesher = new BridgeMesher(city);
+    this.#look = { name: "bridges", material, castShadow: true, receiveShadow: true };
+    this.primers = [primerOf(this.#look)];
   }
-  return field.toMeshes("bridges", material, { castShadow: true, receiveShadow: true });
+
+  stepsFor(key: number, show: Show): Step[] {
+    const spans = this.#plan.spansAt(key).filter(({ frame }) => frame.edge.isBridge);
+    if (spans.length === 0) return [];
+    const builder = new MeshBuilder();
+    return [...inBatches(spans, 1, (span) => this.#mesher.addSpan(builder, span)), showing(show, builder, this.#look)];
+  }
 }
 
 class BridgeMesher {
@@ -35,19 +46,18 @@ class BridgeMesher {
     this.#city = city;
   }
 
-  addBridge(builder: MeshBuilder, frame: StreetFrame): void {
+  addSpan(builder: MeshBuilder, { frame, from, to }: StreetSpan): void {
     const { edge } = frame;
     builder.covered(CONCRETE).shaded(1);
-    const rows = frame.rowsBetween(0, edge.line.length);
-    this.#sweep(builder, frame, rows, slabBeam(edge.halfWidth));
+    this.#sweep(builder, frame, frame.rowsBetween(from, to), slabBeam(edge.halfWidth));
     const network = this.#city.network;
-    const start = Math.max(RAIL_TRIM_M, junctionRadius(network, edge.from));
-    const end = edge.line.length - Math.max(RAIL_TRIM_M, junctionRadius(network, edge.to));
+    const start = Math.max(from, RAIL_TRIM_M, junctionRadius(network, edge.from));
+    const end = Math.min(to, edge.line.length - Math.max(RAIL_TRIM_M, junctionRadius(network, edge.to)));
     for (const run of this.#raisedRuns(frame, frame.rowsBetween(start, Math.max(start, end)))) {
       for (const beam of railBeams(edge.halfWidth)) this.#sweep(builder, frame, run, beam);
       this.#addPosts(builder, frame, run);
     }
-    this.#addPiers(builder, frame);
+    this.#addPiers(builder, { frame, from, to });
   }
 
   #clearanceAt(frame: StreetFrame, s: number): number {
@@ -105,11 +115,12 @@ class BridgeMesher {
     }
   }
 
-  #addPiers(builder: MeshBuilder, frame: StreetFrame): void {
+  #addPiers(builder: MeshBuilder, { frame, from, to }: StreetSpan): void {
     const { line } = frame.edge;
     const count = Math.floor(line.length / style.pierSpacingM);
     for (let i = 1; i <= count; i++) {
       const s = (line.length * i) / (count + 1);
+      if (s < from || s >= to) continue;
       const clearance = this.#clearanceAt(frame, s);
       const pose = frame.poseAt(s);
       const isOverRoad = this.#city.roads

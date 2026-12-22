@@ -15,15 +15,18 @@ const ARC_STEP = 0.35;
 
 export class JunctionShapes {
   readonly #network: RoadNetwork;
-  readonly #arms: Arm[][];
+  readonly #arms = new Map<number, Arm[]>();
 
   constructor(network: RoadNetwork) {
     this.#network = network;
-    this.#arms = network.nodes.map((node) => armsAt(network, node.id));
   }
 
   armsAt(nodeId: number): readonly Arm[] {
-    return this.#arms[nodeId];
+    const known = this.#arms.get(nodeId);
+    if (known) return known;
+    const arms = armsAt(this.#network, nodeId);
+    this.#arms.set(nodeId, arms);
+    return arms;
   }
 
   markingReach({ edge, isStart }: EdgeEnd, isSignalled: boolean): number {
@@ -34,13 +37,13 @@ export class JunctionShapes {
 
   asphaltOutline(nodeId: number): Point[] {
     const node = this.#network.nodes[nodeId];
-    const arms = this.#arms[nodeId];
+    const arms = this.armsAt(nodeId);
     return arms.flatMap((arm, i) => gapOutline(node, arm, arms[(i + 1) % arms.length], cornerRadius(arm, arms[(i + 1) % arms.length])));
   }
 
   sidewalkWedges(nodeId: number, sidewalkWidth: number): Point[][] {
     const node = this.#network.nodes[nodeId];
-    const arms = this.#arms[nodeId];
+    const arms = this.armsAt(nodeId);
     return arms.flatMap((arm, i) => {
       const next = arms[(i + 1) % arms.length];
       if (!arm.edge.hasSidewalk || !next.edge.hasSidewalk || turnBetween(arm, next) <= Math.PI) return [];
@@ -49,7 +52,7 @@ export class JunctionShapes {
   }
 
   #reach(edge: RoadEdge, isStart: boolean, counts: (other: RoadEdge) => boolean): number {
-    const arms = this.#arms[isStart ? edge.from : edge.to];
+    const arms = this.armsAt(isStart ? edge.from : edge.to);
     const self = arms.find((arm) => arm.edge === edge && arm.isStart === isStart);
     if (!self) return 0;
     const reaches = arms.filter((arm) => arm !== self && counts(arm.edge)).map((arm) => clearanceFrom(self, arm));

@@ -1,6 +1,7 @@
 {
   "seed": 7717,
   "chunkM": 300,
+  "stream": { "loadM": 1720, "keepM": 2000, "budgetMs": 3, "streetsPerStep": 1, "buildingsPerStep": 6 },
   "photoMean": 0.3,
   "wear": {
     "wallStains": 0.3,
@@ -8,6 +9,8 @@
     "windowStain": 0.3,
     "tyres": 0.14,
     "roadStains": 0.16,
+    "cracksAbove": 1.26,
+    "crackStrength": 0.6,
     "patchShare": 0.13,
     "patchSpacingM": 13,
     "manholeShare": 0.3,
@@ -26,7 +29,7 @@
     "shingle": { "tileM": 3.2, "relief": 0.9, "roughness": 1.2, "contrast": 1 },
     "clay-tile": { "tileM": 2.8, "relief": 1, "roughness": 1.1, "contrast": 1 },
     "asphalt": { "tileM": 4, "relief": 0.9, "roughness": 0.95, "contrast": 1 },
-    "asphalt-cracked": { "tileM": 4.6, "relief": 0.9, "roughness": 1.1, "contrast": 0.65 },
+    "asphalt-cracked": { "tileM": 4.6, "relief": 0.9, "roughness": 1.1, "contrast": 0.4 },
     "pavement": { "tileM": 2.6, "relief": 0.6, "roughness": 1, "contrast": 1 },
     "grass": { "tileM": 1.7, "relief": 0.9, "roughness": 1.1, "contrast": 1 },
     "soil": { "tileM": 2.6, "relief": 1, "roughness": 1, "contrast": 0.8 },
@@ -36,9 +39,9 @@
   },
   "terrain": {
     "farStep": 3,
-    "skirtM": 6,
+    "rowsPerStep": 8,
+    "apronDropM": 6,
     "apronM": 2600,
-    "apronStep": 12,
     "lowlandM": 5,
     "tints": { "grass": "#525f33", "soil": "#7a6c55", "paved": "#8b867c", "sand": "#c2ae88" },
     "land": {
@@ -62,6 +65,7 @@
   },
   "streets": {
     "rowM": 3,
+    "spanM": 150,
     "junctionRowM": 1.8,
     "columnM": 3.2,
     "lifts": { "sidewalk": -0.02, "asphalt": 0, "junction": 0.028, "markings": 0.04 },
@@ -81,7 +85,7 @@
     "cornerRadiusM": 2.6,
     "alleyCornerRadiusM": 0.8,
     "brick": "#8a5444",
-    "brickSinuosity": 1.18,
+    "crooked": { "turn": 5, "turnPerM": 0.07 },
     "crossingEdgeM": 13,
     "crossingReachM": 28,
     "coverMarginM": 0.1,
@@ -236,12 +240,11 @@
       { "sign": "PHARMACY", "colour": "#8f9a94", "text": "#24493b" }
     ]
   },
-  "water": { "colour": "#22383b", "roughness": 0.09, "rippleM": 26, "flowPerSecond": [0.012, 0.007], "seaReachM": 5200 },
+  "water": { "colour": "#22383b", "roughness": 0.09, "rippleM": 26, "flowPerSecond": [0.012, 0.007], "seaBeyondM": 4400 },
   "backdrop": {
     "lotM": [26, 19],
     "blockLots": [7, 3],
     "streetM": 17,
-    "reachM": 900,
     "levels": [2, 5],
     "towerShare": 0.03,
     "towerLevels": [9, 18],

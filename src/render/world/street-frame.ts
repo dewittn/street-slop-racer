@@ -2,7 +2,6 @@ import type { Point } from "../../geo/projection";
 import { deckHeightAt, type Deck } from "../../world/bridges";
 import type { Ground } from "../../world/ground";
 import type { RoadEdge } from "../../world/road-network";
-import type { ChunkField } from "./chunk-field";
 import { look, type Rgb } from "./look";
 import type { MeshBuilder, Surface } from "./mesh-builder";
 
@@ -11,6 +10,8 @@ export type Uv = (at: Point, s: number, offset: number) => readonly [number, num
 export type Covered = (at: Point, s: number) => boolean;
 export type Column = { offset: number; colour: Rgb; drop?: number; lean?: number; whenCovered?: { colour: Rgb; drop: number } };
 export type Strip = { from: number; to: number; columns: readonly Column[]; lift: number; surface: Surface; uv: Uv; isCovered?: Covered };
+
+export type StreetSpan = { frame: StreetFrame; from: number; to: number };
 
 type Row = { vertices: number[]; isSunk: boolean };
 
@@ -24,11 +25,18 @@ export class StreetFrame {
   readonly #deck: Deck | undefined;
   readonly #rowM: number;
 
-  constructor(edge: RoadEdge, ground: Ground) {
+  constructor(edge: RoadEdge, ground: Ground, deck: Deck | undefined) {
     this.edge = edge;
     this.#ground = ground;
-    this.#deck = edge.isBridge ? ground.decks.find((deck) => deck.edge.id === edge.id) : undefined;
+    this.#deck = deck;
     this.#rowM = edge.line.length / Math.ceil(edge.line.length / look.streets.rowM);
+  }
+
+  spans(): StreetSpan[] {
+    const { length } = this.edge.line;
+    const count = Math.max(1, Math.round(length / look.streets.spanM));
+    const cut = (i: number) => (i === count ? length : Math.round((length * i) / count / this.#rowM) * this.#rowM);
+    return Array.from({ length: count }, (_, i) => ({ frame: this, from: cut(i), to: cut(i + 1) }));
   }
 
   poseAt(s: number): StreetPose {
@@ -74,10 +82,9 @@ export function terrainNormal({ terrain }: Ground, { x, z }: Point): Rgb {
   return [-slopeX * scale, scale, -slopeZ * scale];
 }
 
-export function layStrip(field: ChunkField, frame: StreetFrame, strip: Strip): void {
+export function layStrip(builder: MeshBuilder, frame: StreetFrame, strip: Strip): void {
   if (strip.to - strip.from < MIN_ROW_GAP_M) return;
-  const middle = frame.edge.line.at((strip.from + strip.to) / 2);
-  const builder = field.at(middle).covered(strip.surface).shaded(1);
+  builder.covered(strip.surface).shaded(1);
   let previous: Row | undefined;
   for (const s of frame.rowsBetween(strip.from, strip.to)) {
     const row = layRow(builder, frame, strip, s);

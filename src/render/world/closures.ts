@@ -6,7 +6,7 @@ import { linear, look, type Rgb } from "./look";
 import { MeshBuilder } from "./mesh-builder";
 import type { ResourceBin } from "./resource-bin";
 import type { StreetFrame } from "./street-frame";
-import type { StreetFrames } from "./street-mesh";
+import type { StreetPlan } from "./street-plan";
 
 type Stand = Point & { y: number; acrossX: number; acrossZ: number };
 type Rect = { u0: number; v0: number; u1: number; v1: number };
@@ -25,7 +25,7 @@ const WHITE: Rgb = [1, 1, 1];
 
 export type Closures = { mesh: Mesh; block(closed: ReadonlySet<number>): void; dispose(): void };
 
-export function buildClosures(city: City, frames: StreetFrames, bin: ResourceBin): Closures {
+export function buildClosures(city: City, plan: StreetPlan, bin: ResourceBin): Closures {
   const map = bin.keep(createSheet());
   const material = bin.keep(new MeshStandardMaterial({ map, vertexColors: true, roughness: 0.7 }));
   const mesh = new Mesh(new BufferGeometry(), material);
@@ -37,7 +37,7 @@ export function buildClosures(city: City, frames: StreetFrames, bin: ResourceBin
     block(closed) {
       const builder = new MeshBuilder();
       for (const edgeId of closed) {
-        const frame = frames.get(edgeId);
+        const frame = plan.frameOf(edgeId);
         if (frame) blockBothEnds(builder, frame, city);
       }
       mesh.geometry.dispose();

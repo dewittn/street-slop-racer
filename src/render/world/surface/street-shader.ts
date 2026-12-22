@@ -12,7 +12,7 @@ Surface wornAsphalt( Spot spot, Frame frame, vec3 tint ) {
 	float cloud = cloudAt( spot, vec2( 0.021 ) );
 	Surface fresh = photoSurface( ASPHALT_PHOTO, spot, frame, tint );
 	Surface cracked = photoSurface( CRACKED_PHOTO, spot, frame, tint * 0.94 );
-	Surface road = blendSurfaces( fresh, cracked, smoothstep( 1.14, 1.3, cloud ) );
+	Surface road = blendSurfaces( fresh, cracked, CRACK_STRENGTH * smoothstep( CRACKS_ABOVE, CRACKS_ABOVE + 0.16, cloud ) );
 	road.colour *= mix( 1.0, cloudAt( spot, vec2( 0.11, 0.097 ) ), ROAD_STAINS );
 	return road;
 }

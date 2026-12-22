@@ -1,11 +1,12 @@
-import { InstancedMesh, Matrix4, Quaternion, Vector3, type BufferGeometry, type Material } from "three";
+import { InstancedMesh, Matrix4, Quaternion, Vector3, type BufferGeometry } from "three";
 import { createRandom } from "../../geo/random";
 import type { Prop } from "../../world/city";
-import type { ChunkLayout } from "./chunk-field";
+import type { MeshLook } from "./chunk-mesh";
 import { look } from "./look";
 
 export type PropPart = { mesh: InstancedMesh; index: number; local?: Matrix4 };
-type Fall = { prop: Prop; axis: Vector3; elapsed: number };
+export type PropLook = MeshLook & { geometry: BufferGeometry; locals?: readonly Matrix4[] };
+type Fall = { axis: Vector3; elapsed: number };
 
 const { props: style } = look;
 const UP = new Vector3(0, 1, 0);
@@ -13,90 +14,77 @@ const BOUNCE = 0.09;
 const SEED_STRIDE = 7919;
 
 export class PropField {
-  readonly #layout: ChunkLayout;
-  readonly #parts = new Map<number, { prop: Prop; parts: PropPart[] }>();
+  readonly #planted = new Map<number, { prop: Prop; parts: PropPart[] }>();
   readonly #falls = new Map<number, Fall>();
+  #broken: ReadonlySet<number> = new Set();
   readonly #matrix = new Matrix4();
   readonly #turn = new Quaternion();
   readonly #tilt = new Quaternion();
   readonly #position = new Vector3();
   readonly #scale = new Vector3();
 
-  constructor(layout: ChunkLayout) {
-    this.#layout = layout;
-  }
-
-  plant(name: string, props: readonly Prop[], geometry: BufferGeometry, material: Material, locals: readonly Matrix4[] = []): InstancedMesh[] {
+  plant({ name, geometry, material, castShadow = false, receiveShadow = false, locals = [] }: PropLook, props: readonly Prop[]): InstancedMesh {
     const copies = Math.max(1, locals.length);
-    return this.#byChunk(props).map((group) => {
-      const mesh = new InstancedMesh(geometry, material, group.length * copies);
-      mesh.name = name;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      group.forEach((prop, i) => {
-        for (let copy = 0; copy < copies; copy++) this.#register(prop, { mesh, index: i * copies + copy, local: locals[copy] });
-      });
-      mesh.computeBoundingSphere();
-      return mesh;
+    const mesh = new InstancedMesh(geometry, material, props.length * copies);
+    Object.assign(mesh, { name, castShadow, receiveShadow, matrixAutoUpdate: false });
+    props.forEach((prop, i) => {
+      const parts = Array.from({ length: copies }, (_, copy) => ({ mesh, index: i * copies + copy, local: locals[copy] }));
+      this.#register(prop, parts);
     });
+    mesh.computeBoundingSphere();
+    return mesh;
   }
 
-  partsOf(propId: number): readonly PropPart[] {
-    return this.#parts.get(propId)?.parts ?? [];
+  uproot(props: readonly Prop[]): void {
+    for (const { id } of props) {
+      this.#planted.delete(id);
+      this.#falls.delete(id);
+    }
   }
 
   update(broken: ReadonlySet<number>, dt: number): void {
+    this.#broken = broken;
     for (const id of broken) {
-      const known = this.#parts.get(id);
-      if (known && !this.#falls.has(id)) this.#falls.set(id, { prop: known.prop, axis: fallAxis(id), elapsed: 0 });
+      if (this.#planted.has(id) && !this.#falls.has(id)) this.#falls.set(id, { axis: fallAxis(id), elapsed: 0 });
     }
     for (const [id, fall] of this.#falls) {
-      if (!broken.has(id)) this.#standUp(id, fall.prop);
-      else if (fall.elapsed < style.toppleSeconds) this.#topple(id, fall, dt);
+      if (!broken.has(id)) this.#falls.delete(id);
+      else if (fall.elapsed >= style.toppleSeconds) continue;
+      fall.elapsed = Math.min(style.toppleSeconds, fall.elapsed + dt);
+      this.#place(id);
     }
   }
 
-  #topple(id: number, fall: Fall, dt: number): void {
-    fall.elapsed = Math.min(style.toppleSeconds, fall.elapsed + dt);
-    const angle = style.toppleAngle * fallCurve(fall.elapsed / style.toppleSeconds);
-    this.#place(id, fall.prop, this.#tilt.setFromAxisAngle(fall.axis, angle));
+  #register(prop: Prop, parts: readonly PropPart[]): void {
+    const known = this.#planted.get(prop.id);
+    if (known) known.parts.push(...parts);
+    else this.#planted.set(prop.id, { prop, parts: [...parts] });
+    if (this.#broken.has(prop.id) && !this.#falls.has(prop.id)) {
+      this.#falls.set(prop.id, { axis: fallAxis(prop.id), elapsed: style.toppleSeconds });
+    }
+    for (const part of parts) this.#write(prop, part);
   }
 
-  #standUp(id: number, prop: Prop): void {
-    this.#falls.delete(id);
-    this.#place(id, prop, this.#tilt.identity());
-  }
-
-  #register(prop: Prop, part: PropPart): void {
-    const known = this.#parts.get(prop.id);
-    if (known) known.parts.push(part);
-    else this.#parts.set(prop.id, { prop, parts: [part] });
-    this.#write(prop, part, this.#tilt.identity());
-  }
-
-  #place(id: number, prop: Prop, tilt: Quaternion): void {
-    for (const part of this.partsOf(id)) {
-      this.#write(prop, part, tilt);
+  #place(id: number): void {
+    const known = this.#planted.get(id);
+    if (!known) return;
+    for (const part of known.parts) {
+      this.#write(known.prop, part);
       part.mesh.instanceMatrix.needsUpdate = true;
     }
   }
 
-  #write(prop: Prop, { mesh, index, local }: PropPart, tilt: Quaternion): void {
-    this.#turn.setFromAxisAngle(UP, -prop.heading).premultiply(tilt);
+  #write(prop: Prop, { mesh, index, local }: PropPart): void {
+    this.#turn.setFromAxisAngle(UP, -prop.heading).premultiply(this.#tiltOf(prop.id));
     this.#matrix.compose(this.#position.set(prop.x, prop.y, prop.z), this.#turn, this.#scale.setScalar(prop.scale));
     if (local) this.#matrix.multiply(local);
     mesh.setMatrixAt(index, this.#matrix);
   }
 
-  #byChunk(props: readonly Prop[]): Prop[][] {
-    const groups = new Map<number, Prop[]>();
-    for (const prop of props) {
-      const key = this.#layout.keyAt(prop);
-      const group = groups.get(key);
-      if (group) group.push(prop);
-      else groups.set(key, [prop]);
-    }
-    return [...groups.values()];
+  #tiltOf(id: number): Quaternion {
+    const fall = this.#falls.get(id);
+    if (!fall) return this.#tilt.identity();
+    return this.#tilt.setFromAxisAngle(fall.axis, style.toppleAngle * fallCurve(fall.elapsed / style.toppleSeconds));
   }
 }
 

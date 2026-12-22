@@ -17,10 +17,13 @@ export class CityLoader {
     this.#api = api;
   }
 
-  async load({ area, network, draft }: RaceRequest, { announce, onUnknownDrivingSide }: Loading): Promise<LoadedCity> {
+  async load({ area, network, draft, route }: RaceRequest, { announce, onUnknownDrivingSide }: Loading): Promise<LoadedCity> {
     const key = `${area.lat},${area.lon},${area.size}`;
+    const start = route.line.at(route.startS);
     if (this.#current?.key === key) {
+      await announce("paint");
       this.#current.view.setClosedEdges(draft.closedEdges);
+      this.#current.view.moveTo(start);
       return this.#current;
     }
 
@@ -40,7 +43,7 @@ export class CityLoader {
     const city = buildCity({ area, network, scenery, terrain, drivingSide });
     await announce("paint");
     await texturesRequest;
-    const view = buildCityView(city, draft.closedEdges);
+    const view = buildCityView(city, draft.closedEdges, start);
     this.#current?.view.dispose();
     this.#current = { key, city, view };
     return this.#current;

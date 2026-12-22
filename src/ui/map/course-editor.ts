@@ -1,0 +1,153 @@
+import { planRoute } from "../../course/planner";
+import type { Anchor, CourseDraft, RoutePlan } from "../../course/types";
+import type { RoadNetwork } from "../../world/road-network";
+import settings from "../../../config/map.json";
+
+export type Tool = "start" | "checkpoint" | "finish" | "erase";
+export type MarkerRef = { kind: "start" } | { kind: "finish" } | { kind: "checkpoint"; index: number };
+export type PlacedMarker = { ref: MarkerRef; anchor: Anchor };
+
+export function emptyDraft(): CourseDraft {
+  return { isCircuit: false, laps: settings.defaults.laps, stops: [], closedEdges: new Set() };
+}
+
+export class CourseEditor {
+  readonly network: RoadNetwork;
+  readonly #onChange: () => void;
+  readonly #history: CourseDraft[] = [];
+  #draft: CourseDraft;
+  #plan: RoutePlan;
+  #tool: Tool;
+
+  constructor(network: RoadNetwork, draft: CourseDraft, onChange: () => void) {
+    this.network = network;
+    this.#onChange = onChange;
+    this.#draft = draft;
+    this.#plan = planRoute(network, this.draft);
+    this.#tool = this.#nextTool();
+  }
+
+  get draft(): CourseDraft {
+    return this.#draft.isCircuit ? { ...this.#draft, finish: undefined } : this.#draft;
+  }
+
+  get plan(): RoutePlan {
+    return this.#plan;
+  }
+
+  get tool(): Tool {
+    return this.#tool;
+  }
+
+  get canUndo(): boolean {
+    return this.#history.length > 0;
+  }
+
+  get isEmpty(): boolean {
+    const { start, finish, stops, closedEdges } = this.#draft;
+    return !start && !finish && stops.length === 0 && closedEdges.size === 0;
+  }
+
+  get markers(): PlacedMarker[] {
+    const { start, finish, stops } = this.draft;
+    return [
+      ...(start ? [{ ref: { kind: "start" } as const, anchor: start }] : []),
+      ...stops.map((anchor, index) => ({ ref: { kind: "checkpoint", index } as const, anchor })),
+      ...(finish ? [{ ref: { kind: "finish" } as const, anchor: finish }] : []),
+    ];
+  }
+
+  pickTool(tool: Tool): void {
+    if (tool === "finish" && this.#draft.isCircuit) return;
+    this.#tool = tool;
+    this.#onChange();
+  }
+
+  place(anchor: Anchor, onRouteWithin: number): void {
+    if (this.#tool === "start") this.#change({ start: anchor });
+    if (this.#tool === "finish") this.#change({ finish: anchor });
+    if (this.#tool === "checkpoint") {
+      const index = this.#stopIndexFor(anchor, onRouteWithin);
+      this.#change({ stops: this.#draft.stops.toSpliced(index, 0, anchor) });
+      return;
+    }
+    this.pickTool(this.#nextTool());
+  }
+
+  toggleClosure(edgeId: number): void {
+    const closedEdges = new Set(this.#draft.closedEdges);
+    if (!closedEdges.delete(edgeId)) closedEdges.add(edgeId);
+    this.#change({ closedEdges });
+  }
+
+  remove(ref: MarkerRef): void {
+    if (ref.kind === "checkpoint") this.#change({ stops: this.#draft.stops.toSpliced(ref.index, 1) });
+    else this.#change({ [ref.kind]: undefined });
+  }
+
+  beginMove(): void {
+    this.#remember();
+  }
+
+  move(ref: MarkerRef, anchor: Anchor): void {
+    if (ref.kind === "checkpoint") this.#apply({ stops: this.#draft.stops.with(ref.index, anchor) });
+    else this.#apply({ [ref.kind]: anchor });
+  }
+
+  setCircuit(isCircuit: boolean): void {
+    if (isCircuit === this.#draft.isCircuit) return;
+    this.#change({ isCircuit });
+    if (this.#tool !== "erase") this.pickTool(this.#nextTool());
+  }
+
+  setLaps(laps: number): void {
+    this.#change({ laps });
+  }
+
+  clear(): void {
+    this.#change({ start: undefined, finish: undefined, stops: [], closedEdges: new Set() });
+    this.pickTool(this.#nextTool());
+  }
+
+  undo(): void {
+    const previous = this.#history.pop();
+    if (!previous) return;
+    this.#show(previous);
+    if (this.#tool !== "erase") this.pickTool(this.#nextTool());
+  }
+
+  #nextTool(): Tool {
+    const { start, finish, isCircuit } = this.#draft;
+    if (!start) return "start";
+    return isCircuit || finish ? "checkpoint" : "finish";
+  }
+
+  #stopIndexFor(anchor: Anchor, onRouteWithin: number): number {
+    const { stops } = this.#draft;
+    const line = this.#plan.route?.line;
+    const hit = line?.nearest(anchor);
+    if (!line || !hit || hit.distance > onRouteWithin) return stops.length;
+    const next = stops.findIndex((stop) => line.nearest(stop).s > hit.s);
+    return next === -1 ? stops.length : next;
+  }
+
+  #change(changes: Partial<CourseDraft>): void {
+    this.#remember();
+    this.#apply(changes);
+  }
+
+  #remember(): void {
+    this.#history.push(this.#draft);
+    if (this.#history.length > settings.undoLimit) this.#history.shift();
+  }
+
+  #apply(changes: Partial<CourseDraft>): void {
+    this.#show({ ...this.#draft, ...changes });
+  }
+
+  #show(draft: CourseDraft): void {
+    this.#draft = draft;
+    this.#plan = planRoute(this.network, this.draft);
+    this.#onChange();
+  }
+}

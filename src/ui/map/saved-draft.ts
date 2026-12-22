@@ -1,0 +1,86 @@
+import type { CourseDetails, SavedCourse } from "../../course/course-store";
+import { snapToRoad } from "../../course/planner";
+import type { Anchor, CourseDraft, RaceSetup, Route } from "../../course/types";
+import { distance } from "../../geo/polyline";
+import type { Area, Point } from "../../geo/projection";
+import type { RoadNetwork } from "../../world/road-network";
+
+export type RestoredDraft = { draft: CourseDraft; lostPoints: number };
+export type CourseParts = {
+  name: string;
+  area: Area;
+  network: RoadNetwork;
+  draft: CourseDraft;
+  route: Route;
+  setup: RaceSetup;
+};
+
+const SAME_PLACE_M = 1;
+
+export function toCourseDetails({ name, area, network, draft, route, setup }: CourseParts): CourseDetails {
+  const { start, finish, stops, closedEdges, isCircuit, laps } = draft;
+  if (!start) throw new Error("a course without a start cannot be saved");
+  return {
+    name,
+    area,
+    isCircuit,
+    laps,
+    start: toPoint(start),
+    ...(finish ? { finish: toPoint(finish) } : {}),
+    stops: stops.map(toPoint),
+    closures: [...closedEdges].map((id) => middleOf(network, id)),
+    raceLength: route.raceLength,
+    setup,
+  };
+}
+
+export function restoreDraft(network: RoadNetwork, course: SavedCourse): RestoredDraft {
+  const snap = (point: Point | undefined): Anchor | undefined => point && snapToRoad(network, point);
+  const start = snap(course.start);
+  const finish = snap(course.finish);
+  const stops = course.stops.map(snap).filter((anchor) => anchor !== undefined);
+  const closures = course.closures.map(snap).filter((anchor) => anchor !== undefined);
+  const wanted = 1 + (course.finish ? 1 : 0) + course.stops.length + course.closures.length;
+  const found = [start, finish].filter(Boolean).length + stops.length + closures.length;
+  return {
+    draft: {
+      isCircuit: course.isCircuit,
+      laps: course.laps,
+      start,
+      finish,
+      stops,
+      closedEdges: new Set(closures.map(({ edgeId }) => edgeId)),
+    },
+    lostPoints: wanted - found,
+  };
+}
+
+export function hasSameLayout(a: CourseDetails, b: CourseDetails): boolean {
+  return (
+    a.isCircuit === b.isCircuit &&
+    (!a.isCircuit || a.laps === b.laps) &&
+    a.area.lat === b.area.lat &&
+    a.area.lon === b.area.lon &&
+    a.area.size === b.area.size &&
+    areSamePlaces(layoutPoints(a), layoutPoints(b)) &&
+    a.closures.length === b.closures.length &&
+    a.closures.every((closure) => b.closures.some((other) => distance(closure, other) < SAME_PLACE_M))
+  );
+}
+
+function layoutPoints({ start, stops, finish }: CourseDetails): Point[] {
+  return [start, ...stops, ...(finish ? [finish] : [])];
+}
+
+function areSamePlaces(a: Point[], b: Point[]): boolean {
+  return a.length === b.length && a.every((point, i) => distance(point, b[i]) < SAME_PLACE_M);
+}
+
+function middleOf(network: RoadNetwork, edgeId: number): Point {
+  const { line } = network.edges[edgeId];
+  return toPoint(line.at(line.length / 2));
+}
+
+function toPoint({ x, z }: Point): Point {
+  return { x, z };
+}

@@ -1,0 +1,116 @@
+import race from "../../../config/race.json";
+import text from "../../../config/text/map.json";
+import type { CourseDetails, CourseStore, SavedCourse } from "../../course/course-store";
+import { snapToRoad } from "../../course/planner";
+import type { Anchor, RaceSetup, Route, RouteProblem } from "../../course/types";
+import type { Area, Point } from "../../geo/projection";
+import type { RoadEdge, RoadNetwork } from "../../world/road-network";
+import { fill } from "../dom";
+import { CourseEditor, emptyDraft } from "./course-editor";
+import { countOf, formatLength } from "./format";
+import type { SignMessage } from "./guide-panel";
+import { hasSameLayout, restoreDraft, toCourseDetails } from "./saved-draft";
+import { defaultCourseName, streetName } from "./street-names";
+
+type SessionOptions = {
+  area: Area;
+  network: RoadNetwork;
+  setup: RaceSetup;
+  course?: SavedCourse;
+  onChange: () => void;
+};
+
+const ALARMS: Partial<Record<RouteProblem, string>> = text.build.alarm;
+
+export class CourseSession {
+  readonly area: Area;
+  readonly network: RoadNetwork;
+  readonly editor: CourseEditor;
+  readonly lostPoints: number;
+  setup: RaceSetup;
+  typedName = "";
+  #saved?: SavedCourse;
+
+  constructor({ area, network, setup, course, onChange }: SessionOptions) {
+    const { draft, lostPoints } = course ? restoreDraft(network, course) : { draft: emptyDraft(), lostPoints: 0 };
+    this.area = area;
+    this.network = network;
+    this.lostPoints = lostPoints;
+    this.setup = course?.setup ?? setup;
+    this.#saved = course;
+    this.editor = new CourseEditor(network, draft, onChange);
+  }
+
+  get name(): string {
+    return this.typedName || this.defaultName;
+  }
+
+  get defaultName(): string {
+    return this.#unchangedCourse?.name ?? defaultCourseName(this.network, this.editor.draft);
+  }
+
+  get isSaved(): boolean {
+    const saved = this.#unchangedCourse;
+    if (!saved || saved.name !== this.name) return false;
+    const { traffic, rivals, carId } = saved.setup;
+    return traffic === this.setup.traffic && rivals === this.setup.rivals && carId === this.setup.carId;
+  }
+
+  get problem(): string | undefined {
+    const { problem } = this.editor.plan;
+    return problem && fill(text.problems[problem], { min: formatLength(race.minRouteM) });
+  }
+
+  get sign(): SignMessage {
+    const { route, problem } = this.editor.plan;
+    if (route) return { title: this.name, detail: describeRoute(route) };
+    const alarm = ALARMS[problem];
+    return { title: alarm ?? text.build.title, detail: this.problem ?? "", isAlarm: alarm !== undefined };
+  }
+
+  snap(point: Point, maxDistance: number): { anchor: Anchor; edge: RoadEdge; street: string } | undefined {
+    const anchor = snapToRoad(this.network, point, maxDistance);
+    if (!anchor) return undefined;
+    const edge = this.network.edges[anchor.edgeId];
+    return { anchor, edge, street: streetName(edge) };
+  }
+
+  save(store: CourseStore): SavedCourse {
+    const details = this.#details;
+    if (!details) throw new Error("a course without a route cannot be saved");
+    const known = this.#unchangedCourse ?? store.list().find((course) => hasSameLayout(course, details));
+    this.#saved = store.save({ ...details, name: this.typedName || (known?.name ?? details.name), id: known?.id });
+    return this.#saved;
+  }
+
+  noteRenamed(course: SavedCourse): void {
+    if (this.#saved?.id !== course.id) return;
+    this.#saved = course;
+    this.typedName = "";
+  }
+
+  noteRemoved(id: string): void {
+    if (this.#saved?.id === id) this.#saved = undefined;
+  }
+
+  get #details(): CourseDetails | undefined {
+    const { plan, draft } = this.editor;
+    if (!plan.route) return undefined;
+    const { area, network, setup } = this;
+    const name = defaultCourseName(network, draft);
+    return toCourseDetails({ name, area, network, draft, route: plan.route, setup });
+  }
+
+  get #unchangedCourse(): SavedCourse | undefined {
+    const details = this.#details;
+    return this.#saved && details && hasSameLayout(this.#saved, details) ? this.#saved : undefined;
+  }
+}
+
+function describeRoute({ isCircuit, laps, lapLength, turns }: Route): string {
+  return fill(isCircuit ? text.route.circuit : text.route.sprint, {
+    laps: countOf(laps, text.route.laps),
+    length: formatLength(lapLength),
+    turns: countOf(turns.length, text.route.turns),
+  });
+}

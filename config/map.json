@@ -1,0 +1,17 @@
+{
+  "styleUrl": "https://tiles.openfreemap.org/styles/positron",
+  "glyphsUrl": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  "labelFont": "Noto Sans Bold",
+  "startArea": { "lat": 37.8022, "lon": -122.4175, "size": 1200 },
+  "sizeStepM": 100,
+  "frame": { "comfortable": 0.56, "largest": 0.86, "smallest": 0.24 },
+  "courseFitPaddingPx": 56,
+  "snapPx": 34,
+  "maxSnapM": 60,
+  "insertOnRoutePx": 12,
+  "loadingSlowSeconds": 12,
+  "loadingVerySlowSeconds": 120,
+  "defaults": { "laps": 2, "traffic": "light", "rivals": 3, "carId": "comet" },
+  "statBarFloor": 0.3,
+  "undoLimit": 100
+}

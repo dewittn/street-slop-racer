@@ -1,0 +1,140 @@
+{
+  "steps": { "find": "Find", "build": "Build", "setup": "Race" },
+  "find": {
+    "title": "Where do you want to race?",
+    "subtitle": "Drag the map until the square covers the streets you want.",
+    "searchLabel": "Search for a place",
+    "searchPlaceholder": "City or address",
+    "searchButton": "Search",
+    "searching": "Searching…",
+    "noResults": "Nothing found for “{query}”. Check the spelling or add the city.",
+    "searchFailed": "The search didn't work. {reason}",
+    "sizeLabel": "Size of the square",
+    "sizeHint": "Bigger squares take longer to load.",
+    "useArea": "Use this area",
+    "replaceHint": "Using a new area starts a new course. Go to Build to keep working on this one."
+  },
+  "loading": {
+    "title": "Loading streets",
+    "openingTitle": "Opening {name}",
+    "elapsed": "{seconds} s",
+    "early": "Asking OpenStreetMap for the streets in this square.",
+    "slow": "Still waiting. The public map servers are slow today, and a new place can take up to two minutes.",
+    "verySlow": "This is taking longer than usual. You can keep waiting, or cancel and try a smaller square.",
+    "onceOnly": "A place only has to load slowly once. After that it opens right away.",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "pickAnother": "Pick another area",
+    "failedTitle": "The streets didn't load",
+    "noStreets": "There are no streets to drive on in this square. Pick another spot."
+  },
+  "saved": {
+    "heading": "Your courses",
+    "empty": "Courses you race are kept here.",
+    "place": "{length} in a {size} square",
+    "bestTime": "Best {time}, {traffic}",
+    "noTime": "Not finished yet",
+    "open": "Open",
+    "rename": "Rename",
+    "saveName": "Save name",
+    "nameLabel": "New name for {name}",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirmDelete": "Delete for good",
+    "keep": "Keep it",
+    "lostPoints": "{count} of this course's markers no longer sit on a street, so they were left out.",
+    "traffic": { "none": "no traffic", "light": "light traffic", "heavy": "heavy traffic" }
+  },
+  "build": {
+    "title": "Build your course",
+    "sprint": "Point to point",
+    "circuit": "Circuit",
+    "shapeLabel": "Course type",
+    "lapsLabel": "Laps",
+    "toolsLabel": "Tools",
+    "tools": { "start": "Start", "checkpoint": "Checkpoint", "finish": "Finish", "erase": "Erase" },
+    "keys": { "start": "S", "checkpoint": "C", "finish": "F", "erase": "E" },
+    "toolHints": {
+      "start": "You can drag any marker later to move it.",
+      "checkpoint": "Pick a street the race has to pass through. On the route itself, it lands between the markers around it.",
+      "finish": "The race is over the moment you cross this line.",
+      "erase": "Pick a marker to remove it, or a street to close it. Pick a closed street to reopen it."
+    },
+    "signs": { "start": "GO", "finish": "END" },
+    "undo": "Undo",
+    "clear": "Clear course",
+    "itinerary": "On this course",
+    "markers": { "start": "Start", "checkpoint": "Checkpoint {number}", "finish": "Finish" },
+    "markerLabel": "{marker} on {street}. Drag to move it, or press Delete to remove it.",
+    "remove": "Remove {marker}",
+    "closed": "{street}, closed",
+    "reopen": "Reopen {street}",
+    "closeStreet": "Close {street}",
+    "streetIsClosed": "{street} is closed here. Reopen it with Erase first.",
+    "noStreetNearby": "No street close enough. Pick a spot on one of the dark streets.",
+    "next": "Set up the race",
+    "alarm": { "no-path": "No way through", "too-short": "Too short to race" }
+  },
+  "problems": {
+    "needs-start": "Pick a street for the start line.",
+    "needs-finish": "Now pick a street for the finish line.",
+    "needs-stop": "Add a checkpoint so the circuit has somewhere to go.",
+    "no-path": "No open street links these markers. Reopen a street or move a marker.",
+    "too-short": "The course has to be at least {min} long. Move the markers further apart."
+  },
+  "route": {
+    "sprint": "{length}, {turns}",
+    "circuit": "{laps} of {length}, {turns}",
+    "turns": { "one": "1 turn", "other": "{count} turns" },
+    "laps": { "one": "1 lap", "other": "{count} laps" }
+  },
+  "names": {
+    "sprint": "{start} to {finish}",
+    "sameStreet": "{start} sprint",
+    "circuit": "{start} and {stop} circuit",
+    "sameStreetCircuit": "{start} circuit",
+    "unnamed": "Unnamed street",
+    "service": "Service road"
+  },
+  "setup": {
+    "notReady": { "title": "Not ready to race yet", "detail": "Go back to Build to finish the course." },
+    "nameLabel": "Course name",
+    "trafficLabel": "Traffic",
+    "traffic": {
+      "none": { "label": "None", "detail": "Empty streets. It's you and your rivals." },
+      "light": { "label": "Light", "detail": "A few cars that stop at red lights. You don't have to." },
+      "heavy": { "label": "Heavy", "detail": "Rush hour. Everyone else obeys the signals, so expect queues." }
+    },
+    "rivalsLabel": "Rivals",
+    "rivals": { "0": "Alone" },
+    "lapsLabel": "Laps",
+    "carLabel": "Car",
+    "stats": { "topSpeedKmh": "Top speed", "acceleration": "Acceleration", "grip": "Grip", "massKg": "Weight" },
+    "world": {
+      "loading": "Buildings and hills are loading. You can press Race before they're done.",
+      "ready": "Buildings and hills are ready.",
+      "failed": "Buildings and hills didn't load. Pressing Race tries again."
+    },
+    "save": "Save without racing",
+    "saved": "Saved",
+    "race": "Race"
+  },
+  "notice": {
+    "dismiss": "Dismiss",
+    "mapFailed": "The background map didn't load, so only the streets are shown. Check your connection.",
+    "tilesFailed": "Parts of the background map didn't load. Check your connection.",
+    "notSaved": "This course wasn't saved. {reason}"
+  },
+  "store": {
+    "damaged": "Your saved courses can't be read ({detail}). Nothing was deleted.",
+    "unknown": "That course is no longer saved.",
+    "invalid": "The course can't be saved ({detail}).",
+    "blocked": "The browser refused to store it ({detail})."
+  },
+  "attribution": "Streets from OpenStreetMap",
+  "mapLabel": "Map",
+  "streetTypes": {
+    "Street": "St", "Avenue": "Ave", "Boulevard": "Blvd", "Road": "Rd", "Drive": "Dr", "Lane": "Ln", "Court": "Ct",
+    "Place": "Pl", "Terrace": "Ter", "Highway": "Hwy", "Parkway": "Pkwy", "Square": "Sq", "Circle": "Cir", "Alley": "Aly"
+  }
+}

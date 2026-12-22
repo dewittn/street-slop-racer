@@ -1,0 +1,335 @@
+.map-screen {
+  .place-search__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-s);
+  }
+
+  .places {
+    display: grid;
+    margin-top: var(--space-s);
+  }
+
+  .place {
+    display: grid;
+    width: 100%;
+    padding: 0.6rem 0.2rem 0.5rem;
+    border: 0;
+    border-bottom: 1px solid var(--color-kerb);
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .place:hover .place__name {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .place__name {
+    font-weight: 700;
+  }
+
+  .place__region {
+    overflow: hidden;
+    color: var(--color-muted);
+    font-size: 0.88rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .place-search + .hint {
+    margin-top: var(--space-s);
+  }
+
+  .size-field__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .size-field__value {
+    font-size: 1.35rem;
+    font-weight: 800;
+  }
+
+  .slider {
+    --slider-share: 0;
+    width: 100%;
+    height: 2.75rem;
+    margin: 0;
+    background: transparent;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .slider::-webkit-slider-runnable-track {
+    height: 1.1rem;
+    border-radius: 3px;
+    background:
+      repeating-linear-gradient(90deg, var(--color-sign-white) 0 14px, transparent 14px 26px) center / 100% 2px no-repeat,
+      linear-gradient(90deg, var(--color-sign-green) calc(var(--slider-share) * 100%), var(--color-kerb) 0);
+  }
+
+  .slider::-moz-range-track {
+    height: 1.1rem;
+    border-radius: 3px;
+    background:
+      repeating-linear-gradient(90deg, var(--color-sign-white) 0 14px, transparent 14px 26px) center / 100% 2px no-repeat,
+      linear-gradient(90deg, var(--color-sign-green) calc(var(--slider-share) * 100%), var(--color-kerb) 0);
+  }
+
+  .slider::-webkit-slider-thumb {
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-top: -0.325rem;
+    border: 3px solid var(--color-asphalt);
+    border-radius: 5px;
+    background: var(--color-lane-yellow);
+    appearance: none;
+    transform: rotate(45deg);
+  }
+
+  .slider::-moz-range-thumb {
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 3px solid var(--color-asphalt);
+    border-radius: 5px;
+    background: var(--color-lane-yellow);
+    transform: rotate(45deg);
+  }
+
+  .loading {
+    display: grid;
+    gap: var(--space-m);
+    padding-top: 0.9rem;
+  }
+
+  .loading__elapsed {
+    font-size: 4.6rem;
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .loading__message {
+    min-height: 4.2em;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+
+  .loading__road {
+    position: relative;
+    height: 4.2rem;
+    margin: 0 calc(var(--space-m) * -1);
+    border-block: 3px solid var(--color-sign-white);
+    background: repeating-linear-gradient(90deg, var(--color-lane-yellow) 0 34px, transparent 34px 68px) 0 50% / 200% 4px repeat-x
+      var(--color-asphalt-raised);
+    animation: road-passes 0.55s linear infinite;
+  }
+
+  .loading__road .car-icon {
+    position: absolute;
+    top: 50%;
+    left: 34%;
+    width: 5.4rem;
+    translate: 0 -50%;
+  }
+
+  .loading__road .sign {
+    position: absolute;
+    top: 50%;
+    left: 62%;
+    display: none;
+    width: 3.6rem;
+    translate: 0 -50%;
+  }
+
+  .loading.has-failed .loading__road {
+    animation-play-state: paused;
+  }
+
+  .loading.has-failed .loading__road .sign {
+    display: block;
+  }
+
+  .saved__list {
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  .saved-course {
+    padding-top: 0.8rem;
+    border-top: 2px solid var(--color-kerb);
+  }
+
+  .saved-course__name {
+    font-size: 1.12rem;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .saved-course__detail {
+    color: var(--color-muted);
+    font-size: 0.92rem;
+  }
+
+  .saved-course__time {
+    font-size: 0.92rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .saved-course__actions {
+    display: flex;
+    gap: 0.3rem;
+    margin-top: 0.5rem;
+  }
+
+  .saved-course__rename {
+    display: grid;
+  }
+
+  .course-shape {
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  .choices--tools .choices__options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .choices--tools .choice {
+    justify-items: center;
+    gap: 0.35rem;
+    padding: 0.8rem 0.2rem 0.6rem;
+  }
+
+  .choices--tools .choice__label {
+    font-size: 0.82rem;
+  }
+
+  .choices--tools .sign {
+    width: 2.75rem;
+  }
+
+  .choice__key {
+    color: var(--color-muted);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .choice:has(:checked) .choice__key {
+    color: #4a5058;
+  }
+
+  .tool-hint {
+    min-height: 3.9em;
+    margin-top: var(--space-s);
+  }
+
+  .itinerary__row {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    border-top: 1px solid var(--color-kerb);
+  }
+
+  .itinerary__street {
+    overflow: hidden;
+    padding-top: 0.15rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .itinerary__remove {
+    width: 2.75rem;
+    height: 2.6rem;
+    border: 0;
+    background: transparent;
+    color: var(--color-muted);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .itinerary__remove:hover {
+    color: var(--color-sign-white);
+  }
+
+  .race-counts {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .choices--stack .choice {
+    grid-template-columns: 4.2rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .choices--cars .choice {
+    grid-template-columns: 5rem minmax(0, 1fr);
+    column-gap: 0.9rem;
+    padding-block: 0.75rem;
+  }
+
+  .choices--cars .car-icon {
+    grid-row: 1 / 3;
+    align-self: center;
+    width: 5rem;
+  }
+
+  .car-stats {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.3rem 1rem;
+    margin-top: 0.6rem;
+  }
+
+  .car-stat {
+    display: grid;
+    grid-template-columns: 5.6rem minmax(0, 1fr);
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .car-stat__bar {
+    position: relative;
+    height: 0.5rem;
+    background: var(--color-kerb);
+  }
+
+  .car-stat__bar::before {
+    position: absolute;
+    inset: 0 calc((1 - var(--share)) * 100%) 0 0;
+    background: var(--color-sign-white);
+    content: "";
+  }
+
+  .choice:has(:checked) .car-stat__bar {
+    background: #c9ccca;
+  }
+
+  .choice:has(:checked) .car-stat__bar::before {
+    background: var(--color-sign-green);
+  }
+}
+
+@keyframes road-passes {
+  to {
+    background-position-x: -68px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .map-screen .choices--tools .choice__label {
+    font-size: 0.74rem;
+  }
+}

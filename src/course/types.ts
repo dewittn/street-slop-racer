@@ -6,6 +6,7 @@ export type Anchor = Point & { edgeId: number; s: number };
 
 export type CourseDraft = {
   isCircuit: boolean;
+  isOpen: boolean;
   laps: number;
   start?: Anchor;
   finish?: Anchor;
@@ -14,12 +15,13 @@ export type CourseDraft = {
 };
 
 export type GateKind = "start" | "checkpoint" | "finish";
-export type Gate = Point & { s: number; dirX: number; dirZ: number; halfWidth: number; kind: GateKind };
+export type Gate = Point & { s: number; dirX: number; dirZ: number; halfWidth: number; kind: GateKind; edgeId: number };
 export type Turn = Point & { s: number; dirX: number; dirZ: number; direction: "left" | "right"; angle: number };
 
 export type Route = {
   line: Polyline;
   isCircuit: boolean;
+  isOpen: boolean;
   laps: number;
   startS: number;
   lapLength: number;

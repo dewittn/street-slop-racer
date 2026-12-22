@@ -33,6 +33,19 @@ extracting roads or collision shapes from its tiles.
 - Terrain vertices under roads have `terrain.roadBed[i] > 0`. Draw those vertices lower by that amount so the road
   surface, which follows `heightAt`, covers them.
 
+## Course types
+
+| | `isCircuit` | `isOpen` | Gates |
+|---|---|---|---|
+| Point to point | false | false | Placed checkpoints, plus automatic ones that keep racers on the route |
+| Circuit | true | false | The same, once per lap |
+| Open | false | true | Only placed checkpoints and the finish |
+
+On an open route, racers may take any street. `route.line` is only the shortest way: it sets the starting grid and is a
+hint on the map. `route.turns` is empty, and gates count from either direction. Racers are ranked by `distanceLeft`, the
+driving distance to the finish over open streets, through any checkpoints they still have to pass. The next target is
+always `route.gates[racer.nextGate]`.
+
 ## Rules for the code
 
 - No comments. ESLint enforces this. Name things so they aren't needed, and put quirks in `docs/`.

@@ -8,7 +8,7 @@ export type MarkerRef = { kind: "start" } | { kind: "finish" } | { kind: "checkp
 export type PlacedMarker = { ref: MarkerRef; anchor: Anchor };
 
 export function emptyDraft(): CourseDraft {
-  return { isCircuit: false, laps: settings.defaults.laps, stops: [], closedEdges: new Set() };
+  return { isCircuit: false, isOpen: false, laps: settings.defaults.laps, stops: [], closedEdges: new Set() };
 }
 
 export class CourseEditor {

@@ -45,6 +45,7 @@ export function restoreDraft(network: RoadNetwork, course: SavedCourse): Restore
   return {
     draft: {
       isCircuit: course.isCircuit,
+      isOpen: false,
       laps: course.laps,
       start,
       finish,

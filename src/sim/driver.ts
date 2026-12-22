@@ -68,6 +68,10 @@ export class Driver implements Racer {
     return this.progress.travelled;
   }
 
+  get distanceLeft(): number {
+    return this.progress.distanceLeft;
+  }
+
   get nextGate(): number {
     return this.progress.nextGate;
   }

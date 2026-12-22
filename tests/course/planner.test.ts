@@ -17,6 +17,7 @@ const network = buildRoadNetwork(
 const at = (x: number, z: number) => snapToRoad(network, { x, z }) as Anchor;
 const draft = (changes: Partial<CourseDraft>): CourseDraft => ({
   isCircuit: false,
+  isOpen: false,
   laps: 1,
   stops: [],
   closedEdges: new Set(),
@@ -55,6 +56,16 @@ describe("planRoute", () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
     expect(route?.turns).toHaveLength(1);
     expect(route?.turns[0].direction).toBe("right");
+  });
+
+  test("an open course has only the gates that were placed", () => {
+    const course = { start: at(-250, 0), stops: [at(150, 0)], finish: at(150, 300) };
+    const open = planRoute(network, draft({ ...course, isOpen: true })).route;
+    const kinds = open?.gates.map(({ kind }) => kind);
+    expect(kinds).toEqual(["start", "checkpoint", "finish"]);
+    expect(open?.gates[1].x).toBeCloseTo(150, 0);
+    expect(open?.turns).toEqual([]);
+    expect(planRoute(network, draft(course)).route?.gates.length).toBeGreaterThan(3);
   });
 
   test("a circuit closes on itself without turning back", () => {

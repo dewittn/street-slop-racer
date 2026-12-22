@@ -34,6 +34,10 @@ export class Progress {
     return this.#position - this.#route.startS;
   }
 
+  get distanceLeft(): number {
+    return Math.max(0, this.#route.raceLength - this.travelled);
+  }
+
   get isGoingWrongWay(): boolean {
     return this.#wrongWayFor > WRONG_WAY_SECONDS;
   }

@@ -6,6 +6,7 @@ import { findPath, type Heading, type Span } from "./path-search";
 import type { Anchor, CourseDraft, Gate, GateKind, Route, RoutePlan, RouteProblem, Turn } from "./types";
 
 type Leg = { spans: Span[]; endsAt: number };
+type Frame = Pick<Route, "line" | "isCircuit" | "startS" | "lapLength">;
 type Course = { line: Polyline; spans: Span[]; stops: number[] };
 
 const DEFAULT_SNAP_M = 60;
@@ -121,14 +122,16 @@ function averageAround(points: readonly Point[], index: number, isLoop: boolean)
 function describeRoute(network: RoadNetwork, course: Course, draft: CourseDraft): Route {
   const { line } = course;
   const { isCircuit } = draft;
+  const isOpen = draft.isOpen && !isCircuit;
   const laps = isCircuit ? Math.max(1, draft.laps) : 1;
   const lapLength = isCircuit ? line.length : line.length - FINISH_MARGIN_M - GRID_DEPTH_M;
-  const frame = { line, isCircuit, startS: GRID_DEPTH_M, lapLength };
-  const turns = findTurns(line, isCircuit);
-  const checkpoints = checkpointPositions(frame, turns, course.stops);
+  const frame = { line, isCircuit, isOpen, startS: GRID_DEPTH_M, lapLength };
+  const turns = isOpen ? [] : findTurns(line, isCircuit);
+  const checkpoints = isOpen ? placedCheckpoints(frame, course.stops) : checkpointPositions(frame, turns, course.stops);
   const gateAt = (s: number, kind: GateKind): Gate => {
     const pose = line.at(isCircuit ? s % line.length : s);
-    return { ...pose, s, kind, halfWidth: widthAt(network, course.spans, pose) + GATE_KERB_M };
+    const { edgeId, halfWidth } = roadAt(network, course.spans, pose);
+    return { ...pose, s, kind, edgeId, halfWidth: halfWidth + GATE_KERB_M };
   };
   return {
     ...frame,
@@ -144,7 +147,11 @@ function describeRoute(network: RoadNetwork, course: Course, draft: CourseDraft)
   };
 }
 
-function checkpointPositions(frame: Pick<Route, "line" | "isCircuit" | "startS" | "lapLength">, turns: Turn[], stops: number[]): number[] {
+function placedCheckpoints({ startS, lapLength }: Frame, stops: number[]): number[] {
+  return stops.map((s) => Math.min(startS + lapLength - 1, Math.max(startS + 1, s)));
+}
+
+function checkpointPositions(frame: Frame, turns: Turn[], stops: number[]): number[] {
   const { startS, lapLength, line, isCircuit } = frame;
   const finishS = startS + lapLength;
   const unwrap = (s: number) => (isCircuit && s < startS ? s + line.length : s);
@@ -188,15 +195,15 @@ function findTurns(line: Polyline, isLoop: boolean): Turn[] {
   return turns;
 }
 
-function widthAt(network: RoadNetwork, spans: Span[], point: Point): number {
-  let best = { gap: Infinity, halfWidth: 0 };
+function roadAt(network: RoadNetwork, spans: Span[], point: Point): { edgeId: number; halfWidth: number } {
+  let best = { gap: Infinity, halfWidth: 0, edgeId: spans[0].edgeId };
   for (const { edgeId } of spans) {
     const { line, halfWidth } = network.edges[edgeId];
     const nearest = line.nearest(point);
     const gap = distance(point, nearest.point);
-    if (gap < best.gap - 0.5 || (gap < best.gap + 0.5 && halfWidth > best.halfWidth)) best = { gap, halfWidth };
+    if (gap < best.gap - 0.5 || (gap < best.gap + 0.5 && halfWidth > best.halfWidth)) best = { gap, halfWidth, edgeId };
   }
-  return best.halfWidth;
+  return best;
 }
 
 export function wrapRouteS(route: Route, s: number): number {

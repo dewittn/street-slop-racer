@@ -38,6 +38,7 @@ export type Racer = {
   paint: string;
   vehicle: VehicleState;
   travelled: number;
+  distanceLeft: number;
   nextGate: number;
   lap: number;
   place: number;

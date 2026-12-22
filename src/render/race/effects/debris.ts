@@ -8,6 +8,8 @@ type Shard = { life: number; floorY: number; speed: THREE.Vector3; spin: THREE.V
 
 const { capacity, gravity, bounce, slide, fadeSeconds, hiddenWithin, fullBeyond, kinds } = look.debris;
 
+export type Spot = { x: number; y: number; z: number; floorY: number };
+
 export class Debris {
   readonly mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   readonly #shards: Shard[];
@@ -39,7 +41,7 @@ export class Debris {
     this.mesh.visible = false;
   }
 
-  burst(kind: DebrisKind, x: number, y: number, z: number, vx: number, vz: number, tint?: THREE.Color, share = 1): void {
+  burst(kind: DebrisKind, { x, y, z, floorY }: Spot, vx: number, vz: number, tint?: THREE.Color, share = 1): void {
     const { count, size, spread, rise, height } = kinds[kind];
     const palette = this.#palettes[kind];
     for (let i = 0; i < count * share; i++) {
@@ -47,7 +49,7 @@ export class Debris {
       this.#next = (index + 1) % capacity;
       const shard = this.#shards[index];
       shard.life = fadeSeconds;
-      shard.floorY = y;
+      shard.floorY = floorY;
       shard.position.set(x + this.#spread(0.5), y + rangeOf(height, this.#random), z + this.#spread(0.5));
       shard.speed.set(vx + this.#spread(spread), this.#random() * rise, vz + this.#spread(spread));
       shard.spin.set(this.#spread(14), this.#spread(14), this.#spread(14));

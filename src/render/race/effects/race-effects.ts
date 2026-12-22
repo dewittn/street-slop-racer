@@ -10,7 +10,7 @@ import { blend, clamp } from "../easing";
 import { prefersCalm } from "../prefers-calm";
 import { sunDirection } from "../stage/haze";
 import { BoostFlames } from "./boost-flames";
-import { Debris } from "./debris";
+import { Debris, type Spot } from "./debris";
 import { SMOKE_FRAGMENT, SPARK_FRAGMENT } from "./particle-shaders";
 import { ParticlePool, type ParticleStyle } from "./particle-pool";
 import { SkidMarks, type SkidTrail } from "./skid-marks";
@@ -38,6 +38,7 @@ export class RaceEffects {
   readonly #sunInView = new THREE.Vector3();
   readonly #point = new THREE.Vector3();
   readonly #prefersCalm = prefersCalm();
+  readonly #spot: Spot = { x: 0, y: 0, z: 0, floorY: 0 };
 
   constructor(city: City, race: RaceView) {
     this.#ground = city.ground;
@@ -136,10 +137,9 @@ export class RaceEffects {
     const racer = race.racers.find(({ id }) => id === event.racerId);
     if (!racer) return;
     const { vx, vz } = racer.vehicle;
-    const { x, y, z } = event.at;
-    const floorY = this.#ground.heightAt(x, z, y);
+    const spot = this.#spotAt(event.at);
     if (event.type === "scrape") {
-      this.#throwSparks(x, floorY, z, vx * 0.5, vz * 0.5, sparks.perScrape);
+      this.#throwSparks(spot, vx * 0.5, vz * 0.5, sparks.perScrape);
       return;
     }
     if (event.isWreck) {
@@ -147,23 +147,25 @@ export class RaceEffects {
       return;
     }
     const force = clamp(event.severity, 0.2, 1);
-    this.#throwSparks(x, floorY, z, vx * 0.3, vz * 0.3, Math.round(sparks.perCrash * force));
-    this.#puff(particles.dust, x, floorY, z, Math.round(sparks.dustPerCrash * force));
-    if (force > look.debris.minSeverity) this.#debris.burst("car", x, floorY, z, vx * 0.35, vz * 0.35, fleet.rigFor(racer).paint);
+    this.#throwSparks(spot, vx * 0.3, vz * 0.3, Math.round(sparks.perCrash * force));
+    this.#puff(particles.dust, spot, Math.round(sparks.dustPerCrash * force));
+    if (force > look.debris.minSeverity) this.#debris.burst("car", spot, vx * 0.35, vz * 0.35, fleet.rigFor(racer).paint);
   }
 
   #burstWreck({ at, velocity }: CrashEvent, { vx, vz }: VehicleState, rig: CarRig): void {
-    const floorY = this.#ground.heightAt(at.x, at.z, at.y);
+    const spot = this.#spotAt(at);
     const away = impact.awayFromWall / (Math.hypot(vx - velocity.x, vz - velocity.z) || 1);
     const driftX = (vx + velocity.x * 0.4) * 0.5 + (vx - velocity.x) * away;
     const driftZ = (vz + velocity.z * 0.4) * 0.5 + (vz - velocity.z) * away;
-    this.#throwSparks(at.x, floorY, at.z, driftX, driftZ, impact.wreckSparks, impact.wreckSpread);
-    this.#puff(particles.dust, at.x + (vx - velocity.x) * away * DUST_AHEAD, floorY, at.z + (vz - velocity.z) * away * DUST_AHEAD, impact.wreckDust);
-    this.#debris.burst("wreck", at.x, floorY, at.z, driftX, driftZ, rig.paint);
-    rig.bodyPoint([0, impact.glassY, 0], this.#point);
-    this.#breakGlass(this.#point.x, this.#point.y, this.#point.z, driftX, driftZ, 1);
+    this.#throwSparks(spot, driftX, driftZ, impact.wreckSparks, impact.wreckSpread);
+    this.#debris.burst("wreck", spot, driftX, driftZ, rig.paint);
+    spot.x += (vx - velocity.x) * away * DUST_AHEAD;
+    spot.z += (vz - velocity.z) * away * DUST_AHEAD;
+    this.#puff(particles.dust, spot, impact.wreckDust);
+    rig.bodyPoint([0, sparks.height, 0], this.#point);
+    this.#breakGlass(this.#spotAt(this.#point), driftX, driftZ, 1);
     if (this.#prefersCalm) return;
-    this.#point.set(at.x, floorY + impact.flashY, at.z);
+    this.#point.set(at.x, this.#spotAt(at).y + impact.flashY, at.z);
     for (let i = 0; i < impact.flashes; i++) this.#sparks.emit(particles.flash, this.#point, vx * 0.2, 0.4, vz * 0.2, 1 - i * 0.3);
   }
 
@@ -171,21 +173,21 @@ export class RaceEffects {
     if (severity < impact.fromSeverity) return;
     const car = race.traffic.find(({ id }) => id === carId);
     if (!car) return;
-    const floorY = this.#ground.heightAt(at.x, at.z, at.y);
+    const spot = this.#spotAt(at);
     const driftX = velocity.x * 0.6;
     const driftZ = velocity.z * 0.6;
-    this.#throwSparks(at.x, floorY, at.z, driftX, driftZ, Math.round(impact.hitSparks * severity));
-    this.#puff(particles.dust, at.x, floorY, at.z, Math.round(impact.hitDust * severity));
-    this.#debris.burst("car", at.x, floorY, at.z, driftX, driftZ, fleet.rigForTraffic(car).paint);
-    this.#breakGlass(at.x, floorY + impact.glassY, at.z, driftX, driftZ, severity);
+    this.#throwSparks(spot, driftX, driftZ, Math.round(impact.hitSparks * severity));
+    this.#puff(particles.dust, spot, Math.round(impact.hitDust * severity));
+    this.#debris.burst("car", spot, driftX, driftZ, fleet.rigForTraffic(car).paint);
+    this.#breakGlass(spot, driftX, driftZ, severity);
   }
 
-  #breakGlass(x: number, y: number, z: number, vx: number, vz: number, share: number): void {
-    const floorY = this.#ground.heightAt(x, z, y);
-    this.#debris.burst("glass", x, floorY, z, vx, vz, undefined, share);
-    const { spread, rise, glints } = impact;
+  #breakGlass(spot: Spot, vx: number, vz: number, share: number): void {
+    const { x, y, z, floorY } = spot;
+    this.#debris.burst("glass", spot, vx, vz, undefined, share);
+    const { spread, rise, glints, glassY } = impact;
     for (let i = 0; i < glints * share; i++) {
-      this.#point.set(x + this.#spread(0.7), y + this.#spread(0.3), z + this.#spread(0.7));
+      this.#point.set(x + this.#spread(0.7), y + glassY + this.#spread(0.3), z + this.#spread(0.7));
       this.#sparks.emit(particles.glint, this.#point, vx + this.#spread(spread), this.#random() * rise, vz + this.#spread(spread), 1, floorY + 0.03);
     }
   }
@@ -194,33 +196,44 @@ export class RaceEffects {
     const { scrapes, scrapeCount } = fleet.looseParts;
     for (let i = 0; i < scrapeCount; i++) {
       const { x, y, z, vx, vz } = scrapes[i];
-      this.#throwSparks(x, y - sparks.height, z, vx * 0.6, vz * 0.6, impact.scrapeSparks, impact.scrapeSpread);
+      const spot = this.#spot;
+      spot.x = x;
+      spot.y = y - sparks.height;
+      spot.z = z;
+      spot.floorY = y;
+      this.#throwSparks(spot, vx * 0.6, vz * 0.6, impact.scrapeSparks, impact.scrapeSpread);
     }
   }
 
   #shatterProp({ propId, at, speed }: PropEvent, { vx, vz }: VehicleState): void {
     const kind = this.#propKinds.get(propId) ?? "lamp";
-    const floorY = this.#ground.heightAt(at.x, at.z, at.y);
+    const spot = this.#spotAt(at);
+    spot.y = spot.floorY;
     const share = Math.min(0.5, (speed * 0.5) / Math.max(1, Math.hypot(vx, vz)));
-    this.#debris.burst(kind, at.x, floorY, at.z, vx * share, vz * share);
-    if (kind !== "tree") this.#throwSparks(at.x, floorY, at.z, vx * 0.3, vz * 0.3, sparks.perProp);
+    this.#debris.burst(kind, spot, vx * share, vz * share);
+    if (kind !== "tree") this.#throwSparks(spot, vx * 0.3, vz * 0.3, sparks.perProp);
   }
 
-  #throwSparks(x: number, floorY: number, z: number, vx: number, vz: number, count: number, share = 1): void {
+  #spotAt({ x, y, z }: { x: number; y: number; z: number }): Spot {
+    const floorY = this.#ground.heightAt(x, z, y);
+    return Object.assign(this.#spot, { x, y: Math.max(y - sparks.height, floorY), z, floorY });
+  }
+
+  #throwSparks({ x, y, z, floorY }: Spot, vx: number, vz: number, count: number, share = 1): void {
     const { height } = sparks;
     const spread = sparks.spread * share;
     const rise = sparks.rise * share;
     for (let i = 0; i < count; i++) {
-      this.#point.set(x + this.#spread(0.25), floorY + height + this.#spread(0.25), z + this.#spread(0.25));
+      this.#point.set(x + this.#spread(0.25), y + height + this.#spread(0.25), z + this.#spread(0.25));
       const lift = this.#random() * rise;
       this.#sparks.emit(particles.spark, this.#point, vx + this.#spread(spread), lift, vz + this.#spread(spread), 1, floorY + SPARK_FLOOR_M);
     }
   }
 
-  #puff(style: ParticleStyle, x: number, y: number, z: number, count: number): void {
+  #puff(style: ParticleStyle, { x, y, z, floorY }: Spot, count: number): void {
     for (let i = 0; i < count; i++) {
       this.#point.set(x + this.#spread(0.5), y + 0.4 + this.#random() * 0.6, z + this.#spread(0.5));
-      this.#smoke.emit(style, this.#point, this.#spread(2.5), 0.6 + this.#random(), this.#spread(2.5), 1, y);
+      this.#smoke.emit(style, this.#point, this.#spread(2.5), 0.6 + this.#random(), this.#spread(2.5), 1, floorY);
     }
   }
 

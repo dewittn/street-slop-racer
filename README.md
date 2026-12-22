@@ -52,6 +52,7 @@ catch it. Drifts, near misses and jumps fill the boost meter.
 | `config/cars.json` | Cars, rivals and their stats |
 | `config/physics.json` | Gravity, grip, drifting, boost and crashes |
 | `config/race.json` | Traffic levels, laps and rivals |
+| `config/rivals.json` | How rivals drive, and how far their routes spread out in open races |
 | `config/traffic.json` | How other drivers behave |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
 | `config/controls.json` | Key and gamepad bindings |

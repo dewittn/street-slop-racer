@@ -1,0 +1,119 @@
+import { beforeAll, describe, expect, test } from "bun:test";
+import { planRoute, snapToRoad } from "../../src/course/planner";
+import { nearestRoad } from "../../src/world/road-network";
+import type { Anchor, CourseDraft, RaceSetup, Route } from "../../src/course/types";
+import { Race } from "../../src/sim/race";
+import type { RaceEvent } from "../../src/sim/types";
+import { NO_INPUT } from "../../src/sim/vehicle";
+import type { City } from "../../src/world/city";
+import { loadRussianHill } from "../russian-hill";
+
+const FRAME = 1 / 60;
+let city: City;
+let route: Route;
+let circuit: Route;
+
+beforeAll(async () => {
+  city = await loadRussianHill();
+  const at = (x: number, z: number) => snapToRoad(city.network, { x, z }) as Anchor;
+  const plan = (draft: Partial<CourseDraft>) => {
+    const { route: planned, problem } = planRoute(city.network, { isCircuit: false, laps: 1, stops: [], closedEdges: new Set(), ...draft });
+    if (!planned) throw new Error(problem);
+    return planned;
+  };
+  route = plan({ start: at(-400, 300), finish: at(400, -400) });
+  const on = (street: string, x: number, z: number): Anchor => {
+    const hit = nearestRoad(city.network, { x, z }, (edge) => edge.name === street);
+    if (!hit) throw new Error(`no ${street}`);
+    return { ...hit.edge.line.at(hit.s), edgeId: hit.edge.id, s: hit.s };
+  };
+  circuit = plan({
+    isCircuit: true,
+    laps: 2,
+    start: on("Greenwich Street", 180, 60),
+    stops: [on("Mason Street", 300, 150), on("Union Street", 180, 300), on("Jones Street", 40, 150)],
+  });
+});
+
+function startRace(course: Route, setup: Partial<RaceSetup> = {}): Race {
+  const full: RaceSetup = { traffic: "none", rivals: 0, carId: "comet", ...setup };
+  return new Race({ city, route: course, setup: full, closedEdges: new Set(), playerName: "You" });
+}
+
+function runToEnd(race: Race, limitSeconds: number): RaceEvent[] {
+  const events: RaceEvent[] = [];
+  let stuckFor = 0;
+  while (race.time < limitSeconds && race.racers.some((racer) => racer.finishTime === undefined)) {
+    events.push(...race.update(FRAME, race.demoInput(FRAME)));
+    const { car, progress } = race.player;
+    const isStuck = race.phase === "racing" && (car.speed < 1.8 || progress.distanceFromRoute > 28);
+    stuckFor = isStuck ? stuckFor + FRAME : 0;
+    if (stuckFor < 2.4) continue;
+    race.respawnPlayer();
+    stuckFor = 0;
+  }
+  return events;
+}
+
+describe("a race through Russian Hill", () => {
+  test("counts down before anyone moves", () => {
+    const race = startRace(route);
+    const { x } = race.player.vehicle;
+    const events = Array.from({ length: 120 }, () => race.update(FRAME, { ...NO_INPUT, throttle: 1 })).flat();
+    expect(race.phase).toBe("countdown");
+    expect(race.player.vehicle.x).toBe(x);
+    expect(events.filter((event) => event.type === "count")).toHaveLength(2);
+  });
+
+  test("passes every gate in order and finishes", () => {
+    const race = startRace(route);
+    const events = runToEnd(race, 120);
+    const gates = events.flatMap((event) => (event.type === "gate" ? [event.index] : []));
+    expect(gates).toEqual(route.gates.slice(1).map((_, i) => i + 1));
+    expect(race.phase).toBe("finished");
+    expect(events.some((event) => event.type === "finish" && event.isPlayer)).toBe(true);
+  });
+
+  test("a circuit counts laps", () => {
+    const race = startRace(circuit);
+    runToEnd(race, 200);
+    expect(race.player.lapTimes).toHaveLength(2);
+    expect(race.player.finishTime).toBeCloseTo(race.player.lapTimes[0] + race.player.lapTimes[1], 5);
+  });
+
+  test("rescues rivals from a course that doubles back in a dead end", () => {
+    const at = (x: number, z: number) => snapToRoad(city.network, { x, z }) as Anchor;
+    const stops = [at(300, 60), at(300, 200)];
+    const draft = { isCircuit: true, laps: 1, start: at(150, 60), stops, closedEdges: new Set<number>() };
+    const awkward = planRoute(city.network, draft).route as Route;
+    expect(awkward.turns.some((turn) => Math.abs(turn.angle) > 2.6)).toBe(true);
+    const race = startRace(awkward, { rivals: 3 });
+    while (race.time < 150) race.update(FRAME, NO_INPUT);
+    expect(race.racers.slice(1).every((racer) => racer.finishTime !== undefined)).toBe(true);
+  });
+
+  test("ranks a full field by finishing order", () => {
+    const race = startRace(route, { rivals: 5 });
+    runToEnd(race, 200);
+    const order = [...race.racers].sort((a, b) => a.place - b.place).map((racer) => racer.finishTime ?? Infinity);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order.every(Number.isFinite)).toBe(true);
+  });
+
+  test("heavy traffic keeps moving and rivals still finish", () => {
+    const race = startRace(route, { rivals: 3, traffic: "heavy" });
+    let flow = 0;
+    let samples = 0;
+    while (race.time < 60) {
+      race.update(FRAME, NO_INPUT);
+      flow += race.traffic.reduce((total, car) => total + car.speed, 0) / race.traffic.length;
+      samples++;
+    }
+    expect(race.traffic.length).toBeGreaterThan(40);
+    expect(flow / samples).toBeGreaterThan(4);
+    runToEnd(race, 240);
+    expect(race.racers.slice(1).every((racer) => racer.finishTime !== undefined)).toBe(true);
+  }, 20000);
+
+  test("no traffic means an empty city", () => expect(startRace(route).traffic).toHaveLength(0));
+});

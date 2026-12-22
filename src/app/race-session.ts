@@ -1,0 +1,124 @@
+import text from "../../config/text/app.json";
+import { RaceAudio } from "../audio/race-audio";
+import type { RaceRequest } from "../course/types";
+import { Controls, type MenuAction } from "../input/controls";
+import { MenuNavigation } from "../input/menu-navigation";
+import { RaceRenderer } from "../render/race/race-renderer";
+import { Race } from "../sim/race";
+import type { RaceEvent } from "../sim/types";
+import { el } from "../ui/dom";
+import { RaceHud } from "../ui/hud/race-hud";
+import type { LoadedCity } from "./city-loader";
+
+export type BestResult = { seconds: number; isNew: boolean };
+export type RaceSessionOptions = {
+  root: HTMLElement;
+  request: RaceRequest;
+  loaded: LoadedCity;
+  onFinish: (seconds: number) => BestResult | undefined;
+  onRestart: () => void;
+  onQuit: () => void;
+};
+
+const MAX_FRAME_SECONDS = 0.1;
+const RESULTS_DELAY_SECONDS = 2.2;
+const CRASH_RUMBLE_MS = 260;
+
+export class RaceSession {
+  readonly race: Race;
+  readonly #options: RaceSessionOptions;
+  readonly #renderer: RaceRenderer;
+  readonly #hud: RaceHud;
+  readonly #audio = new RaceAudio();
+  readonly #controls: Controls;
+  readonly #menus: MenuNavigation;
+  readonly #onResize = () => this.#renderer.resize();
+  readonly #onHide = () => {
+    if (document.hidden) this.#setPaused(true);
+  };
+  #frameRequest = 0;
+  #lastFrameAt = 0;
+  #isPaused = false;
+  #sinceFinish = 0;
+  #hasResults = false;
+
+  constructor(options: RaceSessionOptions) {
+    this.#options = options;
+    const { root, request, loaded, onRestart, onQuit } = options;
+    const { route, setup, draft } = request;
+    const canvas = el("canvas");
+    const hudRoot = el("div");
+    root.replaceChildren(canvas, hudRoot, el("p", { class: "race-credit", text: text.attribution }));
+    this.race = new Race({ city: loaded.city, route, setup, closedEdges: draft.closedEdges, playerName: text.playerName });
+    this.#renderer = new RaceRenderer(canvas, loaded.city, route, loaded.view, this.race);
+    this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, onResume: () => this.#setPaused(false), onRestart, onQuit });
+    this.#controls = new Controls(window, (action) => this.#handleAction(action));
+    this.#menus = new MenuNavigation(hudRoot);
+    window.addEventListener("resize", this.#onResize);
+    document.addEventListener("visibilitychange", this.#onHide);
+  }
+
+  start(): void {
+    void this.#audio.resume();
+    this.#lastFrameAt = performance.now();
+    this.#frameRequest = requestAnimationFrame(this.#frame);
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.#frameRequest);
+    window.removeEventListener("resize", this.#onResize);
+    document.removeEventListener("visibilitychange", this.#onHide);
+    for (const part of [this.#controls, this.#menus, this.#audio, this.#hud, this.#renderer]) part.dispose();
+    this.#options.root.replaceChildren();
+  }
+
+  readonly #frame = (now: number): void => {
+    this.#frameRequest = requestAnimationFrame(this.#frame);
+    const dt = Math.min(MAX_FRAME_SECONDS, (now - this.#lastFrameAt) / 1000);
+    this.#lastFrameAt = now;
+    const input = this.#controls.read(dt);
+    this.#hud.usesGamepad = this.#controls.usesGamepad;
+    if (this.#isPaused || this.#hasResults) this.#menus.update();
+    if (this.#isPaused) return;
+
+    const events = this.race.update(dt, input);
+    this.#rumble(events);
+    this.#renderer.frame(dt, events);
+    this.#hud.update(this.race, events, dt);
+    this.#audio.update(this.race, events, dt);
+    this.#showResultsWhenDone(dt);
+  };
+
+  #showResultsWhenDone(dt: number): void {
+    const { player, phase } = this.race;
+    if (phase !== "finished" || player.finishTime === undefined || this.#hasResults) return;
+    this.#sinceFinish += dt;
+    if (this.#sinceFinish < RESULTS_DELAY_SECONDS) return;
+    this.#hasResults = true;
+    this.#hud.showResults(this.race, this.#options.onFinish(player.finishTime));
+  }
+
+  #handleAction(action: MenuAction): void {
+    const actions: Record<MenuAction, () => void> = {
+      pause: () => this.#setPaused(!this.#isPaused),
+      camera: () => this.#renderer.cycleCamera(),
+      respawn: () => this.race.respawnPlayer(),
+      mute: () => this.#audio.toggleMute(),
+    };
+    actions[action]();
+  }
+
+  #setPaused(isPaused: boolean): void {
+    if (this.#hasResults || isPaused === this.#isPaused) return;
+    this.#isPaused = isPaused;
+    this.#hud.setPaused(isPaused);
+    this.#audio.setPaused(isPaused);
+  }
+
+  #rumble(events: readonly RaceEvent[]): void {
+    for (const event of events) {
+      if (event.type === "crash" && event.isPlayer) this.#controls.rumble(event.severity, CRASH_RUMBLE_MS);
+      if (event.type === "landing" && event.isPlayer) this.#controls.rumble(Math.min(1, event.airTime), CRASH_RUMBLE_MS / 2);
+    }
+  }
+}

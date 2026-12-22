@@ -123,7 +123,7 @@ export class Race implements RaceView {
     racer.car.addBoost(rules.rivalBoostPerSecond * dt);
     const isStuck = racer.car.speed < pace.stuckSpeed || racer.progress.distanceFromRoute > pace.lostDistanceM;
     racer.stuckFor = isStuck ? racer.stuckFor + dt : 0;
-    if (racer.stuckFor > pace.stuckSeconds) this.#respawn(racer);
+    if (racer.stuckFor > pace.stuckSeconds) this.#respawn(racer, racer.rescueDistance());
   }
 
   #inputFor(racer: Driver, input: DriveInput | undefined, dt: number): DriveInput {
@@ -227,8 +227,8 @@ export class Race implements RaceView {
     if (count > 0 && this.phase === "racing") this.#events.push({ type: "near-miss", count });
   }
 
-  #respawn(racer: Driver): void {
-    racer.moveTo(this.#poseOnRoute(racer.progress.routeS - RESPAWN_BACK_M, 0), this.#options.city);
+  #respawn(racer: Driver, ahead = 0): void {
+    racer.moveTo(this.#poseOnRoute(racer.progress.routeS - RESPAWN_BACK_M + ahead, 0), this.#options.city);
     this.#events.push({ type: "respawn", racerId: racer.id, isPlayer: racer.isPlayer });
   }
 

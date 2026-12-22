@@ -21,6 +21,8 @@ type DriverOptions = {
 const FOOTING_EVERY_STEPS = 6;
 const ROAD_SEARCH_M = 16;
 const KERB_M = 3;
+const SAME_SPOT_M = 45;
+const RESCUE_STEP_M = 14;
 
 export class Driver implements Racer {
   readonly id: number;
@@ -39,6 +41,8 @@ export class Driver implements Racer {
   stuckFor = 0;
   sinceCrash = Infinity;
   roadHalfWidth: number;
+  #rescuedAt = -Infinity;
+  #rescues = 0;
   #driftSeconds = 0;
   #isOnRoad = true;
   #steps: number;
@@ -85,6 +89,13 @@ export class Driver implements Racer {
     }
     this.sinceCrash += dt;
     this.#scoreDrift(dt, events);
+  }
+
+  rescueDistance(): number {
+    const isSameSpot = Math.abs(this.travelled - this.#rescuedAt) < SAME_SPOT_M;
+    this.#rescues = isSameSpot ? this.#rescues + 1 : 0;
+    if (!isSameSpot) this.#rescuedAt = this.travelled;
+    return this.#rescues * RESCUE_STEP_M;
   }
 
   loseDrift(): void {

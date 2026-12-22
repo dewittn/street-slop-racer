@@ -1,0 +1,20 @@
+{
+  "playerName": "You",
+  "loading": {
+    "title": "Building {name}",
+    "steps": {
+      "scenery": "Fetching buildings, parks and trees",
+      "terrain": "Reading the hills",
+      "city": "Raising the city",
+      "paint": "Painting the streets"
+    },
+    "slow": "The public map servers are busy. The first visit to a place can take a couple of minutes, then it's saved on this computer.",
+    "cancel": "Back to map"
+  },
+  "problems": {
+    "drivingSide": "Couldn't check which side of the road this country drives on, so traffic keeps right.",
+    "raceFailed": "The race couldn't start: {reason}",
+    "resultNotSaved": "Your time wasn't saved: {reason}"
+  },
+  "attribution": "Streets and buildings from OpenStreetMap contributors. Elevation from Mapzen terrain tiles."
+}

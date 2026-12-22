@@ -4,6 +4,7 @@ export type Pose = Point & { dirX: number; dirZ: number };
 export type Nearest = { s: number; distance: number; side: number; point: Pose };
 
 const MIN_SEGMENT_M = 0.01;
+const MAX_CORNER_CUT_M = 5;
 
 export class Polyline {
   readonly points: readonly Point[];
@@ -99,8 +100,9 @@ export function roundCorners(points: readonly Point[], passes = 2): Point[] {
     if (current.length < 3) return current;
     const next: Point[] = [current[0]];
     for (let i = 0; i < current.length - 1; i++) {
-      if (i > 0) next.push(between(current[i], current[i + 1], 0.25));
-      if (i < current.length - 2) next.push(between(current[i], current[i + 1], 0.75));
+      const cut = Math.min(0.25, MAX_CORNER_CUT_M / Math.max(MIN_SEGMENT_M, distance(current[i], current[i + 1])));
+      if (i > 0) next.push(between(current[i], current[i + 1], cut));
+      if (i < current.length - 2) next.push(between(current[i], current[i + 1], 1 - cut));
     }
     next.push(current[current.length - 1]);
     current = next;

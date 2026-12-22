@@ -1,0 +1,95 @@
+import { describe, expect, test } from "bun:test";
+import { cars, findCar } from "../../src/sim/cars";
+import type { DriveInput } from "../../src/sim/types";
+import { NO_INPUT, Vehicle } from "../../src/sim/vehicle";
+import { flatGround } from "../flat-world";
+
+const DT = 1 / 120;
+const EAST = Math.PI / 2;
+const flat = flatGround();
+
+function drive(vehicle: Vehicle, seconds: number, input: Partial<DriveInput>, ground = flat, isOnRoad = true): void {
+  for (let i = 0; i < seconds / DT; i++) vehicle.step({ ...NO_INPUT, ...input }, { ground, isOnRoad }, DT);
+}
+
+const newCar = (id = "comet", ground = flat, x = -900) => new Vehicle(findCar(id), { x, z: 0, heading: EAST }, ground);
+
+describe("Vehicle", () => {
+  test("accelerates along its heading and brakes to a stop", () => {
+    const car = newCar();
+    drive(car, 3, { throttle: 1 });
+    expect(car.state.x).toBeGreaterThan(-860);
+    expect(car.state.z).toBeCloseTo(0, 6);
+    drive(car, 1.4, { brake: 1 });
+    expect(car.speed).toBeLessThan(5);
+  });
+
+  test("reverses when braking from a standstill", () => {
+    const car = newCar();
+    drive(car, 1, { brake: 1 });
+    expect(car.state.forwardSpeed).toBeLessThan(-3);
+  });
+
+  test("is slower off the road", () => {
+    const onRoad = newCar();
+    const offRoad = newCar();
+    drive(onRoad, 4, { throttle: 1 });
+    drive(offRoad, 4, { throttle: 1 }, flat, false);
+    expect(offRoad.speed).toBeLessThan(onRoad.speed * 0.8);
+  });
+
+  test("refuses an unknown car", () => expect(() => findCar("tank")).toThrow("tank"));
+});
+
+describe("drifting", () => {
+  test.each(cars.map((car) => car.id))("%s kicks its tail out on the e-brake and catches it with countersteer", (id) => {
+    const car = newCar(id);
+    drive(car, 2, { throttle: 1 });
+    drive(car, 0.45, { throttle: 1, steer: 1, eBrake: true });
+    expect(car.state.isDrifting).toBe(true);
+    drive(car, 0.4, { throttle: 1, steer: 1 });
+    expect(Math.abs(car.state.slipAngle)).toBeGreaterThan(0.5);
+    drive(car, 1.2, { throttle: 1, steer: -0.4 });
+    expect(car.state.isDrifting).toBe(false);
+    expect(car.speed).toBeGreaterThan(14);
+  });
+
+  test("steering alone keeps grip", () => {
+    const car = newCar();
+    drive(car, 2, { throttle: 1 });
+    drive(car, 1, { throttle: 1, steer: 1 });
+    expect(car.state.isDrifting).toBe(false);
+    expect(Math.abs(car.state.slipAngle)).toBeLessThan(0.15);
+  });
+
+  test("needs some speed", () => {
+    const car = newCar();
+    drive(car, 0.3, { throttle: 1 });
+    drive(car, 0.2, { steer: 1, eBrake: true });
+    expect(car.state.isDrifting).toBe(false);
+  });
+});
+
+test("boost adds speed until the charge runs out", () => {
+  const car = newCar();
+  const plain = newCar();
+  drive(car, 1, { throttle: 1, boost: true });
+  drive(plain, 1, { throttle: 1 });
+  expect(car.speed).toBeGreaterThan(plain.speed * 1.3);
+  drive(car, 3, { throttle: 1, boost: true });
+  expect(car.state.isBoosting).toBe(false);
+  expect(car.state.boostCharge).toBeLessThan(0.1);
+});
+
+test("a fast car leaves the ground over a sharp crest and settles after landing", () => {
+  const crest = flatGround((x) => (x < -700 ? 0 : -Math.min(30, (x + 700) * 0.4)));
+  const car = newCar("arrow", crest);
+  let airTime = 0;
+  for (let i = 0; i < 9 / DT; i++) {
+    car.step({ ...NO_INPUT, throttle: 1 }, { ground: crest, isOnRoad: true }, DT);
+    airTime = Math.max(airTime, car.state.airTime);
+  }
+  expect(airTime).toBeGreaterThan(0.4);
+  expect(car.state.isGrounded).toBe(true);
+  expect(car.state.y).toBeCloseTo(crest.heightAt(car.state.x, 0, Infinity), 3);
+});

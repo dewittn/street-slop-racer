@@ -27,11 +27,12 @@ export function resultsScreen(view: RaceView, callbacks: MenuCallbacks, best?: B
   const { player, racers } = view;
   const title = racers.length > 1 ? fill(results.placed, { place: ordinal(player.place) }) : results.solo;
   const time = formatTime(player.finishTime ?? view.time);
+  const hasLaps = player.lapTimes.length > 1;
   return dialog("hud-results", results.title, [
     el("h2", { class: "hud-dialog-title", text: title }),
     el("div", { class: "hud-result-time" }, [el("span", { text: time }), ...bestBadge(best)]),
-    ...(racers.length > 1 ? [placings(racers)] : []),
-    ...(player.lapTimes.length > 1 ? [lapList(player.lapTimes)] : []),
+    ...(racers.length > 1 ? [placings(racers, hasLaps)] : []),
+    ...(hasLaps ? [lapList(player.lapTimes)] : []),
     el("div", { class: "hud-actions" }, [
       button(results.restart, callbacks.onRestart, { class: "is-primary" }),
       button(results.quit, callbacks.onQuit, { "data-menu-back": "" }),
@@ -45,12 +46,12 @@ function bestBadge(best: Best | undefined): HTMLElement[] {
   return [el("small", { text: fill(results.best, { time: formatTime(best.seconds) }) })];
 }
 
-function placings(racers: readonly Racer[]): HTMLElement {
-  const head = [results.place, results.driver, results.time, results.bestLap];
+function placings(racers: readonly Racer[], hasLaps: boolean): HTMLElement {
+  const head = [results.place, results.driver, results.time, ...(hasLaps ? [results.bestLap] : [])];
   const rows = standings(racers).map((racer) => {
     const lap = racer.lapTimes.length ? formatTime(Math.min(...racer.lapTimes)) : "–";
     const time = racer.finishTime === undefined ? results.racing : formatTime(racer.finishTime);
-    const cells = [ordinal(racer.place), racer.name, time, lap];
+    const cells = [ordinal(racer.place), racer.name, time, ...(hasLaps ? [lap] : [])];
     const mark = racer.isPlayer ? "is-player" : "";
     return el("tr", { class: mark }, cells.map((value) => el("td", { text: value })));
   });

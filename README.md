@@ -57,6 +57,8 @@ bun run check
 This runs the type checker, ESLint and the tests. The tests race whole courses through a saved copy of Russian Hill in San
 Francisco, so they need no network. See [docs/architecture.md](docs/architecture.md) for how it fits together.
 
+Open <http://127.0.0.1:5180/?demo> to let the autopilot drive your car, which is handy for checking graphics and courses.
+
 ## Data and privacy
 
 Streets, buildings and place search come from OpenStreetMap (© OpenStreetMap contributors, ODbL), elevation from Mapzen

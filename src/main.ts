@@ -8,6 +8,8 @@ import { fill } from "./ui/dom";
 import { MapScreen } from "./ui/map/map-screen";
 import { WorldApi } from "./world/api";
 
+const IS_DEMO = new URLSearchParams(location.search).has("demo");
+
 class Game {
   readonly #raceRoot = findRoot("race-screen");
   readonly #store = new CourseStore(localStorage);
@@ -43,6 +45,7 @@ class Game {
         root: this.#raceRoot,
         request,
         loaded,
+        isDemo: IS_DEMO,
         onFinish: (seconds) => this.#recordResult(request, seconds),
         onRestart: () => void this.#startRace(request),
         onQuit: () => this.#backToMap(),

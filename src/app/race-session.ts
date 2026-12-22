@@ -15,6 +15,7 @@ export type RaceSessionOptions = {
   root: HTMLElement;
   request: RaceRequest;
   loaded: LoadedCity;
+  isDemo: boolean;
   onFinish: (seconds: number) => BestResult | undefined;
   onRestart: () => void;
   onQuit: () => void;
@@ -81,7 +82,7 @@ export class RaceSession {
     if (this.#isPaused || this.#hasResults) this.#menus.update();
     if (this.#isPaused) return;
 
-    const events = this.race.update(dt, input);
+    const events = this.race.update(dt, this.#options.isDemo ? this.race.demoInput(dt) : input);
     this.#rumble(events);
     this.#renderer.frame(dt, events);
     this.#hud.update(this.race, events, dt);

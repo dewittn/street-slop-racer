@@ -20,6 +20,19 @@ extracting roads or collision shapes from its tiles.
 Squares over 3 km (`area.detailedMaxM` in `config/services.json`) ask Overpass only for the streets. Their buildings, parks
 and water come from OpenFreeMap vector tiles, because Overpass can't return that much detail for a whole city.
 
+## What kind of building
+
+Most buildings on the map are only labelled "building", so `src/world/buildings.ts` works out the rest, in this order:
+
+1. The building's own label, such as `apartments` or `warehouse`. It always wins.
+2. The zone it stands in. The smallest zone wins where they overlap. Zones come from OpenFreeMap tiles for every size of
+   square, so areas saved before zones existed don't need a new download from Overpass.
+3. Its neighbours within 90 m. Small, narrow buildings count as homes. In San Francisco and New York about four out of five
+   buildings are outside any zone, so this step decides most of them.
+4. A guess from its size and height.
+
+The result is a `District`, and `districts` in `config/buildings.json` lists which kinds each one may use for each size.
+
 ## Drawing large cities
 
 The whole city model is built while loading, but its meshes are built in 300 m chunks around the car. `ChunkStream` opens the

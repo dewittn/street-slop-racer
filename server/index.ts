@@ -5,6 +5,7 @@ import { DiskCache } from "./disk-cache";
 import { Geocoder } from "./geocoder";
 import { toErrorResponse } from "./http-error";
 import { OverpassClient } from "./overpass";
+import { loadDetailedScenery } from "./detailed-scenery";
 import { SceneryTiles } from "./scenery-tiles";
 import { TerrainClient } from "./terrain";
 
@@ -45,7 +46,7 @@ const server = Bun.serve({
     "/api/streets": route(async (query) => jsonResponse(await overpass.load("streets", parseArea(query)))),
     "/api/scenery": route(async (query) => {
       const area = parseArea(query);
-      return isDetailed(area) ? jsonResponse(await overpass.load("scenery", area)) : Response.json(await sceneryTiles.load(area));
+      return Response.json(isDetailed(area) ? await loadDetailedScenery(area, overpass, sceneryTiles) : await sceneryTiles.load(area));
     }),
     "/api/terrain": route(async (query) => {
       const { header, heights } = await terrain.loadGrid(parseArea(query));

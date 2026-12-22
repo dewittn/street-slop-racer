@@ -152,9 +152,9 @@
       "hasCornice": true,
       "tints": ["#72544b", "#644c45", "#82665a", "#6b5c53", "#887b6e", "#594641"]
     },
-    "loft": {
-      "photos": ["brick-red", "brick-old", "brick-pale", "concrete"],
-      "windows": ["warehouse", "tenement", "apartment"],
+    "walkup": {
+      "photos": ["brick-red", "brick-old", "brick-dark", "brick-pale"],
+      "windows": ["tenement", "apartment"],
       "bay": "",
       "hasCornice": true,
       "tints": ["#785c52", "#8b7266", "#978e81", "#6e5850", "#a19a90", "#65534d"]
@@ -166,13 +166,14 @@
       "hasCornice": true,
       "tints": ["#cdb894", "#c9a681", "#d1c4a8", "#bf9a7a", "#d3cbbb", "#c4ae8b", "#b98f73"]
     },
+    "highrise": { "photos": ["concrete", "brick-pale", "stucco"], "windows": ["apartment"], "bay": "", "hasCornice": false },
     "office": { "photos": ["concrete", "concrete", "brick-pale"], "windows": ["ribbon", "grid"], "bay": "", "hasCornice": false },
     "glass": { "photos": ["concrete"], "windows": ["curtain", "curtain-fins"], "bay": "", "hasCornice": false }
   },
   "regions": {
     "northeast": {
       "bounds": [36, -80, 48, -66],
-      "facades": { "clapboard": "brownstone", "stucco": "loft" },
+      "facades": { "clapboard": "brownstone", "stucco": "walkup" },
       "pitchedRoof": { "photo": "shingle", "tints": ["#5b534c", "#54565a", "#6a5147"] },
       "trees": { "plane": 0.5, "elm": 0.42, "conifer": 0.08 }
     },

@@ -5,9 +5,10 @@ import { join } from "node:path";
 import { PbfWriter } from "pbf";
 import { clipRing } from "../../server/clip-ring";
 import { config } from "../../server/config";
+import { loadDetailedScenery } from "../../server/detailed-scenery";
 import { DiskCache } from "../../server/disk-cache";
 import { SceneryTiles } from "../../server/scenery-tiles";
-import { fitBuilding, readTile } from "../../server/tile-scenery";
+import { fitBuilding, readTile, readZones } from "../../server/tile-scenery";
 import { Projection, toTilePosition } from "../../src/geo/projection";
 import { buildBuildings } from "../../src/world/buildings";
 import { buildLandscape } from "../../src/world/landscape";
@@ -63,6 +64,10 @@ describe("readTile", () => {
       { tags: { class: "ocean" }, rings: [square(3000, 3000, 900)] },
       { tags: { class: "swimming_pool" }, rings: [square(2000)] },
     ],
+    landuse: [
+      { tags: { class: "industrial" }, rings: [square(1500, 1500, 300)] },
+      { tags: { class: "suburb" }, rings: [square(0, 0, EXTENT)] },
+    ],
   };
   const { x, y, zoom } = PLACE;
   const scale = 2 ** zoom;
@@ -77,6 +82,13 @@ describe("readTile", () => {
     const expected = new Projection(area).toLocal({ lat, lon: ((x + 120 / EXTENT) / scale) * 360 - 180 });
     expect(Math.min(...buildings.map(({ center }) => Math.abs(center.x - expected.x)))).toBeLessThan(0.3);
     expect(new Set(buildings.map(({ id }) => id)).size).toBe(3);
+  });
+
+  test("reads zones, alone or with the rest", () => {
+    const landuses = (elements: typeof data.elements) => elements.flatMap(({ tags }) => tags?.landuse ?? []);
+    expect(landuses(data.elements)).toEqual(["industrial"]);
+    expect(readZones(encodeTile(layers), PLACE)).toHaveLength(1);
+    expect(readZones(encodeTile({ building: layers.building }), PLACE)).toHaveLength(0);
   });
 
   test("knows lakes from the sea", () => {
@@ -100,6 +112,21 @@ test("SceneryTiles downloads each tile once and looks up the current map version
   expect(elements).toHaveLength(calls.length - 1);
   const { x, y } = toTilePosition(AREA, 14);
   expect(calls).toContain(`https://tiles.test/v9/14/${Math.floor(x)}/${Math.floor(y)}.pbf`);
+});
+
+describe("scenery for small squares", () => {
+  const overpass = { load: async () => new TextEncoder().encode('{"elements":[{"type":"node","id":1,"lat":0,"lon":0}]}') };
+
+  test("has the zones from the tiles added", async () => {
+    const tiles = { loadZones: async () => readZones(encodeTile({ landuse: [{ tags: { class: "retail" }, rings: [square(100)] }] }), PLACE) };
+    const { elements } = await loadDetailedScenery(AREA, overpass, tiles);
+    expect(elements.map(({ type }) => type)).toEqual(["node", "way"]);
+  });
+
+  test("still loads when the tiles don't", async () => {
+    const { elements } = await loadDetailedScenery(AREA, overpass, { loadZones: () => Promise.reject(new Error("offline")) });
+    expect(elements).toHaveLength(1);
+  });
 });
 
 type Feature = { tags: Record<string, string | number | boolean>; rings: { x: number; y: number }[][] };

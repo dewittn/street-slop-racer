@@ -71,7 +71,7 @@ export function planBuilding(building: PlacedBuilding, region: Region): Building
 }
 
 export function groundDesignsFor({ building, random }: BuildingPlan, columns: number, streetRank: number): string[] {
-  const isShop = building.kind === "shop" || (streetRank >= style.shopRank && random() < style.shopShare);
+  const isShop = building.kind === "shop" || building.district === "retail" || (streetRank >= style.shopRank && random() < style.shopShare);
   if (isShop) {
     const first = Math.floor(random() * groundFloors.shops.length);
     return Array.from({ length: columns }, (_, i) => shopDesign(first + i));

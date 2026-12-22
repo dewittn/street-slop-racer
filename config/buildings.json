@@ -4,23 +4,38 @@
   "passageClearanceM": 5.5,
   "tagKinds": {
     "house": "house", "detached": "house", "semidetached_house": "house", "bungalow": "house", "cabin": "house",
-    "terrace": "rowhouse", "residential": "rowhouse", "apartments": "apartments", "dormitory": "apartments",
+    "terrace": "rowhouse", "apartments": "apartments", "dormitory": "apartments",
     "hotel": "apartments", "commercial": "commercial", "office": "commercial", "retail": "shop", "supermarket": "shop",
     "kiosk": "shop", "industrial": "industrial", "warehouse": "industrial", "garage": "shed", "garages": "shed",
     "shed": "shed", "carport": "shed", "hut": "shed", "church": "civic", "cathedral": "civic", "school": "civic",
     "university": "civic", "public": "civic", "civic": "civic", "hospital": "civic", "train_station": "civic"
   },
+  "tagDistricts": { "residential": "homes" },
+  "zoneDistricts": {
+    "residential": "homes", "retail": "retail", "commercial": "commercial", "industrial": "industrial",
+    "school": "civic", "kindergarten": "civic", "college": "civic", "university": "civic", "hospital": "civic"
+  },
+  "neighbours": { "reachM": 90, "minLots": 4, "minShare": 0.5 },
+  "districts": {
+    "homes": { "low": ["house"], "narrow": ["rowhouse"], "wide": ["apartments"], "tall": ["apartments"], "tower": ["highrise"] },
+    "retail": { "low": ["shop"], "narrow": ["rowhouse"], "wide": ["shop", "apartments"], "tall": ["apartments", "commercial"], "tower": ["tower", "commercial"] },
+    "commercial": { "low": ["shop"], "narrow": ["commercial"], "wide": ["commercial"], "tall": ["commercial"], "tower": ["tower", "tower", "commercial"] },
+    "industrial": { "low": ["industrial", "brick"], "narrow": ["brick"], "wide": ["industrial", "brick"], "tall": ["brick", "commercial"], "tower": ["commercial"] },
+    "civic": { "low": ["civic"], "narrow": ["civic"], "wide": ["civic"], "tall": ["civic"], "tower": ["civic"] },
+    "unknown": { "low": ["house"], "narrow": ["rowhouse"], "wide": ["brick", "apartments", "apartments"], "tall": ["brick", "commercial", "commercial"], "tower": ["tower", "tower", "commercial"] }
+  },
   "skippedTags": ["no", "roof", "ruins", "construction", "demolished", "collapsed"],
   "kinds": {
-    "house": { "levels": [1, 2], "facade": "clapboard", "canHavePitchedRoof": true, "tints": ["#b9b1a1", "#9ba3a3", "#ad9c84", "#939c8b", "#bdb7ac", "#a08f86", "#8793a0"] },
-    "rowhouse": { "levels": [3, 4], "facade": "clapboard", "canHavePitchedRoof": false, "tints": ["#aea591", "#a08a7b", "#959e9b", "#b8b3a8", "#9b8787", "#87929d", "#a39a83", "#8f9984"] },
-    "apartments": { "levels": [4, 6], "facade": "stucco", "canHavePitchedRoof": false, "tints": ["#b3a68f", "#a39583", "#ab9e97", "#999c97", "#a6926f", "#bcb4a4"] },
-    "commercial": { "levels": [4, 9], "facade": "office", "canHavePitchedRoof": false, "tints": ["#98938a", "#8a8e92", "#a39c8f", "#7f7b74"] },
+    "house": { "district": "homes", "levels": [1, 2], "facade": "clapboard", "canHavePitchedRoof": true, "tints": ["#b9b1a1", "#9ba3a3", "#ad9c84", "#939c8b", "#bdb7ac", "#a08f86", "#8793a0"] },
+    "rowhouse": { "district": "homes", "levels": [3, 4], "facade": "clapboard", "canHavePitchedRoof": false, "tints": ["#aea591", "#a08a7b", "#959e9b", "#b8b3a8", "#9b8787", "#87929d", "#a39a83", "#8f9984"] },
+    "apartments": { "district": "homes", "levels": [4, 6], "facade": "stucco", "canHavePitchedRoof": false, "tints": ["#b3a68f", "#a39583", "#ab9e97", "#999c97", "#a6926f", "#bcb4a4"] },
+    "highrise": { "district": "homes", "levels": [12, 18], "facade": "highrise", "canHavePitchedRoof": false, "tints": ["#a8a196", "#b5aa98", "#9d9389", "#a99a86", "#8f8b85"] },
+    "commercial": { "district": "commercial", "levels": [4, 9], "facade": "office", "canHavePitchedRoof": false, "tints": ["#98938a", "#8a8e92", "#a39c8f", "#7f7b74"] },
     "tower": { "levels": [14, 26], "facade": "glass", "canHavePitchedRoof": false, "tints": ["#7d8b94", "#6f7e88", "#8f9a9f", "#687883"] },
-    "shop": { "levels": [1, 2], "facade": "brick", "canHavePitchedRoof": false, "tints": ["#83594a", "#7a5043", "#8f7059", "#9c8d78"] },
+    "shop": { "district": "retail", "levels": [1, 2], "facade": "brick", "canHavePitchedRoof": false, "tints": ["#83594a", "#7a5043", "#8f7059", "#9c8d78"] },
     "brick": { "levels": [2, 4], "facade": "brick", "canHavePitchedRoof": false, "tints": ["#7b4c3f", "#855748", "#6b4339", "#8f6a57"] },
-    "industrial": { "levels": [2, 3], "facade": "office", "canHavePitchedRoof": false, "tints": ["#80827f", "#8c877c", "#6e757a"] },
-    "civic": { "levels": [3, 4], "facade": "stucco", "canHavePitchedRoof": false, "tints": ["#b3ab9b", "#a69c89", "#9c907c"] },
+    "industrial": { "district": "industrial", "levels": [2, 3], "facade": "office", "canHavePitchedRoof": false, "tints": ["#80827f", "#8c877c", "#6e757a"] },
+    "civic": { "district": "civic", "levels": [3, 4], "facade": "stucco", "canHavePitchedRoof": false, "tints": ["#b3ab9b", "#a69c89", "#9c907c"] },
     "shed": { "levels": [1, 1], "facade": "clapboard", "canHavePitchedRoof": true, "tints": ["#98917f", "#878075", "#a39d92"] }
   }
 }

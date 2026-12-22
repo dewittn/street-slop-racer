@@ -1,3 +1,4 @@
+import buildings from "../config/buildings.json";
 import { classifyRings, VectorTile, type VectorTileFeature } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
 import type { LatLon } from "../src/geo/projection";
@@ -11,7 +12,9 @@ const UNKNOWN_HEIGHT_M = 5;
 const COORDINATE_SCALE = 1e6;
 const ID_SPAN = 2 ** 26;
 
-const SURFACE_TAGS: Record<string, Record<string, Tags>> = {
+const ZONE_LAYER = "landuse";
+const AREA_TAGS: Record<string, Record<string, Tags>> = {
+  [ZONE_LAYER]: Object.fromEntries(Object.keys(buildings.zoneDistricts).map((landuse) => [landuse, { landuse }])),
   water: {
     lake: { natural: "water" },
     pond: { natural: "water" },
@@ -23,12 +26,20 @@ const SURFACE_TAGS: Record<string, Record<string, Tags>> = {
 };
 
 export function readTile(data: Uint8Array, place: TilePlace): OsmElement[] {
-  const { layers } = new VectorTile(new PbfReader(data));
+  return readLayers(new VectorTile(new PbfReader(data)).layers, place);
+}
+
+export function readZones(data: Uint8Array, place: TilePlace): OsmElement[] {
+  const { [ZONE_LAYER]: zones } = new VectorTile(new PbfReader(data)).layers;
+  return zones ? readLayers({ [ZONE_LAYER]: zones }, place) : [];
+}
+
+function readLayers(layers: VectorTile["layers"], place: TilePlace): OsmElement[] {
   const elements: OsmElement[] = [];
   for (const [name, layer] of Object.entries(layers)) {
     for (let i = 0; i < layer.length; i++) {
       const feature = layer.feature(i);
-      const tags = name === "building" ? buildingTags(feature) : SURFACE_TAGS[name]?.[String(feature.properties.class)];
+      const tags = name === "building" ? buildingTags(feature) : AREA_TAGS[name]?.[String(feature.properties.class)];
       if (!tags) continue;
       const fit = name === "building" ? fitBuilding : clipToTile;
       const shapes = classifyRings(feature.loadGeometry()).flatMap((rings) => fit(rings, layer.extent));

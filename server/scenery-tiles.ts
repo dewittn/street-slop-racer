@@ -1,9 +1,9 @@
 import { boundsOf, toTilePosition, type Area } from "../src/geo/projection";
-import type { OsmData } from "../src/world/osm";
+import type { OsmData, OsmElement } from "../src/world/osm";
 import type { ServiceConfig } from "./config";
 import type { DiskCache } from "./disk-cache";
 import { HttpError } from "./http-error";
-import { readTile, type TilePlace } from "./tile-scenery";
+import { readTile, readZones, type TilePlace } from "./tile-scenery";
 
 export class SceneryTiles {
   #settings: ServiceConfig["sceneryTiles"];
@@ -20,10 +20,16 @@ export class SceneryTiles {
   }
 
   async load(area: Area): Promise<OsmData> {
-    const tiles = await Promise.all(
-      this.#tilesOver(area).map(async (place) => readTile(await this.#loadTile(place), place)),
-    );
-    return { elements: tiles.flat() };
+    return { elements: await this.#read(area, readTile) };
+  }
+
+  loadZones(area: Area): Promise<OsmElement[]> {
+    return this.#read(area, readZones);
+  }
+
+  async #read(area: Area, reader: typeof readTile): Promise<OsmElement[]> {
+    const tiles = await Promise.all(this.#tilesOver(area).map(async (place) => reader(await this.#loadTile(place), place)));
+    return tiles.flat();
   }
 
   #tilesOver(area: Area): TilePlace[] {

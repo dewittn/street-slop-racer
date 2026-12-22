@@ -17,35 +17,37 @@ export function shapeStick(value: number, deadZone = gamepad.stickDeadZone, curv
   return Math.sign(live) * Math.abs(live) ** curve;
 }
 
-export function rampSteer(current: number, target: number, dt: number): number {
+export function rampSteer(current: number, target: number, dt: number, sensitivity = 1): number {
   const { attackPerSecond, releasePerSecond, reversePerSecond } = keyboard.steering;
   let rate = attackPerSecond;
   if (target === 0) rate = releasePerSecond;
   else if (current * target < 0) rate = reversePerSecond;
-  const step = rate * Math.max(0, dt);
+  const step = rate * sensitivity * Math.max(0, dt);
   return current < target ? Math.min(target, current + step) : Math.max(target, current - step);
 }
 
-export function keyboardDrive(keys: ReadonlySet<string>, steer: number, dt: number): DriveInput {
+export function keyboardDrive(keys: ReadonlySet<string>, steer: number, dt: number, sensitivity = 1): DriveInput {
   const isHeld = (name: DriveKey) => keyboard.drive[name].some((code) => keys.has(code));
-  const target = Number(isHeld("right")) - Number(isHeld("left"));
+  const side = Number(isHeld("right")) - Number(isHeld("left"));
+  const target = side * Math.min(1, keyboard.steering.reach * sensitivity);
   return {
     throttle: Number(isHeld("throttle")),
     brake: Number(isHeld("brake")),
-    steer: rampSteer(steer, target, dt),
+    steer: rampSteer(steer, target, dt, sensitivity),
     eBrake: isHeld("eBrake"),
     boost: isHeld("boost"),
   };
 }
 
-export function gamepadDrive(pad: PadState): DriveInput {
+export function gamepadDrive(pad: PadState, sensitivity = 1): DriveInput {
+  const stick = shapeStick(pad.axes[gamepad.steerAxis] ?? 0) * sensitivity;
   const analog = (indices: number[]) =>
     applyDeadZone(Math.max(0, ...indices.map((index) => pad.buttons[index]?.value ?? 0)), gamepad.triggerDeadZone);
   const isPressed = (indices: number[]) => indices.some((index) => pad.buttons[index]?.pressed);
   return {
     throttle: analog(gamepad.drive.throttle),
     brake: analog(gamepad.drive.brake),
-    steer: shapeStick(pad.axes[gamepad.steerAxis] ?? 0),
+    steer: Math.min(1, Math.max(-1, stick)),
     eBrake: isPressed(gamepad.drive.eBrake),
     boost: isPressed(gamepad.drive.boost),
   };

@@ -31,6 +31,8 @@ export class Effects {
         return this.#chime([784, 1175], 0.07);
       case "lap":
         return this.#chime([659, 880, 1319], 0.09);
+      case "course-alert":
+        return this.#chime([523, 392], 0.16);
       case "near-miss":
         return this.#burst({ hz: 500, slideTo: 2600, seconds: 0.32, level: 0.5, type: "bandpass", q: 2.5 });
       case "finish":

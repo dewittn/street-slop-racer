@@ -1,7 +1,8 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { Area } from "../../geo/projection";
+import type { SettingsStore } from "../../settings/settings-store";
+import { formatDistance } from "../../settings/units";
 import { el } from "../dom";
-import { formatLength } from "./format";
 import settings from "../../../config/map.json";
 import { pixelsPerMetre, zoomForPixelsPerMetre } from "./map-layers";
 
@@ -12,15 +13,18 @@ export class AreaFrame {
   readonly element = el("div", { class: "area-frame", attributes: { "aria-hidden": "true" } });
   readonly #label = el("span", { class: "area-frame__label" });
   readonly #map: MapLibreMap;
+  readonly #settings: SettingsStore;
   #size: number;
   #pinned?: Area;
 
-  constructor(map: MapLibreMap, size: number) {
+  constructor(map: MapLibreMap, size: number, settings: SettingsStore) {
     this.#map = map;
+    this.#settings = settings;
     this.#size = size;
     this.element.append(this.#label);
     map.on("move", () => this.#draw());
     map.on("resize", () => this.#draw());
+    settings.onChange(() => this.#draw());
     this.#draw();
   }
 
@@ -64,7 +68,7 @@ export class AreaFrame {
     this.element.style.height = `${px}px`;
     this.element.style.left = centre ? `${centre.x}px` : "50%";
     this.element.style.top = centre ? `${centre.y}px` : "50%";
-    this.#label.textContent = formatLength(area.size);
+    this.#label.textContent = formatDistance(area.size, this.#settings.units);
   }
 }
 

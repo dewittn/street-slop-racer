@@ -5,10 +5,12 @@ import type { CourseDetails, CourseStore, SavedCourse } from "../../course/cours
 import { snapToRoad } from "../../course/planner";
 import type { Anchor, RaceSetup, Route, RouteProblem } from "../../course/types";
 import type { Area, Point } from "../../geo/projection";
+import type { SettingsStore } from "../../settings/settings-store";
+import { formatDistance, type Units } from "../../settings/units";
 import type { RoadEdge, RoadNetwork } from "../../world/road-network";
 import { fill } from "../dom";
 import { CourseEditor, emptyDraft } from "./course-editor";
-import { countOf, formatLength } from "./format";
+import { countOf } from "./format";
 import type { SignMessage } from "./guide-panel";
 import { hasSameLayout, restoreDraft, toCourseDetails } from "./saved-draft";
 import { defaultCourseName, streetName } from "./street-names";
@@ -17,6 +19,7 @@ type SessionOptions = {
   area: Area;
   network: RoadNetwork;
   setup: RaceSetup;
+  settings: SettingsStore;
   course?: SavedCourse;
   onChange: () => void;
 };
@@ -30,9 +33,11 @@ export class CourseSession {
   readonly lostPoints: number;
   setup: RaceSetup;
   typedName = "";
+  readonly #settings: SettingsStore;
   #saved?: SavedCourse;
 
-  constructor({ area, network, setup, course, onChange }: SessionOptions) {
+  constructor({ area, network, setup, settings: preferences, course, onChange }: SessionOptions) {
+    this.#settings = preferences;
     const { draft, lostPoints } = course ? restoreDraft(network, course) : { draft: emptyDraft(), lostPoints: 0 };
     this.area = area;
     this.network = network;
@@ -59,7 +64,7 @@ export class CourseSession {
 
   get problem(): string | undefined {
     const { problem } = this.editor.plan;
-    return problem && fill(text.problems[problem], { min: formatLength(race.minRouteM) });
+    return problem && fill(text.problems[problem], { min: formatDistance(race.minRouteM, this.#settings.units) });
   }
 
   get doublesBackOn(): string | undefined {
@@ -69,7 +74,7 @@ export class CourseSession {
 
   get sign(): SignMessage {
     const { route, problem } = this.editor.plan;
-    if (route) return { title: this.name, detail: describeRoute(route) };
+    if (route) return { title: this.name, detail: describeRoute(route, this.#settings.units) };
     const alarm = ALARMS[problem];
     return { title: alarm ?? text.build.title, detail: this.problem ?? "", isAlarm: alarm !== undefined };
   }
@@ -119,11 +124,12 @@ export class CourseSession {
   }
 }
 
-function describeRoute({ isCircuit, isOpen, laps, lapLength, turns }: Route): string {
-  if (isOpen) return fill(text.route.open, { length: formatLength(lapLength) });
+function describeRoute({ isCircuit, isOpen, laps, lapLength, turns }: Route, units: Units): string {
+  const length = formatDistance(lapLength, units);
+  if (isOpen) return fill(text.route.open, { length });
   return fill(isCircuit ? text.route.circuit : text.route.sprint, {
     laps: countOf(laps, text.route.laps),
-    length: formatLength(lapLength),
+    length,
     turns: countOf(turns.length, text.route.turns),
   });
 }

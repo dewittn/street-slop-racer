@@ -4,6 +4,7 @@ import text from "../../../config/text/map.json";
 import type { CourseStore, SavedCourse } from "../../course/course-store";
 import type { RaceRequest, RaceSetup, TrafficLevel } from "../../course/types";
 import type { Area, Point } from "../../geo/projection";
+import type { SettingsStore } from "../../settings/settings-store";
 import type { WorldApi } from "../../world/api";
 import { buildRoadNetwork, type RoadNetwork } from "../../world/road-network";
 import { el, fill } from "../dom";
@@ -19,7 +20,7 @@ import { Notice } from "./notice";
 import { SetupStep, type WorldStatus } from "./setup-step";
 import { StreetMap } from "./street-map";
 
-export type MapScreenOptions = { api: WorldApi; store: CourseStore; onRace: (request: RaceRequest) => void };
+export type MapScreenOptions = { api: WorldApi; store: CourseStore; settings: SettingsStore; onRace: (request: RaceRequest) => void };
 
 type AreaRequest = { area: Area; course?: SavedCourse };
 
@@ -62,6 +63,10 @@ export class MapScreen {
     root.append(this.#element);
     this.#map = this.#createMap(view);
     this.#find.size = this.#startArea.size;
+    options.settings.onChange(() => {
+      this.#refresh();
+      this.#showSavedCourses();
+    });
   }
 
   show(): void {
@@ -84,7 +89,7 @@ export class MapScreen {
   }
 
   #createMap(view: HTMLElement): StreetMap {
-    return new StreetMap(view, this.#startArea, {
+    return new StreetMap(view, this.#startArea, this.#options.settings, {
       onPoint: (point) => this.#useTool(point),
       onHover: (point) => this.#hover(point),
       onProblem: (message) => this.#notice.show(message),
@@ -115,7 +120,7 @@ export class MapScreen {
           store.remove(id);
           this.#session?.noteRemoved(id);
         }),
-    });
+    }, this.#options.settings);
   }
 
   #createBuildStep(): BuildStep {
@@ -146,7 +151,7 @@ export class MapScreen {
         this.#refresh();
       },
       onRace: () => this.#race(),
-    });
+    }, this.#options.settings);
   }
 
   #useArea(area: Area): void {
@@ -187,7 +192,7 @@ export class MapScreen {
   #open({ area, course }: AreaRequest, network: RoadNetwork): void {
     const setup = this.#session?.setup ?? DEFAULT_SETUP;
     this.#endLoading();
-    this.#session = new CourseSession({ area, network, setup, course, onChange: () => this.#refresh() });
+    this.#session = new CourseSession({ area, network, setup, settings: this.#options.settings, course, onChange: () => this.#refresh() });
     this.#map.frame.size = area.size;
     void this.#loadWorld(this.#session);
     const { lostPoints, editor } = this.#session;

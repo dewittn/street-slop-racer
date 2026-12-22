@@ -1,7 +1,8 @@
 import { wrapRouteS } from "../course/planner";
 import type { Gate, Route } from "../course/types";
+import { CourseWatch } from "./course-watch";
 import type { Place } from "./open-course";
-import type { VehicleState } from "./types";
+import type { CourseAlert, VehicleState } from "./types";
 
 export type ProgressNews = { gate?: { index: number; total: number }; lapFinished?: boolean; raceFinished?: boolean };
 
@@ -18,6 +19,7 @@ export interface CourseProgress {
   readonly nextGate: number;
   readonly isFinished: boolean;
   readonly isGoingWrongWay: boolean;
+  readonly courseAlert: CourseAlert | undefined;
   readonly routeS: number;
   readonly travelled: number;
   readonly distanceLeft: number;
@@ -28,6 +30,7 @@ export interface CourseProgress {
 
 export class Progress implements CourseProgress {
   readonly #route: Route;
+  readonly #watch = new CourseWatch();
   #position: number;
   #wrongWayFor = 0;
   lap = 1;
@@ -56,6 +59,10 @@ export class Progress implements CourseProgress {
     return this.#wrongWayFor > WRONG_WAY_SECONDS;
   }
 
+  get courseAlert(): CourseAlert | undefined {
+    return this.#watch.alert;
+  }
+
   respawnPlace(): Place | undefined {
     return undefined;
   }
@@ -79,17 +86,25 @@ export class Progress implements CourseProgress {
       if (center < SEARCH_BACK_M) best = this.#closer(best, vehicle, line.length + center - SEARCH_BACK_M, line.length, -line.length);
     }
     this.distanceFromRoute = best.distance;
-    if (best.distance < NEAR_ROUTE_M) this.#position = this.#position - center + best.s + best.shift;
+    const isNearRoute = best.distance < NEAR_ROUTE_M;
+    if (isNearRoute) this.#position = this.#position - center + best.s + best.shift;
+    this.#watchCourse(vehicle, isNearRoute, dt);
     this.#position = Math.min(this.#position, this.#nextGatePosition());
 
     const along = vehicle.vx * best.point.dirX + vehicle.vz * best.point.dirZ;
-    const isBackwards = along < -WRONG_WAY_SPEED && best.distance < NEAR_ROUTE_M;
+    const isBackwards = along < -WRONG_WAY_SPEED && isNearRoute;
     this.#wrongWayFor = isBackwards ? this.#wrongWayFor + dt : 0;
   }
 
   #closer(best: ReturnType<Route["line"]["nearest"]> & { shift: number }, vehicle: VehicleState, from: number, to: number, shift: number) {
     const other = this.#route.line.nearest(vehicle, from, to);
     return other.distance < best.distance ? { ...other, shift } : best;
+  }
+
+  #watchCourse(car: VehicleState, isNearRoute: boolean, dt: number): void {
+    if (this.isFinished) return;
+    const metresPastGate = this.#position - this.#nextGatePosition();
+    this.#watch.update({ car, gate: this.#route.gates[this.nextGate], isNearRoute, metresPastGate }, dt);
   }
 
   #nextGatePosition(): number {
@@ -99,6 +114,7 @@ export class Progress implements CourseProgress {
 
   #passGate(gate: Gate): ProgressNews {
     const { gates, laps } = this.#route;
+    this.#watch.clear();
     const news: ProgressNews = { gate: { index: this.nextGate, total: gates.length - 1 } };
     this.#position = Math.max(this.#position, gate.s + (this.lap - 1) * this.#route.lapLength);
     if (gate.kind !== "finish") {

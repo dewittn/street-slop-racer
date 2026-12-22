@@ -34,13 +34,13 @@ export class Controls {
     return this.#usesGamepad;
   }
 
-  read(dt: number): DriveInput {
+  read(dt: number, sensitivity: number): DriveInput {
     const pad = this.#pollPads();
-    const keys = keyboardDrive(this.#keys, this.#steer, dt);
+    const keys = keyboardDrive(this.#keys, this.#steer, dt, sensitivity);
     this.#steer = keys.steer;
     if (!this.#usesGamepad || !pad) return keys;
     this.#steer = 0;
-    return gamepadDrive(pad);
+    return gamepadDrive(pad, sensitivity);
   }
 
   rumble(strength: number, milliseconds: number): void {

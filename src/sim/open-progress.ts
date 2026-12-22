@@ -1,8 +1,9 @@
+import race from "../../config/race.json";
 import type { RoadEdge } from "../world/road-network";
 import type { OpenCourse, Place } from "./open-course";
 import type { CourseProgress, Progress, ProgressNews } from "./progress";
 import type { RoadSpot } from "./road-locator";
-import type { VehicleState } from "./types";
+import type { CourseAlert, VehicleState } from "./types";
 
 const ON_ROAD_M = 3;
 
@@ -40,6 +41,10 @@ export class OpenProgress implements CourseProgress {
     return this.guide.distanceFromRoute;
   }
 
+  get courseAlert(): CourseAlert | undefined {
+    return undefined;
+  }
+
   get distanceLeft(): number {
     return this.isFinished ? 0 : this.#distanceLeft;
   }
@@ -75,6 +80,7 @@ export class OpenProgress implements CourseProgress {
 export class FreeProgress extends OpenProgress {
   #nextGate = 1;
   #isFinished = false;
+  #alertSeconds = 0;
 
   override get nextGate(): number {
     return this.#nextGate;
@@ -84,13 +90,19 @@ export class FreeProgress extends OpenProgress {
     return this.#isFinished;
   }
 
+  override get courseAlert(): CourseAlert | undefined {
+    return this.#alertSeconds > 0 ? "missed-gate" : undefined;
+  }
+
   override respawnPlace(): Place | undefined {
     return this.lastSpot && this.course.placeFacingGate(this.lastSpot, this.#nextGate);
   }
 
   protected override passGates(vehicle: VehicleState, dt: number): ProgressNews {
     this.guide.update(vehicle, dt);
+    this.#watchLaterGates(vehicle, dt);
     if (this.#isFinished || !this.course.isAtGate(this.#nextGate, vehicle)) return {};
+    this.#alertSeconds = 0;
     const gate = { index: this.#nextGate, total: this.course.finishGate };
     if (this.#nextGate < this.course.finishGate) {
       this.#nextGate++;
@@ -98,5 +110,13 @@ export class FreeProgress extends OpenProgress {
     }
     this.#isFinished = true;
     return { gate, lapFinished: true, raceFinished: true };
+  }
+
+  #watchLaterGates(vehicle: VehicleState, dt: number): void {
+    this.#alertSeconds = Math.max(0, this.#alertSeconds - dt);
+    if (this.#isFinished) return;
+    for (let gate = this.#nextGate + 1; gate <= this.course.finishGate; gate++) {
+      if (this.course.isAtGate(gate, vehicle)) this.#alertSeconds = race.courseAlert.openSeconds;
+    }
   }
 }

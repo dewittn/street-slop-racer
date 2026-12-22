@@ -1,8 +1,10 @@
 import text from "../../../config/text/map.json";
 import { timesFor, type SavedCourse } from "../../course/course-store";
 import type { TrafficLevel } from "../../course/types";
+import type { SettingsStore } from "../../settings/settings-store";
+import { formatDistance, type Units } from "../../settings/units";
 import { el, fill } from "../dom";
-import { formatLength, formatTime } from "./format";
+import { formatTime } from "./format";
 
 export type SavedCourseHandlers = {
   onOpen: (course: SavedCourse) => void;
@@ -15,10 +17,12 @@ type RowMode = "idle" | "renaming" | "deleting";
 export class SavedCourses {
   readonly element = el("section", { class: "saved" });
   readonly #handlers: SavedCourseHandlers;
+  readonly #settings: SettingsStore;
   readonly #heading = el("h2", { class: "field-label", text: text.saved.heading });
 
-  constructor(handlers: SavedCourseHandlers) {
+  constructor(handlers: SavedCourseHandlers, settings: SettingsStore) {
     this.#handlers = handlers;
+    this.#settings = settings;
   }
 
   show(courses: SavedCourse[]): void {
@@ -47,7 +51,7 @@ export class SavedCourses {
     if (mode === "renaming") return [this.#renameForm(course, () => show("idle"))];
     const description = [
       el("p", { class: "saved-course__name", text: course.name }),
-      el("p", { class: "saved-course__detail", text: describeCourse(course) }),
+      el("p", { class: "saved-course__detail", text: describeCourse(course, this.#settings.units) }),
       ...describeTimes(course).map((line) => el("p", { class: "saved-course__time", text: line })),
     ];
     if (mode === "deleting") {
@@ -99,8 +103,9 @@ function action(label: string, onClick: () => void, className = "", isFocused = 
   });
 }
 
-function describeCourse({ raceLength, area, isOpen }: SavedCourse): string {
-  return fill(isOpen ? text.saved.openPlace : text.saved.place, { length: formatLength(raceLength), size: formatLength(area.size) });
+function describeCourse({ raceLength, area, isOpen }: SavedCourse, units: Units): string {
+  const sizes = { length: formatDistance(raceLength, units), size: formatDistance(area.size, units) };
+  return fill(isOpen ? text.saved.openPlace : text.saved.place, sizes);
 }
 
 function describeTimes(course: SavedCourse): string[] {

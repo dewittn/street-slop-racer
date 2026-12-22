@@ -1,15 +1,16 @@
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
-import type { RaceEvent } from "../../sim/types";
+import type { CourseAlert, RaceEvent } from "../../sim/types";
 import { el, fill } from "../dom";
 import { formatTime } from "./format";
 
-export type CalloutTone = "go" | "bonus" | "info";
+export type CalloutTone = "go" | "bonus" | "info" | "warning";
 export type Callout = { title: string; detail?: string; tone: CalloutTone; seconds: number };
 
-const { callouts } = text;
+const { callouts, alerts } = text;
 
-export function calloutFor(event: RaceEvent, { laps, isOpen }: Route): Callout | undefined {
+export function calloutFor(event: RaceEvent, route: Route): Callout | undefined {
+  const { laps, isOpen } = route;
   switch (event.type) {
     case "go":
       return { title: callouts.go, tone: "go", seconds: 1 };
@@ -21,6 +22,8 @@ export function calloutFor(event: RaceEvent, { laps, isOpen }: Route): Callout |
       return event.isPlayer ? airCallout(event.airTime) : undefined;
     case "gate":
       return isOpen ? checkpointCallout(event.index, event.total - 1) : undefined;
+    case "course-alert":
+      return alertCallout(event.alert, event.nextGate, route);
     case "drift-end":
       if (event.score < 1) return undefined;
       return { title: callouts.driftBanked, detail: `+${Math.round(event.score)}`, tone: "bonus", seconds: 1.3 };
@@ -35,6 +38,14 @@ function checkpointCallout(number: number, total: number): Callout | undefined {
   if (number > total) return undefined;
   const template = number === total ? text.open.lastCheckpointDetail : text.open.checkpointDetail;
   return { title: text.open.checkpointCallout, detail: fill(template, { number, total }), tone: "info", seconds: 1.6 };
+}
+
+function alertCallout(alert: CourseAlert, nextGate: number, { gates, isOpen }: Route): Callout {
+  const { seconds, missedCheckpoint, missedFinish, missedDetail, missedOpenDetail, offCourse, offCourseDetail } = alerts;
+  if (alert === "off-course") return { title: offCourse, detail: offCourseDetail, tone: "warning", seconds };
+  const title = gates[nextGate].kind === "finish" ? missedFinish : missedCheckpoint;
+  const detail = isOpen ? fill(missedOpenDetail, { number: nextGate }) : missedDetail;
+  return { title, detail, tone: "warning", seconds };
 }
 
 function nearMissTitle(count: number): string {

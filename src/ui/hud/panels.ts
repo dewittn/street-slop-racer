@@ -1,29 +1,32 @@
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
+import { speedIn, type Units } from "../../settings/units";
 import type { Racer, RaceView } from "../../sim/types";
 import { el, fill } from "../dom";
 import { field, type Field } from "./fields";
-import { dashFill, formatTime, toDisplaySpeed } from "./format";
+import { dashFill, formatTime } from "./format";
 import { checkpointCount, checkpointsPassed } from "./open-state";
 import { currentLap, currentLapSeconds, gateProgress } from "./race-state";
 
-const { labels, settings, units } = text;
-const unit = units[settings.speedUnit as keyof typeof units];
+const { labels, settings } = text;
 
 export class SpeedPanel {
   readonly #speed = field("hud-speed-value", "0");
+  readonly #unit = field("hud-label");
   readonly #dashes = Array.from({ length: settings.boostDashes }, () => el("i", { class: "hud-dash" }));
   readonly #fills: number[] = this.#dashes.map(() => 0);
   readonly element = el("div", { class: "hud-corner hud-speed" }, [
-    el("div", { class: "hud-speed-row" }, [this.#speed.element, el("div", { class: "hud-label", text: unit.label })]),
+    el("div", { class: "hud-speed-row" }, [this.#speed.element, this.#unit.element]),
     el("div", { class: "hud-boost", attributes: { role: "img", "aria-label": labels.boost } }, this.#dashes),
     el("div", { class: "hud-label", text: labels.boost }),
   ]);
   #isBoosting = false;
 
-  update({ player }: RaceView): void {
+  update({ player }: RaceView, units: Units): void {
     const { forwardSpeed, boostCharge, isBoosting } = player.vehicle;
-    this.#speed.set(String(toDisplaySpeed(forwardSpeed, unit.perMetreSecond)));
+    const { value, label } = speedIn(units, forwardSpeed);
+    this.#speed.set(String(value));
+    this.#unit.set(label);
     this.#dashes.forEach((dash, i) => {
       const amount = dashFill(boostCharge, i, this.#dashes.length);
       if (amount === this.#fills[i]) return;

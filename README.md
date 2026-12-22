@@ -23,6 +23,8 @@ There are three course types:
   shows how far is left, a beacon marks the next target, and rivals pick their own routes.
 - **Circuit:** laps around a loop.
 
+Miss a checkpoint or leave the route and an orange arrow points the way back. Press R to jump back on course.
+
 A saved course keeps its open and normal best times apart, and separately for each traffic level.
 
 The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on how busy
@@ -42,8 +44,10 @@ Courses and best times are saved in your browser.
 | Pause | Esc or P | Start |
 | Mute | M | |
 
-To drift, turn in and tap the e-brake above about 25 km/h. Steer into the slide to deepen it, and steer the other way to
-catch it. Drifts, near misses and jumps fill the boost meter.
+To drift, turn in and pull the e-brake above about 15 mph (25 km/h). A tap loosens the tail and a hold swings it out. Steer
+the other way to catch it. Drifts, near misses and jumps fill the boost meter.
+
+Steering sensitivity and miles or kilometers are under **Settings**, in the pause menu and in the Race step.
 
 ## Change things
 
@@ -55,7 +59,7 @@ catch it. Drifts, near misses and jumps fill the boost meter.
 | `config/rivals.json` | How rivals drive, and how far their routes spread out in open races |
 | `config/traffic.json` | How other drivers behave |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
-| `config/controls.json` | Key and gamepad bindings |
+| `config/controls.json` | Key and gamepad bindings, and how steering responds |
 | `config/text/` | Wording |
 
 ## Develop

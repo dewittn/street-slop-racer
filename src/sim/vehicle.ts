@@ -146,7 +146,7 @@ export class Vehicle {
 
   #kickTowards(side: number): void {
     this.#driftSide = side;
-    this.state.yawRate += side * drift.kickYaw;
+    this.state.yawRate += this.state.steer * drift.kickYaw;
   }
 
   #targetYaw(input: DriveInput, forward: number, sideways: number): number {
@@ -161,7 +161,7 @@ export class Vehicle {
     const angle = slideAngle(forward, sideways);
     const steerIn = this.state.steer * this.#driftSide;
     const depth = Math.max(0, (steerIn + drift.neutralSteer) / (1 + drift.neutralSteer));
-    const reach = this.spec.driftAngle * (input.eBrake ? drift.eBrakeAngleFactor : 1);
+    const reach = this.spec.driftAngle * (input.eBrake ? 1 : drift.sustainFactor);
     const wanted = this.#driftSide * depth * reach;
     const pathTurn = this.spec.driftGrip * Math.sin(angle) * Math.cos(angle);
     return pathTurn + (wanted - angle) * drift.angleResponse;

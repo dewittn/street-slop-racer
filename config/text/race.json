@@ -1,23 +1,8 @@
 {
   "settings": {
-    "speedUnit": "mph",
     "boostDashes": 10,
     "hintSeconds": 8,
     "minimapRangeM": 190
-  },
-  "units": {
-    "mph": { "label": "MPH", "perMetreSecond": 2.23694 },
-    "kmh": { "label": "KM/H", "perMetreSecond": 3.6 }
-  },
-  "distances": {
-    "mph": {
-      "far": { "label": "mi", "metres": 1609.344, "fromMetres": 160.9344 },
-      "near": { "label": "ft", "metres": 0.3048, "step": 50 }
-    },
-    "kmh": {
-      "far": { "label": "km", "metres": 1000, "fromMetres": 995 },
-      "near": { "label": "m", "metres": 1, "step": 10 }
-    }
   },
   "open": {
     "next": "Next",
@@ -30,11 +15,25 @@
     "lastCheckpointDetail": "{number} of {total}. Finish next!",
     "arrowEasePerSecond": 12
   },
+  "alerts": {
+    "missed": "Missed",
+    "checkpoint": "Checkpoint",
+    "away": "away",
+    "goBack": "puts you back on course",
+    "goBackKeys": { "keyboard": "R", "gamepad": "Back" },
+    "missedCheckpoint": "MISSED CHECKPOINT",
+    "missedFinish": "MISSED THE FINISH",
+    "missedDetail": "Follow the arrow back",
+    "missedOpenDetail": "Pass checkpoint {number} first",
+    "offCourse": "OFF COURSE",
+    "offCourseDetail": "Follow the arrow to the next checkpoint",
+    "seconds": 2.6
+  },
   "labels": {
     "position": "Position",
     "lap": "Lap",
     "lapTimes": "Lap {n}",
-    "gates": "Gates",
+    "gates": "Checkpoints",
     "boost": "Boost",
     "noStreet": "Off the map"
   },

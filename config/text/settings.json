@@ -1,0 +1,9 @@
+{
+  "title": "Settings",
+  "steering": "Steering sensitivity",
+  "steeringHint": "Higher turns sooner and sharper.",
+  "less": "Less",
+  "more": "More",
+  "percent": "{value}%",
+  "units": "Distances and speed"
+}

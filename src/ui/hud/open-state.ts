@@ -36,14 +36,6 @@ export function targetOf(route: Route, racer: Racer): Target {
   return { gate, isFinish: gate.kind === "finish", number: index, checkpoints: checkpointCount(route) };
 }
 
-export function formatDistance(metres: number, system: keyof typeof text.distances): string {
-  if (!Number.isFinite(metres)) return "–";
-  const { far, near } = text.distances[system];
-  if (metres >= far.fromMetres) return `${(metres / far.metres).toFixed(1)} ${far.label}`;
-  const rounded = Math.round(metres / near.metres / near.step) * near.step;
-  return `${Math.max(near.step, rounded)} ${near.label}`;
-}
-
 export function pinToRim(point: Point, centre: Point, radius: number): Point & { isPinned: boolean } {
   const dx = point.x - centre.x;
   const dz = point.z - centre.z;

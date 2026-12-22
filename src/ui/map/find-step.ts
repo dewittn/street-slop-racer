@@ -1,8 +1,9 @@
 import services from "../../../config/services.json";
 import text from "../../../config/text/map.json";
+import type { SettingsStore } from "../../settings/settings-store";
+import { formatDistance } from "../../settings/units";
 import type { Place } from "../../world/api";
 import { el } from "../dom";
-import { formatLength } from "./format";
 import type { Step } from "./guide-panel";
 import settings from "../../../config/map.json";
 import { PlaceSearch } from "./place-search";
@@ -20,12 +21,15 @@ export class FindStep implements Step {
   readonly footer: HTMLElement;
   readonly courses: SavedCourses;
   readonly #size: HTMLInputElement;
+  readonly #settings: SettingsStore;
   readonly #sizeValue = el("output", { class: "size-field__value", attributes: { for: "area-size" } });
   readonly #replaceHint = el("p", { class: "hint", text: text.find.replaceHint, attributes: { hidden: "" } });
 
-  constructor(handlers: FindHandlers) {
+  constructor(handlers: FindHandlers, preferences: SettingsStore) {
+    this.#settings = preferences;
+    preferences.onChange(() => this.#showSize());
     const { minSizeM, maxSizeM } = services.area;
-    this.courses = new SavedCourses(handlers);
+    this.courses = new SavedCourses(handlers, preferences);
     this.#size = el("input", {
       class: "slider",
       attributes: { type: "range", id: "area-size", min: String(minSizeM), max: String(maxSizeM), step: String(settings.sizeStepM) },
@@ -64,7 +68,7 @@ export class FindStep implements Step {
   }
 
   #showSize(): void {
-    this.#sizeValue.textContent = formatLength(this.#size.valueAsNumber);
+    this.#sizeValue.textContent = formatDistance(this.#size.valueAsNumber, this.#settings.units);
     const { min, max, valueAsNumber } = this.#size;
     const share = (valueAsNumber - Number(min)) / (Number(max) - Number(min));
     this.#size.style.setProperty("--slider-share", String(share));

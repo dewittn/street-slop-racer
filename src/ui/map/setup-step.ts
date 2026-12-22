@@ -2,7 +2,9 @@ import cars from "../../../config/cars.json";
 import race from "../../../config/race.json";
 import text from "../../../config/text/map.json";
 import type { RaceSetup, TrafficLevel } from "../../course/types";
+import type { SettingsStore } from "../../settings/settings-store";
 import { el } from "../dom";
+import { SettingsPanel } from "../settings-panel";
 import { lapsChoice } from "./build-step";
 import { ChoiceGroup } from "./choice-group";
 import type { Step } from "./guide-panel";
@@ -47,7 +49,7 @@ export class SetupStep implements Step {
   readonly #save: HTMLButtonElement;
   readonly #race: HTMLButtonElement;
 
-  constructor(handlers: SetupHandlers) {
+  constructor(handlers: SetupHandlers, preferences: SettingsStore) {
     this.#name = el("input", { class: "text-field", attributes: { type: "text", id: "course-name", maxlength: "60", autocomplete: "off" } });
     this.#name.addEventListener("input", () => handlers.onName(this.#name.value.trim()));
     this.#traffic = trafficChoice((traffic) => handlers.onSetup({ traffic }));
@@ -65,6 +67,7 @@ export class SetupStep implements Step {
       this.#traffic.element,
       el("div", { class: "race-counts" }, [this.#rivals.element, this.#laps.element]),
       this.#cars.element,
+      new SettingsPanel(preferences).element,
       el("section", {}, [
         el("label", { class: "field-label", text: text.setup.nameLabel, attributes: { for: "course-name" } }),
         this.#name,

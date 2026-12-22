@@ -169,7 +169,10 @@ export class Race implements RaceView {
   }
 
   #followCourse(racer: Driver, dt: number): void {
+    const alertBefore = racer.courseAlert;
     const { gate, lapFinished, raceFinished } = racer.progress.update(racer.vehicle, dt);
+    const { courseAlert: alert, nextGate } = racer;
+    if (racer.isPlayer && alert && alert !== alertBefore) this.#events.push({ type: "course-alert", alert, nextGate });
     if (gate && racer.isPlayer) this.#events.push({ type: "gate", ...gate });
     if (lapFinished) {
       const seconds = this.time - racer.lapTimes.reduce((total, lap) => total + lap, 0);

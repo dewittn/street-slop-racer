@@ -1,5 +1,6 @@
 import { Map as MapLibreMap, NavigationControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
 import text from "../../../config/text/map.json";
+import type { SettingsStore } from "../../settings/settings-store";
 import type { Route } from "../../course/types";
 import { boundsOf, Projection, type Area, type LatLon, type Point } from "../../geo/projection";
 import type { RoadEdge, RoadNetwork } from "../../world/road-network";
@@ -60,7 +61,7 @@ export class StreetMap {
   #areLayersReady = false;
   #hasReportedTiles = false;
 
-  constructor(container: HTMLElement, startArea: Area, handlers: StreetMapHandlers) {
+  constructor(container: HTMLElement, startArea: Area, settings: SettingsStore, handlers: StreetMapHandlers) {
     setWorkerUrl(WORKER_URL);
     this.#container = container;
     this.#handlers = handlers;
@@ -79,7 +80,7 @@ export class StreetMap {
     this.#map.keyboard.disableRotation();
     this.#map.addControl(new NavigationControl({ showCompass: false }), "top-right");
     this.#markers = new CourseMarkers(this.#map, handlers);
-    this.frame = new AreaFrame(this.#map, startArea.size);
+    this.frame = new AreaFrame(this.#map, startArea.size, settings);
     container.append(this.frame.element, this.#blade.element);
     this.#listen();
     void this.#loadStyle();

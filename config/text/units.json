@@ -1,0 +1,15 @@
+{
+  "milesRegions": ["US", "GB", "LR", "MM"],
+  "mi": {
+    "label": "Miles",
+    "speed": { "label": "MPH", "perMetreSecond": 2.23694 },
+    "far": { "label": "mi", "metres": 1609.344, "fromMetres": 160.9344 },
+    "near": { "label": "ft", "metres": 0.3048, "step": 50 }
+  },
+  "km": {
+    "label": "Kilometers",
+    "speed": { "label": "KM/H", "perMetreSecond": 3.6 },
+    "far": { "label": "km", "metres": 1000, "fromMetres": 995 },
+    "near": { "label": "m", "metres": 1, "step": 10 }
+  }
+}

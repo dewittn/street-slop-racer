@@ -7,6 +7,8 @@ import { CourseSession } from "../src/ui/map/course-session";
 import { toCourseDetails } from "../src/ui/map/saved-draft";
 import { buildRoadNetwork } from "../src/world/road-network";
 import { AREA, crossroads } from "./flat-world";
+import { SettingsStore } from "../src/settings/settings-store";
+import { MemoryStorage } from "./memory-storage";
 
 const network = buildRoadNetwork(crossroads(), AREA);
 const START = at(-250, 0);
@@ -164,7 +166,7 @@ describe("switching a saved course between point to point and open", () => {
     if (!plan.route) throw new Error("expected a route");
     const details = toCourseDetails({ name, area: AREA, network, draft, route: plan.route, setup: SETUP });
     const course: SavedCourse = { ...details, id: "saved", savedAt: "2026-01-01", bestTimes: {}, openTimes: {} };
-    return new CourseSession({ area: AREA, network, setup: SETUP, course, onChange: () => undefined });
+    return new CourseSession({ area: AREA, network, setup: SETUP, settings: new SettingsStore(new MemoryStorage(), "de-DE"), course, onChange: () => undefined });
   }
 
   test("a street name follows the type, and switching back is saved again", () => {

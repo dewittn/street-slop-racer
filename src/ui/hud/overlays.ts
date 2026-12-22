@@ -8,7 +8,7 @@ export type Best = { seconds: number; isNew: boolean };
 
 const { pause, results } = text;
 
-export function pauseMenu({ onResume, onRestart, onQuit }: MenuCallbacks): HTMLElement {
+export function pauseMenu({ onResume, onRestart, onQuit }: MenuCallbacks, settings: HTMLElement): HTMLElement {
   return dialog("hud-pause", pause.title, [
     el("h2", { class: "hud-dialog-title", text: pause.title }),
     el("div", { class: "hud-actions is-stacked" }, [
@@ -16,6 +16,7 @@ export function pauseMenu({ onResume, onRestart, onQuit }: MenuCallbacks): HTMLE
       button(pause.restart, onRestart),
       button(pause.quit, onQuit),
     ]),
+    settings,
   ]);
 }
 

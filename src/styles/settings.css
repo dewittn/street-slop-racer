@@ -1,0 +1,67 @@
+.settings {
+  display: grid;
+  gap: var(--space-m);
+}
+
+.settings__label {
+  margin-bottom: var(--space-xs);
+  font-weight: 800;
+}
+
+.settings__hint {
+  margin: var(--space-xs) 0 0;
+  font-size: 0.92rem;
+  opacity: 0.8;
+}
+
+.stepper,
+.settings__units {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-xs);
+}
+
+.stepper {
+  grid-template-columns: 3.4rem minmax(5rem, 1fr) 3.4rem;
+  align-items: center;
+}
+
+.stepper__value {
+  font-size: 1.5rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.settings__button {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.8rem 0.2rem;
+  border: 0;
+  border-radius: var(--radius-sign);
+  background: rgb(0 0 0 / 0.28);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.stepper .settings__button {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.settings__button:hover {
+  background: rgb(0 0 0 / 0.42);
+}
+
+.settings__button[aria-pressed="true"] {
+  background: var(--color-sign-white);
+  color: var(--color-asphalt);
+}
+
+.settings__button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.map-screen .settings__button:not([aria-pressed="true"]) {
+  background: var(--color-asphalt-raised);
+}

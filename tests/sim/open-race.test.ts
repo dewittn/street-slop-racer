@@ -75,7 +75,9 @@ describe("an open race", () => {
     const stop = snapToRoad(city.network, { x: 0, z: 0 }) as Anchor;
     const course = planOpen({ stops: [stop] });
     const race = startRace(0, course);
-    expect(driveThrough(race, course.gates[2], 1).filter(({ type }) => type === "finish" || type === "gate")).toHaveLength(0);
+    const early = driveThrough(race, course.gates[2], 1);
+    expect(early.filter(({ type }) => type === "finish" || type === "gate")).toHaveLength(0);
+    expect(early).toContainEqual({ type: "course-alert", alert: "missed-gate", nextGate: 1 });
     expect(driveThrough(race, course.gates[1], -1)).toContainEqual({ type: "gate", index: 1, total: 2 });
     expect(driveThrough(race, course.gates[2], -1).some(({ type }) => type === "finish")).toBe(true);
   });

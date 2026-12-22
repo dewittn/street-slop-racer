@@ -8,5 +8,11 @@
   "lapChoices": [1, 2, 3, 5],
   "countdownSeconds": 3,
   "minRouteM": 250,
-  "checkpointSpacingM": 260
+  "checkpointSpacingM": 260,
+  "courseAlert": {
+    "missedAfterM": 16,
+    "missedWithinM": 150,
+    "delaySeconds": { "missed-gate": 0.3, "off-course": 0.9 },
+    "openSeconds": 4
+  }
 }

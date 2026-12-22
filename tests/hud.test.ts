@@ -3,8 +3,9 @@ import type { Route } from "../src/course/types";
 import type { Racer } from "../src/sim/types";
 import type { RoadHit } from "../src/world/road-index";
 import { calloutFor } from "../src/ui/hud/callouts";
-import { dashFill, formatTime, ordinal, toDisplaySpeed } from "../src/ui/hud/format";
-import { checkpointsPassed, easeAngle, formatDistance, pinToRim, relativeBearing, targetOf, wrapAngle } from "../src/ui/hud/open-state";
+import { dashFill, formatTime, ordinal } from "../src/ui/hud/format";
+import { checkpointsPassed, easeAngle, pinToRim, relativeBearing, targetOf, wrapAngle } from "../src/ui/hud/open-state";
+import { headingFor } from "../src/ui/hud/course-pointer";
 import { onMap } from "../src/ui/hud/map-gates";
 import { standings } from "../src/ui/hud/overlays";
 import { currentLap, currentLapSeconds, gateProgress, pickStreet } from "../src/ui/hud/race-state";
@@ -28,7 +29,6 @@ describe("format", () => {
     expect(formatTime(65.4)).toBe("1:05.40");
     expect(formatTime(59.999)).toBe("0:59.99");
     expect([1, 2, 3, 4, 11, 21].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "21st"]);
-    expect(toDisplaySpeed(-10, 3.6)).toBe(36);
     expect([0, 5, 9].map((i) => dashFill(0.55, i, 10))).toEqual([1, 0.5, 0]);
   });
 });
@@ -50,6 +50,32 @@ describe("race state", () => {
     expect(pickStreet("Lombard Street", hits)).toBe("Lombard Street");
     expect(pickStreet("Far Street", hits)).toBe("Hyde Street");
     expect(pickStreet("Lombard Street", [hit("", 1)])).toBe("Lombard Street");
+  });
+});
+
+describe("missed checkpoints", () => {
+  const vehicle = { x: 0, z: 0, heading: 0 } as Racer["vehicle"];
+  const course = { ...route(false, 4) };
+  course.gates.forEach((gate) => Object.assign(gate, { x: 30, z: 40 }));
+
+  test("the arrow appears only while something is wrong", () => {
+    expect(headingFor(course, racer({ vehicle }))).toBeUndefined();
+    const heading = headingFor(course, racer({ vehicle, courseAlert: "missed-gate" }));
+    expect(heading).toMatchObject({ metres: 50, label: "Missed", isAlert: true, canReturn: true });
+    expect(headingFor(course, racer({ vehicle, courseAlert: "missed-gate", finishTime: 9 }))).toBeUndefined();
+  });
+
+  test("open races always show the arrow, and turn it into a warning", () => {
+    const open = { ...course, isOpen: true };
+    expect(headingFor(open, racer({ vehicle, distanceLeft: 700 }))).toMatchObject({ metres: 700, isAlert: false });
+    expect(headingFor(open, racer({ vehicle, courseAlert: "missed-gate" }))).toMatchObject({ isAlert: true, canReturn: false });
+  });
+
+  test("the callout names what was missed", () => {
+    const titleFor = (nextGate: number) => calloutFor({ type: "course-alert", alert: "missed-gate", nextGate }, course)?.title;
+    expect(titleFor(1)).toBe("MISSED CHECKPOINT");
+    expect(titleFor(3)).toBe("MISSED THE FINISH");
+    expect(calloutFor({ type: "course-alert", alert: "off-course", nextGate: 1 }, course)?.title).toBe("OFF COURSE");
   });
 });
 
@@ -91,17 +117,6 @@ describe("open race", () => {
     expect(next - behind).toBeLessThan((2 * Math.PI) / 180);
     expect(degrees(wrapAngle(easeAngle(behind, -behind, 10)))).toBe(-179);
     expect(easeAngle(1, 2, 0)).toBe(1);
-  });
-
-  test("distances in miles and feet, or kilometres and metres", () => {
-    expect(formatDistance(1609.344, "mph")).toBe("1.0 mi");
-    expect(formatDistance(161, "mph")).toBe("0.1 mi");
-    expect(formatDistance(100, "mph")).toBe("350 ft");
-    expect(formatDistance(1, "mph")).toBe("50 ft");
-    expect(formatDistance(1240, "kmh")).toBe("1.2 km");
-    expect(formatDistance(996, "kmh")).toBe("1.0 km");
-    expect(formatDistance(204, "kmh")).toBe("200 m");
-    expect(formatDistance(Infinity, "kmh")).toBe("–");
   });
 
   test("the target is the next checkpoint, then the finish", () => {

@@ -11,10 +11,6 @@ export function ordinal(place: number): string {
   return `${place}${suffix}`;
 }
 
-export function toDisplaySpeed(metresPerSecond: number, perMetreSecond: number): number {
-  return Math.round(Math.abs(metresPerSecond) * perMetreSecond);
-}
-
 export function dashFill(charge: number, index: number, count: number): number {
   const filled = Math.min(1, Math.max(0, charge)) * count - index;
   return Math.round(Math.min(1, Math.max(0, filled)) * 20) / 20;

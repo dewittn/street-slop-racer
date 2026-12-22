@@ -45,7 +45,7 @@ describe("shaping", () => {
 describe("mapping", () => {
   test("keys become a drive input", () => {
     const input = keyboardDrive(new Set(["KeyW", "ArrowRight", "Space", "ShiftRight"]), 0, 1);
-    expect(input).toEqual({ throttle: 1, brake: 0, steer: 1, eBrake: true, boost: true });
+    expect(input).toEqual({ throttle: 1, brake: 0, steer: 0.8, eBrake: true, boost: true });
   });
 
   test("pad triggers are analog and either button pulls the e-brake", () => {
@@ -53,6 +53,16 @@ describe("mapping", () => {
     expect(input.throttle).toBeCloseTo(0.5);
     expect(input).toMatchObject({ brake: 1, steer: 1, eBrake: true, boost: true });
     expect(padSignature(pad([0.05, 0]))).toBe("");
+  });
+
+  test("sensitivity turns the wheel further and sooner, up to full lock", () => {
+    const held = (sensitivity: number, seconds: number) => keyboardDrive(new Set(["KeyD"]), 0, seconds, sensitivity).steer;
+    expect(held(1.5, 0.05)).toBeGreaterThan(held(1, 0.05));
+    expect(held(0.5, 5)).toBeLessThan(held(1, 5));
+    expect(held(1, 5)).toBeLessThan(1);
+    expect(held(1.5, 5)).toBe(1);
+    expect(gamepadDrive(pad([0.6, 0]), 1.5).steer).toBeGreaterThan(gamepadDrive(pad([0.6, 0]), 1).steer);
+    expect(gamepadDrive(pad([1, 0]), 1.5).steer).toBe(1);
   });
 
   test("menu commands and focus stepping", () => {
@@ -68,9 +78,9 @@ describe("Controls", () => {
   test("blur releases every key", () => {
     const { controls, press, target } = setup();
     expect(press("ArrowUp").defaultPrevented).toBe(true);
-    expect(controls.read(0.1).throttle).toBe(1);
+    expect(controls.read(0.1, 1).throttle).toBe(1);
     target.dispatchEvent(new Event("blur"));
-    expect(controls.read(0.1).throttle).toBe(0);
+    expect(controls.read(0.1, 1).throttle).toBe(0);
   });
 
   test("actions fire once, ignoring repeats and browser shortcuts", () => {
@@ -84,17 +94,17 @@ describe("Controls", () => {
   test("the last device used wins, and unplugging falls back to keys", () => {
     const { controls, press, pads, actions } = setup();
     pads.push(pad([0, 0], { 7: 1, 9: 1 }));
-    expect(controls.read(0.1).throttle).toBe(1);
+    expect(controls.read(0.1, 1).throttle).toBe(1);
     expect(controls.usesGamepad).toBe(true);
-    controls.read(0.1);
+    controls.read(0.1, 1);
     expect(actions).toEqual(["pause"]);
     press("KeyS");
-    expect(controls.read(0.1)).toMatchObject({ throttle: 0, brake: 1 });
+    expect(controls.read(0.1, 1)).toMatchObject({ throttle: 0, brake: 1 });
     expect(controls.usesGamepad).toBe(false);
     pads[0] = pad([-1, 0]);
-    expect(controls.read(0.1).steer).toBe(-1);
+    expect(controls.read(0.1, 1).steer).toBe(-1);
     pads.length = 0;
-    expect(controls.read(0.1).brake).toBe(1);
+    expect(controls.read(0.1, 1).brake).toBe(1);
     expect(controls.usesGamepad).toBe(false);
   });
 });

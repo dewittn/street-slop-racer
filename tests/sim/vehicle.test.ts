@@ -48,10 +48,30 @@ describe("drifting", () => {
     drive(car, 0.45, { throttle: 1, steer: 1, eBrake: true });
     expect(car.state.isDrifting).toBe(true);
     drive(car, 0.4, { throttle: 1, steer: 1 });
-    expect(Math.abs(car.state.slipAngle)).toBeGreaterThan(0.5);
+    expect(Math.abs(car.state.slipAngle)).toBeGreaterThan(0.25);
     drive(car, 1.2, { throttle: 1, steer: -0.4 });
     expect(car.state.isDrifting).toBe(false);
     expect(car.speed).toBeGreaterThan(14);
+  });
+
+  test.each(cars.map((car) => car.id))("%s slides a little on a tap and more on a hold, without spinning", (id) => {
+    const slide = (eBrakeSeconds: number) => {
+      const car = newCar(id);
+      drive(car, 2, { throttle: 1 });
+      let deepest = 0;
+      let fastestSpin = 0;
+      for (let t = 0; t < 0.9; t += DT) {
+        drive(car, DT, { throttle: 1, steer: 1, eBrake: t < eBrakeSeconds });
+        deepest = Math.max(deepest, Math.abs(car.state.slipAngle));
+        fastestSpin = Math.max(fastestSpin, Math.abs(car.state.yawRate));
+      }
+      return { deepest, fastestSpin };
+    };
+    const tap = slide(0.12);
+    const hold = slide(0.9);
+    expect(tap.deepest).toBeGreaterThan(0.15);
+    expect(tap.deepest).toBeLessThan(hold.deepest * 0.8);
+    expect(hold.fastestSpin).toBeLessThan(2.8);
   });
 
   test("steering alone keeps grip", () => {

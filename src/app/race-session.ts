@@ -6,6 +6,7 @@ import { Controls, type MenuAction } from "../input/controls";
 import { MenuNavigation } from "../input/menu-navigation";
 import { RaceRenderer } from "../render/race/race-renderer";
 import { Race } from "../sim/race";
+import type { SettingsStore } from "../settings/settings-store";
 import type { RaceEvent } from "../sim/types";
 import { el } from "../ui/dom";
 import { RaceHud } from "../ui/hud/race-hud";
@@ -16,6 +17,7 @@ export type RaceSessionOptions = {
   root: HTMLElement;
   request: RaceRequest;
   loaded: LoadedCity;
+  settings: SettingsStore;
   isDemo: boolean;
   onFinish: (seconds: number) => BestResult | undefined;
   onRestart: () => void;
@@ -25,6 +27,7 @@ export type RaceSessionOptions = {
 const MAX_FRAME_SECONDS = 0.1;
 const RESULTS_DELAY_SECONDS = 2.2;
 const CRASH_RUMBLE_MS = 260;
+const ALERT_RUMBLE = { strength: 0.5, milliseconds: 180 };
 
 export class RaceSession {
   readonly race: Race;
@@ -46,7 +49,7 @@ export class RaceSession {
 
   constructor(options: RaceSessionOptions) {
     this.#options = options;
-    const { root, request, loaded, onRestart, onQuit } = options;
+    const { root, request, loaded, settings, onRestart, onQuit } = options;
     const { route, setup, draft, network } = request;
     const canvas = el("canvas");
     const hudRoot = el("div");
@@ -55,7 +58,7 @@ export class RaceSession {
     const course = { city: loaded.city, route, rivalRoutes, closedEdges: draft.closedEdges };
     this.race = new Race({ ...course, setup, playerName: text.playerName });
     this.#renderer = new RaceRenderer(canvas, loaded.city, route, loaded.view, this.race);
-    this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, onResume: () => this.#setPaused(false), onRestart, onQuit });
+    this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, settings, onResume: () => this.#setPaused(false), onRestart, onQuit });
     this.#controls = new Controls(window, (action) => this.#handleAction(action));
     this.#menus = new MenuNavigation(hudRoot);
     window.addEventListener("resize", this.#onResize);
@@ -80,7 +83,7 @@ export class RaceSession {
     this.#frameRequest = requestAnimationFrame(this.#frame);
     const dt = Math.min(MAX_FRAME_SECONDS, (now - this.#lastFrameAt) / 1000);
     this.#lastFrameAt = now;
-    const input = this.#controls.read(dt);
+    const input = this.#controls.read(dt, this.#options.settings.steering);
     this.#hud.usesGamepad = this.#controls.usesGamepad;
     if (this.#isPaused || this.#hasResults) this.#menus.update();
     if (this.#isPaused) return;
@@ -123,6 +126,7 @@ export class RaceSession {
     for (const event of events) {
       if (event.type === "crash" && event.isPlayer) this.#controls.rumble(event.severity, CRASH_RUMBLE_MS);
       if (event.type === "landing" && event.isPlayer) this.#controls.rumble(Math.min(1, event.airTime), CRASH_RUMBLE_MS / 2);
+      if (event.type === "course-alert") this.#controls.rumble(ALERT_RUMBLE.strength, ALERT_RUMBLE.milliseconds);
     }
   }
 }

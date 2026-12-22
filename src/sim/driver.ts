@@ -7,7 +7,7 @@ import type { CarSpec } from "./cars";
 import type { Route } from "../course/types";
 import type { Place } from "./open-course";
 import type { CourseProgress } from "./progress";
-import type { DriveInput, Racer, RaceEvent, VehicleState } from "./types";
+import type { CourseAlert, DriveInput, Racer, RaceEvent, VehicleState } from "./types";
 import { Vehicle } from "./vehicle";
 
 type DriverOptions = {
@@ -89,6 +89,10 @@ export class Driver implements Racer {
 
   get isGoingWrongWay(): boolean {
     return this.progress.isGoingWrongWay;
+  }
+
+  get courseAlert(): CourseAlert | undefined {
+    return this.progress.courseAlert;
   }
 
   drive(input: DriveInput, city: City, dt: number, events: RaceEvent[]): void {

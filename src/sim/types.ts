@@ -30,6 +30,8 @@ export type VehicleState = {
   airTime: number;
 };
 
+export type CourseAlert = "missed-gate" | "off-course";
+
 export type Racer = {
   id: number;
   name: string;
@@ -45,6 +47,7 @@ export type Racer = {
   lapTimes: number[];
   finishTime?: number;
   isGoingWrongWay: boolean;
+  courseAlert?: CourseAlert;
   driftScore: number;
 };
 
@@ -74,6 +77,7 @@ export type RaceEvent =
   | { type: "drift-end"; score: number; seconds: number }
   | { type: "prop"; propId: number; at: Point & { y: number }; speed: number }
   | { type: "gate"; index: number; total: number }
+  | { type: "course-alert"; alert: CourseAlert; nextGate: number }
   | { type: "lap"; lap: number; seconds: number }
   | { type: "respawn"; racerId: number; isPlayer: boolean }
   | { type: "finish"; racerId: number; place: number; seconds: number; isPlayer: boolean };

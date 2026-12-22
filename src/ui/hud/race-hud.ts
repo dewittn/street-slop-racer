@@ -1,17 +1,19 @@
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
 import type { RaceEvent, RaceView } from "../../sim/types";
+import type { SettingsStore } from "../../settings/settings-store";
 import type { City } from "../../world/city";
 import { el } from "../dom";
+import { SettingsPanel } from "../settings-panel";
 import { CalloutBanner, calloutFor } from "./callouts";
 import { field } from "./fields";
-import { FinishPointer } from "./finish-pointer";
+import { CoursePointer, headingFor } from "./course-pointer";
 import { Minimap } from "./minimap";
 import { pauseMenu, resultsScreen, type Best, type MenuCallbacks } from "./overlays";
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
 import { StreetBlade } from "./street-blade";
 
-type Options = { city: City; route: Route } & MenuCallbacks;
+type Options = { city: City; route: Route; settings: SettingsStore } & MenuCallbacks;
 
 export class RaceHud {
   usesGamepad = false;
@@ -22,7 +24,8 @@ export class RaceHud {
   readonly #timing = new TimingPanel();
   readonly #blade: StreetBlade;
   readonly #minimap: Minimap;
-  readonly #pointer: FinishPointer | undefined;
+  readonly #pointer = new CoursePointer();
+  readonly #settingsPanel: SettingsPanel;
   readonly #hints = new Hints();
   readonly #banner = new CalloutBanner();
   readonly #count = field("hud-count");
@@ -43,10 +46,11 @@ export class RaceHud {
     this.#count.show(false);
     this.#wrongWay.show(false);
     this.#drift.hidden = true;
-    this.#pointer = options.route.isOpen ? new FinishPointer(options.route) : undefined;
-    this.#element = el("div", { class: options.route.isOpen ? "hud is-open" : "hud" }, [
+    this.#settingsPanel = new SettingsPanel(options.settings);
+    this.#element = el("div", { class: "hud" }, [
       this.#standing.element,
       this.#blade.element,
+      this.#pointer.element,
       this.#timing.element,
       el("div", { class: "hud-corner hud-map" }, [this.#minimap.element]),
       this.#speed.element,
@@ -54,31 +58,30 @@ export class RaceHud {
       this.#drift,
       this.#hints.element,
     ]);
-    if (this.#pointer) this.#blade.element.after(this.#pointer.element);
     root.append(this.#element);
   }
 
   update(view: RaceView, events: readonly RaceEvent[], dt: number): void {
-    this.#speed.update(view);
+    this.#speed.update(view, this.#options.settings.units);
     this.#standing.update(view, this.#options.route);
     this.#timing.update(view, this.#options.route);
     this.#blade.update(view.player.vehicle, dt);
     this.#minimap.draw(view);
-    this.#pointer?.update(view, dt);
+    this.#updatePointer(view, dt);
     this.#hints.update(this.usesGamepad, view.phase === "racing", dt);
     this.#banner.tick(dt);
     this.#updateDrift(view);
     for (const event of events) this.#handle(event);
     this.#count.show(view.phase === "countdown");
-    const isWrongWay = !this.#options.route.isOpen && view.player.isGoingWrongWay;
-    this.#wrongWay.show(view.phase === "racing" && isWrongWay);
+    const { isGoingWrongWay, courseAlert } = view.player;
+    this.#wrongWay.show(view.phase === "racing" && isGoingWrongWay && !courseAlert);
   }
 
   setPaused(isPaused: boolean): void {
     if (this.#hasResults) return;
     this.#element.classList.toggle("is-paused", isPaused);
     if (!isPaused) this.#closeOverlay();
-    else if (!this.#overlay) this.#openOverlay(pauseMenu(this.#options));
+    else if (!this.#overlay) this.#openOverlay(pauseMenu(this.#options, this.#settingsPanel.element));
   }
 
   showResults(view: RaceView, best?: Best): void {
@@ -91,6 +94,7 @@ export class RaceHud {
   }
 
   dispose(): void {
+    this.#settingsPanel.dispose();
     this.#element.remove();
   }
 
@@ -108,6 +112,12 @@ export class RaceHud {
       ],
       200,
     );
+  }
+
+  #updatePointer({ player }: RaceView, dt: number): void {
+    const heading = headingFor(this.#options.route, player);
+    this.#element.classList.toggle("has-pointer", heading !== undefined);
+    this.#pointer.show(heading, player, { units: this.#options.settings.units, usesGamepad: this.usesGamepad }, dt);
   }
 
   #updateDrift({ phase, player }: RaceView): void {

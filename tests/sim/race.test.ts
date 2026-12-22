@@ -75,6 +75,23 @@ describe("a race through Russian Hill", () => {
     expect(route.line.nearest(race.player.vehicle).distance).toBeLessThan(10);
   });
 
+  test("warns about a missed checkpoint until the player goes back through it", () => {
+    const race = startRace(route);
+    while (race.phase === "countdown") race.update(FRAME, NO_INPUT);
+    const [, gate] = route.gates;
+    const events: RaceEvent[] = [];
+    for (let s = route.startS; s < gate.s + 34; s += 0.4) {
+      const { x, z, dirX, dirZ } = route.line.offsetAt(s, gate.halfWidth + 8);
+      Object.assign(race.player.vehicle, { x, z, vx: dirX * 24, vz: dirZ * 24, heading: Math.atan2(dirX, -dirZ) });
+      events.push(...race.update(FRAME, NO_INPUT));
+    }
+    expect(events.filter((event) => event.type === "course-alert")).toEqual([{ type: "course-alert", alert: "missed-gate", nextGate: 1 }]);
+    race.respawnPlayer();
+    for (let i = 0; i < 90 && race.player.nextGate === 1; i++) race.update(FRAME, { ...NO_INPUT, throttle: 1 });
+    expect(race.player.nextGate).toBe(2);
+    expect(race.player.courseAlert).toBeUndefined();
+  });
+
   test("a circuit counts laps", () => {
     const race = startRace(circuit);
     runToEnd(race, 200);

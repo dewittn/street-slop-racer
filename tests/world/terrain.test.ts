@@ -18,6 +18,14 @@ describe("Terrain", () => {
     expect(terrain.at(60, 150)).toBeCloseTo(18, 1);
   });
 
+  test("keeps streets by the sea above the waterline", () => {
+    const harbour = (x: number) => (x > 100 ? -100.4 : 0);
+    const dry = flatTerrain(harbour);
+    dry.flattenRoads(buildRoadNetwork(crossroads(), AREA), true);
+    expect(dry.at(250, 0)).toBeGreaterThan(dry.seaLevel + 0.5);
+    expect(dry.at(250, 60)).toBeLessThan(dry.seaLevel);
+  });
+
   test("sinks water below its banks", () => {
     const terrain = flatTerrain();
     const pond = { kind: "water" as const, holes: [], ring: [{ x: 100, z: 100 }, { x: 200, z: 100 }, { x: 200, z: 200 }, { x: 100, z: 200 }] };

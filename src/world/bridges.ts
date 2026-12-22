@@ -9,6 +9,8 @@ export type Deck = { edge: RoadEdge; line: Polyline; heights: number[]; step: nu
 const DECK_STEP_M = 3;
 const CLEARANCE_M = 5.2;
 const RAMP_GRADE = 0.14;
+const STEEPEST_RISE = 0.25;
+const EASE_PEAK_SLOPE = 1.5;
 const RELAX_ROUNDS = 200;
 const MIN_ABOVE_GROUND_M = 0.05;
 
@@ -30,11 +32,12 @@ function buildDeck(edge: RoadEdge, nodeHeights: Map<number, number>, lift: numbe
   const step = edge.line.length / (poses.length - 1);
   const start = nodeHeights.get(edge.from) ?? 0;
   const end = nodeHeights.get(edge.to) ?? 0;
+  const ramp = Math.min(edge.line.length / 2, CLEARANCE_M / RAMP_GRADE);
+  const highestRise = (ramp * STEEPEST_RISE) / EASE_PEAK_SLOPE;
   const heights = poses.map((pose, i) => {
     const s = i * step;
     const level = start + ((end - start) * s) / edge.line.length;
-    const missing = Math.max(0, terrain.at(pose.x, pose.z) + lift - level);
-    const ramp = Math.min(edge.line.length / 2, CLEARANCE_M / RAMP_GRADE);
+    const missing = Math.min(highestRise, Math.max(0, terrain.at(pose.x, pose.z) + lift - level));
     const rise = missing * ease(Math.min(s, edge.line.length - s) / ramp);
     return Math.max(level + rise, terrain.at(pose.x, pose.z) + MIN_ABOVE_GROUND_M);
   });

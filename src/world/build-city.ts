@@ -29,7 +29,7 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
   const network = narrowRoads(mapped, standing);
   const landscape = buildLandscape(scenery, area);
   const terrain = new Terrain(elevation.shape, elevation.elevations);
-  terrain.flattenRoads(network);
+  terrain.flattenRoads(network, landscape.hasCoastline);
   const waterLevels = terrain.sinkWater(landscape.surfaces);
   const ground = new Ground(terrain, buildDecks(network, terrain));
   const buildings = standing.map((building) => placeBuilding(building, terrain));

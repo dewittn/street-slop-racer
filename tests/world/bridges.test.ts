@@ -17,6 +17,7 @@ const network = buildRoadNetwork(
   AREA,
 );
 const terrain = flatTerrain();
+const STEEPEST_SHORT_BRIDGE = 0.3;
 const ground = new Ground(terrain, buildDecks(network, terrain));
 
 test("a bridge rises to clear the street below and meets the ground at both ends", () => {
@@ -34,4 +35,22 @@ test("rails guard only the raised part", () => {
   const rails = railsFor(deck, ground, network);
   expect(rails.length).toBeGreaterThan(10);
   expect(rails.every(({ a }) => Math.abs(a.z) < 115)).toBe(true);
+});
+
+test("a short overpass stays gentle enough to drive over", () => {
+  const short = buildRoadNetwork(
+    {
+      elements: [
+        way(1, { highway: "residential" }, [{ x: -200, z: 0, node: 1 }, { x: 200, z: 0, node: 2 }]),
+        way(2, { highway: "primary" }, [{ x: 0, z: -300, node: 3 }, { x: 0, z: -12, node: 4 }]),
+        way(3, { highway: "primary", bridge: "yes" }, [{ x: 0, z: -12, node: 4 }, { x: 0, z: 12, node: 5 }]),
+        way(4, { highway: "primary" }, [{ x: 0, z: 12, node: 5 }, { x: 0, z: 300, node: 6 }]),
+      ],
+    },
+    AREA,
+  );
+  const [{ heights, step }] = buildDecks(short, terrain);
+  const slopes = heights.slice(1).map((height, i) => Math.abs(height - heights[i]) / step);
+  expect(Math.max(...slopes)).toBeLessThan(STEEPEST_SHORT_BRIDGE);
+  expect(Math.max(...heights)).toBeGreaterThan(1);
 });

@@ -13,6 +13,7 @@ const ROAD_BLEND_M = 7;
 const ROAD_BED_DEPTH_M = 0.35;
 const WATER_BED_DEPTH_M = 1.6;
 const DEEPEST_SEA_M = -4;
+const QUAY_HEIGHT_M = 0.8;
 
 export class Terrain {
   readonly shape: GridShape;
@@ -48,7 +49,8 @@ export class Terrain {
     return catmullRom(rows[0], rows[1], rows[2], rows[3], row - top);
   }
 
-  flattenRoads(network: RoadNetwork): void {
+  flattenRoads(network: RoadNetwork, isCoastal = false): void {
+    const lowest = isCoastal ? this.seaLevel + QUAY_HEIGHT_M : -Infinity;
     const weighted = new Float64Array(this.heights.length);
     const weights = new Float64Array(this.heights.length);
     const influence = new Float32Array(this.heights.length);
@@ -56,7 +58,7 @@ export class Terrain {
       if (edge.isBridge) continue;
       const flat = edge.halfWidth + (edge.hasSidewalk ? ROAD_FLAT_MARGIN_M : 0.5);
       for (const pose of edge.line.resampled(ROAD_SAMPLE_M)) {
-        const height = this.at(pose.x, pose.z);
+        const height = Math.max(lowest, this.at(pose.x, pose.z));
         this.#forEachVertexWithin(pose.x, pose.z, flat + ROAD_BLEND_M, (index, gap) => {
           const weight = Math.exp(-(gap * gap) / (2 * ROAD_HEIGHT_SPREAD_M ** 2)) + 1e-9;
           weighted[index] += weight * height;

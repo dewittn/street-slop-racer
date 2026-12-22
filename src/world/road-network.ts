@@ -204,13 +204,3 @@ export function nearestRoad(network: RoadNetwork, point: Point, accepts: (edge: 
   }
   return best;
 }
-
-export function nearestJunction(network: RoadNetwork, point: Point, maxDistance: number): RoadNode | undefined {
-  let best: { node: RoadNode; gap: number } | undefined;
-  for (const node of network.nodes) {
-    if (node.edges.length < 3) continue;
-    const gap = distance(node, point);
-    if (gap <= maxDistance && (!best || gap < best.gap)) best = { node, gap };
-  }
-  return best?.node;
-}

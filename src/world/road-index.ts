@@ -1,4 +1,5 @@
 import { SpatialGrid } from "../geo/spatial-grid";
+import type { Box } from "../geo/polygon";
 import type { Point } from "../geo/projection";
 import type { RoadEdge, RoadNetwork } from "./road-network";
 
@@ -25,6 +26,10 @@ export class RoadIndex {
 
   edgesNear({ x, z }: Point, radius: number): Set<RoadEdge> {
     return this.#grid.near(x, z, radius);
+  }
+
+  edgesWithin(box: Box): Set<RoadEdge> {
+    return this.#grid.within(box);
   }
 
   hitsNear(point: Point, radius: number): RoadHit[] {

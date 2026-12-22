@@ -1,6 +1,7 @@
 import { Polyline, segmentsCross } from "../geo/polyline";
 import { boxOf } from "../geo/polygon";
 import type { Point } from "../geo/projection";
+import { RoadIndex } from "./road-index";
 import type { RoadEdge, RoadNetwork } from "./road-network";
 import type { Terrain } from "./terrain";
 
@@ -19,8 +20,9 @@ const MIN_ABOVE_GROUND_M = 0.05;
 
 export function rampUpToBridges(network: RoadNetwork): RoadNetwork {
   const ramps = new Set<number>();
+  const roads = new RoadIndex(network);
   for (const bridge of network.edges) {
-    if (!bridge.isBridge || !crossesAnotherRoad(bridge, network)) continue;
+    if (!bridge.isBridge || !crossesAnotherRoad(bridge, roads)) continue;
     for (const nodeId of [bridge.from, bridge.to]) collectRamps(network, bridge, nodeId, ramps);
   }
   const edges = network.edges.map((edge) => (ramps.has(edge.id) ? { ...edge, isBridge: true, isRamp: true } : edge));
@@ -45,7 +47,8 @@ function collectRamps(network: RoadNetwork, bridge: RoadEdge, firstNode: number,
 
 export function buildDecks(network: RoadNetwork, terrain: Terrain): Deck[] {
   const bridges = network.edges.filter((edge) => edge.isBridge);
-  const lifts = new Map(bridges.map((edge) => [edge.id, crossesAnotherRoad(edge, network) ? CLEARANCE_M : 0]));
+  const roads = new RoadIndex(network);
+  const lifts = new Map(bridges.map((edge) => [edge.id, crossesAnotherRoad(edge, roads) ? CLEARANCE_M : 0]));
   const nodeHeights = solveNodeHeights(network, bridges, lifts, terrain);
   return bridges.map((edge) => buildDeck(edge, nodeHeights, lifts.get(edge.id) ?? 0, terrain));
 }
@@ -126,14 +129,14 @@ function averageOfNeighbours(network: RoadNetwork, id: number, heights: Map<numb
   return total / weights;
 }
 
-function crossesAnotherRoad(bridge: RoadEdge, network: RoadNetwork): boolean {
-  const box = boxOf(bridge.line.points);
-  return network.edges.some((edge) => {
-    if (edge.id === bridge.id || edge.isBridge || sharesNode(edge, bridge)) return false;
-    const other = boxOf(edge.line.points);
-    const isApart = other.minX > box.maxX || other.maxX < box.minX || other.minZ > box.maxZ || other.maxZ < box.minZ;
-    return !isApart && linesCross(bridge.line.points, edge.line.points);
-  });
+function crossesAnotherRoad(bridge: RoadEdge, roads: RoadIndex): boolean {
+  const { points } = bridge.line;
+  return points.slice(1).some((point, i) =>
+    [...roads.edgesWithin(boxOf([points[i], point]))].some((edge) => {
+      if (edge.id === bridge.id || edge.isBridge || sharesNode(edge, bridge)) return false;
+      return linesCross([points[i], point], edge.line.points);
+    }),
+  );
 }
 
 function sharesNode(a: RoadEdge, b: RoadEdge): boolean {

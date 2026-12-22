@@ -16,5 +16,5 @@
     "raceFailed": "The race couldn't start: {reason}",
     "resultNotSaved": "Your time wasn't saved: {reason}"
   },
-  "attribution": "Streets and buildings from OpenStreetMap contributors. Elevation from Mapzen terrain tiles."
+  "attribution": "Streets and buildings from OpenStreetMap contributors and OpenMapTiles. Elevation from Mapzen terrain tiles."
 }

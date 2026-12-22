@@ -1,4 +1,4 @@
-import { boxOf, isInsidePolygon, type Box } from "../geo/polygon";
+import { boxOf, crossingsAt, type Box } from "../geo/polygon";
 import type { Surface } from "./landscape";
 import type { RoadNetwork } from "./road-network";
 
@@ -89,8 +89,16 @@ export class Terrain {
   }
 
   forEachVertexInside(surface: Surface, visit: (index: number) => void): void {
+    let row = NaN;
+    let outline: RowScan | undefined;
+    let holes: RowScan[] = [];
     this.#forEachVertexInBox(boxOf(surface.ring), (index, x, z) => {
-      if (isInsidePolygon({ x, z }, surface)) visit(index);
+      if (z !== row) {
+        row = z;
+        outline = new RowScan(crossingsAt(z, surface.ring));
+        holes = surface.holes.map((hole) => new RowScan(crossingsAt(z, hole)));
+      }
+      if (outline?.isInsideAt(x) && !holes.some((hole) => hole.isInsideAt(x))) visit(index);
     });
   }
 
@@ -110,6 +118,20 @@ export class Terrain {
         visit(row * cells + column, column * cellSize - half, row * cellSize - half);
       }
     }
+  }
+}
+
+class RowScan {
+  readonly #crossings: readonly number[];
+  #passed = 0;
+
+  constructor(crossings: readonly number[]) {
+    this.#crossings = crossings;
+  }
+
+  isInsideAt(x: number): boolean {
+    while (this.#passed < this.#crossings.length && this.#crossings[this.#passed] <= x) this.#passed++;
+    return this.#passed % 2 === 1;
   }
 }
 

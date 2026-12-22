@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { isInsidePolygon } from "../../src/geo/polygon";
 import { buildRoadNetwork } from "../../src/world/road-network";
 import { Terrain } from "../../src/world/terrain";
 import { AREA, crossroads, flatTerrain } from "../flat-world";
@@ -31,6 +32,26 @@ describe("Terrain", () => {
     const pond = { kind: "water" as const, holes: [], ring: [{ x: 100, z: 100 }, { x: 200, z: 100 }, { x: 200, z: 200 }, { x: 100, z: 200 }] };
     expect(terrain.sinkWater([pond]).get(pond)).toBeCloseTo(0, 3);
     expect(terrain.at(150, 150)).toBeLessThan(-1);
+  });
+
+  test("finds the ground inside a bent lake but not on its island", () => {
+    const terrain = flatTerrain();
+    const at = (points: [number, number][]) => points.map(([x, z]) => ({ x, z }));
+    const lake = {
+      kind: "water" as const,
+      ring: at([[-150, -120], [160, -90], [40, 10], [170, 140], [-30, 60], [-140, 150]]),
+      holes: [at([[-60, -60], [-20, -70], [-10, -20], [-55, -15]])],
+    };
+    const { cells, cellSize, half } = terrain.shape;
+    const expected: number[] = [];
+    for (let index = 0; index < cells * cells; index++) {
+      const point = { x: (index % cells) * cellSize - half, z: Math.floor(index / cells) * cellSize - half };
+      if (isInsidePolygon(point, lake)) expected.push(index);
+    }
+    const found: number[] = [];
+    terrain.forEachVertexInside(lake, (index) => found.push(index));
+    expect(found.length).toBeGreaterThan(100);
+    expect(found).toEqual(expected);
   });
 
   test("refuses a grid that doesn't match its header", () => {

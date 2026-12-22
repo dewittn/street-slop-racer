@@ -19,16 +19,26 @@ export class SpatialGrid<T> {
   }
 
   forEachNear(x: number, z: number, radius: number, visit: (item: T) => void): void {
-    this.#forEachCell({ minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius }, (key) => {
-      const cell = this.#cells.get(key);
-      if (cell) for (const item of cell) visit(item);
-    });
+    this.#forEachIn({ minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius }, visit);
   }
 
   near(x: number, z: number, radius: number): Set<T> {
     const found = new Set<T>();
     this.forEachNear(x, z, radius, (item) => found.add(item));
     return found;
+  }
+
+  within(box: Box): Set<T> {
+    const found = new Set<T>();
+    this.#forEachIn(box, (item) => found.add(item));
+    return found;
+  }
+
+  #forEachIn(box: Box, visit: (item: T) => void): void {
+    this.#forEachCell(box, (key) => {
+      const cell = this.#cells.get(key);
+      if (cell) for (const item of cell) visit(item);
+    });
   }
 
   #forEachCell(box: Box, visit: (key: number) => void): void {

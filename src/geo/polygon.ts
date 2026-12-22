@@ -42,6 +42,16 @@ export function isInsideRing(point: Point, ring: readonly Point[]): boolean {
   return isInside;
 }
 
+export function crossingsAt(z: number, ring: readonly Point[]): number[] {
+  const crossings: number[] = [];
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i];
+    const b = ring[j];
+    if (a.z > z !== b.z > z) crossings.push(((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x);
+  }
+  return crossings.sort((first, second) => first - second);
+}
+
 export function isInsidePolygon(point: Point, { ring, holes }: Polygon): boolean {
   return isInsideRing(point, ring) && !holes.some((hole) => isInsideRing(point, hole));
 }

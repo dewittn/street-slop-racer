@@ -1,4 +1,7 @@
-import { nearestJunction, type RoadNetwork } from "./road-network";
+import { distance } from "../geo/polyline";
+import type { Point } from "../geo/projection";
+import { SpatialGrid } from "../geo/spatial-grid";
+import type { RoadNetwork, RoadNode } from "./road-network";
 
 export type SignalColour = "green" | "yellow" | "red";
 export type SignalPhase = 0 | 1;
@@ -16,8 +19,12 @@ const OFFSET_PER_BLOCK_S = 4;
 
 export function planSignals(network: RoadNetwork): SignalPlan {
   const junctions = new Map<number, SignalJunction>();
+  const nodes = new SpatialGrid<RoadNode>(SNAP_M);
+  for (const node of network.nodes) {
+    if (node.edges.length >= 3) nodes.insert(node, { minX: node.x, maxX: node.x, minZ: node.z, maxZ: node.z });
+  }
   for (const signal of network.signals) {
-    const node = nearestJunction(network, signal, SNAP_M);
+    const node = nearestTo(signal, nodes);
     if (!node || junctions.has(node.id)) continue;
     const mainEdge = node.edges.map((id) => network.edges[id]).sort((a, b) => b.rank - a.rank)[0];
     const { dirX, dirZ } = mainEdge.line.at(mainEdge.from === node.id ? 0 : mainEdge.line.length);
@@ -26,6 +33,11 @@ export function planSignals(network: RoadNetwork): SignalPlan {
     junctions.set(node.id, { nodeId: node.id, axisX: dirX, axisZ: dirZ, offset });
   }
   return { junctions };
+}
+
+function nearestTo(signal: Point, nodes: SpatialGrid<RoadNode>): RoadNode | undefined {
+  const near = [...nodes.near(signal.x, signal.z, SNAP_M)].map((node) => ({ node, gap: distance(node, signal) }));
+  return near.filter(({ gap }) => gap <= SNAP_M).sort((a, b) => a.gap - b.gap)[0]?.node;
 }
 
 export function phaseFor(junction: SignalJunction, dirX: number, dirZ: number): SignalPhase {

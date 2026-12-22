@@ -14,10 +14,11 @@ export class BuildingIndex<T extends Building> {
   }
 
   at(point: Point): T | undefined {
-    for (const building of this.#grid.near(point.x, point.z, 0)) {
-      if (isInsidePolygon(point, building)) return building;
-    }
-    return undefined;
+    return this.allAt(point)[0];
+  }
+
+  allAt(point: Point): T[] {
+    return [...this.#grid.near(point.x, point.z, 0)].filter((building) => isInsidePolygon(point, building));
   }
 
   gapFrom(point: Point, reach: number, ignores: (building: T) => boolean = () => false): number {

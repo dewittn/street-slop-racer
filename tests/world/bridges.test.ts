@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { buildDecks, rampUpToBridges, type Deck } from "../../src/world/bridges";
+import type { PlacedBuilding } from "../../src/world/city";
+import { clearDecks } from "../../src/world/fit-streets";
 import { Ground } from "../../src/world/ground";
 import { buildRoadNetwork } from "../../src/world/road-network";
 import { railsFor } from "../../src/world/walls";
@@ -37,6 +39,12 @@ test("rails guard only the raised part", () => {
   expect(rails.every(({ a }) => Math.abs(a.z) < 115)).toBe(true);
 });
 
+test("buildings that cut through a bridge go, and those that fit below it stay", () => {
+  const tower = { id: 1, floorY: 0, baseY: -1, topY: 40, ...block(-60) };
+  const shed = { id: 2, floorY: 0, baseY: -1, topY: 3, ...block(0) };
+  expect(clearDecks([tower, shed], ground.decks).map(({ id }) => id)).toEqual([2]);
+});
+
 describe("a short overpass", () => {
   const short = buildRoadNetwork(
     {
@@ -68,4 +76,9 @@ describe("a short overpass", () => {
 
 function steepest(decks: readonly Deck[]): number {
   return Math.max(...decks.flatMap(({ heights, step }) => heights.slice(1).map((height, i) => Math.abs(height - heights[i]) / step)));
+}
+
+function block(z: number): Omit<PlacedBuilding, "id" | "floorY" | "baseY" | "topY"> {
+  const ring = [{ x: -6, z: z - 6 }, { x: 6, z: z - 6 }, { x: 6, z: z + 6 }, { x: -6, z: z + 6 }];
+  return { ring, holes: [], center: { x: 0, z }, kind: "house", height: 3, raisedBy: 0, tint: "#ffffff", hasPitchedRoof: false };
 }

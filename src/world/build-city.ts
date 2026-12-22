@@ -3,7 +3,7 @@ import type { TerrainData } from "./api";
 import { buildDecks, rampUpToBridges } from "./bridges";
 import { buildBuildings, type Building } from "./buildings";
 import type { City, DrivingSide, PlacedBuilding } from "./city";
-import { narrowRoads, openPassages } from "./fit-streets";
+import { clearDecks, narrowRoads, openPassages } from "./fit-streets";
 import { Ground } from "./ground";
 import { buildLandscape } from "./landscape";
 import type { OsmData } from "./osm";
@@ -32,7 +32,8 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
   terrain.flattenRoads(network, landscape.hasCoastline);
   const waterLevels = terrain.sinkWater(landscape.surfaces);
   const ground = new Ground(terrain, buildDecks(network, terrain));
-  const buildings = standing.map((building) => placeBuilding(building, terrain));
+  const placed = standing.map((building) => placeBuilding(building, terrain));
+  const buildings = clearDecks(placed, ground.decks);
   const roads = new RoadIndex(network);
   const signals = planSignals(network);
   return {

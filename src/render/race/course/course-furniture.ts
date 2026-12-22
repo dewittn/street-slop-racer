@@ -6,6 +6,7 @@ import { Gantry } from "./gantry";
 import { GateArches } from "./gate-arches";
 import { RoadGuide } from "./road-guide";
 import { RouteProfile } from "./route-profile";
+import { TargetBeacon } from "./target-beacon";
 import { TurnBoards } from "./turn-boards";
 
 export class CourseFurniture {
@@ -13,7 +14,8 @@ export class CourseFurniture {
   readonly #gantries: Gantry[];
   readonly #arches: GateArches;
   readonly #boards: TurnBoards;
-  readonly #guide: RoadGuide;
+  readonly #guide?: RoadGuide;
+  readonly #beacon?: TargetBeacon;
 
   constructor(route: Route, city: City) {
     const profile = new RouteProfile(route, city.ground);
@@ -21,16 +23,23 @@ export class CourseFurniture {
     this.#gantries = lines.map((gate) => new Gantry(gate, profile));
     this.#arches = new GateArches(profile);
     this.#boards = new TurnBoards(profile, city);
-    this.#guide = new RoadGuide(profile);
-    this.group.add(...this.#gantries.map(({ group }) => group), this.#arches.group, this.#boards.group, this.#guide.mesh);
+    this.group.add(...this.#gantries.map(({ group }) => group), this.#arches.group, this.#boards.group);
+    if (route.isOpen) {
+      this.#beacon = new TargetBeacon(profile);
+      this.group.add(this.#beacon.mesh);
+    } else {
+      this.#guide = new RoadGuide(profile);
+      this.group.add(this.#guide.mesh);
+    }
   }
 
   update(race: RaceView, dt: number): void {
     this.#arches.update(race.player, dt);
-    this.#guide.update(race.player, dt);
+    this.#guide?.update(race.player, dt);
+    this.#beacon?.update(race.player, dt);
   }
 
   dispose(): void {
-    for (const part of [...this.#gantries, this.#arches, this.#boards, this.#guide]) part.dispose();
+    for (const part of [...this.#gantries, this.#arches, this.#boards, this.#guide, this.#beacon]) part?.dispose();
   }
 }

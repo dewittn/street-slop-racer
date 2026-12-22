@@ -49,7 +49,6 @@
     "wallGrace": 0.08,
     "closestFraction": 0.22,
     "liftWhenClose": 0.9,
-    "crest": { "rearM": 1.6, "nearestM": 1, "samples": 6, "margin": 0.2, "maxLift": 3, "rise": 6, "fall": 2.2 },
     "shake": { "crash": 0.95, "landing": 0.8, "boost": 0.05, "decay": 1.7, "rate": 34, "angle": 0.05 }
   },
   "suspension": {
@@ -169,6 +168,17 @@
     "response": 8,
     "fadeResponse": 5,
     "pulseRate": 5
+  },
+  "beacon": {
+    "height": 320,
+    "halfWidth": 3.5,
+    "halfWidthPerMetre": 0.012,
+    "clearBelow": 6,
+    "solidAbove": 26,
+    "opacity": 0.8,
+    "hiddenWithin": 45,
+    "fullBeyond": 170,
+    "response": 2.5
   },
   "turnBoards": {
     "panels": 3,

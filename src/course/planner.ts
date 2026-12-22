@@ -22,6 +22,7 @@ const GATE_AFTER_TURN_M = 26;
 const MIN_GATE_GAP_M = 90;
 const GATE_KERB_M = 1;
 const STOP_SEARCH_M = 80;
+const STOP_DRIFT_M = 30;
 
 export function snapToRoad(network: RoadNetwork, point: Point, maxDistance = DEFAULT_SNAP_M): Anchor | undefined {
   const hit = nearestRoad(network, point);
@@ -55,7 +56,11 @@ function traceCourse(network: RoadNetwork, draft: CourseDraft): Course | undefin
   if (raw.length < 2 || travelled < 1) return undefined;
   const line = smoothLine(new Polyline(raw), draft.isCircuit);
   const scale = line.length / travelled;
-  return { line, spans, stops: legs.slice(0, -1).map((leg) => leg.endsAt * scale) };
+  const stops = draft.stops.map((stop, i) => {
+    const about = legs[i].endsAt * scale;
+    return line.nearest(stop, Math.max(0, about - STOP_DRIFT_M), Math.min(line.length, about + STOP_DRIFT_M)).s;
+  });
+  return { line, spans, stops };
 }
 
 function shortestLoop(network: RoadNetwork, draft: CourseDraft): Leg[] | undefined {

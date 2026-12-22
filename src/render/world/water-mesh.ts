@@ -5,7 +5,6 @@ import { look } from "./look";
 import { MeshBuilder } from "./mesh-builder";
 import { layeredNoise } from "./noise";
 import type { ResourceBin } from "./resource-bin";
-import { addSkySheen } from "./tiled-material";
 
 export type Water = { meshes: Mesh[]; flow(dt: number): void };
 
@@ -13,17 +12,21 @@ const { water: style } = look;
 const RIPPLE_PX = 256;
 const RIPPLE_CELLS = 12;
 const RIPPLE_STRENGTH = 2.6;
-const NORMAL_SCALE = 0.55;
+const NORMAL_SCALE = 0.3;
+const CROSSED_RIPPLES = `vec3 swell = texture2D( normalMap, vNormalMapUv.yx * 0.23 + vNormalMapUv * 0.11 ).xyz * 2.0 - 1.0;
+vec3 chop = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
+vec3 glint = texture2D( normalMap, vNormalMapUv * 3.7 - vNormalMapUv.yx * 0.6 ).xyz * 2.0 - 1.0;
+vec3 ripple = vec3( ( swell.xy + chop.xy * 0.7 + glint.xy * 0.5 ) * normalScale, 1.0 );
+normal = normalize( tbn * ripple );`;
 
 export function buildWater(city: City, bin: ResourceBin): Water {
   const ripples = bin.keep(createRipples());
   const material = bin.keep(
-    new MeshStandardMaterial({ color: new Color(style.colour), roughness: 0.16, metalness: 0, normalMap: ripples }),
+    new MeshStandardMaterial({ color: new Color(style.colour), roughness: style.roughness, metalness: 0, normalMap: ripples }),
   );
   material.normalScale.set(NORMAL_SCALE, NORMAL_SCALE);
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", "float skyGloss = 1.0;");
-    addSkySheen(shader, 0.06, 0.3);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", CROSSED_RIPPLES);
   };
 
   const meshes = [...city.waterLevels].map(([surface, level]) => {

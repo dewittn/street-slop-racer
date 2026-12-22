@@ -3,6 +3,7 @@ import look from "../../../../config/race-look.json";
 import type { Route } from "../../../course/types";
 import type { Racer } from "../../../sim/types";
 import { blend, clamp } from "../easing";
+import { VEIL } from "../veil";
 import type { RouteProfile } from "./route-profile";
 
 const { beacon: tuning, signs } = look;
@@ -48,8 +49,8 @@ export class TargetBeacon {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   readonly #route: Route;
   readonly #profile: RouteProfile;
-  readonly #checkpointColor = new THREE.Color(signs.colors.yellow);
-  readonly #finishColor = new THREE.Color(signs.colors.green);
+  readonly #checkpointColor = new THREE.Color(signs.colors.yellow).multiplyScalar(tuning.brightness);
+  readonly #finishColor = new THREE.Color(signs.colors.green).multiplyScalar(tuning.brightness);
   #target = NO_TARGET;
   #strength = 0;
 
@@ -69,8 +70,7 @@ export class TargetBeacon {
         clearBelow: { value: clearBelow },
         solidAbove: { value: solidAbove },
       },
-      transparent: true,
-      depthWrite: false,
+      ...VEIL,
       side: THREE.DoubleSide,
       toneMapped: false,
     });

@@ -2,12 +2,12 @@ import * as THREE from "three";
 import bodies from "../../../../config/car-bodies.json";
 
 export type SurfaceName = keyof typeof bodies.surfaces;
-export type LightKind = "none" | "head" | "tail";
-export type Surface = { color: THREE.Color; isPainted: boolean; roughness: number; metalness: number; light: LightKind };
+export type Pattern = "none" | "head" | "tail" | "plate" | "grille" | "glass" | "tyre" | "glow";
+export type Surface = { color: THREE.Color; isPainted: boolean; roughness: number; metalness: number; pattern: Pattern };
 
-type SurfaceSpec = { color: string; roughness: number; metalness: number; isPainted?: boolean; light?: string };
+type SurfaceSpec = { color: string; roughness: number; metalness: number; isPainted?: boolean; pattern?: string };
 
-const LIGHT_CODES: Record<LightKind, number> = { none: 0, head: 1, tail: 2 };
+const PATTERN_CODES: Record<Pattern, number> = { none: 0, head: 1, tail: 2, plate: 3, grille: 4, glass: 5, tyre: 6, glow: 7 };
 
 const surfaces = new Map<SurfaceName, Surface>(
   Object.entries(bodies.surfaces as Record<string, SurfaceSpec>).map(([name, spec]) => [
@@ -17,7 +17,7 @@ const surfaces = new Map<SurfaceName, Surface>(
       isPainted: spec.isPainted ?? false,
       roughness: spec.roughness,
       metalness: spec.metalness,
-      light: (spec.light ?? "none") as LightKind,
+      pattern: (spec.pattern ?? "none") as Pattern,
     },
   ]),
 );
@@ -28,6 +28,6 @@ export function surfaceFor(name: SurfaceName): Surface {
   return surface;
 }
 
-export function finishOf({ isPainted, roughness, metalness, light }: Surface): [number, number, number, number] {
-  return [isPainted ? 1 : 0, roughness, metalness, LIGHT_CODES[light]];
+export function finishOf({ isPainted, roughness, metalness, pattern }: Surface): [number, number, number, number] {
+  return [isPainted ? 1 : 0, roughness, metalness, PATTERN_CODES[pattern]];
 }

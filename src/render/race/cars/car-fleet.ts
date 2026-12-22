@@ -10,6 +10,7 @@ import { CarBatch } from "./car-batch";
 import { createCarMaterial } from "./car-material";
 import { CarRig, type CarSample } from "./car-rig";
 import { ContactShadows } from "./contact-shadows";
+import { createPlateGlyphs } from "./plate-glyphs";
 
 const WHEELS_PER_CAR = 4;
 const HAZARD_RATE = 5;
@@ -21,7 +22,9 @@ const TRAFFIC_KINDS: readonly TrafficCar["kind"][] = ["sedan", "suv", "van", "ta
 export class CarFleet {
   readonly group = new THREE.Group();
   readonly #ground: Ground;
-  readonly #material: THREE.MeshPhysicalMaterial;
+  readonly #glyphs = createPlateGlyphs();
+  readonly #surroundings: THREE.IUniform<THREE.Texture | null> = { value: null };
+  readonly #material = createCarMaterial(this.#glyphs, this.#surroundings);
   readonly #bodies = new Map<string, CarBatch>();
   readonly #wheels = new Map<WheelStyle, CarBatch>();
   readonly #shadows: ContactShadows;
@@ -37,9 +40,8 @@ export class CarFleet {
   readonly #place = new THREE.Vector3();
   readonly #scale = new THREE.Vector3();
 
-  constructor(race: RaceView, ground: Ground, environment: THREE.Texture) {
+  constructor(race: RaceView, ground: Ground) {
     this.#ground = ground;
-    this.#material = createCarMaterial(environment);
     this.#capacity = race.racers.length + look.cars.maxTraffic;
     this.#shadows = new ContactShadows(this.#capacity);
     this.group.add(this.#shadows.mesh);
@@ -47,11 +49,15 @@ export class CarFleet {
     for (const kind of TRAFFIC_KINDS) this.#prepareBody(kind, bodies.sliceM.traffic);
   }
 
+  reflect(surroundings: THREE.Texture): void {
+    this.#surroundings.value = surroundings;
+  }
+
   rigFor({ id, carId, paint }: Racer): CarRig {
     const known = this.#racerRigs.get(id);
     if (known) return known;
     this.#prepareBody(carId, bodies.sliceM.racer);
-    const rig = new CarRig(bodySpecFor(carId), paint);
+    const rig = new CarRig(bodySpecFor(carId), paint, id);
     this.#racerRigs.set(id, rig);
     return rig;
   }
@@ -74,12 +80,13 @@ export class CarFleet {
     for (const batch of this.#wheels.values()) batch.dispose();
     this.#shadows.dispose();
     this.#material.dispose();
+    this.#glyphs.dispose();
   }
 
   #trafficRigFor({ id, kind, paint }: TrafficCar): CarRig {
     const known = this.#trafficRigs.get(id);
     if (known) return known;
-    const rig = new CarRig(bodySpecFor(kind), paint);
+    const rig = new CarRig(bodySpecFor(kind), paint, id);
     this.#trafficRigs.set(id, rig);
     return rig;
   }
@@ -141,7 +148,7 @@ export class CarFleet {
   }
 
   #draw(rig: CarRig, bodyId: string, groundY: number, carY: number): void {
-    this.#bodies.get(bodyId)?.add(rig.body, rig.paint, rig.brake);
+    this.#bodies.get(bodyId)?.add(rig.body, rig.paint, rig.brake, rig.seed);
     this.#drawWheels(rig);
     const { pitch, roll } = rig.motion;
     const height = Math.max(0, carY - groundY);

@@ -2,15 +2,14 @@ import type { Point } from "../../geo/projection";
 import { distance } from "../../geo/polyline";
 import { BuildingIndex } from "../../world/building-index";
 import type { City, PlacedBuilding } from "../../world/city";
-import { groundCellsFor, isShopCell, type BuildingPlan } from "./building-plan";
+import { groundDesignsFor, isShopFront, type BuildingPlan } from "./building-plan";
 import { FacadeBuilder, type WallFrame } from "./facade-builder";
-import type { GroundCell } from "./ground-floor-tiles";
+import type { Paintings } from "./ground-floor-tiles";
 import { look } from "./look";
 import type { MeshBuilder } from "./mesh-builder";
-import type { TileSet } from "./tile-set";
 
 type Street = { rank: number; setback: number };
-type Column = { left: number; right: number; cell: GroundCell; hasBay: boolean };
+type Column = { left: number; right: number; design: string; hasBay: boolean };
 
 const { buildings: style } = look;
 const PARTY_PROBE_M = 0.7;
@@ -23,17 +22,17 @@ const MIN_OPEN_STOREYS = 1.8;
 
 export class WallMesher {
   readonly #city: City;
-  readonly #tiles: TileSet;
+  readonly #paintings: Paintings;
   readonly #index: BuildingIndex<PlacedBuilding>;
 
-  constructor(city: City, tiles: TileSet) {
+  constructor(city: City, paintings: Paintings) {
     this.#city = city;
-    this.#tiles = tiles;
+    this.#paintings = paintings;
     this.#index = new BuildingIndex(city.buildings);
   }
 
   addWalls(builder: MeshBuilder, plan: BuildingPlan): void {
-    const facade = new FacadeBuilder(builder, plan, this.#tiles);
+    const facade = new FacadeBuilder(builder, plan, this.#paintings);
     for (const ring of plan.rings) {
       ring.forEach((a, i) => this.#addWall(facade, plan, a, ring[(i + 1) % ring.length]));
     }
@@ -88,11 +87,11 @@ export class WallMesher {
 
   #addStreetWall(facade: FacadeBuilder, plan: BuildingPlan, frame: WallFrame, street: Street): void {
     const count = Math.max(1, Math.round(frame.length / style.bayWidthM));
-    const cells = groundCellsFor(plan, count, street.rank);
+    const designs = groundDesignsFor(plan, count, street.rank);
     const hasBays = plan.bay !== "" && street.setback >= style.projection.minSetbackM;
     const shift = Math.floor(plan.random() * 2);
-    cells.forEach((cell, i) => {
-      const column = { left: (frame.length * i) / count, right: (frame.length * (i + 1)) / count, cell };
+    designs.forEach((design, i) => {
+      const column = { left: (frame.length * i) / count, right: (frame.length * (i + 1)) / count, design };
       this.#addStreetColumn(facade, plan, frame, { ...column, hasBay: hasBays && (count === 1 || (i + shift) % 2 === 0) }, street);
     });
     if (plan.hasCornice) facade.cornice(frame);
@@ -100,15 +99,15 @@ export class WallMesher {
 
   #addStreetColumn(facade: FacadeBuilder, plan: BuildingPlan, frame: WallFrame, column: Column, street: Street): void {
     const { baseY, floorY } = plan.building;
-    const { left, right, cell } = column;
+    const { left, right, design } = column;
     const ground = Math.max(baseY, this.#groundBefore(frame, (left + right) / 2 / frame.length));
     const doorTop = Math.min(plan.eavesY, ground + style.doorBandM);
     const storeys = Math.ceil((doorTop - floorY) / plan.storey - 0.08);
     const upperY = Math.min(plan.eavesY, floorY + storeys * plan.storey);
     facade.foundation(frame, left, right, baseY, ground);
-    facade.groundFloor(frame, left, right, ground, doorTop, cell);
+    facade.groundFloor(frame, left, right, ground, doorTop, design);
     if (upperY > doorTop) facade.plainPanel(frame, left, right, doorTop, upperY);
-    if (isShopCell(cell) && street.setback > style.projection.minSetbackM) facade.awning(frame, left, right, ground);
+    if (isShopFront(design) && street.setback > style.projection.minSetbackM) facade.awning(frame, left, right, ground);
     if (plan.eavesY - upperY < plan.storey * 0.6) {
       facade.plainPanel(frame, left, right, upperY, plan.eavesY);
       return;

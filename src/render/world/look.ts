@@ -17,14 +17,6 @@ export function linear(hex: string): Rgb {
   return colour;
 }
 
-export function enliven([r, g, b]: Rgb, amount: number): Rgb {
-  const grey = r * 0.2126 + g * 0.7152 + b * 0.0722;
-  const saturation = (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(r, g, b, 0.001);
-  const boost = 1 + (amount - 1) * Math.max(0, 1 - saturation * 2);
-  const push = (channel: number) => Math.min(1, Math.max(0, grey + (channel - grey) * boost));
-  return [push(r), push(g), push(b)];
-}
-
 export function shade([r, g, b]: Rgb, amount: number): Rgb {
   return [r * amount, g * amount, b * amount];
 }

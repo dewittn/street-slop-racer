@@ -1,56 +1,47 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import {
+  FRAGMENT_COAT,
+  FRAGMENT_COLOR,
+  FRAGMENT_GLOW,
+  FRAGMENT_INPUTS,
+  SURROUNDINGS,
+  VERTEX_COLOR,
+  VERTEX_INPUTS,
+} from "./car-shaders";
 
-const VERTEX_INPUTS = `
-attribute vec4 finish;
-attribute vec3 carPaint;
-attribute float carBrake;
-varying vec4 vFinish;
-varying float vBrake;
-void main() {`;
+const { cars } = look;
 
-const VERTEX_COLOR = `
-#include <color_vertex>
-vColor.rgb *= mix( vec3( 1.0 ), carPaint, finish.x );
-vFinish = finish;
-vBrake = carBrake;`;
-
-const FRAGMENT_INPUTS = `
-varying vec4 vFinish;
-varying float vBrake;
-uniform vec2 headGlow;
-uniform vec2 tailGlow;
-void main() {`;
-
-const FRAGMENT_GLOW = `
-#include <emissivemap_fragment>
-float isHead = step( 0.5, vFinish.w ) * step( vFinish.w, 1.5 );
-float isTail = step( 1.5, vFinish.w );
-totalEmissiveRadiance += diffuseColor.rgb * ( isHead * headGlow.x + isTail * mix( tailGlow.x, tailGlow.y, vBrake ) );`;
-
-const FRAGMENT_COAT = `
-#include <lights_physical_fragment>
-material.clearcoat *= max( vFinish.x, step( vFinish.y, 0.1 ) );`;
-
-export function createCarMaterial(environment: THREE.Texture): THREE.MeshPhysicalMaterial {
-  const { clearcoat, clearcoatRoughness, reflections, headlightGlow, taillightGlow, brakeGlow } = look.cars;
+export function createCarMaterial(glyphs: THREE.Texture, surroundings: THREE.IUniform): THREE.MeshPhysicalMaterial {
   const material = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
-    clearcoat,
-    clearcoatRoughness,
-    envMap: environment,
-    envMapIntensity: reflections,
+    clearcoat: cars.clearcoat,
+    clearcoatRoughness: cars.clearcoatRoughness,
+    shadowSide: THREE.DoubleSide,
   });
+  const { from, to, strength, dulling } = cars.grime;
+  const uniforms = {
+    headGlow: { value: new THREE.Vector2(cars.runningLightGlow, cars.headlightGlow) },
+    tailGlow: { value: new THREE.Vector2(cars.taillightGlow, cars.brakeGlow) },
+    grime: { value: new THREE.Vector4(from, to, strength, dulling) },
+    grimeColor: { value: new THREE.Color(cars.grime.color) },
+    flake: { value: cars.flake },
+    glyphs: { value: glyphs },
+    surroundings,
+    blurriest: { value: Math.log2(look.reflections.size) - 1 },
+    fill: { value: look.reflections.fill },
+  };
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.headGlow = { value: new THREE.Vector2(headlightGlow, 0) };
-    shader.uniforms.tailGlow = { value: new THREE.Vector2(taillightGlow, brakeGlow) };
+    Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace("void main() {", VERTEX_INPUTS)
       .replace("#include <color_vertex>", VERTEX_COLOR);
     shader.fragmentShader = shader.fragmentShader
+      .replace("#include <envmap_physical_pars_fragment>", SURROUNDINGS)
       .replace("void main() {", FRAGMENT_INPUTS)
-      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vFinish.y;")
-      .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vFinish.z;")
+      .replace("#include <color_fragment>", FRAGMENT_COLOR)
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = dressing.roughness;")
+      .replace("#include <metalnessmap_fragment>", "float metalnessFactor = dressing.metalness;")
       .replace("#include <emissivemap_fragment>", FRAGMENT_GLOW)
       .replace("#include <lights_physical_fragment>", FRAGMENT_COAT);
   };

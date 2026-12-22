@@ -1,24 +1,30 @@
 import { BufferAttribute, BufferGeometry } from "three";
 import type { Rgb } from "./look";
 
+export type Surface = { photo: number; pattern?: number; seed?: number };
+
 const FIRST_CAPACITY = 256;
 const NORMAL_SCALE = 127;
+const SHADE_SCALE = 200;
+const BYTE = 255;
 
-type Growable = Float32Array | Int8Array | Uint32Array;
+type Growable = Float32Array | Int8Array | Uint8Array | Uint32Array;
 
 export class MeshBuilder {
   #positions = new Float32Array(FIRST_CAPACITY * 3);
   #normals = new Int8Array(FIRST_CAPACITY * 4);
   #uvs = new Float32Array(FIRST_CAPACITY * 2);
   #colours = new Float32Array(FIRST_CAPACITY * 3);
-  #tiles = new Float32Array(FIRST_CAPACITY * 2);
+  #surfaces = new Uint8Array(FIRST_CAPACITY * 4);
   #indices = new Uint32Array(FIRST_CAPACITY * 6);
   #vertexCount = 0;
   #indexCount = 0;
   #normal: Rgb = [0, NORMAL_SCALE, 0];
   #colour: Rgb = [1, 1, 1];
-  #layer = 0;
-  #shade = 1;
+  #photo = 0;
+  #shade = SHADE_SCALE;
+  #pattern = 0;
+  #seed = 0;
 
   get isEmpty(): boolean {
     return this.#indexCount === 0;
@@ -34,13 +40,23 @@ export class MeshBuilder {
     return this;
   }
 
-  onLayer(layer: number): this {
-    this.#layer = layer;
+  covered({ photo, pattern = 0, seed = 0 }: Surface): this {
+    this.#photo = photo;
+    this.#pattern = pattern;
+    this.#seed = seed;
+    return this;
+  }
+
+  blended(a: number, b: number, c: number, d: number): this {
+    this.#photo = a * BYTE;
+    this.#shade = b * BYTE;
+    this.#pattern = c * BYTE;
+    this.#seed = d * BYTE;
     return this;
   }
 
   shaded(shade: number): this {
-    this.#shade = shade;
+    this.#shade = Math.min(BYTE, shade * SHADE_SCALE);
     return this;
   }
 
@@ -51,7 +67,8 @@ export class MeshBuilder {
     write3(this.#normals, index * 4, ...this.#normal);
     write3(this.#colours, index * 3, ...this.#colour);
     write2(this.#uvs, index * 2, u, v);
-    write2(this.#tiles, index * 2, this.#layer, this.#shade);
+    write3(this.#surfaces, index * 4, this.#photo, this.#shade, this.#pattern);
+    this.#surfaces[index * 4 + 3] = this.#seed;
     return index;
   }
 
@@ -85,7 +102,7 @@ export class MeshBuilder {
     geometry.setAttribute("normal", new BufferAttribute(this.#normals.slice(0, count * 4), 4, true));
     geometry.setAttribute("uv", new BufferAttribute(this.#uvs.slice(0, count * 2), 2));
     geometry.setAttribute("color", new BufferAttribute(this.#colours.slice(0, count * 3), 3));
-    geometry.setAttribute("tile", new BufferAttribute(this.#tiles.slice(0, count * 2), 2));
+    geometry.setAttribute("surface", new BufferAttribute(this.#surfaces.slice(0, count * 4), 4));
     geometry.setIndex(new BufferAttribute(this.#indices.slice(0, this.#indexCount), 1));
     return geometry;
   }
@@ -108,7 +125,7 @@ export class MeshBuilder {
     this.#normals = doubled(this.#normals);
     this.#uvs = doubled(this.#uvs);
     this.#colours = doubled(this.#colours);
-    this.#tiles = doubled(this.#tiles);
+    this.#surfaces = doubled(this.#surfaces);
   }
 }
 

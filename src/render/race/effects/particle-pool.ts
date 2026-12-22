@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { rangeOf, type Random } from "../../../geo/random";
+import { VEIL } from "../veil";
 
 export type ParticleStyle = {
   life: number[];
@@ -101,8 +102,7 @@ export class ParticlePool {
       vertexShader: VERTEX,
       fragmentShader,
       uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...uniforms },
-      transparent: true,
-      depthWrite: false,
+      ...VEIL,
       fog: true,
     });
     this.mesh = new THREE.Mesh(geometry, material);

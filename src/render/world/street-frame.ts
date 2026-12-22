@@ -4,13 +4,13 @@ import type { Ground } from "../../world/ground";
 import type { RoadEdge } from "../../world/road-network";
 import type { ChunkField } from "./chunk-field";
 import { look, type Rgb } from "./look";
-import type { MeshBuilder } from "./mesh-builder";
+import type { MeshBuilder, Surface } from "./mesh-builder";
 
 export type StreetPose = Point & { dirX: number; dirZ: number };
 export type Uv = (at: Point, s: number, offset: number) => readonly [number, number];
 export type Covered = (at: Point, s: number) => boolean;
-export type Column = { offset: number; colour: Rgb; drop?: number; whenCovered?: { colour: Rgb; drop: number } };
-export type Strip = { from: number; to: number; columns: readonly Column[]; lift: number; layer: number; uv: Uv; isCovered?: Covered };
+export type Column = { offset: number; colour: Rgb; drop?: number; lean?: number; whenCovered?: { colour: Rgb; drop: number } };
+export type Strip = { from: number; to: number; columns: readonly Column[]; lift: number; surface: Surface; uv: Uv; isCovered?: Covered };
 
 type Row = { vertices: number[]; isSunk: boolean };
 
@@ -77,7 +77,7 @@ export function terrainNormal({ terrain }: Ground, { x, z }: Point): Rgb {
 export function layStrip(field: ChunkField, frame: StreetFrame, strip: Strip): void {
   if (strip.to - strip.from < MIN_ROW_GAP_M) return;
   const middle = frame.edge.line.at((strip.from + strip.to) / 2);
-  const builder = field.at(middle).onLayer(strip.layer).shaded(1);
+  const builder = field.at(middle).covered(strip.surface).shaded(1);
   let previous: Row | undefined;
   for (const s of frame.rowsBetween(strip.from, strip.to)) {
     const row = layRow(builder, frame, strip, s);
@@ -88,17 +88,24 @@ export function layStrip(field: ChunkField, frame: StreetFrame, strip: Strip): v
 
 function layRow(builder: MeshBuilder, frame: StreetFrame, { columns, lift, uv, isCovered }: Strip, s: number): Row {
   const pose = frame.poseAt(s);
-  builder.facing(...frame.normalAt(pose, s));
+  const normal = frame.normalAt(pose, s);
   let isSunk = true;
-  const vertices = columns.map(({ offset, colour: usual, drop: usualDrop = 0, whenCovered }) => {
+  const vertices = columns.map(({ offset, colour: usual, drop: usualDrop = 0, lean = 0, whenCovered }) => {
     const point = { x: pose.x - pose.dirZ * offset, z: pose.z + pose.dirX * offset };
     const covered = whenCovered && isCovered?.(point, s) ? whenCovered : undefined;
     const { colour, drop } = covered ?? { colour: usual, drop: usualDrop };
     if (!covered?.drop) isSunk = false;
     const [u, v] = uv(point, s, offset);
+    builder.facing(...leaning(normal, pose, lean));
     return builder.tinted(colour).vertex(point.x, frame.heightAt(point, s) + lift - drop, point.z, u, v);
   });
   return { vertices, isSunk };
+}
+
+function leaning([x, y, z]: Rgb, { dirX, dirZ }: StreetPose, lean: number): Rgb {
+  if (lean === 0) return [x, y, z];
+  const upright = Math.sqrt(1 - lean * lean);
+  return [x * upright - dirZ * lean, y * upright, z * upright + dirX * lean];
 }
 
 function joinRows(builder: MeshBuilder, near: readonly number[], far: readonly number[]): void {

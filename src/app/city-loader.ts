@@ -1,5 +1,5 @@
 import type { RaceRequest } from "../course/types";
-import { buildCityView, type CityView } from "../render/world/city-view";
+import { buildCityView, loadCityTextures, type CityView } from "../render/world/city-view";
 import type { WorldApi } from "../world/api";
 import { buildCity } from "../world/build-city";
 import type { City, DrivingSide } from "../world/city";
@@ -30,6 +30,8 @@ export class CityLoader {
     });
     const terrainRequest = this.#api.loadTerrain(area);
     terrainRequest.catch(() => undefined);
+    const texturesRequest = loadCityTextures();
+    texturesRequest.catch(() => undefined);
     await announce("scenery");
     const scenery = await this.#api.loadScenery(area);
     await announce("terrain");
@@ -37,6 +39,7 @@ export class CityLoader {
     await announce("city");
     const city = buildCity({ area, network, scenery, terrain, drivingSide });
     await announce("paint");
+    await texturesRequest;
     const view = buildCityView(city, draft.closedEdges);
     this.#current?.view.dispose();
     this.#current = { key, city, view };

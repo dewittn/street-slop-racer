@@ -15,6 +15,7 @@ const ARCH_SLICES = 12;
 const ARCH_EDGE_M = 0.002;
 const SAME_SLICE_M = 0.001;
 const WELL_COVER_M = 0.03;
+const WIDEST_FACE_M = 0.12;
 const CAP_FRACTIONS = [0, 0.25, 0.5, 0.75, 1];
 
 export class LoftProfile {
@@ -62,8 +63,11 @@ export class LoftProfile {
 }
 
 export function buildLoft(shell: Shell, profile: LoftProfile, skin: SurfaceName, options: LoftOptions): void {
-  const slices = slicePositions(profile, options).map((z) => sliceAt(profile, z, options.arches));
   const underRows = options.arches ? 3 : 0;
+  const slices = splitWideFaces(
+    slicePositions(profile, options).map((z) => sliceAt(profile, z, options.arches)),
+    underRows,
+  );
   for (let j = 0; j < slices.length - 1; j++) {
     const near = slices[j];
     const far = slices[j + 1];
@@ -74,6 +78,22 @@ export function buildLoft(shell: Shell, profile: LoftProfile, skin: SurfaceName,
   }
   capEnd(shell, slices[0], skin, underRows, false);
   capEnd(shell, slices[slices.length - 1], skin, underRows, true);
+}
+
+function splitWideFaces(slices: readonly Slice[], firstRow: number): Slice[] {
+  const pieces = slices[0].corners.slice(1).map((_, row) => {
+    if (row < firstRow) return 1;
+    const widest = Math.max(...slices.map(({ corners }) => Math.abs(corners[row + 1].x - corners[row].x)));
+    return Math.max(1, Math.ceil(widest / WIDEST_FACE_M));
+  });
+  return slices.map(({ z, corners }) => {
+    const split = pieces.flatMap((count, row) => between(corners[row], corners[row + 1], count));
+    return { z, corners: [...split, corners[corners.length - 1]] };
+  });
+}
+
+function between(from: Corner, to: Corner, count: number): Corner[] {
+  return Array.from({ length: count }, (_, piece) => ({ x: mix(from.x, to.x, piece / count), y: mix(from.y, to.y, piece / count) }));
 }
 
 function slicePositions(profile: LoftProfile, { step, arches }: LoftOptions): number[] {

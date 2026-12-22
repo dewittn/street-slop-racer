@@ -1,19 +1,20 @@
 import type { Point } from "../../geo/projection";
-import type { BuildingPlan } from "./building-plan";
-import type { GroundCell } from "./ground-floor-tiles";
+import { isShopFront, type BuildingPlan } from "./building-plan";
+import type { Paintings } from "./ground-floor-tiles";
 import { linear, look, type Rgb } from "./look";
-import type { MeshBuilder } from "./mesh-builder";
+import type { MeshBuilder, Surface } from "./mesh-builder";
+import { photoLayer } from "./surface/photo-files";
+import { paintingPattern, windowPattern } from "./surface/surface-material";
 import { TILE_PX } from "./tile-painter";
-import type { TileSet } from "./tile-set";
-import { CELLS_PER_SIDE } from "./window-tiles";
 
 export type WallFrame = { a: Point; length: number; alongX: number; alongZ: number; outX: number; outZ: number };
 type Spot = { along: number; out: number };
 type Span = { u0: number; u1: number; v0: number; v1: number };
 
 const { buildings: style } = look;
-const CELL_INSET = 2 / TILE_PX;
-const CELL_SPAN = 1 / CELLS_PER_SIDE;
+const CELL_INSET = 1 / TILE_PX;
+const PLASTER: Surface = { photo: photoLayer("stucco") };
+const FOUNDATION: Surface = { photo: photoLayer("concrete") };
 const FOOT_SHADE = 0.72;
 const BASE_SHADE = 0.8;
 const SOFFIT_SHADE = 0.55;
@@ -22,17 +23,18 @@ const CORNICE_LIP_M = 0.12;
 const CORNICE_TILE_M = 3;
 const AWNING_TILE_M = 2.4;
 const COLUMN_SINK_M = 0.8;
-const WHITE: Rgb = [1, 1, 1];
+const TRIM = linear(style.trim);
+const NO_SPAN: Span = { u0: 0, u1: 0, v0: 0, v1: 0 };
 
 export class FacadeBuilder {
   readonly #mesh: MeshBuilder;
   readonly #plan: BuildingPlan;
-  readonly #tiles: TileSet;
+  readonly #paintings: Paintings;
 
-  constructor(mesh: MeshBuilder, plan: BuildingPlan, tiles: TileSet) {
+  constructor(mesh: MeshBuilder, plan: BuildingPlan, paintings: Paintings) {
     this.#mesh = mesh;
     this.#plan = plan;
-    this.#tiles = tiles;
+    this.#paintings = paintings;
   }
 
   plainWall(frame: WallFrame, bottom: number, top: number, footShade = 1): void {
@@ -42,18 +44,18 @@ export class FacadeBuilder {
   plainPanel(frame: WallFrame, left: number, right: number, bottom: number, top: number, footShade = 1): void {
     if (top <= bottom) return;
     this.#paint(this.#plan.wall, this.#plan.tint);
-    this.#panel(frame, { along: left, out: 0 }, { along: right, out: 0 }, bottom, top, this.#metricSpan(left, right, bottom, top), footShade);
+    this.#panel(frame, { along: left, out: 0 }, { along: right, out: 0 }, bottom, top, NO_SPAN, footShade);
   }
 
   foundation(frame: WallFrame, left: number, right: number, bottom: number, top: number): void {
     if (top <= bottom) return;
-    this.#paint("foundation", linear(style.foundation));
-    this.#panel(frame, { along: left, out: 0 }, { along: right, out: 0 }, bottom, top, this.#metricSpan(left, right, bottom, top), BASE_SHADE);
+    this.#paint(FOUNDATION, linear(style.foundation));
+    this.#panel(frame, { along: left, out: 0 }, { along: right, out: 0 }, bottom, top, NO_SPAN, BASE_SHADE);
   }
 
   column({ x, z }: Point, bottom: number, top: number): void {
     const { widthM } = style.columns;
-    this.#paint("stucco", this.#plan.tint);
+    this.#paint(PLASTER, this.#plan.tint);
     this.#mesh.box(x, (bottom + top) / 2 - COLUMN_SINK_M / 2, z, widthM, top - bottom + COLUMN_SINK_M, widthM);
   }
 
@@ -61,21 +63,17 @@ export class FacadeBuilder {
     if (top <= bottom) return;
     const bays = Math.max(1, Math.round((right - left) / style.bayWidthM));
     const first = this.#plan.uOffset + Math.round(left / style.bayWidthM);
-    this.#paint(this.#plan.windows, this.#plan.tint);
-    const span = { u0: first * CELL_SPAN, u1: (first + bays) * CELL_SPAN, v0: this.#storeyV(bottom), v1: this.#storeyV(top) };
+    this.#paint({ ...this.#plan.wall, pattern: windowPattern(this.#plan.windows) }, this.#plan.tint);
+    const span = { u0: first, u1: first + bays, v0: this.#storeyV(bottom), v1: this.#storeyV(top) };
     this.#panel(frame, { along: left, out: 0 }, { along: right, out: 0 }, bottom, top, span);
   }
 
-  groundFloor(frame: WallFrame, left: number, right: number, bottom: number, top: number, cell: GroundCell): void {
+  groundFloor(frame: WallFrame, left: number, right: number, bottom: number, top: number, design: string): void {
     if (top <= bottom) return;
-    this.#paint(cell.layer, this.#plan.tint);
+    const pattern = paintingPattern(this.#paintings.layerOf(design), isShopFront(design));
+    this.#paint({ ...this.#plan.wall, pattern }, this.#plan.tint);
     const share = (top - bottom) / style.doorBandM;
-    const span = {
-      u0: cell.u + CELL_INSET,
-      u1: cell.u + CELL_SPAN - CELL_INSET,
-      v0: cell.v + CELL_INSET,
-      v1: cell.v + CELL_INSET + (CELL_SPAN - CELL_INSET * 2) * share,
-    };
+    const span = { u0: CELL_INSET, u1: 1 - CELL_INSET, v0: CELL_INSET, v1: CELL_INSET + (1 - CELL_INSET * 2) * share };
     this.#panel(frame, { along: left, out: 0 }, { along: right, out: 0 }, bottom, top, span, FOOT_SHADE);
   }
 
@@ -91,13 +89,13 @@ export class FacadeBuilder {
       { along: centre + face, out: depthM },
       { along: centre + base, out: 0 },
     ];
-    this.#paint(this.#plan.bay, this.#plan.tint);
+    this.#paint({ ...this.#plan.wall, pattern: windowPattern(this.#plan.bay) }, this.#plan.tint);
     const [v0, v1] = [this.#storeyV(bottom), this.#storeyV(top)];
     for (let i = 0; i < 3; i++) {
-      const u0 = ((i + this.#plan.uOffset) % 2) * CELL_SPAN;
-      this.#panel(frame, spots[i], spots[i + 1], bottom, top, { u0, u1: u0 + CELL_SPAN, v0, v1 });
+      const u0 = i + this.#plan.uOffset;
+      this.#panel(frame, spots[i], spots[i + 1], bottom, top, { u0, u1: u0 + 1, v0, v1 });
     }
-    this.#paint("smooth", WHITE);
+    this.#paint(PLASTER, TRIM);
     this.#shelf(frame, spots, top, true);
     this.#mesh.shaded(SOFFIT_SHADE);
     this.#shelf(frame, spots, bottom, false);
@@ -113,12 +111,12 @@ export class FacadeBuilder {
       { along: frame.length, out: depthM },
       { along: frame.length, out: 0 },
     ];
-    this.#paint("cornice", WHITE);
+    this.#paint({ ...PLASTER, pattern: paintingPattern(this.#paintings.layerOf("cornice")) }, TRIM);
     for (let i = 0; i < 3; i++) {
       const width = i === 1 ? frame.length : depthM;
       this.#panel(frame, spots[i], spots[i + 1], bottom, top, { u0: 0, u1: width / CORNICE_TILE_M, v0: 0, v1: 1 });
     }
-    this.#paint("smooth", WHITE);
+    this.#paint(PLASTER, TRIM);
     this.#shelf(frame, spots, top, true);
     this.#mesh.shaded(SOFFIT_SHADE);
     this.#shelf(frame, spots, bottom, false);
@@ -132,7 +130,7 @@ export class FacadeBuilder {
     const inner = [left + 0.12, right - 0.12];
     const wallY = ground + topM;
     const edgeY = wallY - dropM;
-    this.#paint("awning", tint);
+    this.#paint({ ...PLASTER, pattern: paintingPattern(this.#paintings.layerOf("awning")) }, tint);
     const at = (along: number, out: number, y: number) =>
       this.#vertex(frame, { along, out }, y, along / AWNING_TILE_M, out / AWNING_TILE_M);
     const slope = 1 / Math.hypot(dropM, depthM);
@@ -145,17 +143,12 @@ export class FacadeBuilder {
     this.#panel(frame, { along: inner[0], out: depthM }, { along: inner[1], out: depthM }, edgeY - valanceM, edgeY, span);
   }
 
-  #paint(tile: string, tint: Rgb): void {
-    this.#mesh.onLayer(this.#tiles.layerOf(tile)).tinted(tint).shaded(1);
+  #paint(surface: Surface, tint: Rgb): void {
+    this.#mesh.covered(surface).tinted(tint).shaded(1);
   }
 
   #storeyV(y: number): number {
-    return ((y - this.#plan.building.floorY) / this.#plan.storey) * CELL_SPAN;
-  }
-
-  #metricSpan(left: number, right: number, bottom: number, top: number): Span {
-    const scale = CELL_SPAN / style.bayWidthM;
-    return { u0: left * scale, u1: right * scale, v0: this.#storeyV(bottom), v1: this.#storeyV(top) };
+    return (y - this.#plan.building.floorY) / this.#plan.storey;
   }
 
   #vertex({ a, alongX, alongZ, outX, outZ }: WallFrame, { along, out }: Spot, y: number, u: number, v: number): number {

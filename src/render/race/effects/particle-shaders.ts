@@ -4,6 +4,7 @@ varying vec4 vTint;
 varying float vAbove;
 uniform vec3 sunInView;
 uniform vec3 shade;
+uniform float brightness;
 #include <common>
 #include <fog_pars_fragment>
 
@@ -30,7 +31,7 @@ void main() {
   if ( alpha < 0.004 ) discard;
   vec3 normal = vec3( vUv, sqrt( max( 0.0, 1.0 - dot( vUv, vUv ) ) ) );
   float lit = clamp( dot( normal, sunInView ) * 0.45 + 0.55 + ( lumps - 0.5 ) * 0.35, 0.0, 1.0 );
-  gl_FragColor = vec4( mix( shade * vTint.rgb, vTint.rgb, lit ), alpha );
+  gl_FragColor = vec4( mix( shade * vTint.rgb, vTint.rgb, lit ) * brightness, alpha );
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`;

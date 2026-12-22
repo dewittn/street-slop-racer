@@ -3,24 +3,24 @@ import type { City } from "../../world/city";
 import { junctionRadius } from "../../world/road-network";
 import { ChunkField, type ChunkLayout } from "./chunk-field";
 import { linear, look, type Rgb } from "./look";
-import type { MeshBuilder } from "./mesh-builder";
+import type { MeshBuilder, Surface } from "./mesh-builder";
 import type { StreetFrame } from "./street-frame";
 import type { StreetFrames } from "./street-mesh";
-import type { TileSet } from "./tile-set";
+import { photoLayer } from "./surface/photo-files";
 
 type Corner = { offset: number; rise: number };
 type Beam = { corners: readonly Corner[]; colour: Rgb };
 
 const { bridges: style } = look;
-const TILE_M = 6;
+const CONCRETE: Surface = { photo: photoLayer("concrete") };
 const RAIL_TRIM_M = 2;
 const PIER_HALF_M = 0.7;
 const PIER_ROAD_GAP_M = 1.2;
 const POST_M = 0.09;
 
-export function buildBridges(city: City, layout: ChunkLayout, frames: StreetFrames, material: Material, tiles: TileSet): Mesh[] {
+export function buildBridges(city: City, layout: ChunkLayout, frames: StreetFrames, material: Material): Mesh[] {
   const field = new ChunkField(layout);
-  const mesher = new BridgeMesher(city, tiles.layerOf("foundation"));
+  const mesher = new BridgeMesher(city);
   for (const { edge } of city.ground.decks) {
     const frame = frames.get(edge.id);
     if (frame) mesher.addBridge(field.at(edge.line.at(edge.line.length / 2)), frame);
@@ -30,16 +30,14 @@ export function buildBridges(city: City, layout: ChunkLayout, frames: StreetFram
 
 class BridgeMesher {
   readonly #city: City;
-  readonly #layer: number;
 
-  constructor(city: City, layer: number) {
+  constructor(city: City) {
     this.#city = city;
-    this.#layer = layer;
   }
 
   addBridge(builder: MeshBuilder, frame: StreetFrame): void {
     const { edge } = frame;
-    builder.onLayer(this.#layer).shaded(1);
+    builder.covered(CONCRETE).shaded(1);
     const rows = frame.rowsBetween(0, edge.line.length);
     this.#sweep(builder, frame, rows, slabBeam(edge.halfWidth));
     const network = this.#city.network;
@@ -84,9 +82,9 @@ class BridgeMesher {
         const pose = frame.poseAt(s);
         const y = frame.heightAt(pose, s);
         builder.facing((-pose.dirZ * -up) / length, across / length, (pose.dirX * -up) / length);
-        const at = ({ offset, rise }: Corner, v: number) =>
-          builder.vertex(pose.x - pose.dirZ * offset, y + rise, pose.z + pose.dirX * offset, s / TILE_M, v);
-        const pair: [number, number] = [at(from, 0), at(to, length / TILE_M)];
+        const at = ({ offset, rise }: Corner) =>
+          builder.vertex(pose.x - pose.dirZ * offset, y + rise, pose.z + pose.dirX * offset);
+        const pair: [number, number] = [at(from), at(to)];
         if (previous) builder.quad(previous[0], previous[1], pair[1], pair[0]);
         previous = pair;
       }

@@ -4,8 +4,10 @@ import type { RoadEdge } from "../../world/road-network";
 import type { ChunkField } from "./chunk-field";
 import type { JunctionShapes } from "./junction-shapes";
 import { linear, look, type Rgb } from "./look";
+import type { Surface } from "./mesh-builder";
 import { layStrip, type StreetFrame, type Uv } from "./street-frame";
 import { isBrickLane, type StreetFrames } from "./street-mesh";
+import { photoLayer } from "./surface/photo-files";
 
 type LanePlan = { left: number; right: number; divider: number | undefined; dashes: number[] };
 type End = { isStart: boolean; reach: number; isSignalled: boolean };
@@ -14,7 +16,7 @@ type Line = { from: number; to: number; offset: number; width: number; colour: R
 const { markings: style } = look;
 const KERB_CLEARANCE_M = 0.3;
 const MIN_LINE_M = 2;
-const PAINT_TILE_M = 2;
+const ROAD_PAINT: Surface = { photo: photoLayer("asphalt") };
 
 function planLanes(edge: RoadEdge, drivingSide: DrivingSide): LanePlan {
   const lanes = edge.lanesForward + edge.lanesBackward;
@@ -37,14 +39,12 @@ export class MarkingsPainter {
   readonly #frames: StreetFrames;
   readonly #shapes: JunctionShapes;
   readonly #field: ChunkField;
-  readonly #layer: number;
 
-  constructor(city: City, frames: StreetFrames, shapes: JunctionShapes, field: ChunkField, layer: number) {
+  constructor(city: City, frames: StreetFrames, shapes: JunctionShapes, field: ChunkField) {
     this.#city = city;
     this.#frames = frames;
     this.#shapes = shapes;
     this.#field = field;
-    this.#layer = layer;
   }
 
   build(): void {
@@ -128,10 +128,10 @@ export class MarkingsPainter {
   }
 
   #paintLine(frame: StreetFrame, { from, to, offset, width, colour }: Line): void {
-    const uv: Uv = (_, s, across) => [across / PAINT_TILE_M, s / PAINT_TILE_M];
+    const uv: Uv = (_, s, across) => [across, s];
     const count = Math.max(1, Math.ceil(width / look.streets.columnM));
     const columns = Array.from({ length: count + 1 }, (_, i) => ({ offset: offset - width / 2 + (width * i) / count, colour }));
-    layStrip(this.#field, frame, { from, to, columns, lift: look.streets.lifts.markings, layer: this.#layer, uv });
+    layStrip(this.#field, frame, { from, to, columns, lift: look.streets.lifts.markings, surface: ROAD_PAINT, uv });
   }
 }
 

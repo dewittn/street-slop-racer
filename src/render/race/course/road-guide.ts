@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import type { Racer } from "../../../sim/types";
+import { VEIL } from "../veil";
 import type { RouteProfile } from "./route-profile";
 
 const { roadGuide: tuning } = look;
@@ -67,8 +68,7 @@ export class RoadGuide {
         playerS: { value: 0 },
         time: { value: 0 },
       },
-      transparent: true,
-      depthWrite: false,
+      ...VEIL,
       fog: true,
       side: THREE.DoubleSide,
       toneMapped: false,

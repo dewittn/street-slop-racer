@@ -12,15 +12,15 @@
   },
   "skippedTags": ["no", "roof", "ruins", "construction", "demolished", "collapsed"],
   "kinds": {
-    "house": { "levels": [1, 2], "facade": "clapboard", "canHavePitchedRoof": true, "tints": ["#f3ead8", "#d9e2e4", "#e8d3b5", "#c7d3c0", "#efe9df", "#d8c4bd", "#b9c7d3"] },
-    "rowhouse": { "levels": [3, 4], "facade": "clapboard", "canHavePitchedRoof": false, "tints": ["#f1e3c6", "#e7c9b1", "#cfdcd9", "#e9e4da", "#d6bfc0", "#bccbd8", "#e3d9a9", "#c9d6bd"] },
-    "apartments": { "levels": [4, 6], "facade": "stucco", "canHavePitchedRoof": false, "tints": ["#e9ddc9", "#d8c8b4", "#e4d6cf", "#cfd2cd", "#dcc6a6", "#f0e8da"] },
-    "commercial": { "levels": [4, 9], "facade": "office", "canHavePitchedRoof": false, "tints": ["#c9c4ba", "#b8bcc0", "#d6cec1", "#a9a59d"] },
-    "tower": { "levels": [14, 26], "facade": "glass", "canHavePitchedRoof": false, "tints": ["#9fb8c8", "#8ea6b4", "#b7c6cc", "#7f98a8"] },
-    "shop": { "levels": [1, 2], "facade": "brick", "canHavePitchedRoof": false, "tints": ["#b77a5e", "#a86650", "#c99a78", "#d8c3a5"] },
-    "brick": { "levels": [2, 4], "facade": "brick", "canHavePitchedRoof": false, "tints": ["#a9614b", "#b5735a", "#8f5444", "#c58d70"] },
-    "industrial": { "levels": [2, 3], "facade": "office", "canHavePitchedRoof": false, "tints": ["#a7a9a6", "#b8b2a4", "#8f979c"] },
-    "civic": { "levels": [3, 4], "facade": "stucco", "canHavePitchedRoof": false, "tints": ["#e8e0d0", "#d9cdb8", "#cdbfa9"] },
-    "shed": { "levels": [1, 1], "facade": "clapboard", "canHavePitchedRoof": true, "tints": ["#c9c2b4", "#b5ada0", "#d8d2c6"] }
+    "house": { "levels": [1, 2], "facade": "clapboard", "canHavePitchedRoof": true, "tints": ["#b9b1a1", "#9ba3a3", "#ad9c84", "#939c8b", "#bdb7ac", "#a08f86", "#8793a0"] },
+    "rowhouse": { "levels": [3, 4], "facade": "clapboard", "canHavePitchedRoof": false, "tints": ["#aea591", "#a08a7b", "#959e9b", "#b8b3a8", "#9b8787", "#87929d", "#a39a83", "#8f9984"] },
+    "apartments": { "levels": [4, 6], "facade": "stucco", "canHavePitchedRoof": false, "tints": ["#b3a68f", "#a39583", "#ab9e97", "#999c97", "#a6926f", "#bcb4a4"] },
+    "commercial": { "levels": [4, 9], "facade": "office", "canHavePitchedRoof": false, "tints": ["#98938a", "#8a8e92", "#a39c8f", "#7f7b74"] },
+    "tower": { "levels": [14, 26], "facade": "glass", "canHavePitchedRoof": false, "tints": ["#7d8b94", "#6f7e88", "#8f9a9f", "#687883"] },
+    "shop": { "levels": [1, 2], "facade": "brick", "canHavePitchedRoof": false, "tints": ["#83594a", "#7a5043", "#8f7059", "#9c8d78"] },
+    "brick": { "levels": [2, 4], "facade": "brick", "canHavePitchedRoof": false, "tints": ["#7b4c3f", "#855748", "#6b4339", "#8f6a57"] },
+    "industrial": { "levels": [2, 3], "facade": "office", "canHavePitchedRoof": false, "tints": ["#80827f", "#8c877c", "#6e757a"] },
+    "civic": { "levels": [3, 4], "facade": "stucco", "canHavePitchedRoof": false, "tints": ["#b3ab9b", "#a69c89", "#9c907c"] },
+    "shed": { "levels": [1, 1], "facade": "clapboard", "canHavePitchedRoof": true, "tints": ["#98917f", "#878075", "#a39d92"] }
   }
 }

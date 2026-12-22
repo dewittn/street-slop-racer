@@ -79,6 +79,7 @@ Open <http://127.0.0.1:5180/?demo> to let the autopilot drive your car, which is
 ## Data and privacy
 
 Streets, buildings and place search come from OpenStreetMap (© OpenStreetMap contributors, ODbL), elevation from Mapzen
-terrain tiles on AWS, and the map picture from OpenFreeMap. The places you search for and the squares you choose are sent
+terrain tiles on AWS, and the map picture from OpenFreeMap. The photos of walls, streets, leaves and sky are CC0 and listed
+in [assets/README.md](assets/README.md). The places you search for and the squares you choose are sent
 to those services. The public servers are meant for light, personal use, so a public release would need its own copy of the
 data.

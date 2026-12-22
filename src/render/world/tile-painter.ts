@@ -1,11 +1,11 @@
 import { valueNoise } from "./noise";
 
-export type Finish = "tinted" | "plain" | "glass";
+export type Finish = "tinted" | "accent" | "plain" | "glass";
 export type Cell = { x: number; y: number; width: number; height: number };
 
 export const TILE_PX = 512;
 
-const MASKS: Record<Finish, string> = { tinted: "#ffffff", plain: "#808080", glass: "#000000" };
+const MASKS: Record<Finish, string> = { tinted: "#ffffff", accent: "#404040", plain: "#808080", glass: "#000000" };
 const GRAIN_CELL_PX = 4;
 const CHANNELS = 4;
 const TEXT_SCALE = 100;
@@ -54,25 +54,12 @@ export class TilePainter {
     this.#mask.fillRect(cell.x, cell.y, cell.width, cell.height);
   }
 
-  polygon(corners: readonly (readonly [number, number])[], colour: string, finish: Finish): void {
-    this.#colour.fillStyle = colour;
-    this.#mask.fillStyle = MASKS[finish];
-    for (const context of [this.#colour, this.#mask]) {
-      context.beginPath();
-      corners.forEach(([x, y]) => context.lineTo(x, y));
-      context.closePath();
-      context.fill();
-    }
-  }
-
-  disc(x: number, y: number, radius: number, colour: string, finish: Finish): void {
-    this.#colour.fillStyle = colour;
-    this.#mask.fillStyle = MASKS[finish];
-    for (const context of [this.#colour, this.#mask]) {
-      context.beginPath();
-      context.arc(x, y, radius, 0, Math.PI * 2);
-      context.fill();
-    }
+  fade(x: number, y: number, width: number, height: number, top: string, bottom: string): void {
+    const fill = this.#colour.createLinearGradient(0, y, 0, y + height);
+    fill.addColorStop(0, top);
+    fill.addColorStop(1, bottom);
+    this.#colour.fillStyle = fill;
+    this.#colour.fillRect(x, y, width, height);
   }
 
   text(words: string, x: number, y: number, height: number, maxWidth: number, colour: string): void {

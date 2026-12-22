@@ -12,11 +12,13 @@ import { ResourceBin } from "./resource-bin";
 import { StreetFrame } from "./street-frame";
 import { MarkingsPainter } from "./street-markings";
 import { StreetMesher, type StreetFrames } from "./street-mesh";
-import { createCityTiles } from "./surface-tiles";
+import { createPaintings } from "./ground-floor-tiles";
+import { createCityPhotos } from "./surface/photo-store";
+import { SurfaceMaterials } from "./surface/surface-material";
 import { buildTerrain } from "./terrain-mesh";
-import type { TileSet } from "./tile-set";
-import { createTiledMaterial } from "./tiled-material";
 import { buildWater } from "./water-mesh";
+
+export { loadCityTextures } from "./surface/photo-store";
 
 export type CityMoment = { worldTime: number; brokenProps: ReadonlySet<number> };
 export type CityView = {
@@ -28,23 +30,27 @@ export type CityView = {
 
 export function buildCityView(city: City, closedEdges: ReadonlySet<number>): CityView {
   const bin = new ResourceBin();
-  const tiles = createCityTiles();
-  bin.keep(tiles.texture);
+  const paintings = createPaintings();
+  const photos = createCityPhotos();
+  for (const texture of [paintings.texture, photos.colours, photos.reliefs]) bin.keep(texture);
+  const surfaces = new SurfaceMaterials(photos, paintings);
   const layout = new ChunkLayout(city.half);
   const frames = new Map(city.network.edges.map((edge) => [edge.id, new StreetFrame(edge, city.ground)]));
   const shapes = new JunctionShapes(city.network);
-  const solid = bin.keep(createTiledMaterial(tiles));
+  const solid = bin.keep(surfaces.create("solid"));
+  const facade = bin.keep(surfaces.create("facade"));
+  const ground = bin.keep(surfaces.create("ground"));
 
   const water = buildWater(city, bin);
-  const props = new PropsView(city, layout, bin);
+  const props = new PropsView(city, layout, surfaces, bin);
   const boundary = buildBoundary(city, bin);
   const closures = buildClosures(city, frames, bin);
   const parts = [
-    ...buildTerrain(city, solid, tiles),
-    ...buildBackdrop(city, solid, tiles),
-    ...buildStreets(city, layout, frames, shapes, tiles, bin),
-    ...buildBridges(city, layout, frames, solid, tiles),
-    ...buildBuildings(city, layout, solid, tiles),
+    ...buildTerrain(city, ground),
+    ...buildBackdrop(city, facade),
+    ...buildStreets(city, layout, frames, shapes, surfaces, bin),
+    ...buildBridges(city, layout, frames, solid),
+    ...buildBuildings(city, layout, facade, paintings),
     ...water.meshes,
     ...props.meshes,
     boundary.mesh,
@@ -79,23 +85,22 @@ function buildStreets(
   layout: ChunkLayout,
   frames: StreetFrames,
   shapes: JunctionShapes,
-  tiles: TileSet,
+  surfaces: SurfaceMaterials,
   bin: ResourceBin,
 ): Mesh[] {
   const sidewalk = new ChunkField(layout);
   const asphalt = new ChunkField(layout);
   const markings = new ChunkField(layout);
-  new StreetMesher(city, frames, shapes, tiles, { sidewalk, asphalt }).build();
-  new MarkingsPainter(city, frames, shapes, markings, tiles.layerOf("paint")).build();
+  new StreetMesher(city, frames, shapes, { sidewalk, asphalt }).build();
+  new MarkingsPainter(city, frames, shapes, markings).build();
   const layers = [
-    { name: "sidewalks", field: sidewalk, roughness: 0.95 },
-    { name: "asphalt", field: asphalt, roughness: 0.88 },
-    { name: "markings", field: markings, roughness: 0.75 },
-  ];
-  return layers.flatMap(({ name, field, roughness }, i) => {
+    { name: "sidewalks", kind: "sidewalk", field: sidewalk },
+    { name: "asphalt", kind: "road", field: asphalt },
+    { name: "markings", kind: "markings", field: markings },
+  ] as const;
+  return layers.flatMap(({ name, kind, field }, i) => {
     const bias = -(i + 1);
-    const material = createTiledMaterial(tiles, {
-      roughness,
+    const material = surfaces.create(kind, {
       polygonOffset: true,
       polygonOffsetFactor: bias,
       polygonOffsetUnits: bias * 2,

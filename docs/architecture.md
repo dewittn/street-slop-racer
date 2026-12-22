@@ -61,7 +61,8 @@ shortest way.
 
 ## Look
 
-- Bright late-afternoon arcade style, clean shapes, saturated but believable colours.
+- Late-afternoon sun on real materials. Surfaces have photographic texture and wear, colours stay close to what a camera
+  would see, and light, shadow and reflections do the work. Handling and pace stay arcade.
 - The interface borrows from real road signs: Overpass typeface (based on Highway Gothic), guide-sign green, lane
   yellow, and construction orange for closed streets. The signature element is the green street-name blade that shows
   the real street you are driving on.

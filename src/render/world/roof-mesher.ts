@@ -5,25 +5,19 @@ import type { Point } from "../../geo/projection";
 import { rangeOf } from "../../geo/random";
 import type { BuildingPlan } from "./building-plan";
 import { linear, look, mix, type Rgb } from "./look";
-import type { MeshBuilder } from "./mesh-builder";
-import type { TileSet } from "./tile-set";
+import { photoLayer } from "./surface/photo-files";
+import type { MeshBuilder, Surface } from "./mesh-builder";
 
 const { buildings: style } = look;
-const ROOF_TILE_M = 7;
-const SHINGLE_TILE_M = 5;
+const PLASTER: Surface = { photo: photoLayer("stucco") };
+const FLAT_ROOF: Surface = { photo: photoLayer(style.flatRoof) };
 const PARAPET_SHADE = 0.78;
 const UNDERSIDE_SHADE = 0.45;
 const MAX_MITRE = 2;
-const TRIM: Rgb = [0.86, 0.83, 0.77];
+const TRIM = linear(style.trim);
 const BOX_TRIES = 6;
 
 export class RoofMesher {
-  readonly #tiles: TileSet;
-
-  constructor(tiles: TileSet) {
-    this.#tiles = tiles;
-  }
-
   addRoof(mesh: MeshBuilder, plan: BuildingPlan): void {
     const { building, rings, eavesY } = plan;
     if (plan.isRaised) this.#addSurface(mesh, rings, building.baseY, false, plan.roofTint);
@@ -40,8 +34,8 @@ export class RoofMesher {
   #addSurface(mesh: MeshBuilder, rings: readonly Point[][], y: number, isTop: boolean, tint: Rgb): void {
     const points = rings.flat();
     const [contour, ...holes] = rings.map((ring) => ring.map(({ x, z }) => new Vector2(x, z)));
-    mesh.onLayer(this.#tiles.layerOf("roof")).tinted(tint).shaded(isTop ? 1 : UNDERSIDE_SHADE).facing(0, isTop ? 1 : -1, 0);
-    const vertices = points.map(({ x, z }) => mesh.vertex(x, y, z, x / ROOF_TILE_M, z / ROOF_TILE_M));
+    mesh.covered(FLAT_ROOF).tinted(tint).shaded(isTop ? 1 : UNDERSIDE_SHADE).facing(0, isTop ? 1 : -1, 0);
+    const vertices = points.map(({ x, z }) => mesh.vertex(x, y, z));
     for (const [a, b, c] of ShapeUtils.triangulateShape(contour, holes)) {
       const isUp = facesUp(points[a], points[b], points[c]);
       if (isUp === isTop) mesh.triangle(vertices[a], vertices[b], vertices[c]);
@@ -51,11 +45,10 @@ export class RoofMesher {
 
   #addParapet(mesh: MeshBuilder, ring: readonly Point[], roofY: number, topY: number, plan: BuildingPlan): void {
     const inner = inset(ring, style.parapetInsetM);
-    const layer = this.#tiles.layerOf("smooth");
     ring.forEach((a, i) => {
       const j = (i + 1) % ring.length;
       const [b, c, d] = [ring[j], inner[j], inner[i]];
-      mesh.onLayer(layer).tinted(TRIM).shaded(1).facing(0, 1, 0);
+      mesh.covered(PLASTER).tinted(TRIM).shaded(1).facing(0, 1, 0);
       mesh.quad(mesh.vertex(d.x, topY, d.z), mesh.vertex(c.x, topY, c.z), mesh.vertex(b.x, topY, b.z), mesh.vertex(a.x, topY, a.z));
       const length = distance(d, c) || 1;
       mesh.tinted(mix(plan.tint, TRIM, 0.5)).shaded(PARAPET_SHADE).facing(-(c.z - d.z) / length, 0, (c.x - d.x) / length);
@@ -90,14 +83,8 @@ export class RoofMesher {
   #addGableEnd(mesh: MeshBuilder, plan: BuildingPlan, a: Point, b: Point, ridge: Point): void {
     const { building, eavesY } = plan;
     const length = distance(a, b) || 1;
-    mesh.onLayer(this.#tiles.layerOf(plan.wall)).tinted(plan.tint).shaded(1).facing((b.z - a.z) / length, 0, -(b.x - a.x) / length);
-    const scale = 1 / (style.bayWidthM * 2);
-    const rise = (building.topY - eavesY) * scale;
-    mesh.triangle(
-      mesh.vertex(b.x, eavesY, b.z, 0, 0),
-      mesh.vertex(a.x, eavesY, a.z, length * scale, 0),
-      mesh.vertex(ridge.x, building.topY, ridge.z, length * scale * 0.5, rise),
-    );
+    mesh.covered(plan.wall).tinted(plan.tint).shaded(1).facing((b.z - a.z) / length, 0, -(b.x - a.x) / length);
+    mesh.triangle(mesh.vertex(b.x, eavesY, b.z), mesh.vertex(a.x, eavesY, a.z), mesh.vertex(ridge.x, building.topY, ridge.z));
   }
 
   #addSlope(mesh: MeshBuilder, plan: BuildingPlan, [a, b, c, d]: readonly Point[], lowY: number): void {
@@ -108,15 +95,15 @@ export class RoofMesher {
     const slant = Math.hypot(run, rise);
     const outX = ((b.z - a.z) / length) * (rise / slant);
     const outZ = (-(b.x - a.x) / length) * (rise / slant);
-    const [u, v] = [length / SHINGLE_TILE_M, slant / SHINGLE_TILE_M];
+    const tiles: Surface = { photo: photoLayer(plan.roof) };
     for (const side of [1, -1]) {
-      mesh.onLayer(this.#tiles.layerOf(side > 0 ? "shingle" : "smooth")).tinted(side > 0 ? plan.roofTint : TRIM);
+      mesh.covered(side > 0 ? tiles : PLASTER).tinted(side > 0 ? plan.roofTint : TRIM);
       mesh.shaded(side > 0 ? 1 : UNDERSIDE_SHADE).facing(outX * side, (run / slant) * side, outZ * side);
       const corners = [
-        mesh.vertex(b.x, lowY, b.z, 0, 0),
-        mesh.vertex(a.x, lowY, a.z, u, 0),
-        mesh.vertex(d.x, highY, d.z, u, v),
-        mesh.vertex(c.x, highY, c.z, 0, v),
+        mesh.vertex(b.x, lowY, b.z),
+        mesh.vertex(a.x, lowY, a.z),
+        mesh.vertex(d.x, highY, d.z),
+        mesh.vertex(c.x, highY, c.z),
       ];
       if (side < 0) corners.reverse();
       mesh.quad(corners[0], corners[1], corners[2], corners[3]);
@@ -151,14 +138,8 @@ export class RoofMesher {
     ring.forEach((a, i) => {
       const b = ring[(i + 1) % ring.length];
       const length = distance(a, b) || 1;
-      mesh.onLayer(this.#tiles.layerOf("stucco")).tinted(tint).shaded(1).facing((b.z - a.z) / length, 0, -(b.x - a.x) / length);
-      const u = length / ROOF_TILE_M;
-      mesh.quad(
-        mesh.vertex(b.x, bottom, b.z, 0, 0),
-        mesh.vertex(a.x, bottom, a.z, u, 0),
-        mesh.vertex(a.x, top, a.z, u, 0.4),
-        mesh.vertex(b.x, top, b.z, 0, 0.4),
-      );
+      mesh.covered(PLASTER).tinted(tint).shaded(1).facing((b.z - a.z) / length, 0, -(b.x - a.x) / length);
+      mesh.quad(mesh.vertex(b.x, bottom, b.z), mesh.vertex(a.x, bottom, a.z), mesh.vertex(a.x, top, a.z), mesh.vertex(b.x, top, b.z));
     });
     this.#addSurface(mesh, [[...ring]], top, true, tint);
   }

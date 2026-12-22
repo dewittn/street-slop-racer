@@ -7,7 +7,7 @@ export type Vec3 = readonly [number, number, number];
 const CREASE_ANGLE = 0.8;
 const MIN_DOUBLE_AREA = 1e-7;
 
-export type Facets = { positions: Float32Array; normals: Float32Array; surfaces: SurfaceName[] };
+export type Facets = { positions: Float32Array; normals: Float32Array; surfaces: SurfaceName[]; details?: Float32Array };
 
 export class Shell {
   readonly #positions: number[] = [];

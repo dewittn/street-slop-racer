@@ -7,7 +7,11 @@ import { look } from "./look";
 import { PropField } from "./prop-field";
 import type { ResourceBin } from "./resource-bin";
 import { createLampModel, createLensModel, createSignalModel, lensPlaces, type LensPlace } from "./street-furniture";
-import { createTreeModels } from "./tree-models";
+import { regionOf } from "./region";
+import { createLeafMaterial, type LeafMaterial } from "./surface/leaf-material";
+import { createLeafPhotos } from "./surface/photo-store";
+import type { SurfaceMaterials } from "./surface/surface-material";
+import { createTreeModel, type SpeciesName } from "./tree-models";
 
 type Lens = { mesh: InstancedMesh; index: number; colour: SignalColour };
 type SignalHead = { prop: Prop; lenses: Lens[]; shown: SignalColour | "dark" | undefined };
@@ -20,15 +24,19 @@ export class PropsView {
   readonly #city: City;
   readonly #field: PropField;
   readonly #heads: SignalHead[];
-  readonly #lit = toColours(style.signal.colours);
+  readonly #leaves: LeafMaterial;
+  readonly #lit = toColours(style.signal.colours, style.signal.glow);
   readonly #unlit = toColours(style.signal.off);
 
-  constructor(city: City, layout: ChunkLayout, bin: ResourceBin) {
+  constructor(city: City, layout: ChunkLayout, surfaces: SurfaceMaterials, bin: ResourceBin) {
     this.#city = city;
     this.#field = new PropField(layout);
     const solid = bin.keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
     const ofKind = (kind: Prop["kind"]) => city.props.filter((prop) => prop.kind === kind);
-    this.#plantTrees(ofKind("tree"), solid);
+    const photos = createLeafPhotos();
+    for (const photo of [photos.colours, photos.relief]) bin.keep(photo);
+    this.#leaves = createLeafMaterial(photos);
+    this.#plantTrees(ofKind("tree"), bin.keep(surfaces.create("bark")));
     this.meshes.push(...this.#field.plant("lamps", ofKind("lamp"), createLampModel(), solid));
     const signals = ofKind("signal");
     this.meshes.push(...this.#field.plant("signals", signals, createSignalModel(city.drivingSide), solid));
@@ -37,34 +45,41 @@ export class PropsView {
 
   update(worldTime: number, broken: ReadonlySet<number>, dt: number): void {
     this.#field.update(broken, dt);
+    this.#leaves.sway(dt);
     for (const head of this.#heads) {
       const wanted = broken.has(head.prop.id) ? "dark" : this.#colourOf(head.prop, worldTime);
       if (wanted !== head.shown) this.#show(head, wanted);
     }
   }
 
-  #plantTrees(trees: readonly Prop[], material: MeshStandardMaterial): void {
-    const models = createTreeModels(style.trees);
-    const groups = models.map<Prop[]>(() => []);
-    for (const tree of trees) groups[varietyFor(tree)].push(tree);
-    groups.forEach((group, variety) => {
-      const meshes = this.#field.plant("trees", group, models[variety], material);
-      this.meshes.push(...meshes);
-      for (const tree of group) this.#tintLeaves(tree, style.trees[variety].leaves);
-    });
+  #plantTrees(trees: readonly Prop[], bark: MeshStandardMaterial): void {
+    const shares = Object.entries(regionOf(this.#city.area).trees) as [SpeciesName, number][];
+    const groups = new Map<SpeciesName, Prop[]>(shares.map(([name]) => [name, []]));
+    for (const tree of trees) groups.get(speciesFor(tree, shares))?.push(tree);
+    for (const [name, group] of groups) {
+      if (group.length === 0) continue;
+      const { wood, leaves } = createTreeModel(name);
+      this.meshes.push(...this.#field.plant("tree-wood", group, wood, bark));
+      const crowns = this.#field.plant("tree-leaves", group, leaves, this.#leaves.material);
+      for (const crown of crowns) crown.userData.isCutout = true;
+      this.meshes.push(...crowns);
+      this.#tintLeaves(group, new Set(crowns), style.species[name].leafTints);
+    }
   }
 
-  #tintLeaves(tree: Prop, leaves: readonly string[]): void {
-    const random = createRandom(tree.id + look.seed);
-    const base = new Color(leaves[0]);
-    const wanted = new Color(pick(leaves, random));
-    const jitter = 1 - COLOUR_JITTER + random() * COLOUR_JITTER * 2;
-    const colour = new Color((wanted.r / base.r) * jitter, (wanted.g / base.g) * jitter, (wanted.b / base.b) * jitter);
-    for (const { mesh, index } of this.#field.partsOf(tree.id)) mesh.setColorAt(index, colour);
+  #tintLeaves(trees: readonly Prop[], crowns: ReadonlySet<InstancedMesh>, tints: readonly string[]): void {
+    const colour = new Color();
+    for (const tree of trees) {
+      const random = createRandom(tree.id + look.seed);
+      colour.set(pick(tints, random)).multiplyScalar(1 - COLOUR_JITTER + random() * COLOUR_JITTER * 2);
+      for (const { mesh, index } of this.#field.partsOf(tree.id)) {
+        if (crowns.has(mesh)) mesh.setColorAt(index, colour);
+      }
+    }
   }
 
   #plantLenses(signals: readonly Prop[], bin: ResourceBin): SignalHead[] {
-    const material = bin.keep(new MeshBasicMaterial({ toneMapped: false }));
+    const material = bin.keep(new MeshBasicMaterial());
     const places: LensPlace[] = lensPlaces(this.#city.drivingSide);
     const locals = places.map(({ matrix }) => matrix);
     const meshes = this.#field.plant("signal-lenses", signals, createLensModel(), material, locals);
@@ -94,15 +109,16 @@ export class PropsView {
   }
 }
 
-function varietyFor({ id }: Prop): number {
+function speciesFor({ id }: Prop, shares: readonly [SpeciesName, number][]): SpeciesName {
   let roll = createRandom(id * 31 + look.seed)();
-  for (let i = 0; i < style.trees.length; i++) {
-    roll -= style.trees[i].share;
-    if (roll < 0) return i;
+  for (const [name, share] of shares) {
+    roll -= share;
+    if (roll < 0) return name;
   }
-  return 0;
+  return shares[0][0];
 }
 
-function toColours(hexes: Record<SignalColour, string>): Record<SignalColour, Color> {
-  return { red: new Color(hexes.red), yellow: new Color(hexes.yellow), green: new Color(hexes.green) };
+function toColours(hexes: Record<SignalColour, string>, glow = 1): Record<SignalColour, Color> {
+  const shine = (hex: string) => new Color(hex).multiplyScalar(glow);
+  return { red: shine(hexes.red), yellow: shine(hexes.yellow), green: shine(hexes.green) };
 }

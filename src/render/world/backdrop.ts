@@ -4,13 +4,13 @@ import type { Point } from "../../geo/projection";
 import { createRandom, pick, rangeOf, type Random } from "../../geo/random";
 import type { City } from "../../world/city";
 import { meshFrom } from "./chunk-field";
-import { enliven, linear, look, type Rgb } from "./look";
-import { MeshBuilder } from "./mesh-builder";
-import type { TileSet } from "./tile-set";
-import { CELLS_PER_SIDE } from "./window-tiles";
+import { linear, look, type Rgb } from "./look";
+import { MeshBuilder, type Surface } from "./mesh-builder";
+import { photoLayer } from "./surface/photo-files";
+import { windowPattern } from "./surface/surface-material";
 
 type Axes = { x: number; z: number };
-type Lot = { corners: Point[]; bottom: number; top: number; tint: Rgb; windows: string };
+type Lot = { corners: Point[]; bottom: number; top: number; tint: Rgb; wall: Surface };
 
 const { backdrop: style, buildings } = look;
 const QUARTER_TURN = Math.PI / 2;
@@ -19,10 +19,10 @@ const SINK_M = 4;
 const LOT_FILL = 0.86;
 const EMPTY_SHARE = 0.08;
 const EDGE_GAP_M = 14;
-const ROOF_TILE_M = 7;
+const SEEDS = 251;
 const WINDOWS = ["marina", "apartment", "edwardian", "victorian"];
 
-export function buildBackdrop(city: City, material: Material, tiles: TileSet): Mesh[] {
+export function buildBackdrop(city: City, material: Material): Mesh[] {
   const builders = Array.from({ length: 4 }, () => new MeshBuilder());
   const random = createRandom(look.seed);
   const axes = dominantDirection(city);
@@ -37,7 +37,7 @@ export function buildBackdrop(city: City, material: Material, tiles: TileSet): M
       const roll = random();
       if (roll < EMPTY_SHARE || !isBuildable(city, centre)) continue;
       const quarter = (centre.x > 0 ? 1 : 0) + (centre.z > 0 ? 2 : 0);
-      addLot(builders[quarter], describeLot(city, centre, axes, random), tiles);
+      addLot(builders[quarter], describeLot(city, centre, axes, random));
     }
   }
   return builders.filter((builder) => !builder.isEmpty).map((builder) => meshFrom(builder, "backdrop", material));
@@ -65,19 +65,22 @@ function describeLot(city: City, centre: Point, axes: Axes, random: Random): Lot
     corners,
     bottom: Math.min(...corners.map(({ x, z }) => terrain.at(x, z))) - SINK_M,
     top: floor + levels * buildingSettings.storeyM,
-    tint: enliven(linear(pick(style.tints, random)), style.tintSaturation),
-    windows: isTower ? "grid" : pick(WINDOWS, random),
+    tint: linear(pick(style.tints, random)),
+    wall: {
+      photo: photoLayer(isTower ? "concrete" : "stucco"),
+      pattern: windowPattern(isTower ? "grid" : pick(WINDOWS, random)),
+      seed: Math.floor(random() * SEEDS),
+    },
   };
 }
 
-function addLot(builder: MeshBuilder, { corners, bottom, top, tint, windows }: Lot, tiles: TileSet): void {
-  const cell = 1 / CELLS_PER_SIDE;
-  const low = ((bottom - top) / buildingSettings.storeyM) * cell;
-  builder.onLayer(tiles.layerOf(windows)).tinted(tint);
+function addLot(builder: MeshBuilder, { corners, bottom, top, tint, wall }: Lot): void {
+  const low = (bottom - top) / buildingSettings.storeyM;
+  builder.covered(wall).tinted(tint);
   corners.forEach((a, i) => {
     const b = corners[(i + 1) % corners.length];
     const length = Math.hypot(b.x - a.x, b.z - a.z);
-    const u = Math.max(1, Math.round(length / buildings.bayWidthM)) * cell;
+    const u = Math.max(1, Math.round(length / buildings.bayWidthM));
     builder.facing((b.z - a.z) / length, 0, -(b.x - a.x) / length);
     builder.quad(
       builder.vertex(b.x, bottom, b.z, 0, low),
@@ -86,8 +89,8 @@ function addLot(builder: MeshBuilder, { corners, bottom, top, tint, windows }: L
       builder.vertex(b.x, top, b.z, 0, 0),
     );
   });
-  builder.onLayer(tiles.layerOf("roof")).tinted(linear(buildings.roofTints[0])).facing(0, 1, 0);
-  const [a, b, c, d] = corners.map(({ x, z }) => builder.vertex(x, top, z, x / ROOF_TILE_M, z / ROOF_TILE_M));
+  builder.covered({ photo: photoLayer(buildings.flatRoof) }).tinted(linear(buildings.roofTints[0])).facing(0, 1, 0);
+  const [a, b, c, d] = corners.map(({ x, z }) => builder.vertex(x, top, z));
   builder.quad(d, c, b, a);
 }
 

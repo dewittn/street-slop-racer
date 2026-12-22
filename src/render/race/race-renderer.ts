@@ -8,8 +8,11 @@ import { CarFleet } from "./cars/car-fleet";
 import { CourseFurniture } from "./course/course-furniture";
 import { RaceEffects } from "./effects/race-effects";
 import { SpeedLines } from "./effects/speed-lines";
+import { Picture } from "./picture/picture";
+import { installHaze } from "./stage/haze";
 import { Sky } from "./stage/sky";
 import { Sunlight } from "./stage/sunlight";
+import { Surroundings } from "./stage/surroundings";
 
 export type SceneryView = {
   group: THREE.Group;
@@ -24,27 +27,26 @@ export class RaceRenderer {
   readonly #scene = new THREE.Scene();
   readonly #sky = new Sky();
   readonly #sunlight = new Sunlight();
-  readonly #environment: THREE.WebGLRenderTarget;
+  readonly #picture = new Picture();
+  readonly #surroundings: Surroundings;
   readonly #fleet: CarFleet;
   readonly #effects: RaceEffects;
   readonly #speedLines = new SpeedLines();
   readonly #furniture: CourseFurniture;
   readonly #cameraRig: CameraRig;
-  readonly #view = new THREE.Vector3();
 
   constructor(canvas: HTMLCanvasElement, city: City, route: Route, scenery: SceneryView, race: RaceView) {
     this.#canvas = canvas;
     this.#race = race;
     this.#scenery = scenery;
     this.#renderer = createRenderer(canvas);
-    this.#environment = this.#sky.bakeEnvironment(this.#renderer);
-    this.#fleet = new CarFleet(race, city.ground, this.#environment.texture);
+    this.#scene.fog = installHaze();
+    this.#sky.light(this.#scene, this.#renderer);
+    this.#fleet = new CarFleet(race, city.ground);
     this.#effects = new RaceEffects(city, race);
     this.#furniture = new CourseFurniture(route, city);
     this.#cameraRig = new CameraRig(city, 1);
-    this.#scene.fog = this.#sky.fog;
     this.#scene.add(
-      this.#sky.dome,
       this.#sunlight.group,
       scenery.group,
       this.#fleet.group,
@@ -52,8 +54,15 @@ export class RaceRenderer {
       this.#furniture.group,
       this.#speedLines.mesh,
     );
+    const { group: cars } = this.#fleet;
+    const nearCars = [cars, this.#effects.group, this.#furniture.group, this.#speedLines.mesh];
+    this.#surroundings = new Surroundings(this.#renderer, this.#scene, nearCars);
+    this.#fleet.reflect(this.#surroundings.texture);
     this.resize();
+    this.#picture.prepare(this.#renderer, this.#scene, this.#cameraRig.camera);
     this.frame(0, []);
+    const { x, y, z } = race.player.vehicle;
+    this.#surroundings.lookAround(x, y, z);
   }
 
   frame(dt: number, events: readonly RaceEvent[]): void {
@@ -63,14 +72,13 @@ export class RaceRenderer {
     this.#cameraRig.react(events);
     this.#cameraRig.update(vehicle, this.#fleet.rigFor(player), dt);
     const { camera } = this.#cameraRig;
-    camera.getWorldDirection(this.#view).setY(0).normalize();
-    this.#sunlight.follow(vehicle.x, vehicle.y, vehicle.z, this.#view.x, this.#view.z);
     this.#effects.update(this.#race, events, this.#fleet, camera, dt);
     this.#speedLines.update(vehicle.isBoosting, camera.aspect, dt);
     this.#furniture.update(this.#race, dt);
     this.#scenery.update(this.#race, dt);
-    this.#sky.drift(dt);
-    this.#renderer.render(this.#scene, camera);
+    this.#sky.light(this.#scene, this.#renderer);
+    this.#picture.draw(this.#renderer, this.#scene, camera);
+    this.#surroundings.look(vehicle.x, vehicle.y, vehicle.z);
   }
 
   cycleCamera(): void {
@@ -82,15 +90,15 @@ export class RaceRenderer {
     if (clientWidth === 0 || clientHeight === 0) return;
     this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, look.renderer.maxPixelRatio));
     this.#renderer.setSize(clientWidth, clientHeight, false);
+    this.#picture.resize(this.#canvas.width, this.#canvas.height);
     this.#cameraRig.camera.aspect = clientWidth / clientHeight;
     this.#cameraRig.camera.updateProjectionMatrix();
   }
 
   dispose(): void {
     this.#scene.remove(this.#scenery.group);
-    const parts = [this.#fleet, this.#effects, this.#speedLines, this.#furniture, this.#sunlight, this.#sky];
+    const parts = [this.#fleet, this.#effects, this.#speedLines, this.#furniture, this.#sunlight, this.#sky, this.#picture, this.#surroundings];
     for (const part of parts) part.dispose();
-    this.#environment.dispose();
     this.#renderer.resetState();
     this.#renderer.dispose();
     this.#renderer.forceContextLoss();
@@ -98,9 +106,8 @@ export class RaceRenderer {
 }
 
 function createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = look.renderer.exposure;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   return renderer;

@@ -9,9 +9,6 @@ import { finishOf, surfaceFor, type SurfaceName } from "./surfaces";
 
 const BOW_REACH_M = 0.55;
 const WELL_CLEARANCE_M = 0.06;
-const SHADE_LOW_Y = 0.12;
-const SHADE_HIGH_Y = 0.62;
-const DARKEST_SHADE = 0.5;
 
 export function buildCarGeometry(spec: BodySpec, step: number): THREE.BufferGeometry {
   const hull = new LoftProfile(spec.hull);
@@ -37,7 +34,8 @@ export function buildCarGeometry(spec: BodySpec, step: number): THREE.BufferGeom
   const hullFacets = hullShell.toFacets();
   const cabinFacets = cabinShell.toFacets();
   const decals = [applyDecals(spec.decals, "hull", hullFacets), applyDecals(spec.decals, "cabin", cabinFacets)];
-  return assemble([hullFacets, cabinFacets, partShell.toFacets(), ...decals]);
+  const geometry = assemble([hullFacets, cabinFacets, partShell.toFacets(), ...decals]);
+  return withCabin(geometry, spec.cabin);
 }
 
 function bowEnds({ bow }: BodySpec, hull: LoftProfile): (point: THREE.Vector3) => void {
@@ -55,17 +53,18 @@ export function assemble(pieces: readonly Facets[]): THREE.BufferGeometry {
   const normals = new Float32Array(vertexCount * 3);
   const colors = new Float32Array(vertexCount * 3);
   const finishes = new Float32Array(vertexCount * 4);
+  const details = new Float32Array(vertexCount * 4);
   let vertex = 0;
   for (const piece of pieces) {
     positions.set(piece.positions, vertex * 3);
     normals.set(piece.normals, vertex * 3);
+    if (piece.details) details.set(piece.details, vertex * 4);
     piece.surfaces.forEach((name, face) => {
       const surface = surfaceFor(name);
       const finish = finishOf(surface);
       for (let corner = 0; corner < 3; corner++) {
         const at = vertex + face * 3 + corner;
-        const shade = surface.isPainted ? shadeAt(positions[at * 3 + 1]) : 1;
-        colors.set([surface.color.r * shade, surface.color.g * shade, surface.color.b * shade], at * 3);
+        surface.color.toArray(colors, at * 3);
         finishes.set(finish, at * 4);
       }
     });
@@ -76,9 +75,16 @@ export function assemble(pieces: readonly Facets[]): THREE.BufferGeometry {
   geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.setAttribute("finish", new THREE.BufferAttribute(finishes, 4));
+  geometry.setAttribute("detail", new THREE.BufferAttribute(details, 4));
   return mergeVertices(geometry);
 }
 
-function shadeAt(y: number): number {
-  return DARKEST_SHADE + (1 - DARKEST_SHADE) * THREE.MathUtils.smoothstep(y, SHADE_LOW_Y, SHADE_HIGH_Y);
+function withCabin(geometry: THREE.BufferGeometry, cabin: BodySpec["cabin"]): THREE.BufferGeometry {
+  const middle = cabin[Math.floor(cabin.length / 2)];
+  const roof = Math.max(...cabin.map((row) => row[row.length - 1]));
+  const extent = [middle[2], roof, cabin[0][0], cabin[cabin.length - 1][0]];
+  const count = geometry.getAttribute("position").count;
+  const cabins = new Float32Array(count * 4);
+  for (let vertex = 0; vertex < count; vertex++) cabins.set(extent, vertex * 4);
+  return geometry.setAttribute("cabin", new THREE.BufferAttribute(cabins, 4));
 }

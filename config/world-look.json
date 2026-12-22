@@ -1,17 +1,56 @@
 {
   "seed": 7717,
   "chunkM": 300,
-  "sky": { "zenith": "#6fa9dc", "horizon": "#f3dcc0", "ground": "#6b6458" },
+  "photoMean": 0.3,
+  "wear": {
+    "wallStains": 0.3,
+    "wallStreaks": 0.28,
+    "windowStain": 0.3,
+    "tyres": 0.14,
+    "roadStains": 0.16,
+    "patchShare": 0.13,
+    "patchSpacingM": 13,
+    "manholeShare": 0.3,
+    "manholeSpacingM": 46
+  },
+  "photos": {
+    "siding": { "tileM": 2.4, "relief": 1.1, "roughness": 0.85, "contrast": 1 },
+    "stucco": { "tileM": 2.6, "relief": 0.8, "roughness": 1, "contrast": 1 },
+    "brick-red": { "tileM": 1.4, "relief": 1, "roughness": 1, "contrast": 0.75 },
+    "brick-old": { "tileM": 2.5, "relief": 1, "roughness": 1.1, "contrast": 0.6 },
+    "brick-dark": { "tileM": 1.35, "relief": 0.9, "roughness": 1, "contrast": 0.65 },
+    "brick-pale": { "tileM": 2, "relief": 1, "roughness": 1, "contrast": 0.8 },
+    "concrete": { "tileM": 3.4, "relief": 0.9, "roughness": 1.15, "contrast": 1 },
+    "stone": { "tileM": 3.6, "relief": 0.6, "roughness": 1.6, "contrast": 1 },
+    "gravel-roof": { "tileM": 3, "relief": 1, "roughness": 1, "contrast": 1 },
+    "shingle": { "tileM": 3.2, "relief": 0.9, "roughness": 1.2, "contrast": 1 },
+    "clay-tile": { "tileM": 2.8, "relief": 1, "roughness": 1.1, "contrast": 1 },
+    "asphalt": { "tileM": 4, "relief": 0.9, "roughness": 0.95, "contrast": 1 },
+    "asphalt-cracked": { "tileM": 4.6, "relief": 0.9, "roughness": 1.1, "contrast": 0.65 },
+    "pavement": { "tileM": 2.6, "relief": 0.6, "roughness": 1, "contrast": 1 },
+    "grass": { "tileM": 1.7, "relief": 0.9, "roughness": 1.1, "contrast": 1 },
+    "soil": { "tileM": 2.6, "relief": 1, "roughness": 1, "contrast": 0.8 },
+    "paving-brick": { "tileM": 2, "relief": 1, "roughness": 1, "contrast": 1 },
+    "bark": { "tileM": 0.9, "relief": 1, "roughness": 1.3, "contrast": 0.75 },
+    "bark-smooth": { "tileM": 1.2, "relief": 0.8, "roughness": 1, "contrast": 0.7 }
+  },
   "terrain": {
     "farStep": 3,
     "skirtM": 6,
-    "detailM": 14,
     "apronM": 2600,
     "apronStep": 12,
     "lowlandM": 5,
-    "surfaces": { "grass": "#6f9a48", "wood": "#4f7a3c", "sand": "#d9c08d", "water": "#5d6b5a" },
-    "urban": "#b7b0a4",
-    "yard": "#7f9858",
+    "tints": { "grass": "#525f33", "soil": "#7a6c55", "paved": "#8b867c", "sand": "#c2ae88" },
+    "land": {
+      "grass": [1, 0.35, 0, 0],
+      "wood": [0.75, 0.8, 0, 0],
+      "sand": [0, 0, 0, 1],
+      "water": [0, 1, 0, 0],
+      "yard": [0.9, 0.62, 0, 0],
+      "urban": [0, 0.5, 1, 0],
+      "hillside": [0.85, 0.75, 0, 0],
+      "shore": [0, 1, 0, 0.7]
+    },
     "yardShare": 0.4,
     "openYardShare": 0.72,
     "builtReachM": 6,
@@ -19,8 +58,6 @@
     "freeBendM": 0.12,
     "bendDropShare": 0.8,
     "maxBendDropM": 1,
-    "shore": "#9c9078",
-    "hillside": "#80924f",
     "steepSlope": 0.4
   },
   "streets": {
@@ -28,29 +65,32 @@
     "junctionRowM": 1.8,
     "columnM": 3.2,
     "lifts": { "sidewalk": -0.02, "asphalt": 0, "junction": 0.028, "markings": 0.04 },
-    "asphalt": "#6d6f73",
-    "alley": "#7d7a75",
-    "sidewalk": "#d3cabb",
-    "kerb": "#ece5d8",
-    "gutterShade": 0.72,
+    "laneM": 3.4,
+    "slabM": 1.5,
+    "asphalt": "#545455",
+    "alley": "#676460",
+    "sidewalk": "#9d978c",
+    "kerb": "#a8a296",
+    "kerbFaceM": 0.13,
+    "kerbFaceShade": 0.66,
+    "kerbLean": 0.85,
+    "gutterShade": 0.62,
     "kerbM": 0.2,
     "vergeSkirtM": 0.5,
     "gutterM": 0.4,
     "cornerRadiusM": 2.6,
     "alleyCornerRadiusM": 0.8,
-    "brick": "#b4664c",
+    "brick": "#8a5444",
     "brickSinuosity": 1.18,
     "crossingEdgeM": 13,
     "crossingReachM": 28,
     "coverMarginM": 0.1,
-    "coveredDropM": 0.4,
-    "asphaltTileM": 7,
-    "sidewalkTileM": 6,
-    "brickTileM": 3
+    "coveredDropM": 0.4
   },
   "markings": {
-    "yellow": "#ffc72c",
-    "white": "#f7f6f1",
+    "yellow": "#d9a326",
+    "white": "#dedbd2",
+    "cover": 0.93,
     "lineM": 0.14,
     "centreGapM": 0.13,
     "dashM": 3,
@@ -61,9 +101,9 @@
     "crosswalk": { "setbackM": 0.5, "depthM": 3, "stripeM": 0.55, "gapM": 0.6, "stopGapM": 1, "stopLineM": 0.45 }
   },
   "bridges": {
-    "concrete": "#cfc8ba",
-    "underside": "#8f897d",
-    "rail": "#7d8a90",
+    "concrete": "#a39d91",
+    "underside": "#7d776c",
+    "rail": "#5f686b",
     "slabM": 0.9,
     "slabGapM": 0.05,
     "overhangM": 0.4,
@@ -75,7 +115,9 @@
     "pierMinHeightM": 3
   },
   "buildings": {
-    "tintSaturation": 2.1,
+    "storeyUnitM": 3.3,
+    "flatRoof": "gravel-roof",
+    "trim": "#cdc6b8",
     "bayWidthM": 3.7,
     "doorBandM": 3.1,
     "parapetM": 0.55,
@@ -91,50 +133,110 @@
     "gable": { "riseShare": 0.36, "maxRiseM": 2.8, "overhangM": 0.35 },
     "columns": { "spacingM": 6.5, "insetM": 0.6, "widthM": 0.7, "roadGapM": 0.8 },
     "rooftop": { "minFootprintM2": 95, "share": 0.6, "sizeM": [1.6, 3.2], "heightM": [1.2, 2.6] },
-    "roofTints": ["#a39c91", "#7f7b76", "#b9ae9a", "#6d6a68", "#a5937e"],
-    "shingleTints": ["#7a6a5e", "#6b6e74", "#8a5f4c"],
-    "awningTints": ["#c8202f", "#006b4f", "#1f4e8c", "#ff6a13", "#7a2f55", "#f0b429"],
-    "foundation": "#b5ada0"
+    "roofTints": ["#8f897f", "#6c6863", "#a19888", "#5b5856", "#7f7468"],
+    "awningTints": ["#7d2b2b", "#2f4f43", "#2c405c", "#8a5a33", "#54303f", "#4b4a45"],
+    "foundation": "#8f887c"
   },
   "facades": {
-    "clapboard": { "wall": "siding", "windows": ["victorian", "edwardian"], "bay": "bay-ornate", "hasCornice": true },
-    "stucco": { "wall": "stucco", "windows": ["marina", "apartment"], "bay": "bay-plain", "hasCornice": true },
-    "brick": { "wall": "brick", "windows": ["warehouse", "tenement"], "bay": "", "hasCornice": true },
-    "office": { "wall": "panels", "windows": ["ribbon", "grid"], "bay": "", "hasCornice": false },
-    "glass": { "wall": "panels", "windows": ["curtain", "curtain-fins"], "bay": "", "hasCornice": false }
+    "clapboard": { "photos": ["siding", "siding", "stucco"], "windows": ["victorian", "edwardian"], "bay": "bay-ornate", "hasCornice": true },
+    "stucco": { "photos": ["stucco"], "windows": ["marina", "apartment"], "bay": "bay-plain", "hasCornice": true },
+    "brick": { "photos": ["brick-red", "brick-old", "brick-dark"], "windows": ["warehouse", "tenement"], "bay": "", "hasCornice": true },
+    "brownstone": {
+      "photos": ["brick-red", "brick-old", "brick-dark", "stone", "brick-pale"],
+      "windows": ["tenement", "tenement", "edwardian"],
+      "bay": "",
+      "hasCornice": true,
+      "tints": ["#72544b", "#644c45", "#82665a", "#6b5c53", "#887b6e", "#594641"]
+    },
+    "loft": {
+      "photos": ["brick-red", "brick-old", "brick-pale", "concrete"],
+      "windows": ["warehouse", "tenement", "apartment"],
+      "bay": "",
+      "hasCornice": true,
+      "tints": ["#785c52", "#8b7266", "#978e81", "#6e5850", "#a19a90", "#65534d"]
+    },
+    "riviera": {
+      "photos": ["stucco"],
+      "windows": ["shuttered", "shuttered", "apartment"],
+      "bay": "",
+      "hasCornice": true,
+      "tints": ["#cdb894", "#c9a681", "#d1c4a8", "#bf9a7a", "#d3cbbb", "#c4ae8b", "#b98f73"]
+    },
+    "office": { "photos": ["concrete", "concrete", "brick-pale"], "windows": ["ribbon", "grid"], "bay": "", "hasCornice": false },
+    "glass": { "photos": ["concrete"], "windows": ["curtain", "curtain-fins"], "bay": "", "hasCornice": false }
+  },
+  "regions": {
+    "northeast": {
+      "bounds": [36, -80, 48, -66],
+      "facades": { "clapboard": "brownstone", "stucco": "loft" },
+      "pitchedRoof": { "photo": "shingle", "tints": ["#5b534c", "#54565a", "#6a5147"] },
+      "trees": { "plane": 0.5, "elm": 0.42, "conifer": 0.08 }
+    },
+    "mediterranean": {
+      "bounds": [34, -10, 45.5, 36],
+      "facades": { "clapboard": "riviera", "stucco": "riviera", "brick": "riviera" },
+      "pitchedRoof": { "photo": "clay-tile", "tints": ["#a8694c", "#9c6450", "#b07a5c"] },
+      "trees": { "palm": 0.3, "ficus": 0.4, "plane": 0.12, "conifer": 0.18 }
+    },
+    "elsewhere": {
+      "bounds": [-90, -180, 90, 180],
+      "facades": {},
+      "pitchedRoof": { "photo": "shingle", "tints": ["#5f554c", "#55585c", "#6e5346"] },
+      "trees": { "ficus": 0.38, "plane": 0.24, "elm": 0.2, "conifer": 0.12, "palm": 0.06 }
+    }
   },
   "windowStyles": {
-    "victorian": { "wall": "siding", "count": 2, "width": 0.92, "height": 1.95, "sill": 0.72, "trim": 0.17, "hood": 0.2, "columns": 1, "rows": 2, "course": 0.12, "trimColour": "#fffaf0" },
-    "edwardian": { "wall": "siding", "count": 1, "width": 1.7, "height": 1.75, "sill": 0.8, "trim": 0.16, "hood": 0.1, "columns": 3, "rows": 1, "course": 0, "trimColour": "#fffaf0" },
-    "marina": { "wall": "stucco", "count": 1, "width": 2.05, "height": 1.6, "sill": 0.85, "trim": 0.1, "hood": 0, "columns": 4, "rows": 2, "course": 0, "trimColour": "#f4eee2" },
-    "apartment": { "wall": "stucco", "count": 2, "width": 1.1, "height": 1.55, "sill": 0.85, "trim": 0.08, "hood": 0, "columns": 2, "rows": 1, "course": 0.1, "trimColour": "#e9e3d6" },
-    "warehouse": { "wall": "brick", "count": 1, "width": 2.2, "height": 2.05, "sill": 0.65, "trim": 0.1, "hood": 0.22, "columns": 4, "rows": 3, "course": 0, "trimColour": "#d8cdbd" },
-    "tenement": { "wall": "brick", "count": 2, "width": 0.95, "height": 1.8, "sill": 0.75, "trim": 0.09, "hood": 0.18, "columns": 1, "rows": 2, "course": 0.14, "trimColour": "#e3d8c6" },
-    "ribbon": { "wall": "panels", "count": 1, "width": 3.7, "height": 1.7, "sill": 0.9, "trim": 0.06, "hood": 0, "columns": 3, "rows": 1, "course": 0, "trimColour": "#7e8386" },
-    "grid": { "wall": "panels", "count": 1, "width": 2.6, "height": 2.2, "sill": 0.6, "trim": 0.1, "hood": 0, "columns": 2, "rows": 1, "course": 0, "trimColour": "#d9d5cb" },
-    "curtain": { "wall": "panels", "count": 1, "width": 3.7, "height": 2.65, "sill": 0.65, "trim": 0.05, "hood": 0, "columns": 3, "rows": 1, "course": 0, "trimColour": "#b9c4c9" },
-    "curtain-fins": { "wall": "panels", "count": 2, "width": 1.55, "height": 3.0, "sill": 0.3, "trim": 0.07, "hood": 0, "columns": 1, "rows": 1, "course": 0, "trimColour": "#dfe5e6" },
-    "bay-ornate": { "wall": "siding", "count": 1, "width": 1.2, "height": 1.95, "sill": 0.72, "trim": 0.2, "hood": 0.24, "columns": 1, "rows": 2, "course": 0.3, "trimColour": "#fffaf0" },
-    "bay-plain": { "wall": "stucco", "count": 1, "width": 1.35, "height": 1.7, "sill": 0.8, "trim": 0.12, "hood": 0, "columns": 2, "rows": 1, "course": 0.12, "trimColour": "#f4eee2" }
+    "victorian": { "count": 2, "width": 0.92, "height": 1.95, "sill": 0.72, "trim": 0.17, "hood": 0.2, "columns": 1, "rows": 2, "course": 0.12, "depth": 0.09, "curtains": 1, "trimColour": "#d6d0c3" },
+    "edwardian": { "count": 1, "width": 1.7, "height": 1.75, "sill": 0.8, "trim": 0.16, "hood": 0.1, "columns": 3, "rows": 1, "course": 0, "depth": 0.1, "curtains": 1, "trimColour": "#d6d0c3" },
+    "marina": { "count": 1, "width": 2.05, "height": 1.6, "sill": 0.85, "trim": 0.1, "hood": 0, "columns": 4, "rows": 2, "course": 0, "depth": 0.14, "curtains": 1, "trimColour": "#c9c2b4" },
+    "apartment": { "count": 2, "width": 1.1, "height": 1.55, "sill": 0.85, "trim": 0.08, "hood": 0, "columns": 2, "rows": 1, "course": 0.1, "depth": 0.14, "curtains": 1, "trimColour": "#bdb6a8" },
+    "warehouse": { "count": 1, "width": 2.2, "height": 2.05, "sill": 0.65, "trim": 0.1, "hood": 0.22, "columns": 4, "rows": 3, "course": 0, "depth": 0.2, "curtains": 0.45, "trimColour": "#4a4a46" },
+    "tenement": { "count": 2, "width": 0.95, "height": 1.8, "sill": 0.75, "trim": 0.09, "hood": 0.18, "columns": 1, "rows": 2, "course": 0.14, "depth": 0.16, "curtains": 1, "trimColour": "#a89c89" },
+    "shuttered": { "count": 2, "width": 1.0, "height": 1.85, "sill": 0.55, "trim": 0.07, "hood": 0, "columns": 2, "rows": 2, "course": 0.08, "depth": 0.18, "curtains": 0.9, "trimColour": "#c4bba8" },
+    "ribbon": { "count": 1, "width": 3.7, "height": 1.7, "sill": 0.9, "trim": 0.06, "hood": 0, "columns": 3, "rows": 1, "course": 0, "depth": 0.14, "curtains": 0.3, "trimColour": "#4e5254" },
+    "grid": { "count": 1, "width": 2.6, "height": 2.2, "sill": 0.6, "trim": 0.1, "hood": 0, "columns": 2, "rows": 1, "course": 0, "depth": 0.22, "curtains": 0.35, "trimColour": "#6d6f6e" },
+    "curtain": { "count": 1, "width": 3.7, "height": 2.65, "sill": 0.65, "trim": 0.05, "hood": 0, "columns": 3, "rows": 1, "course": 0, "depth": 0.06, "curtains": 0.18, "trimColour": "#7b8488" },
+    "curtain-fins": { "count": 2, "width": 1.55, "height": 3.0, "sill": 0.3, "trim": 0.07, "hood": 0, "columns": 1, "rows": 1, "course": 0, "depth": 0.12, "curtains": 0.2, "trimColour": "#a3a8a8" },
+    "bay-ornate": { "count": 1, "width": 1.2, "height": 1.95, "sill": 0.72, "trim": 0.2, "hood": 0.24, "columns": 1, "rows": 2, "course": 0.3, "depth": 0.09, "curtains": 1, "trimColour": "#d6d0c3" },
+    "bay-plain": { "count": 1, "width": 1.35, "height": 1.7, "sill": 0.8, "trim": 0.12, "hood": 0, "columns": 2, "rows": 1, "course": 0.12, "depth": 0.1, "curtains": 1, "trimColour": "#c9c2b4" }
   },
-  "glass": { "dark": "#2a3a46", "light": "#6f93a8", "curtains": ["#e9dfc9", "#d9d3c6", "#c9b9a2", "#b8c2c6"], "warm": "#f0c988" },
+  "glass": {
+    "dark": "#0d1114",
+    "light": "#1c2327",
+    "room": "#15140f",
+    "curtains": ["#a89f8d", "#8f8a80", "#8a7c69", "#7f8586", "#b3aea2"],
+    "reflectance": 0.17,
+    "tilt": 0.035,
+    "curtainGapM": 0.09,
+    "frameM": 0.06,
+    "trimDepthM": 0.09
+  },
   "groundFloors": {
+    "interiorDepthM": 1.1,
+    "interior": {
+      "walls": ["#4b4136", "#54504a", "#3f3a36", "#5a4c3a"],
+      "lamp": "#ffdca6",
+      "goods": ["#6d4a35", "#8a7a5c", "#4c5a4a", "#7b3a30", "#a08c68", "#3e4a5a", "#94897a", "#5c4a58", "#2f2c29"]
+    },
     "homes": ["garage", "entry", "garage-entry", "parlour"],
     "homePatterns": [["garage-entry"], ["garage", "entry"], ["garage", "entry", "parlour"], ["garage", "garage", "entry", "parlour"]],
-    "doorColours": ["#7a2e2a", "#23455c", "#2f5b46", "#5a3d2b"],
-    "garageColours": ["#f3eee2", "#cfc6b6", "#9a6b4a", "#dfe3e2"],
+    "doorColours": ["#5b2b27", "#2b3a45", "#35463c", "#4d3829", "#8b8578", "#a19a8c", "#5a5a56", "#6e5a44"],
     "shops": [
-      { "sign": "MARKET", "colour": "#006b4f", "text": "#f7f6f1" },
-      { "sign": "CAFE", "colour": "#7a3b2a", "text": "#ffe2a8" },
-      { "sign": "LAUNDRY", "colour": "#1f6fa8", "text": "#f7f6f1" },
-      { "sign": "BOOKS", "colour": "#23303a", "text": "#ffc72c" },
-      { "sign": "PIZZA", "colour": "#c8202f", "text": "#fff4d6" },
-      { "sign": "FLOWERS", "colour": "#e8e0cf", "text": "#a33a5c" },
-      { "sign": "HARDWARE", "colour": "#e07a1f", "text": "#2b2118" },
-      { "sign": "RECORDS", "colour": "#35255c", "text": "#ffb7d2" }
+      { "sign": "MARKET", "colour": "#2e4a3e", "text": "#d8d2c0" },
+      { "sign": "CAFE", "colour": "#4a3228", "text": "#d9c08d" },
+      { "sign": "LAUNDRY", "colour": "#3d5766", "text": "#dcdad2" },
+      { "sign": "BOOKS", "colour": "#23282c", "text": "#c9a64e" },
+      { "sign": "PIZZA", "colour": "#6f2a28", "text": "#e2d6b8" },
+      { "sign": "FLOWERS", "colour": "#a39c8c", "text": "#4e2f3a" },
+      { "sign": "HARDWARE", "colour": "#7f5a33", "text": "#e6dcc4" },
+      { "sign": "RECORDS", "colour": "#2c2838", "text": "#b9a4ae" },
+      { "sign": "BAKERY", "colour": "#8d8371", "text": "#3b2c22" },
+      { "sign": "DELI", "colour": "#354b38", "text": "#d9cfae" },
+      { "sign": "SHOES", "colour": "#3a3a3c", "text": "#c9c5bb" },
+      { "sign": "PHARMACY", "colour": "#8f9a94", "text": "#24493b" }
     ]
   },
-  "water": { "colour": "#2f7d92", "rippleM": 26, "flowPerSecond": [0.012, 0.007], "seaReachM": 5200 },
+  "water": { "colour": "#22383b", "roughness": 0.09, "rippleM": 26, "flowPerSecond": [0.012, 0.007], "seaReachM": 5200 },
   "backdrop": {
     "lotM": [26, 19],
     "blockLots": [7, 3],
@@ -144,8 +246,7 @@
     "towerShare": 0.03,
     "towerLevels": [9, 18],
     "shoreM": 4,
-    "tintSaturation": 1.4,
-    "tints": ["#f1e3c6", "#e7c9b1", "#cfdcd9", "#e9e4da", "#d6bfc0", "#bccbd8", "#e3d9a9", "#c9d6bd", "#e4d6cf"]
+    "tints": ["#b5ab98", "#a8998a", "#a3a7a4", "#b3aea4", "#94867c", "#9aa1a6", "#8d7566", "#a59c86"]
   },
   "barrier": {
     "colour": "#ff6a13",
@@ -171,19 +272,58 @@
   "props": {
     "toppleSeconds": 0.55,
     "toppleAngle": 1.5,
-    "trees": [
-      { "share": 0.5, "leaves": ["#5f9440", "#6ea24a", "#4f8038"], "trunk": "#6b5643" },
-      { "share": 0.28, "leaves": ["#7fae4e", "#94b85a", "#6d9a44"], "trunk": "#8a7560" },
-      { "share": 0.22, "leaves": ["#3f6f46", "#39653f", "#4b7a4b"], "trunk": "#5d4a3a" }
-    ],
-    "lamp": { "pole": "#4a5a57", "head": "#dfe3df", "glow": "#fff1cf", "heightM": 7.4, "reachM": 2.1 },
+    "foliage": { "roughness": 0.75, "alphaTest": 0.4, "distantFill": 0.22, "swayM": 0.05, "wrap": 0.35, "through": 0.4, "face": 0.55, "gloss": 0.3, "scatter": 0.22, "sky": 1.7 },
+    "species": {
+      "plane": {
+        "habit": "round", "seed": 11,
+        "bark": { "photo": "bark-smooth", "tint": "#8a8272" },
+        "trunk": { "heightM": 3.1, "radiusM": 0.17, "limbs": 7 },
+        "crown": { "y": 5.1, "radiusM": 2.5, "halfHeightM": 2.25 },
+        "cards": { "count": 112, "sizeM": 1.5, "cells": [0, 1] },
+        "leafTints": ["#a9b478", "#9aab6c", "#b6b478"]
+      },
+      "elm": {
+        "habit": "round", "seed": 23,
+        "bark": { "photo": "bark", "tint": "#675c4f" },
+        "trunk": { "heightM": 3.3, "radiusM": 0.16, "limbs": 7 },
+        "crown": { "y": 6, "radiusM": 2.05, "halfHeightM": 2.9 },
+        "cards": { "count": 116, "sizeM": 1.4, "cells": [2, 3] },
+        "leafTints": ["#b9bf88", "#a5b27a", "#c4bd84"]
+      },
+      "ficus": {
+        "habit": "round", "seed": 37,
+        "bark": { "photo": "bark-smooth", "tint": "#7d766b" },
+        "trunk": { "heightM": 2.7, "radiusM": 0.15, "limbs": 6 },
+        "crown": { "y": 4.3, "radiusM": 2, "halfHeightM": 1.75 },
+        "cards": { "count": 90, "sizeM": 1.25, "cells": [7] },
+        "leafTints": ["#98a578", "#8a986c", "#a3a87c"]
+      },
+      "conifer": {
+        "habit": "conifer", "seed": 41,
+        "bark": { "photo": "bark", "tint": "#5a4c40" },
+        "trunk": { "heightM": 7.6, "radiusM": 0.17, "limbs": 0 },
+        "crown": { "y": 4.7, "radiusM": 1.85, "halfHeightM": 3.6 },
+        "cards": { "count": 168, "sizeM": 1.05, "cells": [4, 5] },
+        "leafTints": ["#c9cdb8", "#b9c2ae", "#d2cfb2"]
+      },
+      "palm": {
+        "habit": "palm", "seed": 53,
+        "bark": { "photo": "bark", "tint": "#8a7a66" },
+        "trunk": { "heightM": 7.4, "radiusM": 0.18, "limbs": 0 },
+        "crown": { "y": 7.6, "radiusM": 2.6, "halfHeightM": 1.5 },
+        "cards": { "count": 30, "sizeM": 2.9, "cells": [6] },
+        "leafTints": ["#a8ad7c", "#9aa472", "#b4ae7c"]
+      }
+    },
+    "lamp": { "pole": "#3a3f40", "head": "#dfe3df", "glow": "#fff1cf", "heightM": 7.4, "reachM": 2.1 },
     "signal": {
-      "pole": "#5b6467",
+      "pole": "#4c5153",
       "housing": "#1f2326",
-      "plate": "#ffc72c",
+      "plate": "#b98a24",
       "heightM": 5.7,
       "reachM": 3.6,
       "lens": 0.17,
+      "glow": 3,
       "colours": { "red": "#ff2d1f", "yellow": "#ffc21a", "green": "#1dff8a" },
       "off": { "red": "#3a0d0a", "yellow": "#3a2c08", "green": "#06321d" }
     }

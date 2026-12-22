@@ -3,6 +3,7 @@ import look from "../../../../config/race-look.json";
 import type { Gate, Route } from "../../../course/types";
 import type { Racer } from "../../../sim/types";
 import { blend } from "../easing";
+import { VEIL } from "../veil";
 import { archPath, boxArchGeometry, type ArchPoint } from "./arch-geometry";
 import type { RouteProfile } from "./route-profile";
 
@@ -121,8 +122,7 @@ function createView(gate: Gate, profile: RouteProfile): GateView {
       next: { value: 0 },
       time: { value: 0 },
     },
-    transparent: true,
-    depthWrite: false,
+    ...VEIL,
     fog: true,
     side: THREE.DoubleSide,
     toneMapped: false,

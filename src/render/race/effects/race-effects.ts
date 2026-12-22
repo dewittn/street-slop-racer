@@ -7,7 +7,7 @@ import type { Ground } from "../../../world/ground";
 import type { CarFleet } from "../cars/car-fleet";
 import type { CarRig } from "../cars/car-rig";
 import { blend, clamp } from "../easing";
-import { sunDirection } from "../stage/sky";
+import { sunDirection } from "../stage/haze";
 import { BoostFlames } from "./boost-flames";
 import { Debris } from "./debris";
 import { SMOKE_FRAGMENT, SPARK_FRAGMENT } from "./particle-shaders";
@@ -38,7 +38,11 @@ export class RaceEffects {
   constructor(city: City, race: RaceView) {
     this.#ground = city.ground;
     this.#propKinds = new Map(city.props.map(({ id, kind }) => [id, kind]));
-    const smokeUniforms = { sunInView: { value: this.#sunInView }, shade: { value: new THREE.Color(tyreSmoke.shade) } };
+    const smokeUniforms = {
+      sunInView: { value: this.#sunInView },
+      shade: { value: new THREE.Color(tyreSmoke.shade) },
+      brightness: { value: tyreSmoke.brightness },
+    };
     this.#smoke = new ParticlePool(tyreSmoke.capacity, SMOKE_FRAGMENT, smokeUniforms, this.#random);
     this.#sparks = new ParticlePool(sparks.capacity, SPARK_FRAGMENT, {}, this.#random);
     this.#flames = new BoostFlames(race.racers.length * FLAMES_PER_CAR);

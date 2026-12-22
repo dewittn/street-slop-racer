@@ -7,13 +7,16 @@ import { BodyMotion, type MotionSample } from "./body-motion";
 export type CarSample = MotionSample & { x: number; y: number; z: number; steer: number; isBraking: boolean };
 
 const JUMP_M = 12;
+const GOLDEN_SHARE = 0.618034;
+const FULL_CHROMA = 0.5;
 const FULL_TURN = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
-const { maxSteer, maxSpin, steerSmoothing, brakeSmoothing, paintSaturation, paintDepth } = look.cars;
+const { maxSteer, maxSpin, steerSmoothing, brakeSmoothing, paintSaturation, maxPaintSaturation, paintDepth, neutralDepth } = look.cars;
 
 export class CarRig {
   readonly spec: BodySpec;
   readonly paint: THREE.Color;
+  readonly seed: number;
   readonly chassis = new THREE.Matrix4();
   readonly body = new THREE.Matrix4();
   readonly motion = new BodyMotion();
@@ -27,7 +30,8 @@ export class CarRig {
   readonly #unit = new THREE.Vector3(1, 1, 1);
   readonly #local = new THREE.Matrix4();
 
-  constructor(spec: BodySpec, paint: string) {
+  constructor(spec: BodySpec, paint: string, id: number) {
+    this.seed = (id * GOLDEN_SHARE) % 1;
     this.spec = spec;
     this.paint = deepen(new THREE.Color(paint));
   }
@@ -63,5 +67,7 @@ export class CarRig {
 
 function deepen(paint: THREE.Color): THREE.Color {
   const { h, s, l } = paint.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
-  return paint.setHSL(h, Math.min(1, s * paintSaturation), l * paintDepth, THREE.SRGBColorSpace);
+  const chroma = s * (1 - Math.abs(2 * l - 1));
+  const depth = THREE.MathUtils.lerp(neutralDepth, paintDepth, Math.min(1, chroma / FULL_CHROMA));
+  return paint.setHSL(h, Math.min(maxPaintSaturation, s * paintSaturation), l * depth, THREE.SRGBColorSpace);
 }

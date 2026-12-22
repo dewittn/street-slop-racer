@@ -3,7 +3,7 @@ import type { DrivingSide } from "../../world/city";
 import type { SignalColour } from "../../world/signals";
 import { linear, look } from "./look";
 import { MeshBuilder } from "./mesh-builder";
-import { addTaper } from "./tree-models";
+import { addTaper } from "./tapers";
 
 const { lamp, signal } = look.props;
 const LENS_ORDER: SignalColour[] = ["red", "yellow", "green"];

@@ -12,6 +12,7 @@ export type DecalSpec = {
 };
 
 type Flat = { u: number; v: number };
+type Frame = { u: number; v: number; halfWidth: number; halfHeight: number };
 type View = { axis: number; sign: number; u: number; v: number };
 
 const VIEWS: Record<DecalSide, readonly View[]> = {
@@ -34,19 +35,29 @@ export function applyDecals(specs: readonly DecalSpec[], on: string, base: Facet
   const positions: number[] = [];
   const normals: number[] = [];
   const surfaces: SurfaceName[] = [];
+  const details: number[] = [];
   specs.forEach((spec, order) => {
     if (spec.on !== on) return;
     const lift = FIRST_LIFT_M + order * LIFT_STEP_M;
     for (const outline of outlinesOf(spec)) {
+      const frame = frameOf(outline);
       for (const view of VIEWS[spec.from as DecalSide]) {
         forEachPiece(base, outline, view, on === "hull", (piece) => {
           pushFan(piece, lift, positions, normals);
+          pushDetails(piece, frame, details);
           for (let i = 2; i < piece.length; i++) surfaces.push(spec.surface as SurfaceName);
         });
       }
     }
   });
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), surfaces };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), surfaces, details: new Float32Array(details) };
+}
+
+function frameOf(outline: readonly Flat[]): Frame {
+  const us = outline.map(({ u }) => u);
+  const vs = outline.map(({ v }) => v);
+  const [left, right, low, high] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+  return { u: (left + right) / 2, v: (low + high) / 2, halfWidth: (right - left) / 2, halfHeight: (high - low) / 2 };
 }
 
 function outlinesOf({ shape, round = 0, mirror }: DecalSpec): Flat[][] {
@@ -130,6 +141,12 @@ function clipByEdge(piece: number[][], gapOf: (vertex: number[]) => number): num
     kept.push(Array.from({ length: VERTEX_SIZE }, (_, k) => current[k] + (next[k] - current[k]) * t));
     return kept;
   });
+}
+
+function pushDetails(piece: number[][], { u, v, halfWidth, halfHeight }: Frame, details: number[]): void {
+  for (let i = 2; i < piece.length; i++) {
+    for (const vertex of [piece[0], piece[i - 1], piece[i]]) details.push(vertex[0] - u, vertex[1] - v, halfWidth, halfHeight);
+  }
 }
 
 function pushFan(piece: number[][], lift: number, positions: number[], normals: number[]): void {

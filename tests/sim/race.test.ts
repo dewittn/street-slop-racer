@@ -42,15 +42,8 @@ function startRace(course: Route, setup: Partial<RaceSetup> = {}): Race {
 
 function runToEnd(race: Race, limitSeconds: number): RaceEvent[] {
   const events: RaceEvent[] = [];
-  let stuckFor = 0;
   while (race.time < limitSeconds && race.racers.some((racer) => racer.finishTime === undefined)) {
     events.push(...race.update(FRAME, race.demoInput(FRAME)));
-    const { car, progress } = race.player;
-    const isStuck = race.phase === "racing" && (car.speed < 1.8 || progress.distanceFromRoute > 28);
-    stuckFor = isStuck ? stuckFor + FRAME : 0;
-    if (stuckFor < 2.4) continue;
-    race.respawnPlayer();
-    stuckFor = 0;
   }
   return events;
 }
@@ -72,6 +65,14 @@ describe("a race through Russian Hill", () => {
     expect(gates).toEqual(route.gates.slice(1).map((_, i) => i + 1));
     expect(race.phase).toBe("finished");
     expect(events.some((event) => event.type === "finish" && event.isPlayer)).toBe(true);
+  });
+
+  test("the autopilot brings a lost car back to the course", () => {
+    const race = startRace(route);
+    while (race.phase === "countdown") race.update(FRAME, NO_INPUT);
+    Object.assign(race.player.vehicle, { x: 300, z: 400 });
+    for (let i = 0; i < 4 / FRAME; i++) race.update(FRAME, race.demoInput(FRAME));
+    expect(route.line.nearest(race.player.vehicle).distance).toBeLessThan(10);
   });
 
   test("a circuit counts laps", () => {

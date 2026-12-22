@@ -78,6 +78,7 @@ export class Race implements RaceView {
   }
 
   demoInput(dt: number): DriveInput {
+    if (this.phase === "racing") this.#rescueWhenStuck(this.player, dt);
     return this.#autopilotInput(this.player, 1, dt);
   }
 
@@ -121,6 +122,10 @@ export class Race implements RaceView {
     if (city.ground.isWater(x, z, y, city.landscape.hasCoastline)) this.#respawn(racer);
     if (racer.isPlayer || racer.finishTime !== undefined) return;
     racer.car.addBoost(rules.rivalBoostPerSecond * dt);
+    this.#rescueWhenStuck(racer, dt);
+  }
+
+  #rescueWhenStuck(racer: Driver, dt: number): void {
     const isStuck = racer.car.speed < pace.stuckSpeed || racer.progress.distanceFromRoute > pace.lostDistanceM;
     racer.stuckFor = isStuck ? racer.stuckFor + dt : 0;
     if (racer.stuckFor > pace.stuckSeconds) this.#respawn(racer, racer.rescueDistance());

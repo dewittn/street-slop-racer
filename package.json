@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun --hot server/index.ts",
+    "play": "bun scripts/play.ts",
     "start": "NODE_ENV=production bun server/index.ts",
     "test": "bun test",
     "lint": "eslint .",

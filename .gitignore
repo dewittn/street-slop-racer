@@ -1,5 +1,6 @@
 node_modules
 .cache
+.play
 dist
 .DS_Store
 .playwright-cli

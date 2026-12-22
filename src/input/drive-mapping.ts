@@ -5,6 +5,7 @@ export type PadState = { axes: readonly number[]; buttons: readonly { pressed: b
 type DriveKey = keyof typeof controls.keyboard.drive;
 
 const { keyboard, gamepad } = controls;
+const { furthestLock } = controls.sensitivity;
 
 export function applyDeadZone(value: number, deadZone: number): number {
   const size = Math.abs(value);
@@ -29,7 +30,7 @@ export function rampSteer(current: number, target: number, dt: number, sensitivi
 export function keyboardDrive(keys: ReadonlySet<string>, steer: number, dt: number, sensitivity = 1): DriveInput {
   const isHeld = (name: DriveKey) => keyboard.drive[name].some((code) => keys.has(code));
   const side = Number(isHeld("right")) - Number(isHeld("left"));
-  const target = side * Math.min(1, keyboard.steering.reach * sensitivity);
+  const target = side * Math.min(furthestLock, keyboard.steering.reach * sensitivity);
   return {
     throttle: Number(isHeld("throttle")),
     brake: Number(isHeld("brake")),
@@ -47,7 +48,7 @@ export function gamepadDrive(pad: PadState, sensitivity = 1): DriveInput {
   return {
     throttle: analog(gamepad.drive.throttle),
     brake: analog(gamepad.drive.brake),
-    steer: Math.min(1, Math.max(-1, stick)),
+    steer: Math.min(furthestLock, Math.max(-furthestLock, stick)),
     eBrake: isPressed(gamepad.drive.eBrake),
     boost: isPressed(gamepad.drive.boost),
   };

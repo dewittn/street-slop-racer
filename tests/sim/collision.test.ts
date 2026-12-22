@@ -36,17 +36,31 @@ describe("walls", () => {
 });
 
 describe("cars", () => {
+  const loose = (mass: number) => ({ mass, steadiness: 0 });
+
   test("share momentum, and the heavier car keeps more speed", () => {
     const heavy = body({ z: 4, vz: -20 });
     const light = body({ z: 0 });
-    const impact = collideBodies(heavy, 2400, light, 1200);
+    const impact = collideBodies(heavy, loose(2400), light, loose(1200));
     expect(impact?.speed).toBe(20);
     expect(heavy.vz * 2400 + light.vz * 1200).toBeCloseTo(-20 * 2400, 4);
     expect(light.vz).toBeLessThan(heavy.vz);
   });
 
+  test("a steady car is not thrown off its line when it clips another", () => {
+    const clip = (steadiness: number) => {
+      const car = body({ x: 1.2, z: 4.4, vz: -50 });
+      const other = body({});
+      collideBodies(car, { mass: 1250, steadiness }, other, loose(1450));
+      return { sideways: Math.abs(car.vx), spin: Math.abs(car.yawRate), other };
+    };
+    expect(clip(0.75).sideways).toBeCloseTo(clip(0).sideways / 4, 5);
+    expect(clip(0.75).spin).toBeCloseTo(clip(0).spin / 4, 5);
+    expect(clip(0.75).other).toEqual(clip(0).other);
+  });
+
   test("miss each other when apart or on another level", () => {
-    expect(collideBodies(body({}), 1000, body({ x: 5 }), 1000)).toBeUndefined();
-    expect(collideBodies(body({}), 1000, body({ y: 6 }), 1000)).toBeUndefined();
+    expect(collideBodies(body({}), loose(1000), body({ x: 5 }), loose(1000))).toBeUndefined();
+    expect(collideBodies(body({}), loose(1000), body({ y: 6 }), loose(1000))).toBeUndefined();
   });
 });

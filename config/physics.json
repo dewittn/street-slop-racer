@@ -11,6 +11,7 @@
   "reverseAcceleration": 9,
   "rollingDrag": 0.35,
   "coastBraking": 2.2,
+  "highSpeed": { "from": 28, "growth": 0.62 },
   "steerResponse": 18,
   "yawResponse": 14,
   "gripRecovery": 10,
@@ -52,6 +53,8 @@
     "crashSpeed": 6,
     "carBounce": 0.35,
     "carSpin": 0.5,
+    "ram": { "traffic": { "weight": 5.5, "steadiness": 0.75 }, "rival": { "weight": 1.7, "steadiness": 0.55 } },
+    "shaken": { "secondsPerSpeed": 0.05, "longestSeconds": 0.8, "grip": 2.2, "steering": 0.35 },
     "propSpeedKept": 0.9,
     "maxTravelM": 0.6
   },

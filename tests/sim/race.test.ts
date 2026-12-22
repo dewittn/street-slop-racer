@@ -195,3 +195,20 @@ test("rivals finish at every speed, and sooner in the faster ones", () => {
   expect(times).toEqual([...times].sort((a, b) => b - a));
   expect(times[0]).toBeLessThan(Infinity);
 });
+
+test("ploughing into traffic throws the other car and keeps the player on line", () => {
+  const race = startRace(route, { traffic: "heavy" });
+  while (race.phase === "countdown") race.update(FRAME, NO_INPUT);
+  const target = race.traffic[0];
+  const { vehicle } = race.player;
+  const { heading } = target;
+  const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+  Object.assign(vehicle, { x: target.x - sin * 7, z: target.z + cos * 7, y: target.y, heading, vx: sin * 55, vz: -cos * 55 });
+  const events: RaceEvent[] = [];
+  for (let i = 0; i < 0.3 / FRAME && !target.isWrecked; i++) events.push(...race.update(FRAME, { ...NO_INPUT, throttle: 1 }));
+  expect(events).toContainEqual(expect.objectContaining({ type: "traffic-hit", carId: target.id, racerId: 0, isPlayer: true }));
+  expect(race.player.car.speed).toBeGreaterThan(55 * 0.6);
+  expect(race.player.isWrecked).toBe(false);
+  expect(target.speed).toBeGreaterThan(race.player.car.speed);
+  expect(Math.abs(Math.sin(vehicle.heading - heading))).toBeLessThan(0.1);
+});

@@ -181,3 +181,27 @@ test("each speed class has its own top speed", () => {
   expect(reach("fast")).toBeWithin(170, 190);
   expect(reach("extreme")).toBeWithin(235, 255);
 });
+
+test("the steering gets sharper with speed, so fast cars still change lanes quickly", () => {
+  const secondsToChangeLane = (mph: number) => {
+    const car = new Vehicle(tuneCar(findCar("comet"), "extreme"), { x: -900, z: 0, heading: EAST }, flat);
+    Object.assign(car.state, { vx: mph / 2.237, forwardSpeed: mph / 2.237 });
+    let seconds = 0;
+    for (; car.state.z < 3.5; seconds += DT) drive(car, DT, { throttle: 1, steer: 1 });
+    return seconds;
+  };
+  expect(secondsToChangeLane(250)).toBeLessThan(secondsToChangeLane(60));
+  expect(secondsToChangeLane(250)).toBeLessThan(0.45);
+});
+
+test("a shaken car keeps sliding sideways", () => {
+  const slideAfterShove = (isShaken: boolean) => {
+    const car = newCar();
+    drive(car, 2, { throttle: 1 });
+    if (isShaken) car.shake(12);
+    car.state.vz += 8;
+    drive(car, 0.5, { throttle: 1 });
+    return car.state.z;
+  };
+  expect(slideAfterShove(true)).toBeGreaterThan(slideAfterShove(false) * 2);
+});

@@ -2,8 +2,10 @@ import physics from "../../config/physics.json";
 import race from "../../config/race.json";
 import pace from "../../config/rivals.json";
 import rules from "../../config/scoring.json";
+import traffic from "../../config/traffic.json";
 import { wrapRouteS } from "../course/planner";
 import type { RaceSetup, Route } from "../course/types";
+import type { Point } from "../geo/projection";
 import { SpatialGrid } from "../geo/spatial-grid";
 import { BuildingIndex } from "../world/building-index";
 import type { City, PlacedBuilding, Prop, Wall } from "../world/city";
@@ -11,7 +13,7 @@ import { canDriveUnder } from "../world/walls";
 import { Autopilot, planSpeeds, type SpeedPlan } from "./autopilot";
 import { findCar, rivals, tuneCar } from "./cars";
 import { closureWalls } from "./closures";
-import { collideBodies, collideWithWalls, type Impact, type WallImpact } from "./collision";
+import { collideBodies, collideWithWalls, type Heft, type Impact, type WallImpact } from "./collision";
 import { Driver } from "./driver";
 import { NearMissWatch } from "./near-miss";
 import { OpenCourse, type Place } from "./open-course";
@@ -39,6 +41,7 @@ const RESPAWN_BACK_M = 4;
 const CAR_REACH_M = 2.3;
 const WRECK_SPEED = 3.5;
 const PLAYER_SKILL = 0.95;
+const { ram } = physics.collision;
 const ROOF_CHECK_STEPS = 12;
 const CAR_HEIGHT_M = 1.3;
 
@@ -141,7 +144,10 @@ export class Race implements RaceView {
     const { city } = this.#options;
     if (racer.isWrecked) this.#tumble(racer, dt);
     else racer.drive(this.#inputFor(racer, input, dt), city, dt, this.#events);
-    for (const walls of [city.walls, this.#closures]) this.#hitWall(racer, collideWithWalls(racer.vehicle, walls));
+    for (const walls of [city.walls, this.#closures]) {
+      const velocity = velocityOf(racer.vehicle);
+      this.#hitWall(racer, collideWithWalls(racer.vehicle, walls), velocity);
+    }
     this.#breakProps(racer);
     this.#followCourse(racer, dt);
     const { x, z, y } = racer.vehicle;
@@ -154,7 +160,7 @@ export class Race implements RaceView {
   #removeFromBuildings(): void {
     for (const racer of this.racers) {
       if (racer.isWrecked || racer.finishTime !== undefined || !this.#isInBuilding(racer.vehicle)) continue;
-      if (this.canWreck) this.#wreck(racer, { ...racer.vehicle, speed: racer.car.speed });
+      if (this.canWreck) this.#wreck(racer, { ...racer.vehicle, speed: racer.car.speed }, velocityOf(racer.vehicle));
       else this.#respawn(racer);
     }
   }
@@ -165,9 +171,9 @@ export class Race implements RaceView {
     });
   }
 
-  #wreck(racer: Driver, impact: Impact): void {
+  #wreck(racer: Driver, impact: Impact, velocity: Point): void {
     racer.wreck(impact.speed);
-    this.#events.push({ type: "crash", severity: 1, isWreck: true, ...describeImpact(racer, impact) });
+    this.#events.push({ type: "crash", severity: 1, isWreck: true, velocity, ...describeImpact(racer, impact) });
   }
 
   #tumble(racer: Driver, dt: number): void {
@@ -224,16 +230,16 @@ export class Race implements RaceView {
     if (isPlayer) this.phase = "finished";
   }
 
-  #hitWall(racer: Driver, impact: WallImpact | undefined): void {
+  #hitWall(racer: Driver, impact: WallImpact | undefined, velocity: Point): void {
     if (!impact || impact.speed < rules.scrapeMinSpeed) return;
     const { minSpeed, minDirectness } = physics.wreck;
     const isHardHit = impact.speed >= minSpeed && impact.directness >= minDirectness;
     const isWreck = this.canWreck && isHardHit && !racer.isWrecked && racer.finishTime === undefined;
-    if (isWreck) this.#wreck(racer, impact);
-    else this.#reportImpact(racer, impact);
+    if (isWreck) this.#wreck(racer, impact, velocity);
+    else this.#reportImpact(racer, impact, velocity);
   }
 
-  #reportImpact(racer: Driver, impact: Impact): void {
+  #reportImpact(racer: Driver, impact: Impact, velocity: Point): void {
     const { speed } = impact;
     const shared = describeImpact(racer, impact);
     if (speed < physics.collision.crashSpeed) {
@@ -243,7 +249,7 @@ export class Race implements RaceView {
     racer.loseDrift();
     if (racer.sinceCrash < rules.crashQuietSeconds) return;
     racer.sinceCrash = 0;
-    this.#events.push({ type: "crash", severity: Math.min(1, speed / rules.crashFullSpeed), isWreck: false, ...shared });
+    this.#events.push({ type: "crash", severity: Math.min(1, speed / rules.crashFullSpeed), isWreck: false, velocity, ...shared });
   }
 
   #breakProps(racer: Driver): void {
@@ -267,21 +273,48 @@ export class Race implements RaceView {
       for (const other of this.racers.slice(i + 1)) this.#collideRacers(racer, other);
       for (const car of this.#traffic.cars) this.#collideWithTraffic(racer, car);
     });
+    for (const car of this.#traffic.cars) if (car.isWrecked && car.speed > traffic.wreck.pileUpSpeed) this.#pileUp(car);
   }
 
   #collideRacers(first: Driver, second: Driver): void {
-    const impact = collideBodies(first.vehicle, first.car.spec.massKg, second.vehicle, second.car.spec.massKg);
+    const velocities = [velocityOf(first.vehicle), velocityOf(second.vehicle)];
+    const [rammer, rammed] = whoRams(first.vehicle, second.vehicle) ? [first, second] : [second, first];
+    const impact = collideBodies(rammer.vehicle, ramHeft(rammer, ram.rival), rammed.vehicle, { mass: rammed.car.spec.massKg, steadiness: 0 });
     if (!impact || impact.speed < rules.scrapeMinSpeed) return;
-    this.#reportImpact(first, impact);
-    if (second.isPlayer) this.#reportImpact(second, impact);
+    rammed.car.shake(impact.speed);
+    this.#reportImpact(first, impact, velocities[0]);
+    if (second.isPlayer) this.#reportImpact(second, impact, velocities[1]);
   }
 
   #collideWithTraffic(racer: Driver, car: TrafficDriver): void {
-    const impact = collideBodies(racer.vehicle, racer.car.spec.massKg, car, car.mass);
+    const velocity = velocityOf(racer.vehicle);
+    const impact = collideBodies(racer.vehicle, ramHeft(racer, ram.traffic), car, { mass: car.mass, steadiness: 0 });
     if (!impact) return;
     if (racer.isPlayer) this.#nearMisses.touch(car.id);
-    if (!car.isWrecked && impact.speed > WRECK_SPEED) car.wreck(impact.speed, Math.sign(car.yawRate) || 1);
-    if (impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact);
+    this.#throwTraffic(car, impact, racer);
+    if (impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact, velocity);
+  }
+
+  #pileUp(wreck: TrafficDriver): void {
+    for (const car of this.#traffic.cars) {
+      if (car === wreck) continue;
+      const impact = collideBodies(wreck, { mass: wreck.mass, steadiness: 0 }, car, { mass: car.mass, steadiness: 0 });
+      if (impact) this.#throwTraffic(car, impact);
+    }
+  }
+
+  #throwTraffic(car: TrafficDriver, impact: Impact, racer?: Driver): void {
+    if (impact.speed <= WRECK_SPEED) return;
+    car.wreck(impact.speed);
+    this.#events.push({
+      type: "traffic-hit",
+      carId: car.id,
+      racerId: racer?.id,
+      at: { x: impact.x, y: impact.y, z: impact.z },
+      velocity: velocityOf(car),
+      severity: Math.min(1, impact.speed / rules.crashFullSpeed),
+      isPlayer: racer?.isPlayer ?? false,
+    });
   }
 
   #watchNearMisses(dt: number): void {
@@ -362,4 +395,18 @@ export class Race implements RaceView {
 
 function describeImpact({ id, isPlayer }: Driver, { x, y, z }: Impact) {
   return { racerId: id, at: { x, y, z }, isPlayer };
+}
+
+function velocityOf({ vx, vz }: Pick<VehicleState, "vx" | "vz">): Point {
+  return { x: vx, z: vz };
+}
+
+function ramHeft({ car }: Driver, { weight, steadiness }: { weight: number; steadiness: number }): Heft {
+  return { mass: car.spec.massKg * weight, steadiness };
+}
+
+function whoRams(first: VehicleState, second: VehicleState): boolean {
+  const towardsX = second.x - first.x;
+  const towardsZ = second.z - first.z;
+  return first.vx * towardsX + first.vz * towardsZ >= -(second.vx * towardsX + second.vz * towardsZ);
 }

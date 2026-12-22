@@ -45,7 +45,7 @@ describe("SettingsStore", () => {
     settings.change({ steering: 1.1 + 0.1 });
     expect(settings.steering).toBe(1.2);
     settings.change({ steering: 9 });
-    expect(settings.steering).toBe(1.5);
+    expect(settings.steering).toBe(2);
   });
 
   test.each(["{", "null", "[]", '{"steering":"fast","units":"leagues","wallCrashes":"no"}'])("falls back when the saved settings are %s", (saved) => {

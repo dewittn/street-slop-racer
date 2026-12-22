@@ -14,7 +14,8 @@ const TILT_RESPONSE = 14;
 const AIR_PITCH_RESPONSE = 1.8;
 const CLIMB_PROBE_S = 0.02;
 const STANDSTILL = 0.4;
-const { drift, boost, offRoad, air, wreck } = physics;
+const { drift, boost, offRoad, air, wreck, highSpeed } = physics;
+const { shaken } = physics.collision;
 
 export const NO_INPUT: DriveInput = { throttle: 0, brake: 0, steer: 0, eBrake: false, boost: false };
 
@@ -23,6 +24,7 @@ export class Vehicle {
   readonly spec: CarSpec;
   #straightSeconds = 0;
   #driftSide = 0;
+  #shakenFor = 0;
 
   constructor(spec: CarSpec, place: { x: number; z: number; heading: number; y?: number }, ground: Ground) {
     this.spec = spec;
@@ -58,7 +60,7 @@ export class Vehicle {
 
   step(input: DriveInput, footing: Footing, dt: number): StepReport {
     const { state } = this;
-    state.steer += (input.steer - state.steer) * blend(physics.steerResponse, dt);
+    state.steer += (input.steer - state.steer) * blend(physics.steerResponse * this.#sharpness(this.speed), dt);
     if (state.isGrounded) this.#drive(input, footing, dt);
     else this.#steerFlight(dt);
     return this.#move(footing.ground, dt);
@@ -82,6 +84,10 @@ export class Vehicle {
       state.yawRate *= Math.exp(-wreck.spinDecay * dt);
     }
     this.#move(ground, dt);
+  }
+
+  shake(impactSpeed: number): void {
+    this.#shakenFor = Math.max(this.#shakenFor, Math.min(shaken.longestSeconds, impactSpeed * shaken.secondsPerSpeed));
   }
 
   addBoost(amount: number): void {
@@ -119,14 +125,22 @@ export class Vehicle {
     if (state.isDrifting) forward = this.#slowInSlide(input, forward, dt);
 
     const before = Math.hypot(forward, sideways);
-    const grip = state.isDrifting ? this.spec.driftGrip : physics.gripRecovery * (footing.isOnRoad ? 1 : offRoad.gripFactor);
-    sideways *= Math.exp(-grip * dt);
+    sideways *= Math.exp(-this.#sidewaysGrip(footing.isOnRoad) * dt);
     const lost = before - Math.hypot(forward, sideways);
     if (forward > 0) forward += lost * physics.speedKeptInSlide;
 
-    state.yawRate += (this.#targetYaw(input, forward, sideways) - state.yawRate) * blend(physics.yawResponse, dt);
+    const control = this.#shakenFor > 0 ? shaken.steering : 1;
+    this.#shakenFor = Math.max(0, this.#shakenFor - dt);
+    const response = physics.yawResponse * this.#sharpness(this.speed) * control;
+    state.yawRate += (this.#targetYaw(input, forward, sideways) - state.yawRate) * blend(response, dt);
     state.vx = sin * forward + cos * sideways;
     state.vz = -cos * forward + sin * sideways;
+  }
+
+  #sidewaysGrip(isOnRoad: boolean): number {
+    if (this.#shakenFor > 0) return shaken.grip;
+    if (this.state.isDrifting) return this.spec.driftGrip;
+    return physics.gripRecovery * (isOnRoad ? 1 : offRoad.gripFactor);
   }
 
   #pull(input: DriveInput, forward: number, { ground, isOnRoad }: Footing, dt: number): number {
@@ -179,7 +193,7 @@ export class Vehicle {
 
   #kickTowards(side: number): void {
     this.#driftSide = side;
-    this.state.yawRate += this.state.steer * drift.kickYaw;
+    this.state.yawRate += clamp(this.state.steer, -1, 1) * drift.kickYaw;
   }
 
   #targetYaw(input: DriveInput, forward: number, sideways: number): number {
@@ -190,12 +204,17 @@ export class Vehicle {
   }
 
   #tightestTurn(speed: number): number {
-    return Math.min(speed / this.spec.turnRadiusM, this.spec.grip / Math.max(speed, STANDSTILL));
+    const grip = this.spec.grip * this.#sharpness(speed);
+    return Math.min(speed / this.spec.turnRadiusM, grip / Math.max(speed, STANDSTILL));
+  }
+
+  #sharpness(speed: number): number {
+    return Math.max(1, speed / highSpeed.from) ** highSpeed.growth;
   }
 
   #slideYaw(input: DriveInput, forward: number, sideways: number): number {
     const angle = slideAngle(forward, sideways);
-    const steerIn = this.state.steer * this.#driftSide;
+    const steerIn = Math.min(1, this.state.steer * this.#driftSide);
     const depth = Math.max(0, (steerIn + drift.neutralSteer) / (1 + drift.neutralSteer));
     const reach = this.spec.driftAngle * (input.eBrake ? 1 : drift.sustainFactor);
     const wanted = this.#driftSide * depth * reach;

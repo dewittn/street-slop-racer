@@ -11,6 +11,7 @@ import type { RaceEvent } from "../sim/types";
 import { el } from "../ui/dom";
 import { RaceHud } from "../ui/hud/race-hud";
 import type { LoadedCity } from "./city-loader";
+import { SlowMotion } from "./slow-motion";
 
 export type BestResult = { seconds: number; isNew: boolean };
 export type RaceSessionOptions = {
@@ -37,6 +38,7 @@ export class RaceSession {
   readonly #audio = new RaceAudio();
   readonly #controls: Controls;
   readonly #menus: MenuNavigation;
+  readonly #slowMotion = new SlowMotion();
   readonly #onResize = () => this.#renderer.resize();
   readonly #onHide = () => {
     if (document.hidden) this.#setPaused(true);
@@ -89,9 +91,11 @@ export class RaceSession {
     if (this.#isPaused) return;
 
     this.race.canWreck = this.#options.settings.wallCrashes;
-    const events = this.race.update(dt, this.#options.isDemo ? this.race.demoInput(dt) : input);
+    const raceDt = this.#slowMotion.scale(dt);
+    const events = this.race.update(raceDt, this.#options.isDemo ? this.race.demoInput(raceDt) : input);
+    this.#slowMotion.watch(events);
     this.#rumble(events);
-    this.#renderer.frame(dt, events);
+    this.#renderer.frame(raceDt, events);
     this.#hud.update(this.race, events, dt);
     this.#audio.update(this.race, events, dt);
     this.#showResultsWhenDone(dt);

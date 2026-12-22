@@ -60,9 +60,11 @@ describe("mapping", () => {
     expect(held(1.5, 0.05)).toBeGreaterThan(held(1, 0.05));
     expect(held(0.5, 5)).toBeLessThan(held(1, 5));
     expect(held(1, 5)).toBeLessThan(1);
-    expect(held(1.5, 5)).toBe(1);
+    expect(held(1.5, 5)).toBeGreaterThan(held(1.2, 5));
+    expect(held(2, 5)).toBe(1.6);
     expect(gamepadDrive(pad([0.6, 0]), 1.5).steer).toBeGreaterThan(gamepadDrive(pad([0.6, 0]), 1).steer);
-    expect(gamepadDrive(pad([1, 0]), 1.5).steer).toBe(1);
+    expect(gamepadDrive(pad([1, 0])).steer).toBe(1);
+    expect(gamepadDrive(pad([1, 0]), 2).steer).toBe(1.6);
   });
 
   test("menu commands and focus stepping", () => {

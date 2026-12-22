@@ -1,11 +1,10 @@
-import physics from "../../config/physics.json";
 import settings from "../../config/traffic.json";
 import type { Random } from "../geo/random";
 import type { City } from "../world/city";
 import type { Ground } from "../world/ground";
-import { collideWithWalls } from "./collision";
 import type { Obstacle } from "./traffic";
 import type { LaneMap, Leg } from "./traffic-lanes";
+import { Tumble } from "./tumble";
 import type { TrafficCar, TrafficKind } from "./types";
 
 type Start = { id: number; kind: TrafficKind; paint: string; leg: Leg; s: number };
@@ -20,9 +19,6 @@ const AXLE_M = 1.3;
 const TURN_SPEED = 6.5;
 const TURN_SLOWDOWN = 2.6;
 const TURN_ANGLE_COSINE = 0.85;
-const WRECK_HOP = 0.16;
-const WRECK_TUMBLE = 0.09;
-const YAW_DECAY = 1.3;
 const PATIENCE_SPREAD_S = 0.7;
 const CREEP_SECONDS = 2.5;
 const SAME_WAY_COSINE = 0.7;
@@ -39,19 +35,16 @@ export class TrafficDriver implements TrafficCar {
   pitch = 0;
   roll = 0;
   vx = 0;
-  vy = 0;
   vz = 0;
   yawRate = 0;
   speed: number;
   isBraking = false;
-  isWrecked = false;
   hasLeft = false;
-  wreckedFor = 0;
   waited = 0;
   #creepingFor = 0;
   leg: Leg;
   #s: number;
-  #tumble = 0;
+  #tumble?: Tumble;
 
   constructor({ id, kind, paint, leg, s }: Start, ground: Ground) {
     this.id = id;
@@ -63,6 +56,14 @@ export class TrafficDriver implements TrafficCar {
     this.speed = this.#cruiseSpeed * 0.7;
     this.y = ground.heightAt(leg.track.at(s).x, leg.track.at(s).z, Infinity);
     this.#takePose(ground, 1);
+  }
+
+  get isWrecked(): boolean {
+    return this.#tumble !== undefined;
+  }
+
+  get wreckedFor(): number {
+    return this.#tumble?.seconds ?? 0;
   }
 
   get distanceToStopLine(): number {
@@ -96,40 +97,15 @@ export class TrafficDriver implements TrafficCar {
     this.#takePose(ground, 1 - Math.exp(-10 * dt));
   }
 
-  wreck(impactSpeed: number, tumbleSide: number): void {
-    this.isWrecked = true;
+  wreck(impactSpeed: number): void {
     this.isBraking = true;
-    this.vy = impactSpeed * WRECK_HOP;
-    this.#tumble = tumbleSide * impactSpeed * WRECK_TUMBLE;
+    if (!this.#tumble) this.#tumble = new Tumble(this, { halfWidthM: settings.wreck.halfWidthM, heightM: settings.kinds[this.kind].heightM });
+    this.#tumble.throwOff(impactSpeed);
   }
 
   slide(dt: number, city: City): void {
-    this.wreckedFor += dt;
-    const speed = Math.hypot(this.vx, this.vz);
-    const ground = city.ground.heightAt(this.x, this.z, this.y);
-    const isAirborne = this.y > ground + 0.02 || this.vy > 0;
-    if (speed > 0 && !isAirborne) {
-      const kept = Math.max(0, speed - settings.wreckFriction * dt) / speed;
-      this.vx *= kept;
-      this.vz *= kept;
-    }
-    this.x += this.vx * dt;
-    this.z += this.vz * dt;
-    this.heading += this.yawRate * dt;
-    this.yawRate *= Math.exp(-YAW_DECAY * dt * (isAirborne ? 0.3 : 2));
-    this.vy -= physics.gravity * dt;
-    this.y += this.vy * dt;
-    this.roll += this.#tumble * dt;
-    if (this.y <= ground) this.#settle(ground, dt);
-    if (speed > 0.5) collideWithWalls(this, city.walls);
-    this.speed = speed;
-  }
-
-  #settle(ground: number, dt: number): void {
-    this.y = ground;
-    this.vy = 0;
-    this.#tumble = 0;
-    this.roll *= Math.exp(-7 * dt);
+    this.#tumble?.step(dt, city);
+    this.speed = Math.hypot(this.vx, this.vz);
   }
 
   #updatePatience(dt: number): void {

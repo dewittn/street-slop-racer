@@ -69,10 +69,30 @@ export type TrafficCar = {
   isWrecked: boolean;
 };
 
+export type CrashEvent = {
+  type: "crash";
+  racerId: number;
+  at: Point & { y: number };
+  velocity: Point;
+  severity: number;
+  isWreck: boolean;
+  isPlayer: boolean;
+};
+export type TrafficHitEvent = {
+  type: "traffic-hit";
+  carId: number;
+  racerId?: number;
+  at: Point & { y: number };
+  velocity: Point;
+  severity: number;
+  isPlayer: boolean;
+};
+
 export type RaceEvent =
   | { type: "count"; secondsLeft: number }
   | { type: "go" }
-  | { type: "crash"; racerId: number; at: Point & { y: number }; severity: number; isWreck: boolean; isPlayer: boolean }
+  | CrashEvent
+  | TrafficHitEvent
   | { type: "scrape"; racerId: number; at: Point & { y: number }; isPlayer: boolean }
   | { type: "landing"; racerId: number; airTime: number; isPlayer: boolean }
   | { type: "near-miss"; count: number }

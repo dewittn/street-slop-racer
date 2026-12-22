@@ -12,12 +12,31 @@
   "standstillGapM": 2.2,
   "patienceSeconds": 6,
   "wreckSeconds": 9,
-  "wreckFriction": 7,
+  "wreck": {
+    "friction": 9,
+    "bodyFriction": 13,
+    "yawDecay": 1.6,
+    "rollDecay": 0.9,
+    "tumbleFrom": 9,
+    "leastHop": 1.6,
+    "hopPerSpeed": 0.15,
+    "maxHop": 9.5,
+    "leastRollShare": 0.3,
+    "rollPerSpeed": 0.3,
+    "maxRoll": 9,
+    "rollKept": 0.75,
+    "bounce": 0.35,
+    "bounceFrom": 1.4,
+    "settleBelow": 1.6,
+    "settleResponse": 7,
+    "pileUpSpeed": 4,
+    "halfWidthM": 0.92
+  },
   "paints": ["#d8dadd", "#2f343a", "#7d868f", "#a3262a", "#1f4e79", "#e9e4d8", "#4b5a4a", "#b58b4c", "#5c6f82", "#f2f2ef"],
   "kinds": {
-    "sedan": { "share": 0.48, "massKg": 1450, "speedFactor": 1 },
-    "suv": { "share": 0.3, "massKg": 1950, "speedFactor": 0.96 },
-    "van": { "share": 0.12, "massKg": 2600, "speedFactor": 0.88 },
-    "taxi": { "share": 0.1, "massKg": 1500, "speedFactor": 1.12, "paint": "#ffc72c" }
+    "sedan": { "share": 0.48, "massKg": 1450, "speedFactor": 1, "heightM": 1.42 },
+    "suv": { "share": 0.3, "massKg": 1950, "speedFactor": 0.96, "heightM": 1.72 },
+    "van": { "share": 0.12, "massKg": 2600, "speedFactor": 0.88, "heightM": 2 },
+    "taxi": { "share": 0.1, "massKg": 1500, "speedFactor": 1.12, "heightM": 1.45, "paint": "#ffc72c" }
   }
 }

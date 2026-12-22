@@ -48,6 +48,9 @@ export class Effects {
       const force = Math.min(1, Math.max(0.25, event.severity));
       this.#burst({ hz: 2600, slideTo: 200, seconds: 0.25 + force * 0.35, level: force });
       this.#tone({ hz: 110, slideTo: 40, seconds: 0.3, level: force * 0.8 });
+      if (event.isWreck) this.#shatter();
+    } else if (event.type === "traffic-hit" && this.#isDue("traffic-hit", effects.trafficHitGapSeconds)) {
+      this.#burst({ hz: 1800, slideTo: 160, seconds: 0.3, level: event.severity * (event.isPlayer ? 0.6 : 0.3) });
     } else if (event.type === "scrape" && event.isPlayer && this.#isDue("scrape", effects.scrapeGapSeconds)) {
       this.#burst({ hz: 3200, seconds: 0.2, level: 0.22, type: "bandpass", q: 4 });
     } else if (event.type === "landing" && event.isPlayer) {
@@ -56,6 +59,11 @@ export class Effects {
     } else if (event.type === "prop" && this.#isDue("prop", effects.propGapSeconds)) {
       this.#burst({ hz: 1400, slideTo: 300, seconds: 0.16, level: 0.45 });
     }
+  }
+
+  #shatter(): void {
+    this.#burst({ hz: 4200, slideTo: 7200, seconds: 0.55, level: 0.4, type: "highpass" });
+    this.#chime([2093, 2637, 3136], 0.06);
   }
 
   #isDue(key: string, gap: number): boolean {

@@ -60,7 +60,10 @@ from bumps. You can steer in the air, and the longer you fly, the more boost you
 Hit a wall hard and fairly head-on, or land on a building, and the car is wrecked. It comes back on the course a moment later,
 starting from a stop. Scrapes and glancing hits only cost speed. Rivals follow the same rules.
 
-Steering sensitivity, miles or kilometers, and whether walls wreck cars are under **Settings**, in the pause menu and in the
+Hitting other cars doesn't wreck you. You plough through and lose some speed, while the other car is thrown and can take more
+traffic with it. Ram a rival and it loses its grip for a moment, which is a good time to do it next to a wall.
+
+The steering gets sharper as you go faster. Steering sensitivity, miles or kilometers, and whether walls wreck cars are under **Settings**, in the pause menu and in the
 Race step.
 
 ## Change things
@@ -71,7 +74,7 @@ Race step.
 | `config/physics.json` | Gravity, grip, drifting, boost, jumps and wrecks |
 | `config/race.json` | Speeds, traffic levels, laps and rivals |
 | `config/rivals.json` | How rivals drive, and how far their routes spread out in open races |
-| `config/traffic.json` | How other drivers behave |
+| `config/traffic.json` | How other drivers behave, and how struck cars tumble |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
 | `config/controls.json` | Key and gamepad bindings, and how steering responds |
 | `config/text/` | Wording |

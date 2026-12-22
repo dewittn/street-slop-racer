@@ -47,12 +47,12 @@ export class CourseSession {
   }
 
   get defaultName(): string {
-    return this.#unchangedCourse?.name ?? defaultCourseName(this.network, this.editor.draft);
+    return this.#nameFrom(this.#unchangedCourse);
   }
 
   get isSaved(): boolean {
     const saved = this.#unchangedCourse;
-    if (!saved || saved.name !== this.name) return false;
+    if (!saved || saved.name !== this.name || saved.isOpen !== this.editor.draft.isOpen) return false;
     const { traffic, rivals, carId } = saved.setup;
     return traffic === this.setup.traffic && rivals === this.setup.rivals && carId === this.setup.carId;
   }
@@ -85,7 +85,7 @@ export class CourseSession {
     const details = this.#details;
     if (!details) throw new Error("a course without a route cannot be saved");
     const known = this.#unchangedCourse ?? store.list().find((course) => hasSameLayout(course, details));
-    this.#saved = store.save({ ...details, name: this.typedName || (known?.name ?? details.name), id: known?.id });
+    this.#saved = store.save({ ...details, name: this.typedName || this.#nameFrom(known), id: known?.id });
     return this.#saved;
   }
 
@@ -97,6 +97,12 @@ export class CourseSession {
 
   noteRemoved(id: string): void {
     if (this.#saved?.id === id) this.#saved = undefined;
+  }
+
+  #nameFrom(saved: SavedCourse | undefined): string {
+    const { draft } = this.editor;
+    const wasTyped = saved && saved.name !== defaultCourseName(this.network, { ...draft, isOpen: saved.isOpen });
+    return wasTyped ? saved.name : defaultCourseName(this.network, draft);
   }
 
   get #details(): CourseDetails | undefined {
@@ -113,7 +119,8 @@ export class CourseSession {
   }
 }
 
-function describeRoute({ isCircuit, laps, lapLength, turns }: Route): string {
+function describeRoute({ isCircuit, isOpen, laps, lapLength, turns }: Route): string {
+  if (isOpen) return fill(text.route.open, { length: formatLength(lapLength) });
   return fill(isCircuit ? text.route.circuit : text.route.sprint, {
     laps: countOf(laps, text.route.laps),
     length: formatLength(lapLength),

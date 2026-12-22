@@ -18,12 +18,13 @@ export type CourseParts = {
 const SAME_PLACE_M = 1;
 
 export function toCourseDetails({ name, area, network, draft, route, setup }: CourseParts): CourseDetails {
-  const { start, finish, stops, closedEdges, isCircuit, laps } = draft;
+  const { start, finish, stops, closedEdges, isCircuit, isOpen, laps } = draft;
   if (!start) throw new Error("a course without a start cannot be saved");
   return {
     name,
     area,
     isCircuit,
+    isOpen,
     laps,
     start: toPoint(start),
     ...(finish ? { finish: toPoint(finish) } : {}),
@@ -45,7 +46,7 @@ export function restoreDraft(network: RoadNetwork, course: SavedCourse): Restore
   return {
     draft: {
       isCircuit: course.isCircuit,
-      isOpen: false,
+      isOpen: course.isOpen,
       laps: course.laps,
       start,
       finish,

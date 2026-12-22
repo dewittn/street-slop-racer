@@ -22,6 +22,10 @@ const PIXELS_PER_METRE_AT_ZOOM_0 = 512 / (2 * Math.PI * 6378137);
 const LOW_ZOOM = 12;
 const HIGH_ZOOM = 20;
 const ROUTE_WIDTH_M = 6;
+const HINT_WIDTH_M = 2.4;
+const HINT_DASHES = [2.6, 2.2];
+const IS_HINT = ["get", "isHint"];
+const IS_COURSE = ["!", IS_HINT];
 const HIGHWAY_LABEL = /^(highway-name|highway-shield|road_shield)/;
 const HIGHWAY_SHIELD = /shield/;
 
@@ -81,13 +85,15 @@ export function courseLayers(colors: MapColors): AddLayerObject[] {
     line("streets", "streets", colors.street, groundWidth("width", { minPx: 2.5 }), round),
     line("closures", "closures", colors.asphalt, groundWidth("width", { extraPx: 3, minPx: 4 }), {}),
     line("closures-dashes", "closures", colors.orange, groundWidth("width", { extraPx: 1, minPx: 3.5 }), {}, [1.1, 0.7]),
-    line("route-casing", "route", colors.asphalt, groundWidth(ROUTE_WIDTH_M, { extraPx: 4, minPx: 5 }), round),
-    line("route", "route", colors.yellow, groundWidth(ROUTE_WIDTH_M, { minPx: 5 }), round),
+    { ...line("route-casing", "route", colors.asphalt, groundWidth(ROUTE_WIDTH_M, { extraPx: 4, minPx: 5 }), round), filter: IS_COURSE },
+    { ...line("route", "route", colors.yellow, groundWidth(ROUTE_WIDTH_M, { minPx: 5 }), round), filter: IS_COURSE },
+    { ...line("route-hint", "route", colors.yellow, groundWidth(HINT_WIDTH_M, { minPx: 2.5 }), {}, HINT_DASHES), filter: IS_HINT },
     line("hover", "hover", ["get", "color"], groundWidth("width", { extraPx: 5, minPx: 4 }), round),
     {
       id: "route-arrows",
       type: "symbol",
       source: "route",
+      filter: IS_COURSE,
       layout: {
         "symbol-placement": "line",
         "symbol-spacing": 74,
@@ -157,7 +163,7 @@ export class MapShapes {
 
   route(route: Route | undefined): GeoJSON.FeatureCollection {
     if (!route) return EMPTY;
-    return collect([this.#line(route.line.points, { scale: this.#scale })]);
+    return collect([this.#line(route.line.points, { scale: this.#scale, isHint: route.isOpen })]);
   }
 
   #street(edge: RoadEdge, extra: Record<string, string> = {}): GeoJSON.Feature {

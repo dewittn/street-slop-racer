@@ -16,7 +16,7 @@
   },
   "loading": {
     "title": "Loading streets",
-    "openingTitle": "Opening {name}",
+    "openingTitle": "Loading {name}",
     "elapsed": "{seconds} s",
     "early": "Asking OpenStreetMap for the streets in this square.",
     "slow": "Still waiting. The public map servers are slow today, and a new place can take up to two minutes.",
@@ -32,9 +32,10 @@
     "heading": "Your courses",
     "empty": "Courses you race are kept here.",
     "place": "{length} in a {size} square",
+    "openPlace": "Open course, at least {length} in a {size} square",
     "bestTime": "Best {time}, {traffic}",
     "noTime": "Not finished yet",
-    "open": "Open",
+    "load": "Load",
     "rename": "Rename",
     "saveName": "Save name",
     "nameLabel": "New name for {name}",
@@ -47,8 +48,11 @@
   },
   "build": {
     "title": "Build your course",
-    "sprint": "Point to point",
-    "circuit": "Circuit",
+    "shapes": {
+      "sprint": { "label": "Point to point", "detail": "Follow the marked route to the finish." },
+      "open": { "label": "Open", "detail": "Take any streets you like to the finish." },
+      "circuit": { "label": "Circuit", "detail": "Laps of a loop that ends where it starts." }
+    },
     "shapeLabel": "Course type",
     "lapsLabel": "Laps",
     "toolsLabel": "Tools",
@@ -60,6 +64,7 @@
       "finish": "The race is over the moment you cross this line.",
       "erase": "Pick a marker to remove it, or a street to close it. Pick a closed street to reopen it."
     },
+    "openCheckpointHint": "Pick a street everyone has to pass, in order. On the dashed line, it lands between the markers around it.",
     "signs": { "start": "GO", "finish": "END" },
     "undo": "Undo",
     "clear": "Clear course",
@@ -86,12 +91,13 @@
   "route": {
     "sprint": "{length}, {turns}",
     "circuit": "{laps} of {length}, {turns}",
+    "open": "{length} by the shortest way",
     "turns": { "one": "1 turn", "other": "{count} turns" },
     "laps": { "one": "1 lap", "other": "{count} laps" }
   },
   "names": {
-    "sprint": "{start} to {finish}",
-    "sameStreet": "{start} sprint",
+    "direct": { "twoStreets": "{start} to {finish}", "sameStreet": "{start} sprint" },
+    "open": { "twoStreets": "{start} to {finish} dash", "sameStreet": "{start} dash" },
     "circuit": "{start} and {stop} circuit",
     "sameStreetCircuit": "{start} circuit",
     "unnamed": "Unnamed street",

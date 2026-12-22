@@ -17,7 +17,7 @@ export function streetName({ name, kind }: Pick<RoadEdge, "name" | "kind">): str
   return kind === "service" ? text.names.service : text.names.unnamed;
 }
 
-export function defaultCourseName(network: RoadNetwork, { start, finish, stops, isCircuit }: CourseDraft): string {
+export function defaultCourseName(network: RoadNetwork, { start, finish, stops, isCircuit, isOpen }: CourseDraft): string {
   if (!start) return text.build.title;
   const nameAt = (edgeId: number) => streetName(network.edges[edgeId]);
   const from = nameAt(start.edgeId);
@@ -26,5 +26,6 @@ export function defaultCourseName(network: RoadNetwork, { start, finish, stops, 
     return fill(stop ? text.names.circuit : text.names.sameStreetCircuit, { start: from, stop: stop ?? "" });
   }
   const to = finish ? nameAt(finish.edgeId) : from;
-  return fill(to === from ? text.names.sameStreet : text.names.sprint, { start: from, finish: to });
+  const names = isOpen ? text.names.open : text.names.direct;
+  return fill(to === from ? names.sameStreet : names.twoStreets, { start: from, finish: to });
 }

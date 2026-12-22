@@ -4,12 +4,13 @@ import { fill } from "../ui/dom";
 import type { RaceSetup, TrafficLevel } from "./types";
 
 export type BestTimes = Partial<Record<TrafficLevel, number>>;
-export type CourseResult = { seconds: number; traffic: TrafficLevel };
+export type CourseResult = { seconds: number; traffic: TrafficLevel; isOpen: boolean };
 
 export type CourseDetails = {
   name: string;
   area: Area;
   isCircuit: boolean;
+  isOpen: boolean;
   laps: number;
   start: Point;
   finish?: Point;
@@ -19,7 +20,7 @@ export type CourseDetails = {
   setup: RaceSetup;
 };
 
-export type SavedCourse = CourseDetails & { id: string; savedAt: string; bestTimes: BestTimes };
+export type SavedCourse = CourseDetails & { id: string; savedAt: string; bestTimes: BestTimes; openTimes: BestTimes };
 
 const STORAGE_KEY = "streetview-racer.courses";
 const FORMAT_VERSION = 1;
@@ -58,6 +59,7 @@ export class CourseStore {
       id: known?.id ?? crypto.randomUUID(),
       savedAt: this.#now().toISOString(),
       bestTimes: known?.bestTimes ?? {},
+      openTimes: known?.openTimes ?? {},
     });
     this.#write([saved, ...courses.filter(({ id }) => id !== saved.id)]);
     return saved;
@@ -74,16 +76,18 @@ export class CourseStore {
     this.#write(this.list().filter((course) => course.id !== id));
   }
 
-  recordResult(id: string, { seconds, traffic }: CourseResult): void {
+  recordResult(id: string, { seconds, traffic, isOpen }: CourseResult): void {
     const courses = this.list();
     const course = findCourse(courses, id);
-    const best = Math.min(seconds, course.bestTimes[traffic] ?? Infinity);
-    const updated = checkCourse({ ...course, bestTimes: { ...course.bestTimes, [traffic]: best } });
+    const times = timesFor(course, isOpen);
+    const improved = { ...times, [traffic]: Math.min(seconds, times[traffic] ?? Infinity) };
+    const updated = checkCourse({ ...course, ...(isOpen ? { openTimes: improved } : { bestTimes: improved }) });
     this.#write(courses.map((other) => (other.id === id ? updated : other)));
   }
 
-  bestTime(id: string, traffic: TrafficLevel): number | undefined {
-    return this.list().find((course) => course.id === id)?.bestTimes[traffic];
+  bestTime(id: string, traffic: TrafficLevel, isOpen: boolean): number | undefined {
+    const course = this.list().find((candidate) => candidate.id === id);
+    return course && timesFor(course, isOpen)[traffic];
   }
 
   #write(courses: SavedCourse[]): void {
@@ -93,6 +97,10 @@ export class CourseStore {
       throw new CourseStoreError(fill(text.store.blocked, { detail: describe(error) }));
     }
   }
+}
+
+export function timesFor({ bestTimes, openTimes }: SavedCourse, isOpen: boolean): BestTimes {
+  return isOpen ? openTimes : bestTimes;
 }
 
 function findCourse(courses: SavedCourse[], id: string): SavedCourse {
@@ -121,12 +129,16 @@ function readCourses(value: unknown): SavedCourse[] {
 
 function readCourse(value: unknown, path: string): SavedCourse {
   const fields = readFields(value, path);
+  const isCircuit = readFlag(fields.isCircuit, `${path}.isCircuit`);
+  const isOpen = fields.isOpen !== undefined && readFlag(fields.isOpen, `${path}.isOpen`);
+  if (isCircuit && isOpen) throw new Error(`${path} is both open and a circuit`);
   return {
     id: readText(fields.id, `${path}.id`),
     name: readText(fields.name, `${path}.name`),
     savedAt: readText(fields.savedAt, `${path}.savedAt`),
     area: readArea(fields.area, `${path}.area`),
-    isCircuit: readFlag(fields.isCircuit, `${path}.isCircuit`),
+    isCircuit,
+    isOpen,
     laps: readPositive(fields.laps, `${path}.laps`),
     start: readPoint(fields.start, `${path}.start`),
     ...(fields.finish === undefined ? {} : { finish: readPoint(fields.finish, `${path}.finish`) }),
@@ -135,6 +147,7 @@ function readCourse(value: unknown, path: string): SavedCourse {
     raceLength: readPositive(fields.raceLength, `${path}.raceLength`),
     setup: readSetup(fields.setup, `${path}.setup`),
     bestTimes: readBestTimes(fields.bestTimes, `${path}.bestTimes`),
+    openTimes: fields.openTimes === undefined ? {} : readBestTimes(fields.openTimes, `${path}.openTimes`),
   };
 }
 

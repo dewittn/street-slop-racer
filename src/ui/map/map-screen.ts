@@ -120,7 +120,7 @@ export class MapScreen {
 
   #createBuildStep(): BuildStep {
     return new BuildStep({
-      onCircuit: (isCircuit) => this.#session?.editor.setCircuit(isCircuit),
+      onShape: (shape) => this.#session?.editor.setShape(shape),
       onLaps: (laps) => this.#session?.editor.setLaps(laps),
       onTool: (tool) => this.#session?.editor.pickTool(tool),
       onUndo: () => this.#session?.editor.undo(),

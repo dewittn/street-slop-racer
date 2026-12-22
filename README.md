@@ -13,8 +13,17 @@ bun run dev
 Open <http://127.0.0.1:5180>.
 
 1. **Find** a place and frame the area you want.
-2. **Build** a course: set a start, checkpoints and a finish, or make it a circuit. Erase streets to close them.
+2. **Build** a course: set a start, checkpoints and a finish. Erase streets to close them.
 3. **Race**: choose traffic, rivals and a car.
+
+There are three course types:
+
+- **Point to point:** everyone follows the marked route.
+- **Open:** take any streets you like. Only the finish counts, plus any checkpoints you place. A sign points the way and
+  shows how far is left, a beacon marks the next target, and rivals pick their own routes.
+- **Circuit:** laps around a loop.
+
+A saved course keeps its open and normal best times apart, and separately for each traffic level.
 
 The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on how busy
 the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.

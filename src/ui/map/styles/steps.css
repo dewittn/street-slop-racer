@@ -196,6 +196,15 @@
     gap: var(--space-m);
   }
 
+  .course-shape__type {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .choices--row.choices--shape .choices__options {
+    grid-auto-columns: auto;
+  }
+
   .choices--tools .choices__options {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

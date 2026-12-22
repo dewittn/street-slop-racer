@@ -1,5 +1,5 @@
 import text from "../../../config/text/map.json";
-import type { SavedCourse } from "../../course/course-store";
+import { timesFor, type SavedCourse } from "../../course/course-store";
 import type { TrafficLevel } from "../../course/types";
 import { el, fill } from "../dom";
 import { formatLength, formatTime } from "./format";
@@ -62,7 +62,7 @@ export class SavedCourses {
     return [
       ...description,
       el("div", { class: "saved-course__actions" }, [
-        action(text.saved.open, () => this.#handlers.onOpen(course)),
+        action(text.saved.load, () => this.#handlers.onOpen(course)),
         action(text.saved.rename, () => show("renaming"), "button--quiet"),
         action(text.saved.delete, () => show("deleting"), "button--quiet"),
       ]),
@@ -99,12 +99,12 @@ function action(label: string, onClick: () => void, className = "", isFocused = 
   });
 }
 
-function describeCourse({ raceLength, area }: SavedCourse): string {
-  return fill(text.saved.place, { length: formatLength(raceLength), size: formatLength(area.size) });
+function describeCourse({ raceLength, area, isOpen }: SavedCourse): string {
+  return fill(isOpen ? text.saved.openPlace : text.saved.place, { length: formatLength(raceLength), size: formatLength(area.size) });
 }
 
-function describeTimes({ bestTimes }: SavedCourse): string[] {
-  const times = Object.entries(bestTimes) as [TrafficLevel, number][];
+function describeTimes(course: SavedCourse): string[] {
+  const times = Object.entries(timesFor(course, course.isOpen)) as [TrafficLevel, number][];
   if (times.length === 0) return [text.saved.noTime];
   return times.map(([traffic, seconds]) =>
     fill(text.saved.bestTime, { time: formatTime(seconds), traffic: text.saved.traffic[traffic] }),

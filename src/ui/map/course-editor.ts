@@ -4,6 +4,7 @@ import type { RoadNetwork } from "../../world/road-network";
 import settings from "../../../config/map.json";
 
 export type Tool = "start" | "checkpoint" | "finish" | "erase";
+export type CourseShape = "sprint" | "open" | "circuit";
 export type MarkerRef = { kind: "start" } | { kind: "finish" } | { kind: "checkpoint"; index: number };
 export type PlacedMarker = { ref: MarkerRef; anchor: Anchor };
 
@@ -33,6 +34,11 @@ export class CourseEditor {
 
   get plan(): RoutePlan {
     return this.#plan;
+  }
+
+  get shape(): CourseShape {
+    if (this.#draft.isCircuit) return "circuit";
+    return this.#draft.isOpen ? "open" : "sprint";
   }
 
   get tool(): Tool {
@@ -94,9 +100,9 @@ export class CourseEditor {
     else this.#apply({ [ref.kind]: anchor });
   }
 
-  setCircuit(isCircuit: boolean): void {
-    if (isCircuit === this.#draft.isCircuit) return;
-    this.#change({ isCircuit });
+  setShape(shape: CourseShape): void {
+    if (shape === this.shape) return;
+    this.#change({ isCircuit: shape === "circuit", isOpen: shape === "open" });
     if (this.#tool !== "erase") this.pickTool(this.#nextTool());
   }
 

@@ -2,14 +2,14 @@ import race from "../../../config/race.json";
 import text from "../../../config/text/map.json";
 import { el, fill } from "../dom";
 import { ChoiceGroup } from "./choice-group";
-import type { CourseEditor, MarkerRef, Tool } from "./course-editor";
+import type { CourseEditor, CourseShape, MarkerRef, Tool } from "./course-editor";
 import { markerIcon, markerName } from "./course-markers";
 import type { Step } from "./guide-panel";
 import { signIcon } from "./sign-shapes";
 import { streetName } from "./street-names";
 
 export type BuildHandlers = {
-  onCircuit: (isCircuit: boolean) => void;
+  onShape: (shape: CourseShape) => void;
   onLaps: (laps: number) => void;
   onTool: (tool: Tool) => void;
   onUndo: () => void;
@@ -19,8 +19,7 @@ export type BuildHandlers = {
   onNext: () => void;
 };
 
-type Shape = "sprint" | "circuit";
-
+const SHAPES: readonly CourseShape[] = ["sprint", "open", "circuit"];
 const TOOLS: readonly Tool[] = ["start", "checkpoint", "finish", "erase"];
 const CHECKPOINT_SAMPLE = "1";
 
@@ -33,7 +32,8 @@ export class BuildStep implements Step {
   readonly body: HTMLElement;
   readonly footer: HTMLElement;
   readonly #handlers: BuildHandlers;
-  readonly #shape: ChoiceGroup<Shape>;
+  readonly #shape: ChoiceGroup<CourseShape>;
+  readonly #shapeHint = el("p", { class: "hint", attributes: { role: "status" } });
   readonly #laps: ChoiceGroup<number>;
   readonly #tools: ChoiceGroup<Tool>;
   readonly #toolHint = el("p", { class: "hint tool-hint" });
@@ -45,15 +45,12 @@ export class BuildStep implements Step {
 
   constructor(handlers: BuildHandlers) {
     this.#handlers = handlers;
-    this.#shape = new ChoiceGroup<Shape>({
+    this.#shape = new ChoiceGroup<CourseShape>({
       legend: text.build.shapeLabel,
       name: "course-shape",
-      choices: [
-        { value: "sprint", label: text.build.sprint },
-        { value: "circuit", label: text.build.circuit },
-      ],
-      onPick: (shape) => handlers.onCircuit(shape === "circuit"),
-      class: "choices--row",
+      choices: SHAPES.map((value) => ({ value, label: text.build.shapes[value].label, title: text.build.shapes[value].detail })),
+      onPick: handlers.onShape,
+      class: "choices--row choices--shape",
     });
     this.#laps = lapsChoice("build-laps", handlers.onLaps);
     this.#tools = toolChoice(handlers.onTool);
@@ -61,7 +58,10 @@ export class BuildStep implements Step {
     this.#clear = button(text.build.clear, handlers.onClear);
     this.#itinerarySection = el("section", {}, [el("h2", { class: "field-label", text: text.build.itinerary }), this.#itinerary]);
     this.body = el("div", { class: "step" }, [
-      el("div", { class: "course-shape" }, [this.#shape.element, this.#laps.element]),
+      el("div", { class: "course-shape" }, [
+        el("div", { class: "course-shape__type" }, [this.#shape.element, this.#shapeHint]),
+        this.#laps.element,
+      ]),
       el("section", {}, [this.#tools.element, this.#toolHint, this.#doublesBack]),
       this.#itinerarySection,
     ]);
@@ -70,13 +70,15 @@ export class BuildStep implements Step {
   }
 
   update(editor: CourseEditor, doublesBackOn: string | undefined): void {
-    const { draft, tool, canUndo, isEmpty } = editor;
-    this.#shape.value = draft.isCircuit ? "circuit" : "sprint";
+    const { draft, shape, tool, canUndo, isEmpty } = editor;
+    this.#shape.value = shape;
+    this.#shapeHint.textContent = text.build.shapes[shape].detail;
     this.#laps.value = draft.laps;
     this.#laps.element.hidden = !draft.isCircuit;
     this.#tools.value = tool;
     this.#tools.setEnabled("finish", !draft.isCircuit);
-    this.#toolHint.textContent = text.build.toolHints[tool];
+    const isOpenCheckpoint = shape === "open" && tool === "checkpoint";
+    this.#toolHint.textContent = isOpenCheckpoint ? text.build.openCheckpointHint : text.build.toolHints[tool];
     this.#undo.disabled = !canUndo;
     this.#clear.disabled = isEmpty;
     this.#itinerarySection.hidden = isEmpty;

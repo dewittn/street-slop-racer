@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from "bun:test";
+import { isInsidePolygon } from "../../src/geo/polygon";
 import type { City } from "../../src/world/city";
 import { phaseFor, signalColour } from "../../src/world/signals";
 import { loadRussianHill } from "../russian-hill";
@@ -17,10 +18,17 @@ describe("Russian Hill", () => {
     expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(60);
   });
 
-  test("keeps trees and lamps off the streets", () => {
-    const planted = city.props.filter((prop) => prop.kind === "tree");
-    expect(planted.length).toBeGreaterThan(500);
-    expect(planted.every((prop) => city.roads.surfaceAt(prop) === undefined)).toBe(true);
+  test("keeps trees, lamps and signal poles off the streets", () => {
+    const countOf = (kind: string) => city.props.filter((prop) => prop.kind === kind).length;
+    expect(countOf("tree")).toBeGreaterThan(500);
+    expect(countOf("signal")).toBeGreaterThan(100);
+    expect(city.props.filter((prop) => city.roads.surfaceAt(prop) !== undefined)).toEqual([]);
+  });
+
+  test("plants no trees in ponds", () => {
+    const ponds = city.landscape.surfaces.filter((surface) => surface.kind === "water");
+    expect(ponds.length).toBeGreaterThan(0);
+    expect(city.props.filter((prop) => ponds.some((pond) => isInsidePolygon(prop, pond)))).toEqual([]);
   });
 
   test("never gives crossing streets a green light together", () => {

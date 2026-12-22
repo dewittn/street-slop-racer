@@ -1,5 +1,6 @@
 import settings from "../../config/scenery.json";
 import { boxOf, isInsidePolygon, signedArea } from "../geo/polygon";
+import type { Pose } from "../geo/polyline";
 import type { Point } from "../geo/projection";
 import { createRandom, rangeOf, type Random } from "../geo/random";
 import { BuildingIndex } from "./building-index";
@@ -26,6 +27,9 @@ const LAMP_KERB_M = 0.9;
 const TREE_KERB_M = 1.7;
 const TREE_WALL_GAP_M = 1.3;
 const SIGNAL_KERB_M = 0.9;
+const SIGNAL_ROAD_GAP_M = 0.3;
+const SIGNAL_SETBACKS_M = [0, 3, 6, 9];
+const SIGNAL_SIDESTEPS_M = [0, 1, 2, 3, 4];
 const RADII = { tree: 0.35, lamp: 0.2, signal: 0.22 };
 
 export function placeProps(site: PropSite): Prop[] {
@@ -65,14 +69,26 @@ class PropPlacer {
         const edge = network.edges[edgeId];
         const arrives = edge.to === junction.nodeId;
         if ((edge.isOneway && !arrives) || !edge.hasTraffic || edge.line.length < radius + 2) continue;
-        const s = arrives ? edge.line.length - radius - 1 : radius + 1;
         const travel = arrives ? 1 : -1;
-        const pose = edge.line.offsetAt(s, kerbSide * travel * (edge.halfWidth + SIGNAL_KERB_M));
+        const pose = this.#signalSpot(edge, radius, arrives, kerbSide * travel);
+        if (!pose) continue;
         const heading = Math.atan2(pose.dirX * travel, -pose.dirZ * travel);
         const phase = phaseFor(junction, pose.dirX, pose.dirZ);
         this.#add("signal", pose, heading, 1, { nodeId: junction.nodeId, phase });
       }
     }
+  }
+
+  #signalSpot(edge: RoadEdge, radius: number, arrives: boolean, side: number): Pose | undefined {
+    for (const setback of SIGNAL_SETBACKS_M) {
+      const gap = radius + 1 + setback;
+      if (gap > edge.line.length) return undefined;
+      for (const sidestep of SIGNAL_SIDESTEPS_M) {
+        const pose = edge.line.offsetAt(arrives ? edge.line.length - gap : gap, side * (edge.halfWidth + SIGNAL_KERB_M + sidestep));
+        if (this.#site.roads.isClearOfRoads(pose, SIGNAL_ROAD_GAP_M)) return pose;
+      }
+    }
+    return undefined;
   }
 
   #placeLamps(edge: RoadEdge): void {
@@ -121,9 +137,10 @@ class PropPlacer {
   }
 
   #isOpenGround(point: Point): boolean {
-    const { network, roads, ground } = this.#site;
+    const { network, roads, ground, landscape } = this.#site;
     if (Math.max(Math.abs(point.x), Math.abs(point.z)) > network.half) return false;
-    if (ground.terrain.at(point.x, point.z) < ground.terrain.seaLevel + 0.5) return false;
+    if (landscape.hasCoastline && ground.terrain.at(point.x, point.z) < ground.terrain.seaLevel + 0.5) return false;
+    if (landscape.surfaces.some((surface) => surface.kind === "water" && isInsidePolygon(point, surface))) return false;
     if (this.#buildings.at(point) || !roads.isClearOfRoads(point, 0.8)) return false;
     return this.#buildings.gapFrom(point, TREE_WALL_GAP_M) >= TREE_WALL_GAP_M;
   }

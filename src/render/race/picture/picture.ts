@@ -15,6 +15,7 @@ uniform vec2 shadeTexel;
 uniform float glowShare;
 uniform vec2 sunlit;
 uniform float punch;
+uniform float trueHue;
 uniform float saturation;
 uniform float vignette;
 uniform vec3 balance;
@@ -31,6 +32,15 @@ float openness() {
   return ( a.r + b.r + c.r + d.r ) * 0.25;
 }
 
+vec3 filmed( vec3 color ) {
+  vec3 mapped = pow( AgXToneMapping( color ), vec3( punch ) );
+  float level = luminance( mapped );
+  vec3 pure = color * level / max( luminance( color ), 1e-4 );
+  float excess = max( pure.r, max( pure.g, pure.b ) ) - level;
+  pure = mix( vec3( level ), pure, min( 1.0, ( 1.0 - level ) / max( excess, 1e-4 ) ) );
+  return max( mix( mapped, pure, trueHue ), 0.0 );
+}
+
 void main() {
   vec4 scene = textureLod( exposed, vUv, 0.0 );
   vec3 halo = textureLod( glow, vUv, 0.0 ).rgb;
@@ -41,7 +51,7 @@ void main() {
   color = mix( color, halo, glowShare );
   vec2 fromMiddle = vUv - 0.5;
   color *= balance * ( 1.0 - vignette * dot( fromMiddle, fromMiddle ) * 2.0 );
-  color = pow( AgXToneMapping( color ), vec3( punch ) );
+  color = filmed( color );
   gl_FragColor = vec4( color, 1.0 );
   #include <colorspace_fragment>
   vec3 graded = clamp( gl_FragColor.rgb, 0.0, 1.0 );
@@ -71,6 +81,7 @@ export class Picture {
       glowShare: { value: bloom.share },
       sunlit: { value: new THREE.Vector2().fromArray(occlusion.sunlit) },
       punch: { value: grade.punch },
+      trueHue: { value: grade.trueHue },
       saturation: { value: grade.saturation },
       vignette: { value: grade.vignette },
       balance: { value: new THREE.Vector3().fromArray(grade.balance) },

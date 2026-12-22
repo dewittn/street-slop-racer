@@ -30,6 +30,7 @@ export function createCarMaterial(glyphs: THREE.Texture, surroundings: THREE.IUn
     surroundings,
     blurriest: { value: Math.log2(look.reflections.size) - 1 },
     fill: { value: look.reflections.fill },
+    gloss: { value: look.reflections.gloss },
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);

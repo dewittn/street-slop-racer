@@ -16,7 +16,7 @@ import { Surroundings } from "./stage/surroundings";
 
 export type SceneryView = {
   group: THREE.Group;
-  update(view: { worldTime: number; brokenProps: ReadonlySet<number> }, dt: number): void;
+  update(view: Pick<RaceView, "worldTime" | "brokenProps" | "player">, dt: number): void;
 };
 
 export class RaceRenderer {

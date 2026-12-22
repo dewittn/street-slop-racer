@@ -28,6 +28,7 @@ export const SURROUNDINGS = `
 uniform samplerCube surroundings;
 uniform float blurriest;
 uniform float fill;
+uniform float gloss;
 ${SOUND_COLOR}
 vec3 soundLight( vec3 light ) { return isSound( light ) ? max( light, 0.0 ) : vec3( 0.15 ); }
 vec3 surroundingLight( vec3 direction, float roughness ) {
@@ -38,7 +39,7 @@ vec3 getIBLIrradiance( const in vec3 normal ) {
 }
 vec3 getIBLRadiance( const in vec3 viewDir, const in vec3 normal, const in float roughness ) {
   vec3 bounced = normalize( mix( reflect( - viewDir, normal ), normal, roughness * roughness ) );
-  return surroundingLight( inverseTransformDirection( bounced, viewMatrix ), roughness );
+  return gloss * surroundingLight( inverseTransformDirection( bounced, viewMatrix ), roughness );
 }`;
 
 const HELPERS = `
@@ -83,25 +84,35 @@ void dressPaint( inout Dressing d ) {
 }`;
 
 const LAMPS = `
+vec2 sunken( float depth ) {
+  vec3 ray = normalize( vBody - vBodyEye );
+  return vDetail.xy + ray.xy / max( abs( ray.z ), 0.35 ) * depth;
+}
+float toEdge( vec2 spot ) { return min( vDetail.z - abs( spot.x ), vDetail.w - abs( spot.y ) ); }
+
 void dressTail( inout Dressing d ) {
-  float edge = min( vDetail.z - abs( vDetail.x ), vDetail.w - abs( vDetail.y ) );
+  float edge = toEdge( vDetail.xy );
+  vec2 deep = sunken( 0.05 );
+  float back = mix( 0.3, 1.0, inside( toEdge( deep ) - 0.012 ) );
   float lens = inside( edge - 0.007 );
   float bar = lens * ( 1.0 - inside( edge - 0.024 ) );
-  vec2 facet = abs( fract( vDetail.xy / 0.016 ) - 0.5 );
-  float sparkle = 0.45 + 1.1 * ( 0.5 - max( facet.x, facet.y ) );
-  d.color = mix( vec3( 0.012 ), d.color * sparkle, lens );
-  d.glow = vec3( 1.0, 0.012, 0.006 ) * ( bar * tailGlow.x + lens * vState.x * tailGlow.y * ( 0.3 + bar + sparkle * 0.5 ) );
+  vec2 facet = abs( fract( deep / 0.022 ) - 0.5 );
+  float sparkle = 0.3 + 1.1 * ( 0.5 - max( facet.x, facet.y ) );
+  d.color = mix( vec3( 0.012 ), d.color * sparkle * back, lens );
+  d.glow = vec3( 1.0, 0.012, 0.006 ) * ( bar * tailGlow.x + lens * vState.x * tailGlow.y * ( 0.3 + bar + sparkle * 0.5 ) * back );
   d.coat = 1.0;
 }
 
 void dressHead( inout Dressing d ) {
   if ( vDetail.w < 0.001 ) { d.glow = d.color * headGlow.y; return; }
   float count = clamp( floor( vDetail.z / vDetail.w + 0.5 ), 1.0, 3.0 );
-  float across = ( vDetail.x / vDetail.z * 0.5 + 0.5 ) * count;
-  vec2 spot = vec2( ( fract( across ) - 0.5 ) * 2.0 * vDetail.z / count, vDetail.y ) / min( vDetail.w, vDetail.z / count );
+  vec2 deep = sunken( 0.05 );
+  float back = inside( toEdge( deep ) );
+  float across = ( deep.x / vDetail.z * 0.5 + 0.5 ) * count;
+  vec2 spot = vec2( ( fract( across ) - 0.5 ) * 2.0 * vDetail.z / count, deep.y ) / min( vDetail.w, vDetail.z / count );
   float radius = length( spot );
-  float bowl = inside( 0.86 - radius );
-  float lens = inside( 0.5 - radius );
+  float bowl = inside( 0.86 - radius ) * back;
+  float lens = inside( 0.5 - radius ) * back;
   float strip = inside( 0.16 * vDetail.w - abs( vDetail.y + vDetail.w * 0.78 ) );
   d.color = mix( vec3( 0.05 ), vec3( 0.55 ), bowl * smoothstep( 0.45, 0.86, radius ) );
   d.color = mix( d.color, vec3( 0.14, 0.15, 0.17 ), lens );

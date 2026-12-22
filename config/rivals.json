@@ -1,0 +1,19 @@
+{
+  "lateralGrip": 11.5,
+  "comfortBraking": 11,
+  "crestSpeedFactor": 1.08,
+  "lookAheadBaseM": 7,
+  "lookAheadSeconds": 0.42,
+  "steerGain": 2.4,
+  "scanAheadM": 48,
+  "scanSeconds": 1.3,
+  "dodgeStepM": 1.6,
+  "dodgeClearanceM": 2.3,
+  "offsetResponse": 2.2,
+  "boostStraightM": 130,
+  "driftTurnAngle": 0.9,
+  "catchUp": { "fullAtM": 160, "gain": 0.09, "ease": 0.13 },
+  "stuckSeconds": 2.4,
+  "stuckSpeed": 1.8,
+  "lostDistanceM": 28
+}

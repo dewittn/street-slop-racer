@@ -1,0 +1,125 @@
+import physics from "../../config/physics.json";
+import rules from "../../config/scoring.json";
+import type { City } from "../world/city";
+import type { Autopilot } from "./autopilot";
+import type { CarSpec } from "./cars";
+import type { Progress } from "./progress";
+import type { DriveInput, Racer, RaceEvent, VehicleState } from "./types";
+import { Vehicle } from "./vehicle";
+
+type DriverOptions = {
+  id: number;
+  name: string;
+  isPlayer: boolean;
+  spec: CarSpec;
+  paint: string;
+  place: { x: number; z: number; heading: number };
+  progress: Progress;
+  autopilot: Autopilot;
+};
+
+const FOOTING_EVERY_STEPS = 6;
+const ROAD_SEARCH_M = 16;
+const KERB_M = 3;
+
+export class Driver implements Racer {
+  readonly id: number;
+  readonly name: string;
+  readonly isPlayer: boolean;
+  readonly carId: string;
+  readonly paint: string;
+  readonly car: Vehicle;
+  readonly progress: Progress;
+  readonly autopilot: Autopilot;
+  readonly lapTimes: number[] = [];
+  readonly passedProps = new Set<number>();
+  place = 1;
+  finishTime?: number;
+  driftScore = 0;
+  stuckFor = 0;
+  sinceCrash = Infinity;
+  roadHalfWidth: number;
+  #driftSeconds = 0;
+  #isOnRoad = true;
+  #steps: number;
+
+  constructor(options: DriverOptions, city: City) {
+    this.id = options.id;
+    this.name = options.name;
+    this.isPlayer = options.isPlayer;
+    this.carId = options.spec.id;
+    this.paint = options.paint;
+    this.progress = options.progress;
+    this.autopilot = options.autopilot;
+    this.car = new Vehicle(options.spec, options.place, city.ground);
+    this.#steps = options.id;
+    this.roadHalfWidth = 5;
+  }
+
+  get vehicle(): VehicleState {
+    return this.car.state;
+  }
+
+  get travelled(): number {
+    return this.progress.travelled;
+  }
+
+  get nextGate(): number {
+    return this.progress.nextGate;
+  }
+
+  get lap(): number {
+    return this.progress.lap;
+  }
+
+  get isGoingWrongWay(): boolean {
+    return this.progress.isGoingWrongWay;
+  }
+
+  drive(input: DriveInput, city: City, dt: number, events: RaceEvent[]): void {
+    if (this.#steps++ % FOOTING_EVERY_STEPS === 0) this.#feelRoad(city);
+    const { landedAfter } = this.car.step(input, { ground: city.ground, isOnRoad: this.#isOnRoad }, dt);
+    if (landedAfter > rules.minAirSeconds) {
+      this.car.addBoost(landedAfter * rules.boostPerAirSecond);
+      events.push({ type: "landing", racerId: this.id, airTime: landedAfter, isPlayer: this.isPlayer });
+    }
+    this.sinceCrash += dt;
+    this.#scoreDrift(dt, events);
+  }
+
+  loseDrift(): void {
+    this.driftScore = 0;
+    this.#driftSeconds = 0;
+    this.vehicle.isDrifting = false;
+  }
+
+  moveTo(place: { x: number; z: number; heading: number }, city: City): void {
+    Object.assign(this.vehicle, place, { y: city.ground.heightAt(place.x, place.z, this.vehicle.y + 4) });
+    Object.assign(this.vehicle, { vx: 0, vy: 0, vz: 0, yawRate: 0, steer: 0, roll: 0, isGrounded: true, airTime: 0 });
+    this.loseDrift();
+    this.stuckFor = 0;
+  }
+
+  #feelRoad(city: City): void {
+    const hits = city.roads.hitsNear(this.vehicle, ROAD_SEARCH_M);
+    this.#isOnRoad = hits.some(({ edge, distance }) => distance <= edge.halfWidth + KERB_M);
+    if (hits.length > 0) this.roadHalfWidth = hits[0].edge.halfWidth;
+  }
+
+  #scoreDrift(dt: number, events: RaceEvent[]): void {
+    const { isDrifting, slipAngle } = this.vehicle;
+    if (isDrifting) {
+      const { scorePerSecond, boostPerSecond, maxAngle } = physics.drift;
+      const depth = Math.min(1, Math.abs(slipAngle) / maxAngle) * Math.min(1.5, this.car.speed / rules.driftFullSpeed);
+      this.#driftSeconds += dt;
+      this.driftScore += depth * scorePerSecond * dt;
+      this.car.addBoost(depth * boostPerSecond * dt);
+      return;
+    }
+    if (this.driftScore > rules.minDriftScore) {
+      if (this.isPlayer) events.push({ type: "drift-end", score: Math.round(this.driftScore), seconds: this.#driftSeconds });
+    }
+    this.driftScore = 0;
+    this.#driftSeconds = 0;
+  }
+}

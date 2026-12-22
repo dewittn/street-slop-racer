@@ -1,0 +1,267 @@
+import physics from "../../config/physics.json";
+import race from "../../config/race.json";
+import pace from "../../config/rivals.json";
+import rules from "../../config/scoring.json";
+import { wrapRouteS } from "../course/planner";
+import type { RaceSetup, Route } from "../course/types";
+import { SpatialGrid } from "../geo/spatial-grid";
+import type { City, Prop, Wall } from "../world/city";
+import { Autopilot, planSpeeds, type SpeedPlan } from "./autopilot";
+import { findCar, rivals } from "./cars";
+import { closureWalls } from "./closures";
+import { collideBodies, collideWithWalls, type Impact } from "./collision";
+import { Driver } from "./driver";
+import { NearMissWatch } from "./near-miss";
+import { Progress } from "./progress";
+import { Traffic } from "./traffic";
+import type { TrafficDriver } from "./traffic-driver";
+import type { DriveInput, RaceEvent, RacePhase, RaceView, TrafficCar } from "./types";
+import { NO_INPUT } from "./vehicle";
+
+export type RaceOptions = { city: City; route: Route; setup: RaceSetup; closedEdges: ReadonlySet<number>; playerName: string };
+
+const PROP_CELL_M = 10;
+const GRID_ROW_M = 7.5;
+const GRID_FRONT_M = 5;
+const RESPAWN_BACK_M = 4;
+const CAR_REACH_M = 2.3;
+const WRECK_SPEED = 3.5;
+const PLAYER_SKILL = 0.95;
+
+export class Race implements RaceView {
+  phase: RacePhase = "countdown";
+  time = 0;
+  worldTime = 0;
+  readonly racers: Driver[];
+  readonly brokenProps = new Set<number>();
+  readonly #options: RaceOptions;
+  readonly #plan: SpeedPlan;
+  readonly #traffic: Traffic;
+  readonly #closures: SpatialGrid<Wall>;
+  readonly #props = new SpatialGrid<Prop>(PROP_CELL_M);
+  readonly #nearMisses = new NearMissWatch();
+  #events: RaceEvent[] = [];
+  #countdown = race.countdownSeconds;
+  #leftover = 0;
+
+  constructor(options: RaceOptions) {
+    this.#options = options;
+    this.#plan = planSpeeds(options.route, (x, z) => options.city.ground.heightAt(x, z, Infinity));
+    this.#closures = closureWalls(options.city, options.closedEdges);
+    for (const prop of options.city.props) {
+      this.#props.insert(prop, { minX: prop.x, maxX: prop.x, minZ: prop.z, maxZ: prop.z });
+    }
+    this.racers = this.#lineUp();
+    this.#traffic = new Traffic(options.city, options.setup.traffic, options.closedEdges, this.player.vehicle);
+    this.#events.push({ type: "count", secondsLeft: this.#countdown });
+    this.#rankRacers();
+  }
+
+  get player(): Driver {
+    return this.racers[0];
+  }
+
+  get traffic(): readonly TrafficCar[] {
+    return this.#traffic.cars;
+  }
+
+  update(dt: number, input: DriveInput): RaceEvent[] {
+    this.#leftover = Math.min(this.#leftover + dt, physics.stepSeconds * physics.maxStepsPerFrame);
+    while (this.#leftover >= physics.stepSeconds) {
+      this.#leftover -= physics.stepSeconds;
+      this.#step(physics.stepSeconds, input);
+    }
+    this.#rankRacers();
+    const events = this.#events;
+    this.#events = [];
+    return events;
+  }
+
+  demoInput(dt: number): DriveInput {
+    return this.#autopilotInput(this.player, 1, dt);
+  }
+
+  respawnPlayer(): void {
+    if (this.phase === "racing") this.#respawn(this.player);
+  }
+
+  #step(dt: number, input: DriveInput): void {
+    this.worldTime += dt;
+    this.#traffic.update(dt, this.worldTime, this.player.vehicle, this.racers.map((racer) => racer.vehicle));
+    if (this.phase === "countdown") {
+      this.#countDown(dt);
+      return;
+    }
+    this.time += dt;
+    for (const racer of this.racers) this.#stepRacer(racer, racer.isPlayer ? input : undefined, dt);
+    this.#collideCars();
+    this.#watchNearMisses(dt);
+  }
+
+  #countDown(dt: number): void {
+    const before = Math.ceil(this.#countdown);
+    this.#countdown -= dt;
+    const after = Math.ceil(this.#countdown);
+    if (after === before) return;
+    if (after > 0) {
+      this.#events.push({ type: "count", secondsLeft: after });
+      return;
+    }
+    this.phase = "racing";
+    this.#events.push({ type: "go" });
+  }
+
+  #stepRacer(racer: Driver, input: DriveInput | undefined, dt: number): void {
+    const { city } = this.#options;
+    racer.drive(this.#inputFor(racer, input, dt), city, dt, this.#events);
+    for (const walls of [city.walls, this.#closures]) this.#hitWall(racer, collideWithWalls(racer.vehicle, walls));
+    this.#breakProps(racer);
+    this.#followCourse(racer, dt);
+    const { x, z, y } = racer.vehicle;
+    if (city.ground.isWater(x, z, y, city.landscape.hasCoastline)) this.#respawn(racer);
+    if (racer.isPlayer || racer.finishTime !== undefined) return;
+    racer.car.addBoost(rules.rivalBoostPerSecond * dt);
+    const isStuck = racer.car.speed < pace.stuckSpeed || racer.progress.distanceFromRoute > pace.lostDistanceM;
+    racer.stuckFor = isStuck ? racer.stuckFor + dt : 0;
+    if (racer.stuckFor > pace.stuckSeconds) this.#respawn(racer);
+  }
+
+  #inputFor(racer: Driver, input: DriveInput | undefined, dt: number): DriveInput {
+    if (racer.finishTime !== undefined) return this.#coastToStop(racer, dt);
+    if (input) return input;
+    return this.#autopilotInput(racer, this.#paceFactor(racer), dt);
+  }
+
+  #coastToStop(racer: Driver, dt: number): DriveInput {
+    if (racer.car.speed < 1) return NO_INPUT;
+    const { steer } = this.#autopilotInput(racer, 1, dt);
+    return { ...NO_INPUT, steer: this.#options.route.isCircuit ? steer : 0, brake: 0.45 };
+  }
+
+  #autopilotInput(racer: Driver, paceFactor: number, dt: number): DriveInput {
+    const others = this.racers.filter((other) => other !== racer).map((other) => other.vehicle);
+    const obstacles = [...others, ...this.#traffic.cars];
+    const around = { routeS: racer.progress.routeS, halfWidth: racer.roadHalfWidth, obstacles, paceFactor };
+    return racer.autopilot.decide(racer.car, around, dt);
+  }
+
+  #paceFactor(racer: Driver): number {
+    const { fullAtM, gain, ease } = pace.catchUp;
+    const behind = Math.max(-1, Math.min(1, (this.player.travelled - racer.travelled) / fullAtM));
+    return 1 + behind * (behind > 0 ? gain : ease);
+  }
+
+  #followCourse(racer: Driver, dt: number): void {
+    const { gate, lapFinished, raceFinished } = racer.progress.update(racer.vehicle, dt);
+    if (gate && racer.isPlayer) this.#events.push({ type: "gate", ...gate });
+    if (lapFinished) {
+      const seconds = this.time - racer.lapTimes.reduce((total, lap) => total + lap, 0);
+      racer.lapTimes.push(seconds);
+      if (racer.isPlayer && !raceFinished) this.#events.push({ type: "lap", lap: racer.lapTimes.length, seconds });
+    }
+    if (!raceFinished) return;
+    racer.finishTime = this.time;
+    this.#rankRacers();
+    const { id: racerId, place, isPlayer } = racer;
+    this.#events.push({ type: "finish", racerId, place, seconds: this.time, isPlayer });
+    if (isPlayer) this.phase = "finished";
+  }
+
+  #hitWall(racer: Driver, impact: Impact | undefined): void {
+    if (!impact || impact.speed < rules.scrapeMinSpeed) return;
+    this.#reportImpact(racer, impact);
+  }
+
+  #reportImpact(racer: Driver, { x, y, z, speed }: Impact): void {
+    const shared = { racerId: racer.id, at: { x, y, z }, isPlayer: racer.isPlayer };
+    if (speed < physics.collision.crashSpeed) {
+      this.#events.push({ type: "scrape", ...shared });
+      return;
+    }
+    racer.loseDrift();
+    if (racer.sinceCrash < rules.crashQuietSeconds) return;
+    racer.sinceCrash = 0;
+    this.#events.push({ type: "crash", severity: Math.min(1, speed / rules.crashFullSpeed), ...shared });
+  }
+
+  #breakProps(racer: Driver): void {
+    const { state } = racer.car;
+    this.#props.forEachNear(state.x, state.z, CAR_REACH_M, (prop) => {
+      if (this.brokenProps.has(prop.id) || state.y > prop.y + 2.5) return;
+      const dx = prop.x - state.x;
+      const dz = prop.z - state.z;
+      const ahead = dx * Math.sin(state.heading) - dz * Math.cos(state.heading);
+      const side = dx * Math.cos(state.heading) + dz * Math.sin(state.heading);
+      if (Math.abs(ahead) > CAR_REACH_M || Math.abs(side) > physics.collision.bodyRadius + prop.radius) return;
+      this.brokenProps.add(prop.id);
+      this.#events.push({ type: "prop", propId: prop.id, at: { x: prop.x, y: prop.y + 0.5, z: prop.z }, speed: racer.car.speed });
+      state.vx *= physics.collision.propSpeedKept;
+      state.vz *= physics.collision.propSpeedKept;
+    });
+  }
+
+  #collideCars(): void {
+    this.racers.forEach((racer, i) => {
+      for (const other of this.racers.slice(i + 1)) this.#collideRacers(racer, other);
+      for (const car of this.#traffic.cars) this.#collideWithTraffic(racer, car);
+    });
+  }
+
+  #collideRacers(first: Driver, second: Driver): void {
+    const impact = collideBodies(first.vehicle, first.car.spec.massKg, second.vehicle, second.car.spec.massKg);
+    if (!impact || impact.speed < rules.scrapeMinSpeed) return;
+    this.#reportImpact(first, impact);
+    if (second.isPlayer) this.#reportImpact(second, impact);
+  }
+
+  #collideWithTraffic(racer: Driver, car: TrafficDriver): void {
+    const impact = collideBodies(racer.vehicle, racer.car.spec.massKg, car, car.mass);
+    if (!impact) return;
+    if (racer.isPlayer) this.#nearMisses.touch(car.id);
+    if (!car.isWrecked && impact.speed > WRECK_SPEED) car.wreck(impact.speed, Math.sign(car.yawRate) || 1);
+    if (impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact);
+  }
+
+  #watchNearMisses(dt: number): void {
+    const count = this.#nearMisses.update(this.player.car, this.#traffic.cars, dt);
+    if (count > 0 && this.phase === "racing") this.#events.push({ type: "near-miss", count });
+  }
+
+  #respawn(racer: Driver): void {
+    racer.moveTo(this.#poseOnRoute(racer.progress.routeS - RESPAWN_BACK_M, 0), this.#options.city);
+    this.#events.push({ type: "respawn", racerId: racer.id, isPlayer: racer.isPlayer });
+  }
+
+  #poseOnRoute(s: number, side: number): { x: number; z: number; heading: number } {
+    const { route } = this.#options;
+    const pose = route.line.offsetAt(wrapRouteS(route, s), side);
+    return { x: pose.x, z: pose.z, heading: Math.atan2(pose.dirX, -pose.dirZ) };
+  }
+
+  #lineUp(): Driver[] {
+    const { setup, playerName, route } = this.#options;
+    const player = findCar(setup.carId);
+    const field = [
+      { name: playerName, carId: player.id, paint: player.paint, skill: PLAYER_SKILL },
+      ...rivals.slice(0, setup.rivals),
+    ];
+    const laneOffset = Math.min(2.4, Math.max(1.2, route.gates[0].halfWidth / 2 - 0.6));
+    return field.map(({ name, carId, paint, skill }, id) => {
+      const slot = id === 0 ? field.length - 1 : id - 1;
+      const side = field.length === 1 ? 0 : slot % 2 === 0 ? -laneOffset : laneOffset;
+      const s = route.startS - GRID_FRONT_M - Math.floor(slot / 2) * GRID_ROW_M - (slot % 2) * 2;
+      const place = this.#poseOnRoute(s, side);
+      const autopilot = new Autopilot(route, this.#plan, skill, side * 0.6);
+      const driver = { id, name, isPlayer: id === 0, spec: findCar(carId), paint, place, autopilot };
+      return new Driver({ ...driver, progress: new Progress(route, s) }, this.#options.city);
+    });
+  }
+
+  #rankRacers(): void {
+    const order = [...this.racers].sort((a, b) => {
+      if (a.finishTime !== undefined || b.finishTime !== undefined) return (a.finishTime ?? Infinity) - (b.finishTime ?? Infinity);
+      return b.travelled - a.travelled;
+    });
+    order.forEach((racer, i) => (racer.place = i + 1));
+  }
+}

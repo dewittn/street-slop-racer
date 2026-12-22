@@ -1,0 +1,23 @@
+{
+  "activeRadiusM": 330,
+  "dropRadiusM": 400,
+  "startClearanceM": 45,
+  "spawnMinM": 120,
+  "spawnInViewMinM": 220,
+  "carSpacingM": 14,
+  "acceleration": 3.2,
+  "comfortBraking": 4,
+  "hardBraking": 9,
+  "headwaySeconds": 1.1,
+  "standstillGapM": 2.2,
+  "patienceSeconds": 6,
+  "wreckSeconds": 9,
+  "wreckFriction": 7,
+  "paints": ["#d8dadd", "#2f343a", "#7d868f", "#a3262a", "#1f4e79", "#e9e4d8", "#4b5a4a", "#b58b4c", "#5c6f82", "#f2f2ef"],
+  "kinds": {
+    "sedan": { "share": 0.48, "massKg": 1450, "speedFactor": 1 },
+    "suv": { "share": 0.3, "massKg": 1950, "speedFactor": 0.96 },
+    "van": { "share": 0.12, "massKg": 2600, "speedFactor": 0.88 },
+    "taxi": { "share": 0.1, "massKg": 1500, "speedFactor": 1.12, "paint": "#ffc72c" }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "minDriftScore": 120,
+  "driftFullSpeed": 24,
+  "minAirSeconds": 0.3,
+  "boostPerAirSecond": 0.12,
+  "nearMiss": { "maxGapM": 3.4, "minSpeed": 16, "boost": 0.11, "comboSeconds": 4 },
+  "rivalBoostPerSecond": 0.035,
+  "crashQuietSeconds": 0.35,
+  "crashFullSpeed": 26,
+  "scrapeMinSpeed": 1.2
+}

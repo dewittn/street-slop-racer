@@ -1,0 +1,76 @@
+{
+  "settings": {
+    "speedUnit": "mph",
+    "boostDashes": 10,
+    "hintSeconds": 8,
+    "minimapRangeM": 190
+  },
+  "units": {
+    "mph": { "label": "MPH", "perMetreSecond": 2.23694 },
+    "kmh": { "label": "KM/H", "perMetreSecond": 3.6 }
+  },
+  "labels": {
+    "position": "Position",
+    "lap": "Lap",
+    "lapTimes": "Lap {n}",
+    "gates": "Gates",
+    "boost": "Boost",
+    "noStreet": "Off the map"
+  },
+  "callouts": {
+    "go": "GO!",
+    "nearMiss": "NEAR MISS",
+    "nearMissChain": "NEAR MISS x{count}",
+    "lap": "LAP {n}",
+    "finalLap": "FINAL LAP",
+    "lapDetail": "Last lap {time}",
+    "air": "AIR TIME",
+    "bigAir": "BIG AIR",
+    "airDetail": "{seconds} s",
+    "drift": "DRIFT",
+    "driftBanked": "DRIFT BANKED",
+    "wrongWay": "WRONG WAY",
+    "finish": "FINISH!",
+    "bigAirSeconds": 1.1,
+    "minAirSeconds": 0.45
+  },
+  "hints": {
+    "keyboard": [
+      ["Arrows / WASD", "drive"],
+      ["Space", "drift"],
+      ["Shift", "boost"],
+      ["C", "camera"],
+      ["R", "respawn"],
+      ["Esc", "pause"]
+    ],
+    "gamepad": [
+      ["RT / LT", "gas and brake"],
+      ["A / RB", "drift"],
+      ["X / B", "boost"],
+      ["Y", "camera"],
+      ["Back", "respawn"],
+      ["Start", "pause"]
+    ]
+  },
+  "pause": {
+    "title": "Paused",
+    "resume": "Resume",
+    "restart": "Restart race",
+    "quit": "Back to map"
+  },
+  "results": {
+    "title": "Race complete",
+    "placed": "You finished {place}",
+    "solo": "Your time",
+    "place": "Place",
+    "driver": "Driver",
+    "time": "Time",
+    "bestLap": "Best lap",
+    "racing": "Still racing",
+    "yourLaps": "Your laps",
+    "newBest": "New best",
+    "best": "Best {time}",
+    "restart": "Race again",
+    "quit": "Back to map"
+  }
+}

@@ -1,0 +1,113 @@
+import controls from "../../config/controls.json";
+import type { DriveInput } from "../sim/types";
+import { gamepadDrive, keyboardDrive, padSignature, pressedButtons } from "./drive-mapping";
+
+export type MenuAction = "pause" | "camera" | "respawn" | "mute";
+
+type PadMemory = { pressed: Set<number>; signature: string };
+
+const { keyboard, gamepad } = controls;
+const DRIVE_CODES = new Set(Object.values(keyboard.drive).flat());
+const ACTION_BY_CODE = new Map(
+  Object.entries(keyboard.actions).flatMap(([action, codes]) => codes.map((code) => [code, action as MenuAction])),
+);
+const TEXT_ENTRY = new Set(["INPUT", "SELECT", "TEXTAREA"]);
+
+export class Controls {
+  readonly #target: Window;
+  readonly #onAction: (action: MenuAction) => void;
+  readonly #keys = new Set<string>();
+  readonly #memory = new Map<number, PadMemory>();
+  #padIndex: number | undefined;
+  #usesGamepad = false;
+  #steer = 0;
+
+  constructor(target: Window, onAction: (action: MenuAction) => void) {
+    this.#target = target;
+    this.#onAction = onAction;
+    target.addEventListener("keydown", this.#onKeyDown);
+    target.addEventListener("keyup", this.#onKeyUp);
+    target.addEventListener("blur", this.#onBlur);
+  }
+
+  get usesGamepad(): boolean {
+    return this.#usesGamepad;
+  }
+
+  read(dt: number): DriveInput {
+    const pad = this.#pollPads();
+    const keys = keyboardDrive(this.#keys, this.#steer, dt);
+    this.#steer = keys.steer;
+    if (!this.#usesGamepad || !pad) return keys;
+    this.#steer = 0;
+    return gamepadDrive(pad);
+  }
+
+  rumble(strength: number, milliseconds: number): void {
+    if (!this.#usesGamepad || this.#padIndex === undefined) return;
+    const actuator = this.#target.navigator.getGamepads()[this.#padIndex]?.vibrationActuator;
+    const magnitude = Math.min(1, Math.max(0, strength));
+    actuator
+      ?.playEffect("dual-rumble", {
+        duration: milliseconds,
+        strongMagnitude: magnitude,
+        weakMagnitude: magnitude * gamepad.rumble.weakRatio,
+      })
+      .catch(() => undefined);
+  }
+
+  dispose(): void {
+    this.#target.removeEventListener("keydown", this.#onKeyDown);
+    this.#target.removeEventListener("keyup", this.#onKeyUp);
+    this.#target.removeEventListener("blur", this.#onBlur);
+    this.#keys.clear();
+  }
+
+  #pollPads(): Gamepad | undefined {
+    const pads = [...(this.#target.navigator.getGamepads?.() ?? [])].filter((pad): pad is Gamepad => !!pad?.connected);
+    for (const pad of pads) this.#watchPad(pad);
+    const active = pads.find((pad) => pad.index === this.#padIndex);
+    if (!active) {
+      this.#padIndex = undefined;
+      this.#usesGamepad = false;
+    }
+    return active;
+  }
+
+  #watchPad(pad: Gamepad): void {
+    const previous = this.#memory.get(pad.index) ?? { pressed: new Set<number>(), signature: "" };
+    const next = { pressed: pressedButtons(pad), signature: padSignature(pad) };
+    this.#memory.set(pad.index, next);
+    if (next.signature !== "" && next.signature !== previous.signature) {
+      this.#padIndex = pad.index;
+      this.#usesGamepad = true;
+    }
+    for (const [action, indices] of Object.entries(gamepad.actions)) {
+      const isNew = indices.some((index) => next.pressed.has(index) && !previous.pressed.has(index));
+      if (isNew) this.#onAction(action as MenuAction);
+    }
+  }
+
+  readonly #onKeyDown = (event: KeyboardEvent): void => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const tag = (event.target as Partial<HTMLElement> | null)?.tagName ?? "";
+    if (TEXT_ENTRY.has(tag)) return;
+    const action = ACTION_BY_CODE.get(event.code);
+    const isDrive = DRIVE_CODES.has(event.code);
+    if (!action && !isDrive) return;
+    this.#usesGamepad = false;
+    if (action && !event.repeat) this.#onAction(action);
+    if (!isDrive || tag === "BUTTON") return;
+    event.preventDefault();
+    this.#keys.add(event.code);
+  };
+
+  readonly #onKeyUp = (event: KeyboardEvent): void => {
+    this.#keys.delete(event.code);
+  };
+
+  readonly #onBlur = (): void => {
+    this.#keys.clear();
+    this.#steer = 0;
+  };
+}

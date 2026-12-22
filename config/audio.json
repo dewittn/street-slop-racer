@@ -1,0 +1,20 @@
+{
+  "masterVolume": 0.6,
+  "muteStorageKey": "streetview-racer.muted",
+  "engine": {
+    "volume": 0.2,
+    "gearTops": [13, 23, 33, 44, 55, 75],
+    "idleHz": 46,
+    "redlineHz": 148,
+    "shiftDownRatio": 0.86,
+    "shiftCutSeconds": 0.12,
+    "fullLoadAcceleration": 8,
+    "cutoffIdleHz": 320,
+    "cutoffRevHz": 1100,
+    "cutoffLoadHz": 900
+  },
+  "screech": { "volume": 0.16, "hz": 1150, "startSlip": 0.1, "fullSlip": 0.55, "fullSpeed": 18 },
+  "wind": { "volume": 0.14, "fullSpeed": 65, "hz": 750 },
+  "boost": { "volume": 0.16, "hz": 520 },
+  "effects": { "volume": 0.5, "scrapeGapSeconds": 0.18, "propGapSeconds": 0.08 }
+}

@@ -1,0 +1,116 @@
+import text from "../../../config/text/race.json";
+import type { Route } from "../../course/types";
+import type { RaceView } from "../../sim/types";
+import { el, fill } from "../dom";
+import { field, type Field } from "./fields";
+import { dashFill, formatTime, toDisplaySpeed } from "./format";
+import { currentLap, currentLapSeconds, gateProgress } from "./race-state";
+
+const { labels, settings, units } = text;
+const unit = units[settings.speedUnit as keyof typeof units];
+
+export class SpeedPanel {
+  readonly #speed = field("hud-speed-value", "0");
+  readonly #dashes = Array.from({ length: settings.boostDashes }, () => el("i", { class: "hud-dash" }));
+  readonly #fills: number[] = this.#dashes.map(() => 0);
+  readonly element = el("div", { class: "hud-corner hud-speed" }, [
+    el("div", { class: "hud-speed-row" }, [this.#speed.element, el("div", { class: "hud-label", text: unit.label })]),
+    el("div", { class: "hud-boost", attributes: { role: "img", "aria-label": labels.boost } }, this.#dashes),
+    el("div", { class: "hud-label", text: labels.boost }),
+  ]);
+  #isBoosting = false;
+
+  update({ player }: RaceView): void {
+    const { forwardSpeed, boostCharge, isBoosting } = player.vehicle;
+    this.#speed.set(String(toDisplaySpeed(forwardSpeed, unit.perMetreSecond)));
+    this.#dashes.forEach((dash, i) => {
+      const amount = dashFill(boostCharge, i, this.#dashes.length);
+      if (amount === this.#fills[i]) return;
+      this.#fills[i] = amount;
+      dash.style.setProperty("--fill", String(amount));
+    });
+    if (isBoosting === this.#isBoosting) return;
+    this.#isBoosting = isBoosting;
+    this.element.classList.toggle("is-boosting", isBoosting);
+  }
+}
+
+export class StandingPanel {
+  readonly #position = field("hud-big");
+  readonly #lap = field("hud-big");
+  readonly #positionBlock = block(labels.position, this.#position);
+  readonly #lapBlock = block(labels.lap, this.#lap);
+  readonly element = el("div", { class: "hud-corner hud-standing" }, [this.#positionBlock, this.#lapBlock]);
+
+  constructor(route: Route) {
+    this.#lapBlock.hidden = route.laps <= 1;
+  }
+
+  update({ player, racers }: RaceView, route: Route): void {
+    const isAlone = racers.length < 2;
+    if (this.#positionBlock.hidden !== isAlone) this.#positionBlock.hidden = isAlone;
+    const isEmpty = isAlone && route.laps <= 1;
+    if (this.element.hidden !== isEmpty) this.element.hidden = isEmpty;
+    this.#position.set(`${player.place}/${racers.length}`);
+    this.#lap.set(`${currentLap(route, player)}/${route.laps}`);
+  }
+}
+
+export class TimingPanel {
+  readonly #time = field("hud-big", formatTime(0));
+  readonly #gates = field("hud-small");
+  readonly #laps = el("div");
+  readonly #live = field("hud-small");
+  readonly element = el("div", { class: "hud-corner hud-timing" }, [
+    this.#time.element,
+    this.#gates.element,
+    this.#laps,
+    this.#live.element,
+  ]);
+  #lapCount = 0;
+
+  update({ time, player }: RaceView, route: Route): void {
+    this.#time.set(formatTime(player.finishTime ?? time));
+    const { passed, total } = gateProgress(route, player);
+    this.#gates.set(`${labels.gates} ${passed}/${total}`);
+    this.#syncLaps(player.lapTimes);
+    this.#live.show(route.laps > 1 && player.finishTime === undefined);
+    if (route.laps <= 1) return;
+    const name = fill(labels.lapTimes, { n: currentLap(route, player) });
+    this.#live.set(`${name}  ${formatTime(currentLapSeconds(time, player))}`);
+  }
+
+  #syncLaps(lapTimes: readonly number[]): void {
+    if (lapTimes.length === this.#lapCount) return;
+    this.#lapCount = lapTimes.length;
+    const rows = lapTimes.map((seconds, i) => {
+      const name = fill(labels.lapTimes, { n: i + 1 });
+      return el("div", { class: "hud-small hud-lap-done", text: `${name}  ${formatTime(seconds)}` });
+    });
+    this.#laps.replaceChildren(...rows.slice(-3));
+  }
+}
+
+export class Hints {
+  readonly element = el("div", { class: "hud-hints" });
+  #device: "keyboard" | "gamepad" | undefined;
+  #seconds = 0;
+
+  update(usesGamepad: boolean, isRacing: boolean, dt: number): void {
+    if (isRacing) this.#seconds += dt;
+    const isShown = this.#seconds < settings.hintSeconds;
+    if (this.element.hidden === isShown) this.element.hidden = !isShown;
+    const device = usesGamepad ? "gamepad" : "keyboard";
+    if (!isShown || device === this.#device) return;
+    this.#device = device;
+    this.element.replaceChildren(
+      ...text.hints[device].map(([key, action]) =>
+        el("span", { class: "hud-hint" }, [el("kbd", { text: key }), el("span", { text: action })]),
+      ),
+    );
+  }
+}
+
+function block(label: string, value: Field): HTMLElement {
+  return el("div", {}, [el("div", { class: "hud-label", text: label }), value.element]);
+}

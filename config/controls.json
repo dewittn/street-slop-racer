@@ -1,0 +1,47 @@
+{
+  "keyboard": {
+    "drive": {
+      "throttle": ["ArrowUp", "KeyW"],
+      "brake": ["ArrowDown", "KeyS"],
+      "left": ["ArrowLeft", "KeyA"],
+      "right": ["ArrowRight", "KeyD"],
+      "eBrake": ["Space"],
+      "boost": ["ShiftLeft", "ShiftRight"]
+    },
+    "actions": {
+      "camera": ["KeyC"],
+      "respawn": ["KeyR"],
+      "pause": ["KeyP", "Escape"],
+      "mute": ["KeyM"]
+    },
+    "steering": { "attackPerSecond": 4.5, "releasePerSecond": 7, "reversePerSecond": 10 }
+  },
+  "gamepad": {
+    "steerAxis": 0,
+    "stickDeadZone": 0.14,
+    "stickCurve": 1.6,
+    "triggerDeadZone": 0.05,
+    "drive": {
+      "throttle": [7],
+      "brake": [6],
+      "eBrake": [0, 5],
+      "boost": [2, 1]
+    },
+    "actions": {
+      "camera": [3],
+      "respawn": [8],
+      "pause": [9]
+    },
+    "rumble": { "weakRatio": 0.6 }
+  },
+  "menu": {
+    "confirm": [0],
+    "back": [1],
+    "previous": { "up": 12, "left": 14 },
+    "next": { "down": 13, "right": 15 },
+    "stickThreshold": 0.55,
+    "repeatDelayMs": 380,
+    "repeatEveryMs": 140,
+    "staleAfterMs": 250
+  }
+}

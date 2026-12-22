@@ -1,0 +1,86 @@
+import text from "../../../config/text/race.json";
+import type { RaceEvent } from "../../sim/types";
+import { el, fill } from "../dom";
+import { formatTime } from "./format";
+
+export type CalloutTone = "go" | "bonus" | "info";
+export type Callout = { title: string; detail?: string; tone: CalloutTone; seconds: number };
+
+const { callouts } = text;
+
+export function calloutFor(event: RaceEvent, laps: number): Callout | undefined {
+  switch (event.type) {
+    case "go":
+      return { title: callouts.go, tone: "go", seconds: 1 };
+    case "near-miss":
+      return { title: nearMissTitle(event.count), tone: "bonus", seconds: 1.1 };
+    case "lap":
+      return lapCallout(event.lap, event.seconds, laps);
+    case "landing":
+      return event.isPlayer ? airCallout(event.airTime) : undefined;
+    case "drift-end":
+      if (event.score < 1) return undefined;
+      return { title: callouts.driftBanked, detail: `+${Math.round(event.score)}`, tone: "bonus", seconds: 1.3 };
+    case "finish":
+      return event.isPlayer ? { title: callouts.finish, tone: "go", seconds: 2.5 } : undefined;
+    default:
+      return undefined;
+  }
+}
+
+function nearMissTitle(count: number): string {
+  return count > 1 ? fill(callouts.nearMissChain, { count }) : callouts.nearMiss;
+}
+
+function lapCallout(completed: number, seconds: number, laps: number): Callout | undefined {
+  const next = completed + 1;
+  if (next > laps) return undefined;
+  const title = next === laps ? callouts.finalLap : fill(callouts.lap, { n: next });
+  return { title, detail: fill(callouts.lapDetail, { time: formatTime(seconds) }), tone: "info", seconds: 2 };
+}
+
+function airCallout(airTime: number): Callout | undefined {
+  if (airTime < callouts.minAirSeconds) return undefined;
+  const title = airTime >= callouts.bigAirSeconds ? callouts.bigAir : callouts.air;
+  return { title, detail: fill(callouts.airDetail, { seconds: airTime.toFixed(1) }), tone: "bonus", seconds: 1.4 };
+}
+
+export class CalloutBanner {
+  readonly #title = el("div", { class: "hud-callout-title" });
+  readonly #detail = el("div", { class: "hud-callout-detail" });
+  readonly element = el("div", { class: "hud-callout", attributes: { "aria-live": "polite" } }, [
+    this.#title,
+    this.#detail,
+  ]);
+  #remaining = 0;
+
+  constructor() {
+    this.element.hidden = true;
+  }
+
+  show({ title, detail = "", tone, seconds }: Callout): void {
+    this.#remaining = seconds;
+    this.#title.textContent = title;
+    this.#detail.textContent = detail;
+    this.element.dataset.tone = tone;
+    this.element.hidden = false;
+    this.element.animate?.(
+      [
+        { transform: "scale(1.5) skewX(-8deg)", opacity: 0 },
+        { transform: "scale(1) skewX(-8deg)", opacity: 1 },
+      ],
+      { duration: 180, easing: "ease-out" },
+    );
+  }
+
+  tick(dt: number): void {
+    if (this.#remaining <= 0) return;
+    this.#remaining -= dt;
+    if (this.#remaining <= 0) this.element.hidden = true;
+  }
+
+  clear(): void {
+    this.#remaining = 0;
+    this.element.hidden = true;
+  }
+}

@@ -11,24 +11,35 @@
   "steerResponse": 9,
   "yawResponse": 9,
   "gripRecovery": 7.5,
-  "speedKeptInSlide": 0.86,
-  "offRoad": { "topSpeedFactor": 0.72, "gripFactor": 0.72, "drag": 0.35 },
-  "drift": {
-    "minSpeed": 8,
-    "minSteer": 0.15,
-    "kickYaw": 1.15,
-    "yawFactor": 1.55,
-    "counterSteerFactor": 1.35,
-    "maxAngle": 1.02,
-    "angleSpring": 5.5,
-    "exitAngle": 0.13,
-    "exitSeconds": 0.22,
-    "eBrakeDeceleration": 5.5,
-    "throttleHold": 0.5,
-    "scorePerSecond": 420,
-    "boostPerSecond": 0.17
+  "speedKeptInSlide": 0.8,
+  "offRoad": {
+    "topSpeedFactor": 0.72,
+    "gripFactor": 0.72,
+    "drag": 0.35
   },
-  "boost": { "topSpeedFactor": 1.28, "accelerationFactor": 1.9, "drainPerSecond": 0.27, "minToStart": 0.08, "initial": 0.35 },
+  "drift": {
+    "minSpeed": 7,
+    "minSteer": 0.15,
+    "kickYaw": 1.3,
+    "neutralSteer": 0.15,
+    "eBrakeAngleFactor": 1.15,
+    "angleResponse": 4.6,
+    "enginePush": 0.62,
+    "maxAngle": 0.95,
+    "exitAngle": 0.14,
+    "exitSeconds": 0.12,
+    "eBrakeDeceleration": 9,
+    "coastDeceleration": 3,
+    "scorePerSecond": 420,
+    "boostPerSecond": 0.2
+  },
+  "boost": {
+    "topSpeedFactor": 1.28,
+    "accelerationFactor": 1.9,
+    "drainPerSecond": 0.27,
+    "minToStart": 0.08,
+    "initial": 0.35
+  },
   "collision": {
     "bodyRadius": 0.95,
     "bodyOffsets": [1.35, 0, -1.35],

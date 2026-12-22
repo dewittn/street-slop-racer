@@ -22,6 +22,7 @@ export class Vehicle {
   readonly state: VehicleState;
   readonly spec: CarSpec;
   #straightSeconds = 0;
+  #driftSide = 0;
 
   constructor(spec: CarSpec, place: { x: number; z: number; heading: number }, ground: Ground) {
     this.spec = spec;
@@ -94,7 +95,8 @@ export class Vehicle {
     const { state, spec } = this;
     const surface = isOnRoad ? 1 : offRoad.topSpeedFactor;
     const top = (spec.topSpeedKmh / KMH_PER_MS) * surface * (state.isBoosting ? boost.topSpeedFactor * spec.boost : 1);
-    const push = spec.acceleration * (state.isBoosting ? boost.accelerationFactor : 1);
+    const slide = state.isDrifting ? drift.enginePush : 1;
+    const push = spec.acceleration * slide * (state.isBoosting ? boost.accelerationFactor : 1);
     const throttle = state.isBoosting ? 1 : input.throttle;
     let change = -forward * (physics.rollingDrag * 0.05 + (isOnRoad ? 0 : offRoad.drag)) * dt;
     if (forward < top) change += throttle * push * (1 - (Math.max(0, forward) / top) ** 2) * dt;
@@ -109,8 +111,7 @@ export class Vehicle {
   }
 
   #slowInSlide(input: DriveInput, forward: number, dt: number): number {
-    const held = input.throttle * drift.throttleHold;
-    const deceleration = input.eBrake ? drift.eBrakeDeceleration * (1 - held) : 1.2 * (1 - input.throttle);
+    const deceleration = input.eBrake ? drift.eBrakeDeceleration : drift.coastDeceleration * (1 - input.throttle);
     return forward - Math.sign(forward) * Math.min(Math.abs(forward), deceleration * dt);
   }
 
@@ -124,33 +125,41 @@ export class Vehicle {
   #updateDrift(input: DriveInput, forward: number, sideways: number, dt: number): void {
     const { state } = this;
     const canSlide = forward > drift.minSpeed;
+    const wantsNewSide = input.eBrake && Math.abs(state.steer) > drift.minSteer;
     if (!state.isDrifting) {
-      if (!canSlide || !input.eBrake || Math.abs(state.steer) < drift.minSteer) return;
+      if (!canSlide || !wantsNewSide) return;
       state.isDrifting = true;
-      state.yawRate += Math.sign(state.steer) * drift.kickYaw;
       this.#straightSeconds = 0;
+      this.#kickTowards(Math.sign(state.steer));
       return;
     }
-    const angle = Math.abs(Math.atan2(sideways, Math.max(1, forward)));
-    const isStraight = angle < drift.exitAngle && !input.eBrake;
+    if (wantsNewSide && Math.sign(state.steer) !== this.#driftSide) this.#kickTowards(Math.sign(state.steer));
+    const isStraight = Math.abs(slideAngle(forward, sideways)) < drift.exitAngle && !input.eBrake;
     this.#straightSeconds = isStraight ? this.#straightSeconds + dt : 0;
     if (!canSlide || this.#straightSeconds > drift.exitSeconds) state.isDrifting = false;
   }
 
+  #kickTowards(side: number): void {
+    this.#driftSide = side;
+    this.state.yawRate += side * drift.kickYaw;
+  }
+
   #targetYaw(input: DriveInput, forward: number, sideways: number): number {
-    const { state, spec } = this;
     const speed = Math.abs(forward);
     if (speed < STANDSTILL) return 0;
-    const tightest = Math.min(speed / spec.turnRadiusM, spec.grip / speed);
-    const yaw = state.steer * tightest * Math.sign(forward);
-    if (!state.isDrifting) return yaw;
+    if (this.state.isDrifting) return this.#slideYaw(input, forward, sideways);
+    const tightest = Math.min(speed / this.spec.turnRadiusM, this.spec.grip / speed);
+    return this.state.steer * tightest * Math.sign(forward);
+  }
 
-    const angle = Math.atan2(-sideways, Math.max(1, forward));
-    const isCountering = Math.sign(state.steer) !== Math.sign(angle) && Math.abs(state.steer) > 0.05;
-    const steered = yaw * (isCountering ? drift.counterSteerFactor : drift.yawFactor);
-    const excess = Math.max(0, Math.abs(angle) - drift.maxAngle);
-    const straighten = input.eBrake || Math.abs(state.steer) > 0.05 ? 0 : angle * 1.6;
-    return steered - Math.sign(angle) * excess * drift.angleSpring - straighten;
+  #slideYaw(input: DriveInput, forward: number, sideways: number): number {
+    const angle = slideAngle(forward, sideways);
+    const steerIn = this.state.steer * this.#driftSide;
+    const depth = Math.max(0, (steerIn + drift.neutralSteer) / (1 + drift.neutralSteer));
+    const reach = this.spec.driftAngle * (input.eBrake ? drift.eBrakeAngleFactor : 1);
+    const wanted = this.#driftSide * depth * reach;
+    const pathTurn = this.spec.driftGrip * Math.sin(angle) * Math.cos(angle);
+    return pathTurn + (wanted - angle) * drift.angleResponse;
   }
 
   #slope(ground: Ground): number {
@@ -223,6 +232,10 @@ export class Vehicle {
     const sideways = state.vx * cos + state.vz * sin;
     state.slipAngle = this.speed > 2 ? Math.atan2(sideways, Math.abs(state.forwardSpeed)) : 0;
   }
+}
+
+function slideAngle(forward: number, sideways: number): number {
+  return Math.atan2(-sideways, Math.max(1, forward));
 }
 
 function blend(rate: number, dt: number): number {

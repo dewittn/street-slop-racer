@@ -1,0 +1,100 @@
+import { describe, expect, test } from "bun:test";
+import { Controls, type MenuAction } from "../src/input/controls";
+import { applyDeadZone, gamepadDrive, keyboardDrive, padSignature, rampSteer, shapeStick } from "../src/input/drive-mapping";
+import { menuCommands, stepIndex } from "../src/input/menu-navigation";
+
+function pad(axes: number[] = [0, 0], values: Record<number, number> = {}) {
+  const buttons = Array.from({ length: 17 }, (_, i) => ({ value: values[i] ?? 0, pressed: (values[i] ?? 0) > 0.5 }));
+  return { axes, buttons, index: 0, connected: true };
+}
+
+function setup() {
+  const pads: ReturnType<typeof pad>[] = [];
+  const target = Object.assign(new EventTarget(), { navigator: { getGamepads: () => pads } });
+  const actions: MenuAction[] = [];
+  const controls = new Controls(target as unknown as Window, (action) => actions.push(action));
+  const press = (code: string, extra: object = {}) => {
+    const event = Object.assign(new Event("keydown", { cancelable: true }), { code, ...extra });
+    target.dispatchEvent(event);
+    return event;
+  };
+  return { pads, target, actions, controls, press };
+}
+
+describe("shaping", () => {
+  test("dead zone removes drift and rescales the rest", () => {
+    expect(applyDeadZone(0.1, 0.2)).toBe(0);
+    expect(applyDeadZone(1, 0.2)).toBe(1);
+    expect(applyDeadZone(-0.6, 0.2)).toBeCloseTo(-0.5);
+  });
+
+  test("stick curve is gentle near the centre and keeps its sign", () => {
+    expect(shapeStick(0.5, 0, 2)).toBe(0.25);
+    expect(shapeStick(-0.5, 0, 2)).toBe(-0.25);
+  });
+
+  test("keyboard steering ramps, releases and reverses without overshoot", () => {
+    const first = rampSteer(0, 1, 0.1);
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(1);
+    expect(rampSteer(0.5, 0, 10)).toBe(0);
+    expect(rampSteer(0.5, -1, 0.05)).toBeLessThan(rampSteer(0.5, 0, 0.05));
+  });
+});
+
+describe("mapping", () => {
+  test("keys become a drive input", () => {
+    const input = keyboardDrive(new Set(["KeyW", "ArrowRight", "Space", "ShiftRight"]), 0, 1);
+    expect(input).toEqual({ throttle: 1, brake: 0, steer: 1, eBrake: true, boost: true });
+  });
+
+  test("pad triggers are analog and either button pulls the e-brake", () => {
+    const input = gamepadDrive(pad([1, 0], { 7: 0.525, 6: 1, 5: 1, 1: 1 }));
+    expect(input.throttle).toBeCloseTo(0.5);
+    expect(input).toMatchObject({ brake: 1, steer: 1, eBrake: true, boost: true });
+    expect(padSignature(pad([0.05, 0]))).toBe("");
+  });
+
+  test("menu commands and focus stepping", () => {
+    expect([...menuCommands(pad([0, 0.9], { 0: 1 }))].sort()).toEqual(["confirm", "next"]);
+    expect([...menuCommands(pad([0, 0], { 14: 1, 1: 1 }))].sort()).toEqual(["back", "previous"]);
+    expect(stepIndex(-1, 1, 3)).toBe(0);
+    expect(stepIndex(-1, -1, 3)).toBe(2);
+    expect(stepIndex(2, 1, 3)).toBe(0);
+  });
+});
+
+describe("Controls", () => {
+  test("blur releases every key", () => {
+    const { controls, press, target } = setup();
+    expect(press("ArrowUp").defaultPrevented).toBe(true);
+    expect(controls.read(0.1).throttle).toBe(1);
+    target.dispatchEvent(new Event("blur"));
+    expect(controls.read(0.1).throttle).toBe(0);
+  });
+
+  test("actions fire once, ignoring repeats and browser shortcuts", () => {
+    const { actions, press } = setup();
+    press("Escape");
+    press("KeyM", { repeat: true });
+    press("KeyR", { metaKey: true });
+    expect(actions).toEqual(["pause"]);
+  });
+
+  test("the last device used wins, and unplugging falls back to keys", () => {
+    const { controls, press, pads, actions } = setup();
+    pads.push(pad([0, 0], { 7: 1, 9: 1 }));
+    expect(controls.read(0.1).throttle).toBe(1);
+    expect(controls.usesGamepad).toBe(true);
+    controls.read(0.1);
+    expect(actions).toEqual(["pause"]);
+    press("KeyS");
+    expect(controls.read(0.1)).toMatchObject({ throttle: 0, brake: 1 });
+    expect(controls.usesGamepad).toBe(false);
+    pads[0] = pad([-1, 0]);
+    expect(controls.read(0.1).steer).toBe(-1);
+    pads.length = 0;
+    expect(controls.read(0.1).brake).toBe(1);
+    expect(controls.usesGamepad).toBe(false);
+  });
+});

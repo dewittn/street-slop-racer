@@ -1,0 +1,21 @@
+export function formatTime(seconds: number): string {
+  const hundredths = Math.max(0, Math.floor(seconds * 100 + 1e-6));
+  const minutes = Math.floor(hundredths / 6000);
+  const rest = ((hundredths % 6000) / 100).toFixed(2).padStart(5, "0");
+  return `${minutes}:${rest}`;
+}
+
+export function ordinal(place: number): string {
+  const teens = place % 100 >= 11 && place % 100 <= 13;
+  const suffix = teens ? "th" : (["th", "st", "nd", "rd"][place % 10] ?? "th");
+  return `${place}${suffix}`;
+}
+
+export function toDisplaySpeed(metresPerSecond: number, perMetreSecond: number): number {
+  return Math.round(Math.abs(metresPerSecond) * perMetreSecond);
+}
+
+export function dashFill(charge: number, index: number, count: number): number {
+  const filled = Math.min(1, Math.max(0, charge)) * count - index;
+  return Math.round(Math.min(1, Math.max(0, filled)) * 20) / 20;
+}

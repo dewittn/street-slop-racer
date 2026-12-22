@@ -275,7 +275,8 @@ export class Race implements RaceView {
   #trackProgress(route: Route, s: number, isPlayer: boolean, start: VehicleState): CourseProgress {
     const guide = new Progress(route, s);
     if (!this.#openCourse) return guide;
-    return isPlayer ? new FreeProgress(this.#openCourse, guide, start) : new OpenProgress(this.#openCourse, guide, start);
+    if (isPlayer) return new FreeProgress(this.#openCourse, guide, start);
+    return new OpenProgress(this.#openCourse, guide, start, new Set(route.edgeIds));
   }
 
   #lineUp(): Driver[] {

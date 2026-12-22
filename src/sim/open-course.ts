@@ -6,6 +6,7 @@ import { RoadLocator, type RoadSpot } from "./road-locator";
 import type { VehicleState } from "./types";
 
 export type Place = { x: number; y: number; z: number; heading: number };
+export type Whereabouts = { current?: RoadEdge; routeEdges?: ReadonlySet<number> };
 
 const GATE_REACH_M = 2.5;
 const GATE_SIDE_MARGIN_M = 5;
@@ -38,8 +39,9 @@ export class OpenCourse {
     return this.#gates.length - 1;
   }
 
-  locate(vehicle: VehicleState, nextGate: number, current?: RoadEdge): RoadSpot | undefined {
-    const spots = this.#locator.spotsUnder(vehicle, ({ id }) => !this.#closedEdges.has(id), current);
+  locate(vehicle: VehicleState, nextGate: number, { current, routeEdges }: Whereabouts): RoadSpot | undefined {
+    const isPossible = ({ id }: RoadEdge) => routeEdges?.has(id) ?? !this.#closedEdges.has(id);
+    const spots = this.#locator.spotsUnder(vehicle, isPossible, current);
     const distances = spots.map((spot) => this.distanceLeft(spot, nextGate));
     return spots[distances.indexOf(Math.min(...distances))];
   }

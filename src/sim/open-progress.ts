@@ -13,11 +13,13 @@ export class OpenProgress implements CourseProgress {
   protected readonly guide: Progress;
   protected lastSpot?: RoadSpot;
   #distanceLeft: number;
+  readonly #routeEdges?: ReadonlySet<number>;
   #currentEdge?: RoadEdge;
 
-  constructor(course: OpenCourse, guide: Progress, start: VehicleState) {
+  constructor(course: OpenCourse, guide: Progress, start: VehicleState, routeEdges?: ReadonlySet<number>) {
     this.course = course;
     this.guide = guide;
+    this.#routeEdges = routeEdges;
     this.#distanceLeft = course.raceLength;
     this.#measure(start, 1);
   }
@@ -61,7 +63,7 @@ export class OpenProgress implements CourseProgress {
   }
 
   #measure(vehicle: VehicleState, nextGate: number): void {
-    const spot = this.course.locate(vehicle, nextGate, this.#currentEdge);
+    const spot = this.course.locate(vehicle, nextGate, { current: this.#currentEdge, routeEdges: this.#routeEdges });
     if (!spot) return;
     this.#currentEdge = spot.edge;
     if (vehicle.isGrounded && spot.gap < ON_ROAD_M) this.lastSpot = spot;

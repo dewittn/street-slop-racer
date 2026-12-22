@@ -46,6 +46,11 @@ hint on the map. `route.turns` is empty, and gates count from either direction. 
 driving distance to the finish over open streets, through any checkpoints they still have to pass. The next target is
 always `route.gates[racer.nextGate]`.
 
+`RoadLocator` decides which street a car is on. It never picks a bridge overhead, and at a corner it takes whichever
+street is the shorter drive. Rivals get their own routes from `planRivalRoutes`, tuned by `openRoutes` in
+`config/rivals.json`. The fastest rivals take the longest routes. Where no good alternative exists, rivals share the
+shortest way.
+
 ## Rules for the code
 
 - No comments. ESLint enforces this. Name things so they aren't needed, and put quirks in `docs/`.

@@ -1,0 +1,65 @@
+# Street View Racer
+
+Pick a square of the real world, draw a course on its streets, and race it. An arcade racer in the browser, with
+drifting, boost, hill jumps and traffic.
+
+## Play
+
+```bash
+bun install
+bun run dev
+```
+
+Open <http://127.0.0.1:5180>.
+
+1. **Find** a place and frame the area you want.
+2. **Build** a course: set a start, checkpoints and a finish, or make it a circuit. Erase streets to close them.
+3. **Race**: choose traffic, rivals and a car.
+
+The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on how busy
+the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.
+Courses and best times are saved in your browser.
+
+## Controls
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Steer | Left and right arrows, or A and D | Left stick |
+| Gas and brake | Up and down arrows, or W and S | RT and LT |
+| E-brake (drift) | Space | A or RB |
+| Boost | Shift | X or B |
+| Camera | C | Y |
+| Back to the course | R | Back |
+| Pause | Esc or P | Start |
+| Mute | M | |
+
+To drift, turn in and tap the e-brake above about 25 km/h. Steer into the slide to deepen it, and steer the other way to
+catch it. Drifts, near misses and jumps fill the boost meter.
+
+## Change things
+
+| File | What it controls |
+|---|---|
+| `config/cars.json` | Cars, rivals and their stats |
+| `config/physics.json` | Gravity, grip, drifting, boost and crashes |
+| `config/race.json` | Traffic levels, laps and rivals |
+| `config/traffic.json` | How other drivers behave |
+| `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
+| `config/controls.json` | Key and gamepad bindings |
+| `config/text/` | Wording |
+
+## Develop
+
+```bash
+bun run check
+```
+
+This runs the type checker, ESLint and the tests. The tests race whole courses through a saved copy of Russian Hill in San
+Francisco, so they need no network. See [docs/architecture.md](docs/architecture.md) for how it fits together.
+
+## Data and privacy
+
+Streets, buildings and place search come from OpenStreetMap (© OpenStreetMap contributors, ODbL), elevation from Mapzen
+terrain tiles on AWS, and the map picture from OpenFreeMap. The places you search for and the squares you choose are sent
+to those services. The public servers are meant for light, personal use, so a public release would need its own copy of the
+data.

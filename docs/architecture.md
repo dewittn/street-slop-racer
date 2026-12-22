@@ -40,7 +40,7 @@ extracting roads or collision shapes from its tiles.
 ## Look
 
 - Bright late-afternoon arcade style, clean shapes, saturated but believable colours.
-- The interface borrows from real road signs: Overpass typeface (drawn from Highway Gothic), guide-sign green, lane
+- The interface borrows from real road signs: Overpass typeface (based on Highway Gothic), guide-sign green, lane
   yellow, and construction orange for closed streets. The signature element is the green street-name blade that shows
   the real street you are driving on.
 - Colours and spacing come from the custom properties in `src/styles/base.css`.

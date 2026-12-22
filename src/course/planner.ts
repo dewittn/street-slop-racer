@@ -2,16 +2,17 @@ import rules from "../../config/race.json";
 import { Polyline, distance } from "../geo/polyline";
 import type { Point } from "../geo/projection";
 import { nearestRoad, type RoadNetwork } from "../world/road-network";
-import { findPath, type Heading, type Span } from "./path-search";
+import { findPath, type Heading, type PathLimits, type Span } from "./path-search";
 import type { Anchor, CourseDraft, Gate, GateKind, Route, RoutePlan, RouteProblem, Turn } from "./types";
 
-type Leg = { spans: Span[]; endsAt: number };
+export type Leg = { spans: Span[]; endsAt: number };
+export type LegStyle = { startHeading?: Heading; dislike?: (edgeId: number) => number; trunk?: Span[] };
 type Frame = Pick<Route, "line" | "isCircuit" | "startS" | "lapLength">;
 type Course = { line: Polyline; spans: Span[]; stops: number[] };
 
 const DEFAULT_SNAP_M = 60;
 const REVERSED_LOOP_COST_M = 5000;
-const GRID_DEPTH_M = 30;
+export const GRID_DEPTH_M = 30;
 const FINISH_MARGIN_M = 1;
 const SAMPLE_M = 4;
 const SMOOTH_REACH = 2;
@@ -35,7 +36,12 @@ export function planRoute(network: RoadNetwork, draft: CourseDraft): RoutePlan {
   const missing = missingPiece(draft);
   if (missing) return { problem: missing };
 
-  const course = traceCourse(network, draft);
+  const legs = draft.isCircuit ? shortestLoop(network, draft) : traceLegs(network, draft);
+  return legs ? routeAlong(network, draft, legs) : { problem: "no-path" };
+}
+
+export function routeAlong(network: RoadNetwork, draft: CourseDraft, legs: Leg[]): RoutePlan {
+  const course = joinLegs(network, draft, legs);
   if (!course) return { problem: "no-path" };
   if (course.line.length < rules.minRouteM) return { problem: "too-short" };
   return { route: describeRoute(network, course, draft) };
@@ -47,9 +53,7 @@ function missingPiece({ start, finish, stops, isCircuit }: CourseDraft): RoutePr
   return finish ? undefined : "needs-finish";
 }
 
-function traceCourse(network: RoadNetwork, draft: CourseDraft): Course | undefined {
-  const legs = draft.isCircuit ? shortestLoop(network, draft) : traceLegs(network, draft);
-  if (!legs) return undefined;
+function joinLegs(network: RoadNetwork, draft: CourseDraft, legs: Leg[]): Course | undefined {
   const travelled = legs[legs.length - 1].endsAt;
   const spans = legs.flatMap((leg) => leg.spans);
   const raw = pointsAlong(network, spans);
@@ -64,8 +68,8 @@ function traceCourse(network: RoadNetwork, draft: CourseDraft): Course | undefin
 }
 
 function shortestLoop(network: RoadNetwork, draft: CourseDraft): Leg[] | undefined {
-  const loops = ([1, -1] as const).flatMap((heading) => {
-    const legs = traceLegs(network, draft, heading);
+  const loops = ([1, -1] as const).flatMap((startHeading) => {
+    const legs = traceLegs(network, draft, { startHeading });
     return legs ? [legs] : [];
   });
   const lengthOf = (legs: Leg[]) => legs[legs.length - 1].endsAt + (closesSmoothly(legs) ? 0 : REVERSED_LOOP_COST_M);
@@ -77,7 +81,8 @@ function closesSmoothly(legs: Leg[]): boolean {
   return legs[0].spans[0].heading === spans[spans.length - 1].heading;
 }
 
-function traceLegs(network: RoadNetwork, draft: CourseDraft, startHeading?: Heading): Leg[] | undefined {
+export function traceLegs(network: RoadNetwork, draft: CourseDraft, style: LegStyle = {}): Leg[] | undefined {
+  const { startHeading, dislike, trunk } = style;
   const { start, finish, stops, isCircuit, closedEdges } = draft;
   const anchors = [start, ...stops, isCircuit ? start : finish] as Anchor[];
   const legs: Leg[] = [];
@@ -85,13 +90,22 @@ function traceLegs(network: RoadNetwork, draft: CourseDraft, startHeading?: Head
   let endsAt = 0;
   for (let i = 0; i < anchors.length - 1; i++) {
     const arriveHeading = i === anchors.length - 2 ? startHeading : undefined;
-    const spans = findPath(network, anchors[i], anchors[i + 1], { closedEdges, leaveHeading, arriveHeading });
+    const limits = { closedEdges, leaveHeading, arriveHeading, dislike };
+    const spans = i === 0 && trunk ? extendTrunk(network, trunk, anchors[1], limits) : findPath(network, anchors[i], anchors[i + 1], limits);
     if (!spans) return undefined;
     endsAt += spans.reduce((total, { fromS, toS }) => total + Math.abs(toS - fromS), 0);
     leaveHeading = spans[spans.length - 1].heading;
     legs.push({ spans, endsAt });
   }
   return legs;
+}
+
+function extendTrunk(network: RoadNetwork, trunk: Span[], to: Anchor, limits: PathLimits): Span[] | undefined {
+  const { edgeId, toS, heading } = trunk[trunk.length - 1];
+  if (edgeId === to.edgeId && toS === to.s) return trunk;
+  const from = { ...network.edges[edgeId].line.at(toS), edgeId, s: toS };
+  const rest = findPath(network, from, to, { ...limits, leaveHeading: heading });
+  return rest && [...trunk, ...rest.filter((span) => span.fromS !== span.toS)];
 }
 
 function pointsAlong(network: RoadNetwork, spans: Span[]): Point[] {

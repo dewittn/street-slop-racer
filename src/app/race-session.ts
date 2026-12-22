@@ -1,5 +1,6 @@
 import text from "../../config/text/app.json";
 import { RaceAudio } from "../audio/race-audio";
+import { planRivalRoutes } from "../course/rival-routes";
 import type { RaceRequest } from "../course/types";
 import { Controls, type MenuAction } from "../input/controls";
 import { MenuNavigation } from "../input/menu-navigation";
@@ -46,11 +47,13 @@ export class RaceSession {
   constructor(options: RaceSessionOptions) {
     this.#options = options;
     const { root, request, loaded, onRestart, onQuit } = options;
-    const { route, setup, draft } = request;
+    const { route, setup, draft, network } = request;
     const canvas = el("canvas");
     const hudRoot = el("div");
     root.replaceChildren(canvas, hudRoot, el("p", { class: "race-credit", text: text.attribution }));
-    this.race = new Race({ city: loaded.city, route, setup, closedEdges: draft.closedEdges, playerName: text.playerName });
+    const rivalRoutes = route.isOpen ? planRivalRoutes(network, draft, setup.rivals) : [];
+    const course = { city: loaded.city, route, rivalRoutes, closedEdges: draft.closedEdges };
+    this.race = new Race({ ...course, setup, playerName: text.playerName });
     this.#renderer = new RaceRenderer(canvas, loaded.city, route, loaded.view, this.race);
     this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, onResume: () => this.#setPaused(false), onRestart, onQuit });
     this.#controls = new Controls(window, (action) => this.#handleAction(action));

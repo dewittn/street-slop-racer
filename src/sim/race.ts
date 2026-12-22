@@ -12,13 +12,23 @@ import { closureWalls } from "./closures";
 import { collideBodies, collideWithWalls, type Impact } from "./collision";
 import { Driver } from "./driver";
 import { NearMissWatch } from "./near-miss";
-import { Progress } from "./progress";
+import { OpenCourse, type Place } from "./open-course";
+import { FreeProgress, OpenProgress } from "./open-progress";
+import { Progress, type CourseProgress } from "./progress";
+import { RoadLocator } from "./road-locator";
 import { Traffic } from "./traffic";
 import type { TrafficDriver } from "./traffic-driver";
-import type { DriveInput, RaceEvent, RacePhase, RaceView, TrafficCar } from "./types";
+import type { DriveInput, RaceEvent, RacePhase, RaceView, TrafficCar, VehicleState } from "./types";
 import { NO_INPUT } from "./vehicle";
 
-export type RaceOptions = { city: City; route: Route; setup: RaceSetup; closedEdges: ReadonlySet<number>; playerName: string };
+export type RaceOptions = {
+  city: City;
+  route: Route;
+  rivalRoutes?: readonly Route[];
+  setup: RaceSetup;
+  closedEdges: ReadonlySet<number>;
+  playerName: string;
+};
 
 const PROP_CELL_M = 10;
 const GRID_ROW_M = 7.5;
@@ -35,7 +45,9 @@ export class Race implements RaceView {
   readonly racers: Driver[];
   readonly brokenProps = new Set<number>();
   readonly #options: RaceOptions;
-  readonly #plan: SpeedPlan;
+  readonly #plans = new Map<Route, SpeedPlan>();
+  readonly #locator: RoadLocator;
+  readonly #openCourse?: OpenCourse;
   readonly #traffic: Traffic;
   readonly #closures: SpatialGrid<Wall>;
   readonly #props = new SpatialGrid<Prop>(PROP_CELL_M);
@@ -46,7 +58,8 @@ export class Race implements RaceView {
 
   constructor(options: RaceOptions) {
     this.#options = options;
-    this.#plan = planSpeeds(options.route, (x, z) => options.city.ground.heightAt(x, z, Infinity));
+    this.#locator = new RoadLocator(options.city);
+    if (options.route.isOpen) this.#openCourse = new OpenCourse(options.city, options.route, options.closedEdges);
     this.#closures = closureWalls(options.city, options.closedEdges);
     for (const prop of options.city.props) {
       this.#props.insert(prop, { minX: prop.x, maxX: prop.x, minZ: prop.z, maxZ: prop.z });
@@ -128,7 +141,7 @@ export class Race implements RaceView {
   #rescueWhenStuck(racer: Driver, dt: number): void {
     const isStuck = racer.car.speed < pace.stuckSpeed || racer.progress.distanceFromRoute > pace.lostDistanceM;
     racer.stuckFor = isStuck ? racer.stuckFor + dt : 0;
-    if (racer.stuckFor > pace.stuckSeconds) this.#respawn(racer, racer.rescueDistance());
+    if (racer.stuckFor > pace.stuckSeconds) this.#moveAlongRoute(racer, racer.rescueDistance());
   }
 
   #inputFor(racer: Driver, input: DriveInput | undefined, dt: number): DriveInput {
@@ -232,33 +245,58 @@ export class Race implements RaceView {
     if (count > 0 && this.phase === "racing") this.#events.push({ type: "near-miss", count });
   }
 
-  #respawn(racer: Driver, ahead = 0): void {
-    racer.moveTo(this.#poseOnRoute(racer.progress.routeS - RESPAWN_BACK_M + ahead, 0), this.#options.city);
+  #respawn(racer: Driver): void {
+    const place = racer.progress.respawnPlace();
+    if (place) this.#moveTo(racer, place);
+    else this.#moveAlongRoute(racer, 0);
+  }
+
+  #moveAlongRoute(racer: Driver, ahead: number): void {
+    this.#moveTo(racer, this.#placeOnRoute(racer.route, racer.progress.routeS - RESPAWN_BACK_M + ahead, 0));
+  }
+
+  #moveTo(racer: Driver, place: Place): void {
+    racer.moveTo(place, this.#options.city);
     this.#events.push({ type: "respawn", racerId: racer.id, isPlayer: racer.isPlayer });
   }
 
-  #poseOnRoute(s: number, side: number): { x: number; z: number; heading: number } {
-    const { route } = this.#options;
-    const pose = route.line.offsetAt(wrapRouteS(route, s), side);
-    return { x: pose.x, z: pose.z, heading: Math.atan2(pose.dirX, -pose.dirZ) };
+  #placeOnRoute(route: Route, s: number, side: number): Place {
+    const { x, z, dirX, dirZ } = route.line.offsetAt(wrapRouteS(route, s), side);
+    return { x, z, y: this.#locator.heightOnRoute({ x, z }, route.edgeIds) ?? Infinity, heading: Math.atan2(dirX, -dirZ) };
+  }
+
+  #planFor(route: Route): SpeedPlan {
+    const known = this.#plans.get(route);
+    if (known) return known;
+    const plan = planSpeeds(route, (point) => this.#locator.heightOnRoute(point, route.edgeIds) ?? 0);
+    this.#plans.set(route, plan);
+    return plan;
+  }
+
+  #trackProgress(route: Route, s: number, isPlayer: boolean, start: VehicleState): CourseProgress {
+    const guide = new Progress(route, s);
+    if (!this.#openCourse) return guide;
+    return isPlayer ? new FreeProgress(this.#openCourse, guide, start) : new OpenProgress(this.#openCourse, guide, start);
   }
 
   #lineUp(): Driver[] {
-    const { setup, playerName, route } = this.#options;
+    const { setup, playerName, route: main, rivalRoutes = [] } = this.#options;
     const player = findCar(setup.carId);
     const field = [
       { name: playerName, carId: player.id, paint: player.paint, skill: PLAYER_SKILL },
       ...rivals.slice(0, setup.rivals),
     ];
-    const laneOffset = Math.min(2.4, Math.max(1.2, route.gates[0].halfWidth / 2 - 0.6));
+    const laneOffset = Math.min(2.4, Math.max(1.2, main.gates[0].halfWidth / 2 - 0.6));
     return field.map(({ name, carId, paint, skill }, id) => {
       const slot = id === 0 ? field.length - 1 : id - 1;
       const side = field.length === 1 ? 0 : slot % 2 === 0 ? -laneOffset : laneOffset;
+      const route = (id > 0 && rivalRoutes[id - 1]) || main;
       const s = route.startS - GRID_FRONT_M - Math.floor(slot / 2) * GRID_ROW_M - (slot % 2) * 2;
-      const place = this.#poseOnRoute(s, side);
-      const autopilot = new Autopilot(route, this.#plan, skill, side * 0.6);
-      const driver = { id, name, isPlayer: id === 0, spec: findCar(carId), paint, place, autopilot };
-      return new Driver({ ...driver, progress: new Progress(route, s) }, this.#options.city);
+      const isPlayer = id === 0;
+      const place = this.#placeOnRoute(route, s, side);
+      const autopilot = new Autopilot(route, this.#planFor(route), skill, side * 0.6);
+      const trackProgress = (start: VehicleState) => this.#trackProgress(route, s, isPlayer, start);
+      return new Driver({ id, name, isPlayer, spec: findCar(carId), paint, place, route, autopilot, trackProgress }, this.#options.city);
     });
   }
 

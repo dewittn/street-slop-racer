@@ -3,7 +3,9 @@ import rules from "../../config/scoring.json";
 import type { City } from "../world/city";
 import type { Autopilot } from "./autopilot";
 import type { CarSpec } from "./cars";
-import type { Progress } from "./progress";
+import type { Route } from "../course/types";
+import type { Place } from "./open-course";
+import type { CourseProgress } from "./progress";
 import type { DriveInput, Racer, RaceEvent, VehicleState } from "./types";
 import { Vehicle } from "./vehicle";
 
@@ -13,8 +15,9 @@ type DriverOptions = {
   isPlayer: boolean;
   spec: CarSpec;
   paint: string;
-  place: { x: number; z: number; heading: number };
-  progress: Progress;
+  place: Place;
+  route: Route;
+  trackProgress: (start: VehicleState) => CourseProgress;
   autopilot: Autopilot;
 };
 
@@ -31,7 +34,8 @@ export class Driver implements Racer {
   readonly carId: string;
   readonly paint: string;
   readonly car: Vehicle;
-  readonly progress: Progress;
+  readonly route: Route;
+  readonly progress: CourseProgress;
   readonly autopilot: Autopilot;
   readonly lapTimes: number[] = [];
   readonly passedProps = new Set<number>();
@@ -53,9 +57,10 @@ export class Driver implements Racer {
     this.isPlayer = options.isPlayer;
     this.carId = options.spec.id;
     this.paint = options.paint;
-    this.progress = options.progress;
     this.autopilot = options.autopilot;
     this.car = new Vehicle(options.spec, options.place, city.ground);
+    this.route = options.route;
+    this.progress = options.trackProgress(this.car.state);
     this.#steps = options.id;
     this.roadHalfWidth = 5;
   }
@@ -108,8 +113,8 @@ export class Driver implements Racer {
     this.vehicle.isDrifting = false;
   }
 
-  moveTo(place: { x: number; z: number; heading: number }, city: City): void {
-    Object.assign(this.vehicle, place, { y: city.ground.heightAt(place.x, place.z, this.vehicle.y + 4) });
+  moveTo(place: Place, city: City): void {
+    Object.assign(this.vehicle, place, { y: city.ground.heightAt(place.x, place.z, place.y) });
     Object.assign(this.vehicle, { vx: 0, vy: 0, vz: 0, yawRate: 0, steer: 0, roll: 0, isGrounded: true, airTime: 0 });
     this.loseDrift();
     this.stuckFor = 0;

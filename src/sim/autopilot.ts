@@ -2,12 +2,13 @@ import physics from "../../config/physics.json";
 import settings from "../../config/rivals.json";
 import { wrapRouteS } from "../course/planner";
 import type { Route } from "../course/types";
+import type { Point } from "../geo/projection";
 import type { Obstacle } from "./traffic";
 import type { DriveInput } from "./types";
 import type { Vehicle } from "./vehicle";
 
 export type SpeedPlan = { limits: Float32Array; step: number };
-export type HeightAt = (x: number, z: number) => number;
+export type HeightAt = (point: Point) => number;
 
 type Surroundings = { routeS: number; halfWidth: number; obstacles: readonly Obstacle[]; paceFactor: number };
 
@@ -46,8 +47,7 @@ function cornerSpeed(route: Route, s: number): number {
 
 function crestSpeed(route: Route, s: number, heightAt: HeightAt): number {
   const [before, middle, after] = [s - CURVE_REACH_M, s, s + CURVE_REACH_M].map((position) => {
-    const { x, z } = route.line.at(wrapRouteS(route, position));
-    return heightAt(x, z);
+    return heightAt(route.line.at(wrapRouteS(route, position)));
   });
   const falloff = (2 * middle - before - after) / CURVE_REACH_M ** 2;
   if (falloff < MIN_CURVATURE) return Infinity;

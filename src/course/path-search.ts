@@ -1,3 +1,4 @@
+import { MinQueue } from "../geo/min-queue";
 import type { RoadEdge, RoadNetwork } from "../world/road-network";
 import type { Anchor } from "./types";
 
@@ -10,12 +11,18 @@ const TURN_BACK_COST_M = 600;
 
 type Step = { edgeId: number; heading: Heading; cost: number; previous?: Step };
 
-export type PathLimits = { closedEdges: ReadonlySet<number>; leaveHeading?: Heading; arriveHeading?: Heading };
+export type PathLimits = {
+  closedEdges: ReadonlySet<number>;
+  leaveHeading?: Heading;
+  arriveHeading?: Heading;
+  dislike?: (edgeId: number) => number;
+};
 
 export function findPath(network: RoadNetwork, from: Anchor, to: Anchor, limits: PathLimits): Span[] | undefined {
   const { closedEdges, leaveHeading } = limits;
+  const costFactor = costFactorFor(limits);
   if (closedEdges.has(from.edgeId) || closedEdges.has(to.edgeId)) return undefined;
-  const queue = new StepQueue();
+  const queue = new MinQueue<Step>();
   const settled = new Set<number>();
   let best = directStep(from, to, network, limits);
   for (const heading of [1, -1] as const) {
@@ -29,7 +36,7 @@ export function findPath(network: RoadNetwork, from: Anchor, to: Anchor, limits:
     const key = step.edgeId * 2 + (step.heading === 1 ? 0 : 1);
     if (settled.has(key)) continue;
     settled.add(key);
-    for (const next of stepsAfter(network, step, closedEdges)) {
+    for (const next of stepsAfter(network, step, limits)) {
       if (next.edgeId === to.edgeId) best = cheaper(best, arrivalStep(network, next, step, to, limits));
       queue.push(next);
     }
@@ -40,17 +47,18 @@ export function findPath(network: RoadNetwork, from: Anchor, to: Anchor, limits:
 function directStep(from: Anchor, to: Anchor, network: RoadNetwork, limits: PathLimits): Step | undefined {
   if (from.edgeId !== to.edgeId || from.s === to.s) return undefined;
   const heading: Heading = to.s > from.s ? 1 : -1;
-  const factor = costFactor(network.edges[from.edgeId], heading);
+  const factor = costFactorFor(limits)(network.edges[from.edgeId], heading);
   const turnBacks = turnBackCost(heading, limits.leaveHeading) + turnBackCost(heading, limits.arriveHeading);
   return { edgeId: from.edgeId, heading, cost: Math.abs(to.s - from.s) * factor + turnBacks };
 }
 
-function stepsAfter(network: RoadNetwork, step: Step, closedEdges: ReadonlySet<number>): Step[] {
+function stepsAfter(network: RoadNetwork, step: Step, limits: PathLimits): Step[] {
+  const costFactor = costFactorFor(limits);
   const edge = network.edges[step.edgeId];
   const nodeId = step.heading === 1 ? edge.to : edge.from;
   const next: Step[] = [];
   for (const edgeId of network.nodes[nodeId].edges) {
-    if (closedEdges.has(edgeId)) continue;
+    if (limits.closedEdges.has(edgeId)) continue;
     const candidate = network.edges[edgeId];
     for (const heading of [1, -1] as const) {
       const startsHere = (heading === 1 ? candidate.from : candidate.to) === nodeId;
@@ -67,7 +75,7 @@ function arrivalStep(network: RoadNetwork, full: Step, previous: Step, to: Ancho
   const edge = network.edges[to.edgeId];
   const unused = full.heading === 1 ? edge.line.length - to.s : to.s;
   const turnBack = turnBackCost(full.heading, limits.arriveHeading);
-  return { ...full, previous, cost: full.cost - unused * costFactor(edge, full.heading) + turnBack };
+  return { ...full, previous, cost: full.cost - unused * costFactorFor(limits)(edge, full.heading) + turnBack };
 }
 
 function toSpans(network: RoadNetwork, last: Step, from: Anchor, to: Anchor): Span[] {
@@ -81,9 +89,11 @@ function toSpans(network: RoadNetwork, last: Step, from: Anchor, to: Anchor): Sp
   });
 }
 
-function costFactor(edge: RoadEdge, heading: Heading): number {
-  const wrongWay = edge.isOneway && heading === -1 ? WRONG_WAY_FACTOR : 1;
-  return wrongWay * (edge.kind === "service" ? SERVICE_FACTOR : 1);
+function costFactorFor({ dislike }: PathLimits): (edge: RoadEdge, heading: Heading) => number {
+  return (edge, heading) => {
+    const wrongWay = edge.isOneway && heading === -1 ? WRONG_WAY_FACTOR : 1;
+    return wrongWay * (edge.kind === "service" ? SERVICE_FACTOR : 1) * (dislike?.(edge.id) ?? 1);
+  };
 }
 
 function turnBackCost(heading: Heading, wanted: Heading | undefined): number {
@@ -92,39 +102,4 @@ function turnBackCost(heading: Heading, wanted: Heading | undefined): number {
 
 function cheaper(a: Step | undefined, b: Step): Step {
   return a && a.cost <= b.cost ? a : b;
-}
-
-class StepQueue {
-  readonly #heap: Step[] = [];
-
-  push(step: Step): void {
-    const heap = this.#heap;
-    let index = heap.length;
-    heap.push(step);
-    while (index > 0) {
-      const parent = (index - 1) >> 1;
-      if (heap[parent].cost <= step.cost) break;
-      heap[index] = heap[parent];
-      index = parent;
-    }
-    heap[index] = step;
-  }
-
-  pop(): Step | undefined {
-    const heap = this.#heap;
-    const top = heap[0];
-    const last = heap.pop();
-    if (!last || heap.length === 0) return top;
-    let index = 0;
-    for (;;) {
-      let child = index * 2 + 1;
-      if (child >= heap.length) break;
-      if (child + 1 < heap.length && heap[child + 1].cost < heap[child].cost) child++;
-      if (heap[child].cost >= last.cost) break;
-      heap[index] = heap[child];
-      index = child;
-    }
-    heap[index] = last;
-    return top;
-  }
 }

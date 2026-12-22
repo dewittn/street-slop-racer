@@ -1,5 +1,6 @@
 import { wrapRouteS } from "../course/planner";
 import type { Gate, Route } from "../course/types";
+import type { Place } from "./open-course";
 import type { VehicleState } from "./types";
 
 export type ProgressNews = { gate?: { index: number; total: number }; lapFinished?: boolean; raceFinished?: boolean };
@@ -12,7 +13,20 @@ const WRONG_WAY_SPEED = 7;
 const WRONG_WAY_SECONDS = 1;
 const NEAR_ROUTE_M = 25;
 
-export class Progress {
+export interface CourseProgress {
+  readonly lap: number;
+  readonly nextGate: number;
+  readonly isFinished: boolean;
+  readonly isGoingWrongWay: boolean;
+  readonly routeS: number;
+  readonly travelled: number;
+  readonly distanceLeft: number;
+  readonly distanceFromRoute: number;
+  respawnPlace(): Place | undefined;
+  update(vehicle: VehicleState, dt: number): ProgressNews;
+}
+
+export class Progress implements CourseProgress {
   readonly #route: Route;
   #position: number;
   #wrongWayFor = 0;
@@ -40,6 +54,10 @@ export class Progress {
 
   get isGoingWrongWay(): boolean {
     return this.#wrongWayFor > WRONG_WAY_SECONDS;
+  }
+
+  respawnPlace(): Place | undefined {
+    return undefined;
   }
 
   update(vehicle: VehicleState, dt: number): ProgressNews {

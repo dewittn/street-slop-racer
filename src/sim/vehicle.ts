@@ -24,11 +24,11 @@ export class Vehicle {
   #straightSeconds = 0;
   #driftSide = 0;
 
-  constructor(spec: CarSpec, place: { x: number; z: number; heading: number }, ground: Ground) {
+  constructor(spec: CarSpec, place: { x: number; z: number; heading: number; y?: number }, ground: Ground) {
     this.spec = spec;
     this.state = {
       ...place,
-      y: ground.heightAt(place.x, place.z, Infinity),
+      y: ground.heightAt(place.x, place.z, place.y ?? Infinity),
       pitch: 0,
       roll: 0,
       vx: 0,

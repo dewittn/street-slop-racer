@@ -1,9 +1,10 @@
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
-import type { RaceView } from "../../sim/types";
+import type { Racer, RaceView } from "../../sim/types";
 import { el, fill } from "../dom";
 import { field, type Field } from "./fields";
 import { dashFill, formatTime, toDisplaySpeed } from "./format";
+import { checkpointCount, checkpointsPassed } from "./open-state";
 import { currentLap, currentLapSeconds, gateProgress } from "./race-state";
 
 const { labels, settings, units } = text;
@@ -71,13 +72,23 @@ export class TimingPanel {
 
   update({ time, player }: RaceView, route: Route): void {
     this.#time.set(formatTime(player.finishTime ?? time));
-    const { passed, total } = gateProgress(route, player);
-    this.#gates.set(`${labels.gates} ${passed}/${total}`);
+    this.#showGates(route, player);
     this.#syncLaps(player.lapTimes);
     this.#live.show(route.laps > 1 && player.finishTime === undefined);
     if (route.laps <= 1) return;
     const name = fill(labels.lapTimes, { n: currentLap(route, player) });
     this.#live.set(`${name}  ${formatTime(currentLapSeconds(time, player))}`);
+  }
+
+  #showGates(route: Route, player: Racer): void {
+    if (!route.isOpen) {
+      const { passed, total } = gateProgress(route, player);
+      this.#gates.set(`${labels.gates} ${passed}/${total}`);
+      return;
+    }
+    const total = checkpointCount(route);
+    this.#gates.show(total > 0);
+    this.#gates.set(`${text.open.checkpoints} ${checkpointsPassed(route, player)}/${total}`);
   }
 
   #syncLaps(lapTimes: readonly number[]): void {

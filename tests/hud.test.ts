@@ -4,6 +4,8 @@ import type { Racer } from "../src/sim/types";
 import type { RoadHit } from "../src/world/road-index";
 import { calloutFor } from "../src/ui/hud/callouts";
 import { dashFill, formatTime, ordinal, toDisplaySpeed } from "../src/ui/hud/format";
+import { checkpointsPassed, easeAngle, formatDistance, pinToRim, relativeBearing, targetOf, wrapAngle } from "../src/ui/hud/open-state";
+import { onMap } from "../src/ui/hud/map-gates";
 import { standings } from "../src/ui/hud/overlays";
 import { currentLap, currentLapSeconds, gateProgress, pickStreet } from "../src/ui/hud/race-state";
 
@@ -12,7 +14,8 @@ function racer(values: Partial<Racer> = {}): Racer {
 }
 
 function route(isCircuit: boolean, gates: number, laps = 1): Route {
-  return { isCircuit, laps, gates: new Array(gates).fill({}) } as Route;
+  const kinds = Array.from({ length: gates }, (_, i) => ({ kind: i === 0 ? "start" : i === gates - 1 ? "finish" : "checkpoint" }));
+  return { isCircuit, laps, isOpen: false, gates: kinds } as Route;
 }
 
 function hit(name: string, distance: number): RoadHit {
@@ -52,20 +55,77 @@ describe("race state", () => {
 
 describe("callouts", () => {
   test("lap, final lap and finish line", () => {
-    expect(calloutFor({ type: "lap", lap: 1, seconds: 61 }, 3)?.title).toBe("LAP 2");
-    expect(calloutFor({ type: "lap", lap: 2, seconds: 61 }, 3)?.title).toBe("FINAL LAP");
-    expect(calloutFor({ type: "lap", lap: 3, seconds: 61 }, 3)).toBeUndefined();
+    expect(calloutFor({ type: "lap", lap: 1, seconds: 61 }, route(true, 4, 3))?.title).toBe("LAP 2");
+    expect(calloutFor({ type: "lap", lap: 2, seconds: 61 }, route(true, 4, 3))?.title).toBe("FINAL LAP");
+    expect(calloutFor({ type: "lap", lap: 3, seconds: 61 }, route(true, 4, 3))).toBeUndefined();
   });
 
   test("near miss chains, air time and other racers", () => {
-    expect(calloutFor({ type: "near-miss", count: 3 }, 1)?.title).toBe("NEAR MISS x3");
-    expect(calloutFor({ type: "landing", racerId: 0, airTime: 1.4, isPlayer: true }, 1)?.title).toBe("BIG AIR");
-    expect(calloutFor({ type: "landing", racerId: 0, airTime: 0.2, isPlayer: true }, 1)).toBeUndefined();
-    expect(calloutFor({ type: "landing", racerId: 2, airTime: 2, isPlayer: false }, 1)).toBeUndefined();
-    expect(calloutFor({ type: "drift-end", score: 0, seconds: 1 }, 1)).toBeUndefined();
+    expect(calloutFor({ type: "near-miss", count: 3 }, route(false, 2))?.title).toBe("NEAR MISS x3");
+    expect(calloutFor({ type: "landing", racerId: 0, airTime: 1.4, isPlayer: true }, route(false, 2))?.title).toBe("BIG AIR");
+    expect(calloutFor({ type: "landing", racerId: 0, airTime: 0.2, isPlayer: true }, route(false, 2))).toBeUndefined();
+    expect(calloutFor({ type: "landing", racerId: 2, airTime: 2, isPlayer: false }, route(false, 2))).toBeUndefined();
+    expect(calloutFor({ type: "drift-end", score: 0, seconds: 1 }, route(false, 2))).toBeUndefined();
   });
 
   test("results are ordered by place", () => {
     expect(standings([racer({ place: 2 }), racer({ place: 1 })]).map(({ place }) => place)).toEqual([1, 2]);
+  });
+});
+
+describe("open race", () => {
+  const north = { x: 0, z: 0, heading: 0 };
+  const degrees = (angle: number) => Math.round((angle * 180) / Math.PI);
+
+  test("the arrow is relative to the car's heading", () => {
+    expect(degrees(relativeBearing(north, { x: 0, z: -10 }))).toBe(0);
+    expect(degrees(relativeBearing(north, { x: 10, z: 0 }))).toBe(90);
+    expect(degrees(relativeBearing({ ...north, heading: Math.PI / 2 }, { x: 0, z: -10 }))).toBe(-90);
+    expect(degrees(relativeBearing({ ...north, heading: 4 * Math.PI }, { x: 10, z: 0 }))).toBe(90);
+  });
+
+  test("the arrow takes the short way across the back and never unwinds", () => {
+    const behind = (179 * Math.PI) / 180;
+    const next = easeAngle(behind, -behind, 0.05);
+    expect(next).toBeGreaterThan(behind);
+    expect(next - behind).toBeLessThan((2 * Math.PI) / 180);
+    expect(degrees(wrapAngle(easeAngle(behind, -behind, 10)))).toBe(-179);
+    expect(easeAngle(1, 2, 0)).toBe(1);
+  });
+
+  test("distances in miles and feet, or kilometres and metres", () => {
+    expect(formatDistance(1609.344, "mph")).toBe("1.0 mi");
+    expect(formatDistance(161, "mph")).toBe("0.1 mi");
+    expect(formatDistance(100, "mph")).toBe("350 ft");
+    expect(formatDistance(1, "mph")).toBe("50 ft");
+    expect(formatDistance(1240, "kmh")).toBe("1.2 km");
+    expect(formatDistance(996, "kmh")).toBe("1.0 km");
+    expect(formatDistance(204, "kmh")).toBe("200 m");
+    expect(formatDistance(Infinity, "kmh")).toBe("–");
+  });
+
+  test("the target is the next checkpoint, then the finish", () => {
+    const course = route(false, 4);
+    expect(targetOf(course, racer({ nextGate: 1 }))).toMatchObject({ isFinish: false, number: 1, checkpoints: 2 });
+    expect(targetOf(course, racer({ nextGate: 3 }))).toMatchObject({ isFinish: true, number: 3 });
+    expect(targetOf(route(false, 2), racer({ nextGate: 1 }))).toMatchObject({ isFinish: true, checkpoints: 0 });
+    expect(checkpointsPassed(course, racer({ nextGate: 3 }))).toBe(2);
+    expect(checkpointsPassed(course, racer({ finishTime: 4 }))).toBe(2);
+  });
+
+  test("checkpoint callouts only for open races, and not at the finish", () => {
+    const open = { ...route(false, 4), isOpen: true };
+    expect(calloutFor({ type: "gate", index: 1, total: 3 }, open)?.detail).toBe("1 of 2");
+    expect(calloutFor({ type: "gate", index: 2, total: 3 }, open)?.detail).toBe("2 of 2. Finish next!");
+    expect(calloutFor({ type: "gate", index: 3, total: 3 }, open)).toBeUndefined();
+    expect(calloutFor({ type: "gate", index: 1, total: 3 }, route(false, 4))).toBeUndefined();
+  });
+
+  test("an off-map target is pinned to the rim in the right direction", () => {
+    const frame = { centre: { x: 100, z: 100 }, anchor: { x: 100, z: 120 }, radius: 100, scale: 1, ratio: 1 };
+    const ahead = onMap({ x: 50, z: 0 }, { x: 0, z: 0, heading: Math.PI / 2 }, frame);
+    expect([Math.round(ahead.x), Math.round(ahead.z)]).toEqual([100, 70]);
+    expect(pinToRim({ x: 100, z: -500 }, frame.centre, 90)).toEqual({ x: 100, z: 10, isPinned: true });
+    expect(pinToRim({ x: 110, z: 100 }, frame.centre, 90).isPinned).toBe(false);
   });
 });

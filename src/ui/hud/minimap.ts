@@ -4,6 +4,7 @@ import type { Point } from "../../geo/projection";
 import type { RaceView } from "../../sim/types";
 import type { City } from "../../world/city";
 import { el } from "../dom";
+import { drawOpenGates } from "./map-gates";
 
 const SIZE_PX = 220;
 const MAX_STATIC_PX = 4096;
@@ -46,10 +47,11 @@ export class Minimap {
     context.scale(this.#scale, this.#scale);
     context.translate(-x, -z);
     context.drawImage(this.#streets, -this.#half, -this.#half, this.#half * 2, this.#half * 2);
-    this.#drawGate(player.nextGate);
+    if (!this.#route.isOpen) this.#drawGate(player.nextGate);
     for (const car of traffic) this.#dot(car, 3, this.#palette.traffic);
     for (const racer of racers) if (!racer.isPlayer) this.#dot(racer.vehicle, 5.5, racer.paint);
     context.restore();
+    if (this.#route.isOpen) this.#drawRemaining(player.nextGate, player.vehicle);
     this.#drawArrow();
   }
 
@@ -63,11 +65,25 @@ export class Minimap {
     context.lineCap = context.lineJoin = "round";
     context.strokeStyle = this.#palette.street;
     for (const edge of city.network.edges) stroke(context, edge.line.points, edge.halfWidth * 1.6);
+    if (this.#route.isOpen) return canvas;
     context.strokeStyle = this.#palette.route;
     stroke(context, this.#route.line.points, 6);
     context.fillStyle = this.#palette.mark;
     for (const gate of this.#route.gates) disc(context, gate, gate.kind === "checkpoint" ? 5 : 8);
     return canvas;
+  }
+
+  #drawRemaining(nextGate: number, player: Point & { heading: number }): void {
+    const size = this.element.width;
+    const frame = {
+      centre: { x: size / 2, z: size / 2 },
+      anchor: { x: size / 2, z: size * PLAYER_Y },
+      radius: size / 2,
+      scale: this.#scale,
+      ratio: this.#ratio,
+    };
+    const colours = { plain: this.#palette.mark, target: this.#palette.route, ink: this.#palette.ground };
+    drawOpenGates(this.#context, { gates: this.#route.gates, nextGate, player }, frame, colours);
   }
 
   #drawGate(index: number): void {

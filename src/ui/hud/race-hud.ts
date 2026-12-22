@@ -5,6 +5,7 @@ import type { City } from "../../world/city";
 import { el } from "../dom";
 import { CalloutBanner, calloutFor } from "./callouts";
 import { field } from "./fields";
+import { FinishPointer } from "./finish-pointer";
 import { Minimap } from "./minimap";
 import { pauseMenu, resultsScreen, type Best, type MenuCallbacks } from "./overlays";
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
@@ -21,6 +22,7 @@ export class RaceHud {
   readonly #timing = new TimingPanel();
   readonly #blade: StreetBlade;
   readonly #minimap: Minimap;
+  readonly #pointer: FinishPointer | undefined;
   readonly #hints = new Hints();
   readonly #banner = new CalloutBanner();
   readonly #count = field("hud-count");
@@ -41,7 +43,8 @@ export class RaceHud {
     this.#count.show(false);
     this.#wrongWay.show(false);
     this.#drift.hidden = true;
-    this.#element = el("div", { class: "hud" }, [
+    this.#pointer = options.route.isOpen ? new FinishPointer(options.route) : undefined;
+    this.#element = el("div", { class: options.route.isOpen ? "hud is-open" : "hud" }, [
       this.#standing.element,
       this.#blade.element,
       this.#timing.element,
@@ -51,6 +54,7 @@ export class RaceHud {
       this.#drift,
       this.#hints.element,
     ]);
+    if (this.#pointer) this.#blade.element.after(this.#pointer.element);
     root.append(this.#element);
   }
 
@@ -60,12 +64,14 @@ export class RaceHud {
     this.#timing.update(view, this.#options.route);
     this.#blade.update(view.player.vehicle, dt);
     this.#minimap.draw(view);
+    this.#pointer?.update(view, dt);
     this.#hints.update(this.usesGamepad, view.phase === "racing", dt);
     this.#banner.tick(dt);
     this.#updateDrift(view);
     for (const event of events) this.#handle(event);
     this.#count.show(view.phase === "countdown");
-    this.#wrongWay.show(view.phase === "racing" && view.player.isGoingWrongWay);
+    const isWrongWay = !this.#options.route.isOpen && view.player.isGoingWrongWay;
+    this.#wrongWay.show(view.phase === "racing" && isWrongWay);
   }
 
   setPaused(isPaused: boolean): void {
@@ -90,7 +96,7 @@ export class RaceHud {
 
   #handle(event: RaceEvent): void {
     if (event.type !== "count") {
-      const callout = calloutFor(event, this.#options.route.laps);
+      const callout = calloutFor(event, this.#options.route);
       if (callout) this.#banner.show(callout);
       return;
     }

@@ -1,3 +1,4 @@
+import settings from "../../../config/map.json";
 import race from "../../../config/race.json";
 import text from "../../../config/text/map.json";
 import type { CourseDetails, CourseStore, SavedCourse } from "../../course/course-store";
@@ -59,6 +60,11 @@ export class CourseSession {
   get problem(): string | undefined {
     const { problem } = this.editor.plan;
     return problem && fill(text.problems[problem], { min: formatLength(race.minRouteM) });
+  }
+
+  get doublesBackOn(): string | undefined {
+    const turn = this.editor.plan.route?.turns.find(({ angle }) => Math.abs(angle) > settings.doublesBackAngle);
+    return turn && this.snap(turn, settings.maxSnapM)?.street;
   }
 
   get sign(): SignMessage {

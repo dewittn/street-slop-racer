@@ -72,6 +72,7 @@
     "closeStreet": "Close {street}",
     "streetIsClosed": "{street} is closed here. Reopen it with Erase first.",
     "noStreetNearby": "No street close enough. Pick a spot on one of the dark streets.",
+    "doublesBack": "The course turns back on itself on {street}. If you don't want a U-turn there, drag the nearest marker to a through street.",
     "next": "Set up the race",
     "alarm": { "no-path": "No way through", "too-short": "Too short to race" }
   },

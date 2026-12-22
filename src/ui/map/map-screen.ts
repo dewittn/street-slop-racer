@@ -246,7 +246,7 @@ export class MapScreen {
     const { editor, setup, typedName, defaultName, problem, isSaved } = session;
     const { draft, plan, markers } = editor;
     this.#map.drawCourse(markers, draft.closedEdges, plan.route);
-    this.#build.update(editor);
+    this.#build.update(editor, session.doublesBackOn);
     const { isCircuit, laps } = draft;
     this.#setup.update({ setup, laps, isCircuit, typedName, defaultName, problem, world: this.#world, isSaved });
     this.#hover(this.#hoverPoint);

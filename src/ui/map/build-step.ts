@@ -37,6 +37,7 @@ export class BuildStep implements Step {
   readonly #laps: ChoiceGroup<number>;
   readonly #tools: ChoiceGroup<Tool>;
   readonly #toolHint = el("p", { class: "hint tool-hint" });
+  readonly #doublesBack = el("p", { class: "doubles-back", attributes: { role: "status" } });
   readonly #itinerary = el("ol", { class: "itinerary" });
   readonly #itinerarySection: HTMLElement;
   readonly #undo: HTMLButtonElement;
@@ -61,14 +62,14 @@ export class BuildStep implements Step {
     this.#itinerarySection = el("section", {}, [el("h2", { class: "field-label", text: text.build.itinerary }), this.#itinerary]);
     this.body = el("div", { class: "step" }, [
       el("div", { class: "course-shape" }, [this.#shape.element, this.#laps.element]),
-      el("section", {}, [this.#tools.element, this.#toolHint]),
+      el("section", {}, [this.#tools.element, this.#toolHint, this.#doublesBack]),
       this.#itinerarySection,
     ]);
     const next = button(text.build.next, handlers.onNext, "button--primary");
     this.footer = el("div", { class: "actions" }, [el("div", { class: "actions__pair" }, [this.#undo, this.#clear]), next]);
   }
 
-  update(editor: CourseEditor): void {
+  update(editor: CourseEditor, doublesBackOn: string | undefined): void {
     const { draft, tool, canUndo, isEmpty } = editor;
     this.#shape.value = draft.isCircuit ? "circuit" : "sprint";
     this.#laps.value = draft.laps;
@@ -79,6 +80,8 @@ export class BuildStep implements Step {
     this.#undo.disabled = !canUndo;
     this.#clear.disabled = isEmpty;
     this.#itinerarySection.hidden = isEmpty;
+    this.#doublesBack.hidden = doublesBackOn === undefined;
+    this.#doublesBack.textContent = fill(text.build.doublesBack, { street: doublesBackOn ?? "" });
     this.#itinerary.replaceChildren(...this.#itineraryRows(editor));
   }
 

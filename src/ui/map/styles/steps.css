@@ -262,6 +262,13 @@
     color: var(--color-sign-white);
   }
 
+  .doubles-back {
+    margin-top: var(--space-s);
+    padding-left: 0.8rem;
+    border-left: 4px solid var(--color-lane-yellow);
+    font-size: 0.9rem;
+  }
+
   .race-counts {
     display: grid;
     gap: 1.5rem;

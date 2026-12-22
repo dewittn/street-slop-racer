@@ -9,6 +9,7 @@
   "snapPx": 34,
   "maxSnapM": 60,
   "insertOnRoutePx": 12,
+  "doublesBackAngle": 2.6,
   "loadingSlowSeconds": 12,
   "loadingVerySlowSeconds": 120,
   "defaults": { "laps": 2, "traffic": "light", "rivals": 3, "carId": "comet" },

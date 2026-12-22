@@ -102,3 +102,15 @@ test("a car placed on a hill already sits on the slope", () => {
   expect(acrossHill.state.pitch).toBeCloseTo(0, 2);
   expect(acrossHill.state.roll).toBeCloseTo(Math.atan(0.25), 2);
 });
+
+test("a car that climbs a sheer step is not thrown into the air", () => {
+  const cliff = flatGround((x) => (x < -700 ? 0 : 12));
+  const car = newCar("arrow", cliff);
+  let highest = 0;
+  for (let i = 0; i < 8 / DT; i++) {
+    car.step({ ...NO_INPUT, throttle: 1 }, { ground: cliff, isOnRoad: true }, DT);
+    highest = Math.max(highest, car.state.y);
+  }
+  expect(car.state.x).toBeGreaterThan(-690);
+  expect(highest).toBeLessThan(13);
+});

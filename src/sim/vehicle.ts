@@ -179,13 +179,13 @@ export class Vehicle {
     const { state } = this;
     const height = ground.heightAt(state.x, state.z, state.y);
     if (state.isGrounded) {
-      const climb = clamp((height - state.y) / dt, -60, 60);
+      const climb = (height - state.y) / dt;
       const drop = (state.vy - climb) / dt;
       if (drop > physics.gravity * physics.airborneFactor && this.speed > 8) {
         state.isGrounded = false;
         state.airTime = 0;
       } else {
-        state.vy = climb;
+        if (!this.#isStep(climb)) state.vy = climb;
         state.y = height;
         this.#tiltTo(ground, blend(TILT_RESPONSE, dt));
         return { landedAfter: 0 };
@@ -215,7 +215,12 @@ export class Vehicle {
 
   #climbRate(ground: Ground, height: number): number {
     const { x, y, z, vx, vz } = this.state;
-    return (ground.heightAt(x + vx * CLIMB_PROBE_S, z + vz * CLIMB_PROBE_S, y) - height) / CLIMB_PROBE_S;
+    const climb = (ground.heightAt(x + vx * CLIMB_PROBE_S, z + vz * CLIMB_PROBE_S, y) - height) / CLIMB_PROBE_S;
+    return this.#isStep(climb) ? 0 : climb;
+  }
+
+  #isStep(climb: number): boolean {
+    return climb > this.speed * physics.steepestClimb;
   }
 
   #tiltTo(ground: Ground, amount: number): void {

@@ -94,6 +94,18 @@ describe("an open race", () => {
     expect(race.player.isGoingWrongWay).toBe(false);
   });
 
+  test("rescues a rival that jitters against a wall without getting anywhere", () => {
+    const race = startRace(1);
+    const rival = race.racers[1];
+    const wedged = { x: rival.vehicle.x, z: rival.vehicle.z + 200 };
+    let rescued = false;
+    for (let i = 0; i < 4 / FRAME && !rescued; i++) {
+      Object.assign(rival.vehicle, wedged, { vx: i % 2 ? 3 : -3 });
+      rescued = race.update(FRAME, NO_INPUT).some((event) => event.type === "respawn" && event.racerId === rival.id);
+    }
+    expect(rescued).toBe(true);
+  });
+
   test("puts the player back on the street they were on, facing the short way", () => {
     const race = startRace(0);
     const { edge, s } = city.roads.hitsNear({ x: 150, z: 100 }, 80)[0];

@@ -139,8 +139,7 @@ export class Race implements RaceView {
   }
 
   #rescueWhenStuck(racer: Driver, dt: number): void {
-    const isStuck = racer.car.speed < pace.stuckSpeed || racer.progress.distanceFromRoute > pace.lostDistanceM;
-    racer.stuckFor = isStuck ? racer.stuckFor + dt : 0;
+    racer.noteStuck(racer.progress.distanceFromRoute > pace.lostDistanceM, dt);
     if (racer.stuckFor > pace.stuckSeconds) this.#moveAlongRoute(racer, racer.rescueDistance());
   }
 

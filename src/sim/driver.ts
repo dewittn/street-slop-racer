@@ -1,4 +1,5 @@
 import physics from "../../config/physics.json";
+import pace from "../../config/rivals.json";
 import rules from "../../config/scoring.json";
 import type { City } from "../world/city";
 import type { Autopilot } from "./autopilot";
@@ -47,6 +48,7 @@ export class Driver implements Racer {
   roadHalfWidth: number;
   #rescuedAt = -Infinity;
   #rescues = 0;
+  #restedAt = { x: Infinity, z: Infinity };
   #driftSeconds = 0;
   #isOnRoad = true;
   #steps: number;
@@ -105,6 +107,13 @@ export class Driver implements Racer {
     this.#rescues = isSameSpot ? this.#rescues + 1 : 0;
     if (!isSameSpot) this.#rescuedAt = this.travelled;
     return this.#rescues * RESCUE_STEP_M;
+  }
+
+  noteStuck(isLost: boolean, dt: number): void {
+    const { x, z } = this.vehicle;
+    const isMoving = Math.hypot(x - this.#restedAt.x, z - this.#restedAt.z) > pace.stuckRadiusM;
+    if (isMoving) this.#restedAt = { x, z };
+    this.stuckFor = isMoving && !isLost ? 0 : this.stuckFor + dt;
   }
 
   loseDrift(): void {

@@ -14,6 +14,6 @@
   "catchUp": { "fullAtM": 160, "gain": 0.09, "ease": 0.13 },
   "openRoutes": { "dislikes": [0.9, 0.5, 0.25], "maxDetour": 1.35 },
   "stuckSeconds": 2.4,
-  "stuckSpeed": 1.8,
+  "stuckRadiusM": 4,
   "lostDistanceM": 28
 }

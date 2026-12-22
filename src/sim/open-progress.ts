@@ -1,3 +1,4 @@
+import type { RoadEdge } from "../world/road-network";
 import type { OpenCourse, Place } from "./open-course";
 import type { CourseProgress, Progress, ProgressNews } from "./progress";
 import type { RoadSpot } from "./road-locator";
@@ -12,6 +13,7 @@ export class OpenProgress implements CourseProgress {
   protected readonly guide: Progress;
   protected lastSpot?: RoadSpot;
   #distanceLeft: number;
+  #currentEdge?: RoadEdge;
 
   constructor(course: OpenCourse, guide: Progress, start: VehicleState) {
     this.course = course;
@@ -59,8 +61,9 @@ export class OpenProgress implements CourseProgress {
   }
 
   #measure(vehicle: VehicleState, nextGate: number): void {
-    const spot = this.course.locate(vehicle);
+    const spot = this.course.locate(vehicle, nextGate, this.#currentEdge);
     if (!spot) return;
+    this.#currentEdge = spot.edge;
     if (vehicle.isGrounded && spot.gap < ON_ROAD_M) this.lastSpot = spot;
     const distance = this.course.distanceLeft(spot, nextGate);
     if (Number.isFinite(distance)) this.#distanceLeft = distance;

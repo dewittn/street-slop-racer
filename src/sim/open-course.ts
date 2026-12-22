@@ -1,6 +1,7 @@
 import { DistanceField } from "../course/distance-field";
 import type { Gate, Route } from "../course/types";
 import type { City } from "../world/city";
+import type { RoadEdge } from "../world/road-network";
 import { RoadLocator, type RoadSpot } from "./road-locator";
 import type { VehicleState } from "./types";
 
@@ -37,8 +38,10 @@ export class OpenCourse {
     return this.#gates.length - 1;
   }
 
-  locate(vehicle: VehicleState): RoadSpot | undefined {
-    return this.#locator.find(vehicle, ({ id }) => !this.#closedEdges.has(id));
+  locate(vehicle: VehicleState, nextGate: number, current?: RoadEdge): RoadSpot | undefined {
+    const spots = this.#locator.spotsUnder(vehicle, ({ id }) => !this.#closedEdges.has(id), current);
+    const distances = spots.map((spot) => this.distanceLeft(spot, nextGate));
+    return spots[distances.indexOf(Math.min(...distances))];
   }
 
   distanceLeft({ edge, s, gap }: RoadSpot, nextGate: number): number {

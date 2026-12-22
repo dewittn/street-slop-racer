@@ -23,9 +23,13 @@ export class RoadIndex {
     }
   }
 
+  edgesNear({ x, z }: Point, radius: number): Set<RoadEdge> {
+    return this.#grid.near(x, z, radius);
+  }
+
   hitsNear(point: Point, radius: number): RoadHit[] {
     const hits: RoadHit[] = [];
-    for (const edge of this.#grid.near(point.x, point.z, radius)) {
+    for (const edge of this.edgesNear(point, radius)) {
       const { s, distance, side } = edge.line.nearest(point);
       if (distance <= radius) hits.push({ edge, s, distance, side });
     }

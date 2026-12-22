@@ -19,6 +19,10 @@ export function parseArea(query: URLSearchParams): Area {
   return { lat: roundCoordinate(lat), lon: roundCoordinate(lon), size: Math.round(size) };
 }
 
+export function isDetailed({ size }: Area): boolean {
+  return size <= config.area.detailedMaxM;
+}
+
 export function areaKey(area: Area): string {
   return `${area.lat},${area.lon},${area.size}`;
 }

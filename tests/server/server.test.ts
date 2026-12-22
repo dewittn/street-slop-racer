@@ -56,12 +56,20 @@ describe("OverpassClient", () => {
 
   test("rejects incomplete replies", () => {
     expect(() => assertCompleteResult(new TextEncoder().encode("<html>"))).toThrow("not JSON");
+    expect(() => assertCompleteResult(new TextEncoder().encode("<p>Error: runtime error: open64: 2 </p>"))).toThrow("open64");
     expect(() => assertCompleteResult(encode({}))).toThrow("no elements");
     expect(() => assertCompleteResult(encode({ elements: [], remark: "runtime error: timed out" }))).toThrow("timed out");
   });
 
   test("queries the square it was given", () => {
     expect(buildQuery("streets", AREA, 60)).toMatch(/^\[out:json\]\[timeout:60\];\(way\["highway"\]\(37\.79\d+,-122\.4\d+,37\.80\d+,-122\.39\d+\);/);
+  });
+
+  test("asks only for drivable streets when the square is large", () => {
+    const query = buildQuery("streets", { ...AREA, size: 10000 }, 60);
+    expect(query).toContain('way["highway"~"^(motorway|');
+    expect(query).toContain('["service"!~"^(driveway|');
+    expect(query).not.toContain('way["highway"](');
   });
 });
 

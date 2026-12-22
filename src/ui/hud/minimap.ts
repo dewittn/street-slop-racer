@@ -3,36 +3,41 @@ import type { Route } from "../../course/types";
 import type { Point } from "../../geo/projection";
 import type { RaceView } from "../../sim/types";
 import type { City } from "../../world/city";
+import type { RoadIndex } from "../../world/road-index";
 import { el } from "../dom";
 import { drawOpenGates } from "./map-gates";
 
 const SIZE_PX = 220;
-const MAX_STATIC_PX = 4096;
 const PLAYER_Y = 0.62;
+const SHEET_RANGES = 3;
 
 export class Minimap {
   readonly element = el("canvas", { class: "hud-minimap", attributes: { "aria-hidden": "true" } });
   readonly #context: CanvasRenderingContext2D;
-  readonly #streets: HTMLCanvasElement;
+  readonly #sheet: HTMLCanvasElement;
+  readonly #roads: RoadIndex;
   readonly #palette = readPalette();
   readonly #route: Route;
-  readonly #half: number;
+  readonly #sheetM = text.settings.minimapRangeM * 2 * SHEET_RANGES;
   readonly #ratio = Math.min(2, window.devicePixelRatio || 1);
   readonly #scale: number;
+  #sheetCentre?: Point;
 
   constructor(city: City, route: Route) {
     this.#route = route;
-    this.#half = city.half;
+    this.#roads = city.roads;
     this.#scale = (SIZE_PX * this.#ratio) / (2 * text.settings.minimapRangeM);
     this.element.width = this.element.height = SIZE_PX * this.#ratio;
     this.#context = this.element.getContext("2d")!;
-    this.#streets = this.#prerender(city);
+    const side = String(Math.ceil(this.#sheetM * this.#scale));
+    this.#sheet = el("canvas", { attributes: { width: side, height: side } });
   }
 
   draw({ player, racers, traffic }: RaceView): void {
     const context = this.#context;
     const size = this.element.width;
     const { x, z, heading } = player.vehicle;
+    const centre = this.#sheetAround(player.vehicle);
     context.clearRect(0, 0, size, size);
     context.save();
     context.beginPath();
@@ -46,7 +51,8 @@ export class Minimap {
     context.rotate(-heading);
     context.scale(this.#scale, this.#scale);
     context.translate(-x, -z);
-    context.drawImage(this.#streets, -this.#half, -this.#half, this.#half * 2, this.#half * 2);
+    const reach = this.#sheetM / 2;
+    context.drawImage(this.#sheet, centre.x - reach, centre.z - reach, this.#sheetM, this.#sheetM);
     if (!this.#route.isOpen) this.#drawGate(player.nextGate);
     for (const car of traffic) this.#dot(car, 3, this.#palette.traffic);
     for (const racer of racers) if (!racer.isPlayer) this.#dot(racer.vehicle, 5.5, racer.paint);
@@ -55,22 +61,29 @@ export class Minimap {
     this.#drawArrow();
   }
 
-  #prerender(city: City): HTMLCanvasElement {
-    const scale = Math.min(this.#scale, MAX_STATIC_PX / (2 * city.half));
-    const side = String(Math.ceil(city.half * 2 * scale));
-    const canvas = el("canvas", { attributes: { width: side, height: side } });
-    const context = canvas.getContext("2d")!;
-    context.scale(scale, scale);
-    context.translate(city.half, city.half);
+  #sheetAround({ x, z }: Point): Point {
+    const known = this.#sheetCentre;
+    const slack = this.#sheetM / 2 - text.settings.minimapRangeM * 2;
+    if (known && Math.max(Math.abs(x - known.x), Math.abs(z - known.z)) < slack) return known;
+    this.#sheetCentre = { x, z };
+    this.#drawSheet(this.#sheetCentre);
+    return this.#sheetCentre;
+  }
+
+  #drawSheet({ x, z }: Point): void {
+    const context = this.#sheet.getContext("2d")!;
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, this.#sheet.width, this.#sheet.height);
+    context.scale(this.#scale, this.#scale);
+    context.translate(this.#sheetM / 2 - x, this.#sheetM / 2 - z);
     context.lineCap = context.lineJoin = "round";
     context.strokeStyle = this.#palette.street;
-    for (const edge of city.network.edges) stroke(context, edge.line.points, edge.halfWidth * 1.6);
-    if (this.#route.isOpen) return canvas;
+    for (const edge of this.#roads.edgesNear({ x, z }, this.#sheetM / 2)) stroke(context, edge.line.points, edge.halfWidth * 1.6);
+    if (this.#route.isOpen) return;
     context.strokeStyle = this.#palette.route;
     stroke(context, this.#route.line.points, 6);
     context.fillStyle = this.#palette.mark;
     for (const gate of this.#route.gates) disc(context, gate, gate.kind === "checkpoint" ? 5 : 8);
-    return canvas;
   }
 
   #drawRemaining(nextGate: number, player: Point & { heading: number }): void {

@@ -20,7 +20,9 @@ export const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", fea
 
 const PIXELS_PER_METRE_AT_ZOOM_0 = 512 / (2 * Math.PI * 6378137);
 const LOW_ZOOM = 12;
+const STREET_ZOOM = 14;
 const HIGH_ZOOM = 20;
+const OVERVIEW_WIDTH_PX = ["interpolate", ["linear"], ["get", "rank"], 0, 0.3, 2, 0.8, 3, 1.5, 6, 3];
 const ROUTE_WIDTH_M = 6;
 const HINT_WIDTH_M = 2.4;
 const HINT_DASHES = [2.6, 2.2];
@@ -28,6 +30,8 @@ const IS_HINT = ["get", "isHint"];
 const IS_COURSE = ["!", IS_HINT];
 const HIGHWAY_LABEL = /^(highway-name|highway-shield|road_shield)/;
 const HIGHWAY_SHIELD = /shield/;
+const HAS_SHIELD = ["has", "ref_length"];
+const LAYER_CONDITIONS: Partial<Record<string, unknown[]>> = { park: ["!", ["in", "historic", ["get", "class"]]] };
 
 const TINTS: Partial<Record<string, [property: string, color: keyof MapColors]>> = {
   background: ["background-color", "land"],
@@ -49,11 +53,11 @@ export function zoomForPixelsPerMetre(lat: number, scale: number): number {
 
 export function tintBaseStyle(style: BaseStyle, colors: MapColors): BaseStyle {
   const layers = style.layers.map((layer) => {
-    if (HIGHWAY_SHIELD.test(layer.id) && "filter" in layer) return { ...layer, filter: ["all", ["has", "ref_length"], layer.filter] };
+    const condition = HIGHWAY_SHIELD.test(layer.id) ? HAS_SHIELD : LAYER_CONDITIONS[layer.id];
+    const filter = condition && "filter" in layer ? { filter: ["all", condition, layer.filter] } : {};
     const tint = TINTS[layer.id];
-    if (!tint) return layer;
-    const [property, color] = tint;
-    return { ...layer, paint: { ...layer.paint, [property]: colors[color] } };
+    const paint = tint ? { paint: { ...layer.paint, [tint[0]]: colors[tint[1]] } } : {};
+    return { ...layer, ...filter, ...paint };
   });
   return { ...style, layers: layers as BaseStyle["layers"] };
 }
@@ -71,18 +75,35 @@ export function isStreetLabel(layerId: string): boolean {
   return HIGHWAY_LABEL.test(layerId);
 }
 
-function groundWidth(metres: number | "width", { extraPx = 0, minPx = 1 } = {}): Expression {
+type WidthLimits = { extraPx?: number; minPx?: number };
+
+function groundWidth(metres: number | "width", limits: WidthLimits = {}): Expression {
+  return widthBetween([LOW_ZOOM, widthAt(LOW_ZOOM, metres, limits)], [HIGH_ZOOM, widthAt(HIGH_ZOOM, metres, limits)]);
+}
+
+function streetWidth(overviewExtraPx: number, limits: WidthLimits): Expression {
+  return widthBetween(
+    [LOW_ZOOM, ["+", overviewExtraPx, OVERVIEW_WIDTH_PX]],
+    [STREET_ZOOM, widthAt(STREET_ZOOM, "width", limits)],
+    [HIGH_ZOOM, widthAt(HIGH_ZOOM, "width", limits)],
+  );
+}
+
+function widthBetween(...stops: [zoom: number, width: unknown][]): Expression {
+  return ["interpolate", ["exponential", 2], ["zoom"], ...stops.flat()];
+}
+
+function widthAt(zoom: number, metres: number | "width", { extraPx = 0, minPx = 1 }: WidthLimits): unknown {
   const base = metres === "width" ? ["get", "width"] : ["*", ["get", "scale"], metres];
-  const at = (zoom: number) => ["+", extraPx, ["max", minPx, ["*", base, PIXELS_PER_METRE_AT_ZOOM_0 * 2 ** zoom]]];
-  return ["interpolate", ["exponential", 2], ["zoom"], LOW_ZOOM, at(LOW_ZOOM), HIGH_ZOOM, at(HIGH_ZOOM)];
+  return ["+", extraPx, ["max", minPx, ["*", base, PIXELS_PER_METRE_AT_ZOOM_0 * 2 ** zoom]]];
 }
 
 export function courseLayers(colors: MapColors): AddLayerObject[] {
   const round = { "line-cap": "round", "line-join": "round" };
   const layers = [
     { id: "mask", type: "fill", source: "mask", paint: { "fill-color": colors.asphalt, "fill-opacity": 0.5 } },
-    line("streets-kerb", "streets", colors.white, groundWidth("width", { extraPx: 3, minPx: 2.5 }), round),
-    line("streets", "streets", colors.street, groundWidth("width", { minPx: 2.5 }), round),
+    line("streets-kerb", "streets", colors.white, streetWidth(0.6, { extraPx: 3, minPx: 2.5 }), round),
+    line("streets", "streets", colors.street, streetWidth(0, { minPx: 2.5 }), round),
     line("closures", "closures", colors.asphalt, groundWidth("width", { extraPx: 3, minPx: 4 }), {}),
     line("closures-dashes", "closures", colors.orange, groundWidth("width", { extraPx: 1, minPx: 3.5 }), {}, [1.1, 0.7]),
     { ...line("route-casing", "route", colors.asphalt, groundWidth(ROUTE_WIDTH_M, { extraPx: 4, minPx: 5 }), round), filter: IS_COURSE },
@@ -168,7 +189,7 @@ export class MapShapes {
 
   #street(edge: RoadEdge, extra: Record<string, string> = {}): GeoJSON.Feature {
     const width = edge.halfWidth * 2 * this.#scale;
-    return this.#line(edge.line.points, { name: shortenStreetName(edge.name), width, ...extra });
+    return this.#line(edge.line.points, { name: shortenStreetName(edge.name), rank: edge.rank, width, ...extra });
   }
 
   #line(points: readonly Point[], properties: GeoJSON.GeoJsonProperties): GeoJSON.Feature {

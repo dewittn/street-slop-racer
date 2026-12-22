@@ -1,14 +1,16 @@
 import homepage from "../src/index.html";
-import { parseArea } from "./area";
+import { isDetailed, parseArea } from "./area";
 import { config } from "./config";
 import { DiskCache } from "./disk-cache";
 import { Geocoder } from "./geocoder";
 import { toErrorResponse } from "./http-error";
-import { OverpassClient, type OverpassLayer } from "./overpass";
+import { OverpassClient } from "./overpass";
+import { SceneryTiles } from "./scenery-tiles";
 import { TerrainClient } from "./terrain";
 
 const cache = new DiskCache(config.cacheDirectory);
 const overpass = new OverpassClient(config.overpass, config.userAgent, cache);
+const sceneryTiles = new SceneryTiles(config.sceneryTiles, config.userAgent, cache);
 const terrain = new TerrainClient(config.terrain, config.userAgent, cache);
 const geocoder = new Geocoder(config, cache);
 
@@ -29,11 +31,8 @@ function route(handler: Handler) {
   };
 }
 
-function overpassRoute(layer: OverpassLayer) {
-  return route(async (query) => {
-    const data = await overpass.load(layer, parseArea(query));
-    return new Response(new Uint8Array(data), { headers: { "Content-Type": "application/json" } });
-  });
+function jsonResponse(data: Uint8Array): Response {
+  return new Response(new Uint8Array(data), { headers: { "Content-Type": "application/json" } });
 }
 
 const server = Bun.serve({
@@ -43,8 +42,11 @@ const server = Bun.serve({
   development: process.env.NODE_ENV !== "production",
   routes: {
     "/": homepage,
-    "/api/streets": overpassRoute("streets"),
-    "/api/scenery": overpassRoute("scenery"),
+    "/api/streets": route(async (query) => jsonResponse(await overpass.load("streets", parseArea(query)))),
+    "/api/scenery": route(async (query) => {
+      const area = parseArea(query);
+      return isDetailed(area) ? jsonResponse(await overpass.load("scenery", area)) : Response.json(await sceneryTiles.load(area));
+    }),
     "/api/terrain": route(async (query) => {
       const { header, heights } = await terrain.loadGrid(parseArea(query));
       return new Response(new Uint8Array(heights.buffer as ArrayBuffer), {

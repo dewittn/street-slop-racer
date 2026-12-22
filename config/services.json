@@ -10,8 +10,13 @@
     ],
     "queryTimeoutSeconds": 90,
     "requestTimeoutMs": 120000,
-    "rounds": 4,
+    "rounds": 6,
     "retryDelayMs": 4000
+  },
+  "sceneryTiles": {
+    "indexUrl": "https://tiles.openfreemap.org/planet",
+    "zoom": 14,
+    "requestTimeoutMs": 30000
   },
   "terrain": {
     "tileUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
@@ -24,7 +29,7 @@
     "reverseUrl": "https://nominatim.openstreetmap.org/reverse",
     "maxResults": 5
   },
-  "area": { "minSizeM": 400, "maxSizeM": 3000 },
+  "area": { "minSizeM": 400, "maxSizeM": 3000, "detailedMaxM": 3000 },
   "leftDrivingCountries": [
     "ag", "au", "bb", "bd", "bm", "bn", "bs", "bt", "bw", "cy", "dm", "fj", "fk", "gb", "gd", "gg", "gy", "hk",
     "id", "ie", "im", "in", "je", "jm", "jp", "ke", "ki", "kn", "ky", "lc", "lk", "ls", "mo", "ms", "mt", "mu",

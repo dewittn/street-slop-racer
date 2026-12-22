@@ -94,7 +94,8 @@ export class Traffic {
 
   #refill(viewer: Viewer, isStart: boolean): void {
     if (this.#level.maxCars === 0) return;
-    const nearby = this.#city.network.edges.filter((edge) => this.#lanes.isOpen(edge) && isNear(edge, viewer));
+    const inReach = this.#city.roads.edgesNear(viewer, settings.activeRadiusM);
+    const nearby = [...inReach].filter((edge) => this.#lanes.isOpen(edge) && isNear(edge, viewer));
     const kilometres = nearby.reduce((total, edge) => total + edge.line.length, 0) / 1000;
     const wanted = Math.min(this.#level.maxCars, Math.round(kilometres * this.#level.carsPerKm));
     for (let missing = wanted - this.cars.length; missing > 0; missing--) this.#spawn(nearby, viewer, isStart);

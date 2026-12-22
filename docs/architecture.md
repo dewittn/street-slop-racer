@@ -26,6 +26,10 @@ extracting roads or collision shapes from its tiles.
   the right side is lower.
 - `city.ground.heightAt(x, z, currentY)` is the only source of ground height. Pass `Infinity` for the topmost surface.
   Bridges are separate decks above the terrain, in `city.ground.decks`.
+- A bridge that crosses a street needs 5.2 m of clearance. When it's too short to climb that far, the roads leading to it
+  become ramps (`RoadEdge.isRamp`, drawn and driven like a bridge). If a junction leaves no room for ramps, the bridge
+  turns into a level crossing. Buildings that cut through a deck are removed, such as a bridge's own towers.
+- Tunnels are left out.
 - Terrain vertices under roads have `terrain.roadBed[i] > 0`. Draw those vertices lower by that amount so the road
   surface, which follows `heightAt`, covers them.
 

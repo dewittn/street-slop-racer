@@ -45,6 +45,10 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+export function isBeaconLit({ isOpen }: Route, { finishTime, courseAlert }: Racer): boolean {
+  return finishTime === undefined && (isOpen || courseAlert === "missed-gate");
+}
+
 export class TargetBeacon {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   readonly #route: Route;
@@ -79,9 +83,10 @@ export class TargetBeacon {
     this.mesh.renderOrder = 3;
   }
 
-  update({ nextGate, finishTime, vehicle }: Racer, dt: number): void {
+  update(racer: Racer, dt: number): void {
+    const { nextGate, vehicle } = racer;
     if (nextGate !== this.#target) this.#moveTo(nextGate);
-    const goal = finishTime === undefined ? 1 : 0;
+    const goal = isBeaconLit(this.#route, racer) ? 1 : 0;
     this.#strength += (goal - this.#strength) * blend(tuning.response, dt);
     const { x, z } = this.mesh.position;
     const away = Math.hypot(vehicle.x - x, vehicle.z - z);

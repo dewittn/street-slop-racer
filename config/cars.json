@@ -6,8 +6,8 @@
     { "id": "hauler", "name": "Hauler", "blurb": "Heavy, shoves traffic aside", "topSpeedKmh": 185, "acceleration": 11.5, "braking": 20, "grip": 25, "driftGrip": 2.6, "driftAngle": 0.66, "turnRadiusM": 6, "massKg": 2400, "boost": 0.95, "paint": "#2b8a3e" }
   ],
   "rivals": [
-    { "name": "Marlowe", "carId": "arrow", "paint": "#7048e8", "skill": 0.97 },
-    { "name": "Dot", "carId": "sidewinder", "paint": "#f06595", "skill": 0.94 },
+    { "name": "Marlowe", "carId": "arrow", "paint": "#5b3fa3", "skill": 0.97 },
+    { "name": "Dot", "carId": "sidewinder", "paint": "#c23f86", "skill": 0.94 },
     { "name": "Ozzie", "carId": "comet", "paint": "#12b886", "skill": 0.91 },
     { "name": "Big Lou", "carId": "hauler", "paint": "#495057", "skill": 0.9 },
     { "name": "Pilar", "carId": "comet", "paint": "#f8f9fa", "skill": 0.88 }

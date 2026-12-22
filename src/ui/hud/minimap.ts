@@ -1,7 +1,7 @@
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
 import type { Point } from "../../geo/projection";
-import type { RaceView } from "../../sim/types";
+import type { Racer, RaceView } from "../../sim/types";
 import type { City } from "../../world/city";
 import type { RoadIndex } from "../../world/road-index";
 import { el } from "../dom";
@@ -10,6 +10,8 @@ import { drawOpenGates } from "./map-gates";
 const SIZE_PX = 220;
 const PLAYER_Y = 0.62;
 const SHEET_RANGES = 3;
+const RIVAL_M = 5.5;
+const RIVAL_RIM_M = 1.6;
 
 export class Minimap {
   readonly element = el("canvas", { class: "hud-minimap", attributes: { "aria-hidden": "true" } });
@@ -55,7 +57,7 @@ export class Minimap {
     context.drawImage(this.#sheet, centre.x - reach, centre.z - reach, this.#sheetM, this.#sheetM);
     if (!this.#route.isOpen) this.#drawGate(player.nextGate);
     for (const car of traffic) this.#dot(car, 3, this.#palette.traffic);
-    for (const racer of racers) if (!racer.isPlayer) this.#dot(racer.vehicle, 5.5, racer.paint);
+    for (const racer of racers) if (!racer.isPlayer) this.#drawRival(racer);
     context.restore();
     if (this.#route.isOpen) this.#drawRemaining(player.nextGate, player.vehicle);
     this.#drawArrow();
@@ -108,6 +110,11 @@ export class Minimap {
     context.beginPath();
     context.arc(gate.x, gate.z, 12, 0, Math.PI * 2);
     context.stroke();
+  }
+
+  #drawRival({ vehicle, paint }: Racer): void {
+    this.#dot(vehicle, RIVAL_M + RIVAL_RIM_M, this.#palette.mark);
+    this.#dot(vehicle, RIVAL_M, paint);
   }
 
   #dot(at: Point, radius: number, colour: string): void {

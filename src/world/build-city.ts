@@ -1,6 +1,6 @@
 import type { Area } from "../geo/projection";
 import type { TerrainData } from "./api";
-import { buildDecks } from "./bridges";
+import { buildDecks, rampUpToBridges } from "./bridges";
 import { buildBuildings, type Building } from "./buildings";
 import type { City, DrivingSide, PlacedBuilding } from "./city";
 import { narrowRoads, openPassages } from "./fit-streets";
@@ -26,7 +26,7 @@ export type CitySources = {
 
 export function buildCity({ area, network: mapped, scenery, terrain: elevation, drivingSide }: CitySources): City {
   const standing = openPassages(buildBuildings(scenery, area), mapped);
-  const network = narrowRoads(mapped, standing);
+  const network = rampUpToBridges(narrowRoads(mapped, standing));
   const landscape = buildLandscape(scenery, area);
   const terrain = new Terrain(elevation.shape, elevation.elevations);
   terrain.flattenRoads(network, landscape.hasCoastline);

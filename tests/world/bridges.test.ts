@@ -1,5 +1,5 @@
-import { expect, test } from "bun:test";
-import { buildDecks } from "../../src/world/bridges";
+import { describe, expect, test } from "bun:test";
+import { buildDecks, rampUpToBridges, type Deck } from "../../src/world/bridges";
 import { Ground } from "../../src/world/ground";
 import { buildRoadNetwork } from "../../src/world/road-network";
 import { railsFor } from "../../src/world/walls";
@@ -37,7 +37,7 @@ test("rails guard only the raised part", () => {
   expect(rails.every(({ a }) => Math.abs(a.z) < 115)).toBe(true);
 });
 
-test("a short overpass stays gentle enough to drive over", () => {
+describe("a short overpass", () => {
   const short = buildRoadNetwork(
     {
       elements: [
@@ -49,8 +49,23 @@ test("a short overpass stays gentle enough to drive over", () => {
     },
     AREA,
   );
-  const [{ heights, step }] = buildDecks(short, terrain);
-  const slopes = heights.slice(1).map((height, i) => Math.abs(height - heights[i]) / step);
-  expect(Math.max(...slopes)).toBeLessThan(STEEPEST_SHORT_BRIDGE);
-  expect(Math.max(...heights)).toBeGreaterThan(1);
+
+  test("clears the street by using the roads around it as ramps", () => {
+    const ramped = rampUpToBridges(short);
+    const raised = new Ground(terrain, buildDecks(ramped, terrain));
+    expect(raised.heightAt(0, 0, Infinity)).toBeGreaterThan(5);
+    expect(raised.heightAt(0, 0, 0)).toBe(0);
+    expect(raised.heightAt(0, 100, Infinity)).toBeLessThan(0.3);
+    expect(steepest(raised.decks)).toBeLessThan(STEEPEST_SHORT_BRIDGE);
+  });
+
+  test("becomes a level crossing, without rails, when it has no room to climb", () => {
+    const level = new Ground(terrain, buildDecks(short, terrain));
+    expect(level.heightAt(0, 0, Infinity)).toBeLessThan(0.3);
+    expect(railsFor(level.decks[0], level, short)).toHaveLength(0);
+  });
 });
+
+function steepest(decks: readonly Deck[]): number {
+  return Math.max(...decks.flatMap(({ heights, step }) => heights.slice(1).map((height, i) => Math.abs(height - heights[i]) / step)));
+}

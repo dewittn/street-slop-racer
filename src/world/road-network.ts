@@ -20,6 +20,7 @@ export type RoadEdge = {
   lanesBackward: number;
   isOneway: boolean;
   isBridge: boolean;
+  isRamp: boolean;
   hasSidewalk: boolean;
   hasTraffic: boolean;
   speed: number;
@@ -107,6 +108,7 @@ function describeRoad(tags: Tags): Omit<RoadEdge, "id" | "from" | "to" | "line">
     lanesBackward,
     isOneway,
     isBridge: Boolean(tags.bridge) && tags.bridge !== "no",
+    isRamp: false,
     hasSidewalk: spec.sidewalk && tags.sidewalk !== "no",
     hasTraffic: spec.traffic,
     speed: spec.speedKmh / KMH_PER_MS,

@@ -6,13 +6,42 @@ import type { Terrain } from "./terrain";
 
 export type Deck = { edge: RoadEdge; line: Polyline; heights: number[]; step: number };
 
+type Profile = { start: number; end: number; step: number; length: number; grounds: number[] };
+
 const DECK_STEP_M = 3;
 const CLEARANCE_M = 5.2;
 const RAMP_GRADE = 0.14;
+const RAMP_M = CLEARANCE_M / RAMP_GRADE;
 const STEEPEST_RISE = 0.25;
 const EASE_PEAK_SLOPE = 1.5;
 const RELAX_ROUNDS = 200;
 const MIN_ABOVE_GROUND_M = 0.05;
+
+export function rampUpToBridges(network: RoadNetwork): RoadNetwork {
+  const ramps = new Set<number>();
+  for (const bridge of network.edges) {
+    if (!bridge.isBridge || !crossesAnotherRoad(bridge, network)) continue;
+    for (const nodeId of [bridge.from, bridge.to]) collectRamps(network, bridge, nodeId, ramps);
+  }
+  const edges = network.edges.map((edge) => (ramps.has(edge.id) ? { ...edge, isBridge: true, isRamp: true } : edge));
+  return { ...network, edges };
+}
+
+function collectRamps(network: RoadNetwork, bridge: RoadEdge, firstNode: number, ramps: Set<number>): void {
+  let nodeId = firstNode;
+  let edgeId = bridge.id;
+  let missing = RAMP_M - bridge.line.length / 2;
+  while (missing > 0) {
+    const { edges } = network.nodes[nodeId];
+    const nextId = edges.find((id) => id !== edgeId);
+    if (edges.length !== 2 || nextId === undefined) return;
+    const next = network.edges[nextId];
+    if (!next.isBridge) ramps.add(nextId);
+    missing -= next.line.length;
+    nodeId = next.from === nodeId ? next.to : next.from;
+    edgeId = nextId;
+  }
+}
 
 export function buildDecks(network: RoadNetwork, terrain: Terrain): Deck[] {
   const bridges = network.edges.filter((edge) => edge.isBridge);
@@ -32,16 +61,34 @@ function buildDeck(edge: RoadEdge, nodeHeights: Map<number, number>, lift: numbe
   const step = edge.line.length / (poses.length - 1);
   const start = nodeHeights.get(edge.from) ?? 0;
   const end = nodeHeights.get(edge.to) ?? 0;
-  const ramp = Math.min(edge.line.length / 2, CLEARANCE_M / RAMP_GRADE);
-  const highestRise = (ramp * STEEPEST_RISE) / EASE_PEAK_SLOPE;
-  const heights = poses.map((pose, i) => {
-    const s = i * step;
-    const level = start + ((end - start) * s) / edge.line.length;
-    const missing = Math.min(highestRise, Math.max(0, terrain.at(pose.x, pose.z) + lift - level));
-    const rise = missing * ease(Math.min(s, edge.line.length - s) / ramp);
-    return Math.max(level + rise, terrain.at(pose.x, pose.z) + MIN_ABOVE_GROUND_M);
-  });
+  const grounds = poses.map(({ x, z }) => terrain.at(x, z));
+  const profile = { start, end, step, length: edge.line.length, grounds };
+  const heights = edge.isRamp && lift === 0 ? rampHeights(profile) : bridgeHeights(profile, lift);
   return { edge, line: edge.line, heights, step };
+}
+
+function rampHeights({ start, end, step, length, grounds }: Profile): number[] {
+  const reach = Math.min(length, RAMP_M);
+  const startLift = start - grounds[0];
+  const endLift = end - grounds[grounds.length - 1];
+  return grounds.map((ground, i) => {
+    const s = i * step;
+    const lift = startLift * ease(1 - s / reach) + endLift * ease(1 - (length - s) / reach);
+    return ground + Math.max(MIN_ABOVE_GROUND_M, lift);
+  });
+}
+
+function bridgeHeights({ start, end, step, length, grounds }: Profile, lift: number): number[] {
+  const ramp = Math.min(length / 2, RAMP_M);
+  const levels = grounds.map((_, i) => start + ((end - start) * i * step) / length);
+  const missing = (clearance: number) => grounds.map((ground, i) => Math.max(0, ground + clearance - levels[i]));
+  const isTooShort = Math.max(...missing(lift)) > (ramp * STEEPEST_RISE) / EASE_PEAK_SLOPE;
+  const rises = missing(isTooShort ? 0 : lift);
+  return grounds.map((ground, i) => {
+    const s = i * step;
+    const rise = rises[i] * ease(Math.min(s, length - s) / ramp);
+    return Math.max(levels[i] + rise, ground + MIN_ABOVE_GROUND_M);
+  });
 }
 
 function solveNodeHeights(

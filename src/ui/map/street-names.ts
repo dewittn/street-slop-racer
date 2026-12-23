@@ -9,10 +9,11 @@ export function streetName({ name, kind }: Pick<RoadEdge, "name" | "kind">): str
   return kind === "service" ? text.names.service : text.names.unnamed;
 }
 
-export function defaultCourseName(network: RoadNetwork, { start, finish, stops, isCircuit, isOpen }: CourseDraft): string {
-  if (!start) return text.build.title;
+export function defaultCourseName(network: RoadNetwork, { start, finish, stops, isCircuit, isOpen, isFree }: CourseDraft): string {
+  if (!start) return isFree ? text.names.free.anywhere : text.build.title;
   const nameAt = (edgeId: number) => streetName(network.edges[edgeId]);
   const from = nameAt(start.edgeId);
+  if (isFree) return fill(text.names.free.fromStreet, { start: from });
   if (isCircuit) {
     const stop = stops.map(({ edgeId }) => nameAt(edgeId)).find((name) => name !== from);
     return fill(stop ? text.names.circuit : text.names.sameStreetCircuit, { start: from, stop: stop ?? "" });

@@ -11,6 +11,11 @@
   "countdownSeconds": 3,
   "minRouteM": 250,
   "checkpointSpacingM": 260,
+  "freeDrive": {
+    "skippedKinds": ["service", "motorway", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"],
+    "distanceWeight": 5,
+    "leastReachShare": 0.5
+  },
   "courseAlert": {
     "missedAfterM": 16,
     "missedWithinM": 150,

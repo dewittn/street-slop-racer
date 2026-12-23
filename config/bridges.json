@@ -1,0 +1,30 @@
+{
+  "sampleM": 8,
+  "clearance": { "wantedM": 7.5, "leastM": 3.6, "passableM": 2.6 },
+  "highway": { "crestRadiusM": 640, "sagRadiusM": 4000, "steepest": 0.1 },
+  "street": { "crestRadiusM": 280, "sagRadiusM": 1300, "steepest": 0.18 },
+  "spanSagRadiusM": 12000,
+  "slabM": 0.9,
+  "solidBelowM": 2.6,
+  "openHighway": { "leastRunM": 500, "signalReachM": 25 },
+  "carriageway": { "leastLaneM": 2.7, "leastWidthM": 5.6, "fitShare": 0.75 },
+  "barriers": {
+    "sampleM": 4,
+    "longestPieceM": 24,
+    "neededAboveM": 0.8,
+    "sameLevelM": 2.3,
+    "narrowestShare": 0.5,
+    "narrowestM": 1.9,
+    "taper": 0.12,
+    "streetMouthM": 1.5,
+    "streetGapM": 0.4,
+    "closeGapsM": 3.5,
+    "mapEdgeM": 25,
+    "railHeightM": 1.3,
+    "highwayHeightM": 2.2,
+    "overLandM": 1.6,
+    "tallestM": 3,
+    "tallestInOpenM": 7,
+    "footingM": 0.6
+  }
+}

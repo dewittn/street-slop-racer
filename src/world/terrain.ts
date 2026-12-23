@@ -1,4 +1,5 @@
 import { boxOf, crossingsAt, type Box } from "../geo/polygon";
+import type { Polyline } from "../geo/polyline";
 import type { Surface } from "./landscape";
 import type { RoadNetwork } from "./road-network";
 
@@ -11,6 +12,8 @@ const ROAD_HEIGHT_SPREAD_M = 4;
 const ROAD_FLAT_MARGIN_M = 2.8;
 const ROAD_BLEND_M = 7;
 const ROAD_BED_DEPTH_M = 0.35;
+const CUT_MARGIN_M = 1.5;
+const CUT_DEPTH_M = 0.1;
 const WATER_BED_DEPTH_M = 1.6;
 const DEEPEST_SEA_M = -4;
 const QUAY_HEIGHT_M = 0.8;
@@ -90,6 +93,18 @@ export class Terrain {
       if (weights[i] === 0) continue;
       this.heights[i] += (weighted[i] / weights[i] - this.heights[i]) * influence[i];
     }
+  }
+
+  cutBelow(line: Polyline, halfWidth: number, heightAt: (s: number) => number): void {
+    const poses = line.resampled(ROAD_SAMPLE_M);
+    const flat = halfWidth + CUT_MARGIN_M;
+    poses.forEach(({ x, z }, i) => {
+      const height = heightAt((i / (poses.length - 1)) * line.length) - CUT_DEPTH_M;
+      this.#forEachVertexWithin(x, z, flat + ROAD_BLEND_M, (index, gap) => {
+        if (this.roadBed[index] > 0) return;
+        this.heights[index] = Math.min(this.heights[index], height + Math.max(0, gap - flat));
+      });
+    });
   }
 
   sinkWater(surfaces: readonly Surface[]): Map<Surface, number> {

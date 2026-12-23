@@ -67,14 +67,18 @@ export class OpenCourse {
   }
 
   placeFacingGate({ edge, s, y }: RoadSpot, nextGate: number): Place {
-    const pose = edge.line.at(s);
     const distanceAt = (position: number) =>
       this.#fieldTo(nextGate).from({ edgeId: edge.id, s: Math.min(edge.line.length, Math.max(0, position)) });
     const direction = distanceAt(s + HEADING_PROBE_M) <= distanceAt(s - HEADING_PROBE_M) ? 1 : -1;
-    return { x: pose.x, y, z: pose.z, heading: Math.atan2(pose.dirX * direction, -pose.dirZ * direction) };
+    return placeOn({ edge, s, y }, direction);
   }
 
   #fieldTo(index: number): DistanceField {
     return (this.#fields[index] ??= new DistanceField(this.#network, this.#spots[index], this.#closedEdges));
   }
+}
+
+export function placeOn({ edge, s, y }: Pick<RoadSpot, "edge" | "s" | "y">, direction: 1 | -1): Place {
+  const { x, z, dirX, dirZ } = edge.line.at(s);
+  return { x, y, z, heading: Math.atan2(dirX * direction, -dirZ * direction) };
 }

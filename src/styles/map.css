@@ -1,5 +1,6 @@
 @import "../ui/map/styles/steps.css";
 @import "../ui/map/styles/map-view.css";
+@import "../ui/map/styles/areas.css";
 
 .map-screen {
   --panel-width: 25rem;
@@ -226,6 +227,12 @@
     font-size: 0.95rem;
   }
 
+  .button--one-line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .button--quiet {
     border-color: transparent;
     background: transparent;
@@ -253,6 +260,10 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-s);
+  }
+
+  .actions__pair:has(> [hidden]) > * {
+    grid-column: 1 / -1;
   }
 
   .text-field {

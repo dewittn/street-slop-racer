@@ -1,6 +1,8 @@
 import text from "../../config/text/app.json";
+import raceText from "../../config/text/race.json";
 import rushText from "../../config/text/rush.json";
 import { RaceAudio } from "../audio/race-audio";
+import type { SoundCard } from "../audio/sound-card";
 import { planRivalRoutes } from "../course/rival-routes";
 import { readTimeOfDay } from "../course/time-of-day";
 import type { RaceRequest } from "../course/types";
@@ -32,6 +34,7 @@ export type RaceSessionOptions = {
   loaded: LoadedCity;
   settings: SettingsStore;
   sharpness: Sharpness;
+  soundCard: SoundCard;
   isDemo: boolean;
   ghost?: GhostRun;
   onFinish: (seconds: number, run?: Ghost) => BestResult | undefined;
@@ -52,7 +55,7 @@ export class RaceSession {
   readonly #renderer: RaceRenderer;
   readonly #hud: RaceHud;
   readonly #guide: StreetGuide;
-  readonly #audio = new RaceAudio();
+  readonly #audio: RaceAudio;
   readonly #controls: Controls;
   readonly #menus: MenuNavigation;
   readonly #slowMotion = new SlowMotion();
@@ -75,16 +78,17 @@ export class RaceSession {
 
   constructor(options: RaceSessionOptions) {
     this.#options = options;
+    this.#audio = new RaceAudio(options.soundCard);
     const { root, request, loaded, settings, sharpness, onRestart, onQuit } = options;
     const { route, setup, draft, network } = request;
     const canvas = el("canvas");
     const hudRoot = el("div");
     root.replaceChildren(canvas, hudRoot, el("p", { class: "race-credit", text: text.attribution }));
-    const rivalRoutes = route.isOpen ? planRivalRoutes(network, draft, setup.rivals) : [];
+    const rivalRoutes = route.isOpen && !route.isFree ? planRivalRoutes(network, draft, setup.rivals) : [];
     const course = { city: loaded.city, route, rivalRoutes, closedEdges: draft.closedEdges };
     this.#makeRace = () => new Race({ ...course, setup, playerName: text.playerName });
     this.race = this.#makeRace();
-    this.#tape = new RaceTape(options.isDemo);
+    this.#tape = new RaceTape(options.isDemo, route.isFree ? 0 : undefined);
     this.#bestRun = new BestRun(options.ghost, route);
     const guide = new StreetGuide(loaded.city, draft.closedEdges);
     guide.update(this.race.player.vehicle);
@@ -93,7 +97,8 @@ export class RaceSession {
     const stage = { city: loaded.city, route, scenery: loaded.view, race: this.race, guide, mood };
     this.#renderer = new RaceRenderer(canvas, { ...stage, sharpness, ghostCarId: this.#bestRun.carId });
     this.#rush = request.rush && new RushRun(request.rush, setup.speed);
-    const menu = { onResume: () => this.#setPaused(false), onRestart, onQuit, restartLabel: this.#rush && rushText.results.restart };
+    const restartLabel = route.isFree ? raceText.freeDrive.restart : this.#rush && rushText.results.restart;
+    const menu = { onResume: () => this.#setPaused(false), onRestart, onQuit, restartLabel };
     this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, closedEdges: draft.closedEdges, guide, settings, rush: this.#rush, ...menu });
     this.#controls = new Controls(window, (action) => this.#handleAction(action));
     this.#menus = new MenuNavigation(hudRoot);
@@ -102,7 +107,7 @@ export class RaceSession {
   }
 
   start(): void {
-    void this.#audio.resume();
+    this.#audio.resume();
     this.#lastFrameAt = performance.now();
     this.#frameRequest = requestAnimationFrame(this.#frame);
   }
@@ -204,7 +209,7 @@ export class RaceSession {
   #setPaused(isPaused: boolean): void {
     if (this.#hasResults || isPaused === this.#isPaused) return;
     this.#isPaused = isPaused;
-    this.#hud.setPaused(isPaused);
+    this.#hud.setPaused(isPaused, this.race);
     this.#audio.setPaused(isPaused);
   }
 

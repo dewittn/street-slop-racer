@@ -21,6 +21,8 @@ export type RoadEdge = {
   isOneway: boolean;
   isBridge: boolean;
   isRamp: boolean;
+  level: number;
+  isHighway: boolean;
   hasSidewalk: boolean;
   hasTraffic: boolean;
   speed: number;
@@ -31,9 +33,11 @@ export type RoadNetwork = { nodes: RoadNode[]; edges: RoadEdge[]; signals: Point
 
 type TrackPoint = Point & { osmId?: number };
 
+export const DIRECTION_REACH_M = 1.2;
 const MIN_EDGE_M = 1;
 const JUNCTION_CLEARANCE_M = 5;
 const KMH_PER_MS = 3.6;
+const HIGHWAYS: ReadonlySet<RoadClass> = new Set(["motorway", "motorway_link"]);
 
 export function buildRoadNetwork(data: OsmData, area: Area): RoadNetwork {
   const projection = new Projection(area);
@@ -101,6 +105,7 @@ function describeRoad(tags: Tags): Omit<RoadEdge, "id" | "from" | "to" | "line">
   const lanesForward = isOneway ? lanes : Math.max(1, parseCount(tags["lanes:forward"]) ?? Math.floor(lanes / 2));
   const lanesBackward = isOneway ? 0 : Math.max(1, parseCount(tags["lanes:backward"]) ?? lanes - lanesForward);
   const width = Math.max(roads.minWidthM, lanes * roads.laneWidthM + spec.shoulderM * 2);
+  const isBridge = Boolean(tags.bridge) && tags.bridge !== "no";
   return {
     kind,
     name: tags.name ?? tags.ref ?? "",
@@ -108,8 +113,10 @@ function describeRoad(tags: Tags): Omit<RoadEdge, "id" | "from" | "to" | "line">
     lanesForward,
     lanesBackward,
     isOneway,
-    isBridge: Boolean(tags.bridge) && tags.bridge !== "no",
+    isBridge,
     isRamp: false,
+    level: isBridge ? Math.max(1, parseCount(tags.layer) ?? 1) : 0,
+    isHighway: HIGHWAYS.has(kind),
     hasSidewalk: spec.sidewalk && tags.sidewalk !== "no",
     hasTraffic: spec.traffic,
     speed: spec.speedKmh / KMH_PER_MS,

@@ -1,14 +1,14 @@
 {
   "reachM": 620,
-  "shown": { "most": 4, "seconds": 4.2, "leastM": 170, "passedM": 16 },
+  "shown": { "most": 4, "seconds": 4.2, "leastM": 170, "passedM": 16, "sameStreetM": 80 },
   "drawnAtM": 11,
   "clearanceM": 7.6,
+  "kerbGapM": 1.5,
   "plateM": 1.5,
-  "leastShare": { "next": 0.062, "later": 0.041 },
+  "leastShare": { "next": 0.058, "later": 0.04 },
   "highest": 0.5,
-  "stackGap": 0.007,
+  "gap": 0.008,
   "roomToReturn": 0.02,
-  "sideGap": 0.012,
   "response": { "fade": 9, "size": 7 },
   "brightness": 0.95,
   "paint": {

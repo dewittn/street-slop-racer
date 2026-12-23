@@ -8,23 +8,15 @@ import { formatTime } from "./format";
 
 const { callouts, alerts } = text;
 const PERCENT = 100;
-const wreckCallout: Callout = {
-  title: callouts.wrecked,
-  detail: callouts.wreckedDetail,
-  tone: "warning",
-  seconds: callouts.wreckedSeconds,
-  holdSeconds: callouts.wreckedSeconds,
-};
-
 export function calloutFor(event: RaceEvent, route: Route): Callout | undefined {
-  const { laps, isOpen } = route;
+  const { laps, isOpen, isFree } = route;
   switch (event.type) {
     case "go":
       return { title: callouts.go, tone: "go", seconds: 1 };
     case "lap":
       return lapCallout(event.lap, event.seconds, laps);
     case "crash":
-      return event.isPlayer && event.isWreck ? wreckCallout : undefined;
+      return event.isPlayer && event.isWreck ? wreckCallout(isFree) : undefined;
     case "takedown":
       return takedownCallout(event);
     case "gate":
@@ -36,6 +28,11 @@ export function calloutFor(event: RaceEvent, route: Route): Callout | undefined 
     default:
       return undefined;
   }
+}
+
+function wreckCallout(isFree = false): Callout {
+  const { wrecked: title, wreckedDetail, wreckedFreeDetail, wreckedSeconds: seconds } = callouts;
+  return { title, detail: isFree ? wreckedFreeDetail : wreckedDetail, tone: "warning", seconds, holdSeconds: seconds };
 }
 
 function takedownCallout({ by, victim, isByPlayer, isOfPlayer }: TakedownEvent): Callout | undefined {

@@ -1,13 +1,18 @@
+import bridges from "../../config/bridges.json";
 import { Projection, type Area } from "../geo/projection";
 import type { TerrainData } from "./api";
+import { rampUpToBridges, roadsNearBridges } from "./approaches";
+import { planBarriers } from "./barriers";
 import { BlockMap } from "./blocks";
-import { buildDecks, rampUpToBridges } from "./bridges";
+import { buildDecks } from "./bridges";
 import { buildBuildings, type Building } from "./buildings";
+import { separateCarriageways } from "./carriageways";
 import type { City, DrivingSide, PlacedBuilding } from "./city";
 import { CityProps } from "./city-props";
 import { ZoneMap } from "./districts";
 import { clearDecks, narrowRoads, openPassages } from "./fit-streets";
 import { Ground } from "./ground";
+import { markHighways } from "./highways";
 import { LandCover } from "./land-cover";
 import { buildLandscape } from "./landscape";
 import type { OsmData } from "./osm";
@@ -16,6 +21,7 @@ import { placeFixtures } from "./props";
 import { RoadIndex } from "./road-index";
 import type { RoadNetwork } from "./road-network";
 import { planSignals } from "./signals";
+import { SurfaceContacts } from "./surface-contacts";
 import { Terrain } from "./terrain";
 import { buildWalls } from "./walls";
 
@@ -31,15 +37,20 @@ export type CitySources = {
 
 export function buildCity({ area, network: mapped, scenery, terrain: elevation, drivingSide }: CitySources): City {
   const standing = openPassages(buildBuildings(scenery, area), mapped);
-  const network = rampUpToBridges(narrowRoads(mapped, standing));
+  const wide = markHighways(narrowRoads(mapped, standing));
+  const contacts = new SurfaceContacts(wide, new RoadIndex(wide), roadsNearBridges(wide), bridges.sampleM);
+  const level = separateCarriageways(wide, contacts);
   const landscape = buildLandscape(scenery, area);
   const terrain = new Terrain(elevation.shape, elevation.elevations);
-  terrain.flattenRoads(network, landscape.hasCoastline);
+  terrain.flattenRoads(level, landscape.hasCoastline);
   const waterLevels = terrain.sinkWater(landscape.surfaces);
-  const ground = new Ground(terrain, buildDecks(network, terrain));
+  const network = rampUpToBridges(level, contacts, terrain);
+  const roads = new RoadIndex(network);
+  const decks = buildDecks(network, contacts, terrain);
+  const ground = new Ground(terrain, decks);
+  const barriers = planBarriers({ network, roads, contacts, terrain, decks });
   const placed = standing.map((building) => placeBuilding(building, terrain));
   const buildings = clearDecks(placed, ground.decks);
-  const roads = new RoadIndex(network);
   const signals = planSignals(network);
   const blocks = new BlockMap(network.half, buildings, new ZoneMap(scenery, new Projection(area)));
   const cover = new LandCover({ ground, landscape, buildings, blocks });
@@ -53,7 +64,8 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
     buildings,
     landscape,
     waterLevels,
-    walls: buildWalls(buildings, ground, network),
+    barriers,
+    walls: buildWalls(buildings, barriers, network.half),
     cover,
     props: new CityProps(fixtures, new Planting({ network, roads, buildings, ground, landscape, cover })),
     signals,

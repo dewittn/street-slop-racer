@@ -22,6 +22,7 @@ import { OpenCourse, type Place } from "./open-course";
 import { FreeProgress, OpenProgress } from "./open-progress";
 import { Progress, type CourseProgress } from "./progress";
 import { RoadLocator } from "./road-locator";
+import { Roaming } from "./roaming";
 import { StyleChain } from "./style-chain";
 import { TakedownWatch } from "./takedowns";
 import { Traffic } from "./traffic";
@@ -79,12 +80,14 @@ export class Race implements ScoredRaceView {
   constructor(options: RaceOptions) {
     this.#options = options;
     this.#locator = new RoadLocator(options.city);
-    if (options.route.isOpen) this.#openCourse = new OpenCourse(options.city, options.route, options.closedEdges);
+    const { isOpen, isFree } = options.route;
+    if (isOpen && !isFree) this.#openCourse = new OpenCourse(options.city, options.route, options.closedEdges);
     this.#closures = closureWalls(options.city, options.closedEdges);
     this.#buildings = new BuildingIndex(options.city.buildings);
     this.racers = this.#lineUp();
     this.#traffic = new Traffic(options.city, options.setup.traffic, options.closedEdges, this.player.vehicle);
-    this.#events.push({ type: "count", secondsLeft: this.#countdown });
+    if (isFree) this.phase = "racing";
+    else this.#events.push({ type: "count", secondsLeft: this.#countdown });
     this.#rankRacers();
   }
 
@@ -428,6 +431,8 @@ export class Race implements ScoredRaceView {
   }
 
   #trackProgress(route: Route, s: number, isPlayer: boolean, start: VehicleState): CourseProgress {
+    const { city, closedEdges } = this.#options;
+    if (route.isFree) return new Roaming({ network: city.network, locator: this.#locator, closedEdges }, wrapRouteS(route, s), start);
     const guide = new Progress(route.isRush ? withoutCorners(route) : route, s);
     if (!this.#openCourse) return guide;
     if (isPlayer) return new FreeProgress(this.#openCourse, guide, start);
@@ -439,7 +444,7 @@ export class Race implements ScoredRaceView {
     const player = findCar(setup.carId);
     const field = [
       { name: playerName, carId: player.id, paint: player.paint, skill: PLAYER_SKILL, leans: false },
-      ...rivals.slice(0, setup.rivals),
+      ...rivals.slice(0, main.isFree ? 0 : setup.rivals),
     ];
     const laneOffset = Math.min(2.4, Math.max(1.2, main.gates[0].halfWidth / 2 - 0.6));
     return field.map(({ name, carId, paint, skill, leans }, id) => {

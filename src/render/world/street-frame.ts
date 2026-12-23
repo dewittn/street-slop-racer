@@ -1,7 +1,7 @@
 import type { Point } from "../../geo/projection";
 import { deckHeightAt, type Deck } from "../../world/bridges";
 import type { Ground } from "../../world/ground";
-import type { RoadEdge } from "../../world/road-network";
+import { DIRECTION_REACH_M, type RoadEdge } from "../../world/road-network";
 import { look, type Rgb } from "./look";
 import type { MeshBuilder, Surface } from "./mesh-builder";
 
@@ -15,7 +15,6 @@ export type StreetSpan = { frame: StreetFrame; from: number; to: number };
 
 type Row = { vertices: number[]; isSunk: boolean };
 
-const DIRECTION_REACH_M = 1.2;
 const SLOPE_REACH_M = 1.5;
 const MIN_ROW_GAP_M = 0.05;
 
@@ -40,12 +39,7 @@ export class StreetFrame {
   }
 
   poseAt(s: number): StreetPose {
-    const { line } = this.edge;
-    const centre = line.at(s);
-    const before = line.at(s - DIRECTION_REACH_M);
-    const after = line.at(s + DIRECTION_REACH_M);
-    const length = Math.hypot(after.x - before.x, after.z - before.z) || 1;
-    return { x: centre.x, z: centre.z, dirX: (after.x - before.x) / length, dirZ: (after.z - before.z) / length };
+    return this.edge.line.smoothAt(s, DIRECTION_REACH_M);
   }
 
   heightAt(point: Point, s: number): number {

@@ -6,6 +6,9 @@ import type { Terrain } from "./terrain";
 const GRID_CELL_M = 25;
 const STEP_UP_M = 1.4;
 const DECK_EDGE_M = 0.4;
+const ROOF_EDGE_M = 1.4;
+
+export type Roof = { height: number; dirX: number; dirZ: number };
 
 export class Ground {
   readonly terrain: Terrain;
@@ -30,13 +33,25 @@ export class Ground {
     return best;
   }
 
+  roofAt(x: number, z: number, above: number): Roof | undefined {
+    let lowest: Roof | undefined;
+    if (this.decks.length === 0) return lowest;
+    this.#deckGrid.forEachNear(x, z, 0, (deck) => {
+      const { s, distance, point } = deck.line.nearest({ x, z });
+      if (distance > deck.edge.halfWidth + ROOF_EDGE_M) return;
+      const height = deckHeightAt(deck, s);
+      if (height > above && (!lowest || height < lowest.height)) lowest = { height, dirX: point.dirX, dirZ: point.dirZ };
+    });
+    return lowest;
+  }
+
   isWater(x: number, z: number, y: number, hasSea: boolean): boolean {
     return hasSea && y < this.terrain.seaLevel - 0.3 && this.terrain.at(x, z) < this.terrain.seaLevel - 0.3;
   }
 
   #insertDeck(deck: Deck): void {
     const box = boxOf(deck.line.points);
-    const reach = deck.edge.halfWidth + DECK_EDGE_M;
+    const reach = deck.edge.halfWidth + ROOF_EDGE_M;
     this.#deckGrid.insert(deck, {
       minX: box.minX - reach,
       maxX: box.maxX + reach,

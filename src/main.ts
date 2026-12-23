@@ -4,6 +4,8 @@ import { CityLoader } from "./app/city-loader";
 import { LoadingScreen } from "./app/loading-screen";
 import { RaceSession, type BestResult, type RaceSessionOptions } from "./app/race-session";
 import { newSeed, requestRush, type RushChoice } from "./app/rush-request";
+import { SoundCard } from "./audio/sound-card";
+import { AreaBook } from "./course/area-book";
 import { CourseStore } from "./course/course-store";
 import { RushScores } from "./course/rush-scores";
 import type { RaceRequest } from "./course/types";
@@ -26,14 +28,17 @@ class Game {
   readonly #rushScores = new RushScores(localStorage);
   readonly #ghosts = new GhostStore(localStorage);
   readonly #store = new CourseStore(localStorage, undefined, this.#ghosts);
+  readonly #areas = new AreaBook(localStorage, { courses: this.#store, rushScores: this.#rushScores });
   readonly #settings = new SettingsStore(localStorage, navigator.language);
   readonly #sharpness = new Sharpness();
+  readonly #soundCard = new SoundCard(window);
   readonly #api = new WorldApi();
   readonly #cities = new CityLoader(this.#api);
   readonly #loading = new LoadingScreen(findRoot("loading-screen"), () => this.#backToMap());
   readonly #map = new MapScreen(findRoot("map-screen"), {
     api: this.#api,
     store: this.#store,
+    areas: this.#areas,
     settings: this.#settings,
     rushScores: this.#rushScores,
     onRace: (request) => void this.#startRace(request),
@@ -78,6 +83,7 @@ class Game {
         loaded,
         settings: this.#settings,
         sharpness: this.#sharpness,
+        soundCard: this.#soundCard,
         isDemo: IS_DEMO,
         ghost: request.courseId ? this.#ghosts.find({ ...request.setup, courseId: request.courseId, rules: request.rules }) : undefined,
         onFinish: (seconds, run) => this.#recordResult(request, seconds, run),

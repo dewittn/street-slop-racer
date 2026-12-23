@@ -9,6 +9,7 @@ export type Anchor = Point & { edgeId: number; s: number };
 export type CourseDraft = {
   isCircuit: boolean;
   isOpen: boolean;
+  isFree?: boolean;
   usesStops: boolean;
   laps: number;
   start?: Anchor;
@@ -27,6 +28,7 @@ export type Route = {
   isCircuit: boolean;
   isOpen: boolean;
   isRush?: boolean;
+  isFree?: boolean;
   laps: number;
   startS: number;
   lapLength: number;

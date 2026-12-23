@@ -6,6 +6,7 @@
   "airborneFactor": 1.5,
   "takeOff": { "minSpeed": 8, "probeSeconds": [0.1, 0.2, 0.32], "clearanceM": 0.1, "ledgeM": 0.5 },
   "air": { "steerShare": 0.85, "yawResponse": 7, "straighten": 1.6 },
+  "underDeck": { "aheadSeconds": 0.9, "sampleM": 5, "mostSamples": 24, "headroomM": 2.4, "roomM": 2.5, "overM": 1.6, "alongCosine": 0.7, "pull": 90 },
   "steepestClimb": 0.45,
   "reverseSpeed": 11,
   "reverseAcceleration": 9,

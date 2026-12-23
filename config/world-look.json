@@ -111,15 +111,21 @@
     "concrete": "#a39d91",
     "underside": "#7d776c",
     "rail": "#5f686b",
-    "slabM": 0.9,
     "slabGapM": 0.05,
     "overhangM": 0.4,
-    "barrierHeightM": 0.85,
-    "barrierThicknessM": 0.28,
-    "railHeightM": 1.25,
-    "railNeededAboveM": 0.8,
+    "skirtDepthM": 0.4,
     "pierSpacingM": 24,
     "pierMinHeightM": 3
+  },
+  "barriers": {
+    "outline": [[0, -0.5], [0, 0.08], [0.05, 0.3], [0.1, 0.88], [0.26, 0.88], [0.31, 0.3], [0.36, 0.08], [0.36, -0.5]],
+    "railOutM": 0.18,
+    "railWidthM": 0.1,
+    "railBottomM": 1.15,
+    "railTopM": 1.26,
+    "postM": 0.09,
+    "postFromM": 0.86,
+    "postSpacingM": 4
   },
   "buildings": {
     "storeyUnitM": 3.3,

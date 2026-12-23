@@ -4,7 +4,7 @@ Street View Racer turns a square of the real world into an arcade race track, in
 
 ## Flow
 
-1. **Map screen** (`src/ui/map/`): pick a square, load its streets, build a course, choose traffic, rivals and car.
+1. **Map screen** (`src/ui/map/`): pick an area, load its streets once, build courses in it, choose traffic, rivals and car.
 2. **City build** (`src/world/`): streets, buildings, landscape and elevation become one `City`.
 3. **Race** (`src/sim/`): a fixed-step simulation with no DOM and no Three.js. It runs headless in tests.
 4. **Drawing** (`src/render/`): reads `City` once and `RaceView` every frame. It never changes simulation state.
@@ -57,6 +57,15 @@ squares use the same path.
   in plain sight.
 - To draw something new per chunk, write a `ChunkMaker` (`src/render/world/chunk-mesh.ts`). Its `primers` are tiny meshes that
   make the graphics card prepare each material before the race starts.
+
+## Street signs over the road
+
+`crossStreetsAhead` lists the streets ahead and where each side of them begins. `StreetSigns` hangs every name over its own street,
+on the outside of the kerb, so the road ahead stays clear. Streets that cross take turns on the left and right.
+
+- `layOutSigns` (`src/render/race/course/sign-layout.ts`) places them from near to far. Signs never get smaller than `leastShare` of the
+  picture. A sign that would cover a nearer one stays hidden until there's room.
+- They're drawn close to the camera, so buildings can't cut into them. Their place on screen is that of the real street.
 
 ## Time of day and city lights
 
@@ -115,6 +124,13 @@ way along. On a jammed highway the gap wanders. `findGap` looks for these gaps, 
   outside the picture aren't drawn. The limits are under `cars.traffic` in `config/race-look.json`.
 - The film of a replay stores all traffic at a quarter of the frame rate, and the cars near the player at the full rate.
 
+## Sound
+
+- The page has one `SoundCard` (`src/audio/sound-card.ts`), started by the first click or key press. Every race plugs its own `SoundDesk`
+  into it. Browsers may refuse a new `AudioContext` that isn't made during a click or key press, and a gamepad button doesn't count, so
+  never make one per race.
+- While a race runs, `keepAlive` asks again when the browser has stopped the sound, and replaces a card that stands still.
+
 ## Coordinates
 
 - Metres, relative to the centre of the chosen square. `x` is east, `z` is south, `y` is up. This matches Three.js.
@@ -124,12 +140,25 @@ way along. On a jammed highway the gap wanders. `findGap` looks for these gaps, 
   the right side is lower.
 - `city.ground.heightAt(x, z, currentY)` is the only source of ground height. Pass `Infinity` for the topmost surface.
   Bridges are separate decks above the terrain, in `city.ground.decks`.
-- A bridge that crosses a street needs 5.2 m of clearance. When it's too short to climb that far, the roads leading to it
-  become ramps (`RoadEdge.isRamp`, drawn and driven like a bridge). If a junction leaves no room for ramps, the bridge
-  turns into a level crossing. Buildings that cut through a deck are removed, such as a bridge's own towers.
+- `buildDecks` works out all deck heights together, because decks cross, stack and share junctions. A deck leaves 7.5 m above
+  whatever passes below. The roads leading to a bridge become ramps (`RoadEdge.isRamp`, drawn and driven like a bridge) and
+  grow long enough for a gentle slope and a rounded crest. Where junctions leave no room to climb, the bridge turns into a
+  level crossing. The limits are in `config/bridges.json`.
+- Terrain that would poke through a deck is cut away. Buildings that cut through a deck are removed, such as a bridge's own towers.
 - Tunnels are left out.
 - Terrain vertices under roads have `terrain.roadBed[i] > 0`. Draw those vertices lower by that amount so the road
   surface, which follows `heightAt`, covers them.
+
+## Highways and barriers
+
+- `RoadEdge.isHighway` marks motorways, their ramps, and trunk roads that run a long way without crossings or traffic
+  lights. Van Ness Avenue is a trunk road too, but it has crossings, so it stays a street.
+- `planBarriers` makes one plan, `city.barriers`, from the outline of all highway and bridge surfaces at the same level.
+  Collision walls and the drawing both read it, so they can't drift apart. It opens only where roads really join or cross,
+  at tunnel mouths, and next to the edge of the map.
+- Highway carriageways that overlap in the map data are drawn narrower, with a median between them.
+- A car in the air stays below any bridge over its road. `stayUnderDecks` bends its climb before it gets there, unless it's
+  high enough to clear the whole bridge. The chase camera sinks below the deck in the same way (`highestEye`).
 
 ## Course types
 
@@ -137,9 +166,10 @@ way along. On a jammed highway the gap wanders. `findGap` looks for these gaps, 
 |---|---|---|---|
 | Point to point | false | false | Placed checkpoints, plus automatic ones that keep racers on the route |
 | Circuit | true | false | The same, once per lap |
-| Open | false | true | Only placed checkpoints and the finish |
+| Open route | false | true | Only placed checkpoints and the finish |
+| Free drive | false | true, and `isFree` | Only the start |
 
-An open course keeps its checkpoints when they're turned off. `rulesOf` in `src/course/race-rules.ts` calls that race `direct`,
+An open route keeps its checkpoints when they're turned off. `rulesOf` in `src/course/race-rules.ts` calls that race `direct`,
 and `racedDraft` hands the planner and the race a copy without them. Best times are stored per rule: `route`, `open` or `direct`.
 
 On an open route, racers may take any street. `route.line` is only the shortest way: it sets the starting grid and is a
@@ -152,14 +182,48 @@ street is the shorter drive. Rivals get their own routes from `planRivalRoutes`,
 `config/rivals.json`. The fastest rivals take the longest routes. Where no good alternative exists, rivals share the
 shortest way.
 
+### Free drive
+
+`planFreeDrive` in `src/course/free-drive.ts` makes a route with `isFree` set. Its line is just the street the car starts on, so
+everything that needs a route still has one. Without a start marker it takes the biggest named street near the middle that leads
+to at least half of the area (`freeDrive` in `config/race.json`).
+
+- `Race` skips the countdown and the rivals, and never finishes. `Roaming` is the player's `CourseProgress`: it has no gates, and
+  puts the car back on the nearest open street, facing the way it last drove steadily or away from a dead end.
+- `CourseFurniture` only makes the street signs, and the HUD leaves out the clock, position and pointer.
+- Nothing is recorded. The tape has a limit of 0 seconds and there's no ghost recorder, so an hour of driving takes no more memory
+  than a minute.
+- It's saved as an open course without a finish, which no other type can be. Copies of the game from before free drives can read
+  that, and if one of them saves the list again and drops `isFree`, `CourseStore` still knows what it was.
+
+## Areas
+
+An area is a square that holds any number of courses. `AreaBook` in `src/course/area-book.ts` groups the saved courses by square
+every time it's asked, so courses are stored exactly as before and nothing had to be converted.
+
+- Two squares are the same area if they have the same size and their centres are closer than `sameAreaShare` of it (`isSameArea`, also
+  used for Street Rush scores). Going back to an area uses its first square, so new courses there share the same streets.
+- A course keeps the square it was made in, even if that's a little off from its area's. Its markers and ghost are in metres from the
+  centre of that square, so moving it would break them. Opening such a course loads its own square.
+- `streetview-racer.areas` holds the squares that were used and their names. If it's missing or damaged, the courses are still listed
+  and grouped. A damaged list is never overwritten.
+- `AreaNamer` picks the default name: the place that was searched for if it's inside the square, then the name from `/api/area-name`,
+  then the two main streets. That route reads the place labels in the map tiles that the scenery uses anyway. Small squares are called
+  after the part of town nearest the middle, large ones after the city.
+- `CourseDesk` in `src/ui/map/course-desk.ts` holds the course being worked on and every other one with unsaved changes. All
+  switching goes through it, so work is never dropped without a trace. It lasts as long as the page.
+
 ## Street Rush
 
-A rush is an open course that nobody drew. `planRush` in `src/course/rush-chain.ts` picks 30 corners from a seed before the run
+A rush is an open course that nobody drew. `planRush` in `src/course/rush-chain.ts` picks 45 corners from a seed before the run
 starts and turns them into the checkpoints of a route with `isRush` set, so the compass, beacon, minimap, respawn and autopilot
 work as they do in open races. The same seed always gives the same corners.
 
 - `findCorners` lists the junctions where two differently named streets meet. Junctions of the same two streets within 60 m are one
   corner, so a divided street counts once.
+- Every next corner should lie ahead, or a run turns into a string of U-turns. `rush-flow.ts` scores that: how far the corner is off the
+  way the car is going, whether anything lies beyond it, whether the street goes on past it, and how far the car can go straight before
+  the first turn. The weights are under `flow` in `config/rush.json`. In small squares some sharp turns are left, because the map ends.
 - A corner counts anywhere inside a circle around the junction (`corner.reachM`), from any side.
 - `RushRun` in `src/sim/rush-run.ts` is the clock and the score. It reads the race's events, turns `gate` into `corner`, and ends the
   run with `time-up`. The race itself knows nothing about the clock.

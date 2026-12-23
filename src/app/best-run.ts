@@ -10,22 +10,23 @@ export class BestRun {
   gap?: number;
   readonly #ghost?: GhostRun;
   readonly #watch?: GapWatch;
-  readonly #recorder = new GhostRecorder();
+  readonly #recorder?: GhostRecorder;
 
   constructor(ghost: GhostRun | undefined, route: Route) {
     this.#ghost = ghost;
     this.carId = ghost?.carId;
+    if (!route.isFree) this.#recorder = new GhostRecorder();
     if (ghost) this.#watch = new GapWatch(ghost, route);
   }
 
   update(race: RaceView, events: readonly RaceEvent[], isShown: boolean): void {
-    this.#recorder.watch(race, events);
+    this.#recorder?.watch(race, events);
     this.gap = this.#watch?.update(race, events);
     const isRunning = this.#ghost !== undefined && race.time <= this.#ghost.seconds;
     this.pose = isRunning && isShown ? this.#ghost?.poseAt(race.time) : undefined;
   }
 
   record(race: RaceView): Ghost | undefined {
-    return this.#recorder.finish(race.player);
+    return this.#recorder?.finish(race.player);
   }
 }

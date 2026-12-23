@@ -4,6 +4,7 @@ import { projectOnSegment, segmentsCross } from "../../geo/polyline";
 import type { CrashEvent, RaceEvent, Racer, VehicleState } from "../../sim/types";
 import type { City, Prop, Wall } from "../../world/city";
 import type { CarRig } from "./cars/car-rig";
+import { highestEye } from "./deck-ceiling";
 import { blend, clamp, wrapAngle } from "./easing";
 import { prefersCalm } from "./prefers-calm";
 import { WreckShot } from "./wreck-shot";
@@ -30,6 +31,7 @@ export class CameraRig {
   #shake = 0;
   #fov: number = tuning.fov.resting;
   #boost = 0;
+  #duck = 0;
   #time = 0;
   readonly #lastPosition = new THREE.Vector3(Infinity, 0, 0);
   readonly #view: ChaseView = { ...tuning.chase };
@@ -158,11 +160,19 @@ export class CameraRig {
     position.x = vehicle.x + (this.#wanted.x - vehicle.x) * this.#clearance;
     position.z = vehicle.z + (this.#wanted.z - vehicle.z) * this.#clearance;
     position.y = this.#wantedY + (1 - this.#clearance) * tuning.liftWhenClose;
+    this.#duckUnderDecks(vehicle, view.aimHeight, jumped ? 1 : blend(tuning.duckResponse, dt));
     const floor = this.#city.ground.heightAt(position.x, position.z, Math.max(vehicle.y, position.y - ABOVE_EVERYTHING_M));
     position.y = Math.max(position.y, floor + tuning.groundClearance);
     this.#aim.set(vehicle.x + forwardX * view.aimAhead, this.#height + view.aimHeight + Math.sin(tilt) * view.aimAhead, vehicle.z + forwardZ * view.aimAhead);
     this.camera.up.set(0, 1, 0);
     this.camera.lookAt(this.#aim);
+  }
+
+  #duckUnderDecks({ x, y, z }: VehicleState, aimHeight: number, amount: number): void {
+    const { position } = this.camera;
+    const { here, ahead } = highestEye(this.#city.ground, position, { x, y: y + aimHeight, z }, tuning.deckClearance);
+    this.#duck += (Math.max(0, position.y - ahead) - this.#duck) * amount;
+    position.y = Math.min(position.y - this.#duck, here);
   }
 
   #measureRoom(pivotY: number): void {

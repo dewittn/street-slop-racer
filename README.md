@@ -18,31 +18,34 @@ itself, and tells you in the terminal when a new commit is ready. Refresh the pa
 To try another branch, stop it with Ctrl+C and name the branch, for example `bun run play time-of-day`. Your saved courses and
 best times are there too.
 
-1. **Find** a place and frame the area you want, up to 10 km (6.2 miles) across.
-2. **Build** a course: set a start, checkpoints and a finish. Erase streets to close them.
+1. **Find** a place and frame the area you want, up to 10 km (6.2 miles) across, or go back to an area you've used.
+2. **Build** a course: set a start, checkpoints and a finish. Erase streets to close them. You can make as many courses in an
+   area as you like, and switch between them.
 3. **Race**: choose a time of day, traffic, rivals, a car and a speed.
 
 **Afternoon** is clear and sunny. At **Sunset** the shadows are long and the first lights come on. At **Night** the streets are
 wet, and you race by street lamps, shop windows and your own headlights. The time of day only changes how things look. Cars
 grip and drive the same.
 
-There are three course types:
+There are four course types:
 
 - **Point to point:** everyone follows the marked route.
-- **Open:** take any streets you like. Only the finish counts, plus any checkpoints you place. A sign points the way and
+- **Open route:** take any streets you like. Only the finish counts, plus any checkpoints you place. A sign points the way and
   shows how far is left, a beacon marks the next target, and rivals pick their own routes.
 - **Circuit:** laps around a loop.
+- **Free drive:** no finish, clock or rivals. Drive around the area for as long as you like, with any car, speed, traffic and time of
+  day. It needs no markers: you begin on a main street near the middle, or wherever you put a start marker.
 
 Miss a checkpoint or leave the route and an orange arrow points the way back. Press R to jump back on course.
 
-The street you're on is at the top of the screen. Signs over the road name the streets you're about to cross, with an arrow if
-you can only turn one way. The faster you go, the further ahead they show. The minimap has the same names.
+The street you're on is at the top of the screen. The streets you're about to cross have their names
+hanging over them, with an arrow if you can only turn one way. The faster you go, the further ahead they show. The minimap has the same names.
 
 There are three speeds, and rivals get the same one as you. In the Comet, **Street** tops out near 125 mph (205 km/h),
 **Fast** near 185 mph (295 km/h) and **Extreme** near 250 mph (400 km/h). The faster ones also accelerate and brake harder,
 but you still need long, straight streets to reach those numbers.
 
-If an open course has checkpoints, you can turn them off under **Race** and only the finish counts. They stay on the course, so
+If an open route has checkpoints, you can turn them off under **Race** and only the finish counts. They stay on the course, so
 you can turn them back on for another run.
 
 A saved course keeps separate best times for the marked route, for open races and for open races with checkpoints off, and
@@ -62,7 +65,19 @@ use the wheel to zoom. On a gamepad, use the sticks, the triggers and the should
 
 The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on its size
 and on how busy the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.
-Courses and best times are saved in your browser.
+Courses, best times and area names are saved in your browser.
+
+## Areas and courses
+
+An area is a square on the map. **Find** lists the ones you've used, with their courses underneath. It's named after the place you
+searched for or the part of town it's in, and you can rename it with the **⋯** button.
+
+**Build** lists the courses in the area you picked. **New course** starts another one, and picking a course switches to it right away.
+A course marked **Not saved** stays in the list while you work on another, until you close or reload the page. Racing a course
+saves it, and so does **Save without racing** under **Race**.
+
+If you move the square by less than a tenth of its size, the game takes you back to the area you already have there. Move it further or
+change its size to get a new one.
 
 ## Street Rush
 
@@ -71,6 +86,7 @@ A race against the clock that needs no course. Pick an area, then press **Play S
 - You get a real corner to reach, such as Hyde St and Lombard St. Its two streets are on yellow signs at the top of the screen,
   and they turn yellow over the road and on the minimap too. Take any streets you like.
 - Drive through the corner from any side, at any speed. You get more time, points, and the next corner.
+- The next corner is nearly always somewhere ahead of you, so you can keep your speed.
 - Corners get farther apart and the time gets tighter. The run ends when the clock hits zero.
 - Cross a corner flat out for 2 extra seconds and 200 points. Near misses and drifts multiply the points for the next corner, up to
   three times. A wreck loses the multiplier.
@@ -89,7 +105,7 @@ come from **Race**, and there are no rivals. Each area keeps a best score for ev
 | E-brake (drift) | Space | A or RB |
 | Boost | Shift | X or B |
 | Camera | C | Y |
-| Back to the course | R | Back |
+| Back to the course, or the nearest street in a free drive | R | Back |
 | Pause | Esc or P | Start |
 | Mute | M | |
 
@@ -151,6 +167,7 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | `config/cars.json` | Cars, rivals, their stats and which rivals are pushy |
 | `config/physics.json` | Gravity, grip, drifting, boost, jumps and wrecks |
 | `config/race.json` | Speeds, laps and rivals |
+| `config/areas.json` | When two squares are the same area, and how areas get their names |
 | `config/rush.json` | Street Rush: how far apart corners are, the clock, points and bonuses |
 | `config/times-of-day.json` | Sun, sky, haze and strength of the lights at sunset and at night |
 | `config/city-lights.json` | Lamp colours, how many windows are lit in each kind of building, headlights and wet streets |
@@ -158,6 +175,7 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | `config/duels.json` | Takedowns, the slipstream, and how pushy rivals lean on you |
 | `config/scoring.json` | Points and boost for drifts, near misses, jumps and chains |
 | `config/traffic.json` | How many cars each size of road holds in light and heavy traffic, how other drivers behave, and how struck cars tumble |
+| `config/bridges.json` | Room under bridges, how steep they get, and highway barriers |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
 | `config/replay.json` | Replay speeds, which moments count as highlights, how long shots last and where the cameras stand |
 | `config/ghost.json` | How the ghost looks, how long runs may be and how often the gap shows |

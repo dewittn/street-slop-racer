@@ -1,0 +1,52 @@
+import race from "../../config/race.json";
+import type { RoadEdge, RoadNetwork } from "../world/road-network";
+import type { Anchor, CourseDraft, RoutePlan } from "./types";
+
+const { skippedKinds, distanceWeight, leastReachShare } = race.freeDrive;
+
+export function planFreeDrive(network: RoadNetwork, { start, closedEdges }: Pick<CourseDraft, "start" | "closedEdges">): RoutePlan {
+  const place = start ?? mainStreetSpot(network, closedEdges);
+  if (!place || closedEdges.has(place.edgeId)) return { problem: "no-path" };
+  const edge = network.edges[place.edgeId];
+  const isForward = hasMoreRoadForward(network, edge, place.s);
+  const line = isForward ? edge.line : edge.line.reversed();
+  const startS = isForward ? place.s : line.length - place.s;
+  const gate = { ...line.at(startS), s: startS, kind: "start" as const, edgeId: edge.id, halfWidth: edge.halfWidth };
+  const lengths = { startS, lapLength: line.length, raceLength: line.length };
+  return { route: { line, isCircuit: false, isOpen: true, isFree: true, laps: 1, ...lengths, gates: [gate], turns: [], edgeIds: [edge.id] } };
+}
+
+function mainStreetSpot(network: RoadNetwork, closedEdges: ReadonlySet<number>): Anchor | undefined {
+  const open = network.edges.filter(({ id }) => !closedEdges.has(id));
+  const streets = open.filter(isStreet);
+  const worth = new Map((streets.length > 0 ? streets : open).map((edge) => [edge, worthOf(edge, network.half)]));
+  const ranked = [...worth.keys()].sort((a, b) => worth.get(b)! - worth.get(a)!);
+  const edge = ranked.find((candidate) => reachShare(network, candidate, closedEdges) > leastReachShare) ?? ranked[0];
+  if (!edge) return undefined;
+  const s = edge.line.length / 2;
+  const { x, z } = edge.line.at(s);
+  return { x, z, edgeId: edge.id, s };
+}
+
+function isStreet({ name, kind, isBridge, isRamp }: RoadEdge): boolean {
+  return name !== "" && !isBridge && !isRamp && !skippedKinds.includes(kind);
+}
+
+function worthOf({ line, rank }: RoadEdge, half: number): number {
+  const { x, z } = line.at(line.length / 2);
+  return rank - (Math.hypot(x, z) / half) * distanceWeight;
+}
+
+function reachShare({ nodes, edges }: RoadNetwork, from: RoadEdge, closedEdges: ReadonlySet<number>): number {
+  const reached = new Set([from.from]);
+  for (const nodeId of reached) {
+    for (const id of nodes[nodeId].edges) if (!closedEdges.has(id)) reached.add(edges[id].from).add(edges[id].to);
+  }
+  return reached.size / nodes.length;
+}
+
+function hasMoreRoadForward({ nodes }: RoadNetwork, { from, to, line, isOneway }: RoadEdge, s: number): boolean {
+  if (isOneway) return true;
+  const [canGoBack, canGoOn] = [from, to].map((id) => nodes[id].edges.length > 1);
+  return canGoOn === canGoBack ? s <= line.length / 2 : canGoOn;
+}

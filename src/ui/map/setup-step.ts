@@ -56,6 +56,7 @@ export class SetupStep implements Step {
   readonly #speedDetails = new Map(SPEED_CLASSES.map((speed) => [speed, el("span", { class: "choice__detail" })]));
   readonly #rivals: ChoiceGroup<number>;
   readonly #laps: ChoiceGroup<number>;
+  readonly #counts: HTMLElement;
   readonly #checkpoints: ChoiceGroup<Toggle>;
   readonly #cars: ChoiceGroup<string>;
   readonly #world = el("p", { class: "hint", attributes: { role: "status" } });
@@ -74,10 +75,10 @@ export class SetupStep implements Step {
     this.#laps = lapsChoice("setup-laps", handlers.onLaps);
     this.#checkpoints = checkpointsChoice(handlers.onUsesStops);
     this.#cars = carChoice((carId) => handlers.onSetup({ carId }));
+    this.#counts = el("div", { class: "race-counts" }, [this.#rivals.element, this.#laps.element]);
     this.#save = el("button", { class: "button", attributes: { type: "button" }, on: { click: handlers.onSave } });
     this.#race = el("button", {
       class: "button button--primary button--race",
-      text: text.setup.race,
       attributes: { type: "button", "aria-describedby": "race-problem" },
       on: { click: handlers.onRace },
     });
@@ -85,7 +86,7 @@ export class SetupStep implements Step {
       this.#checkpoints.element,
       this.#time.element,
       this.#traffic.element,
-      el("div", { class: "race-counts" }, [this.#rivals.element, this.#laps.element]),
+      this.#counts,
       this.#cars.element,
       this.#speed.element,
       new SettingsPanel(preferences).element,
@@ -100,6 +101,8 @@ export class SetupStep implements Step {
   }
 
   update({ setup, draft, typedName, defaultName, problem, world, isSaved }: SetupView): void {
+    const isFree = draft.isFree === true;
+    const start = isFree ? text.setup.drive : text.setup.race;
     this.#time.value = readTimeOfDay(setup.timeOfDay);
     this.#traffic.value = setup.traffic;
     this.#speed.value = setup.speed;
@@ -109,16 +112,18 @@ export class SetupStep implements Step {
     this.#laps.element.hidden = !draft.isCircuit;
     this.#checkpoints.value = draft.usesStops ? "on" : "off";
     this.#checkpoints.element.hidden = !draft.isOpen || draft.stops.length === 0;
+    this.#counts.hidden = isFree;
     this.#cars.value = setup.carId;
     this.#name.placeholder = defaultName;
     if (this.#name.value.trim() !== typedName) this.#name.value = typedName;
-    this.#world.textContent = text.setup.world[world];
+    this.#world.textContent = fill(text.setup.world[world], { start });
     this.#world.classList.toggle("problem", world === "failed");
     this.#reason.textContent = problem ?? "";
     this.#reason.hidden = problem === undefined;
+    this.#race.textContent = start;
     this.#race.disabled = problem !== undefined;
     this.#save.disabled = problem !== undefined || isSaved;
-    this.#save.textContent = isSaved ? text.setup.saved : text.setup.save;
+    this.#save.textContent = isSaved ? text.setup.saved : isFree ? text.setup.saveFree : text.setup.save;
   }
 
   #describeSpeeds(carId: string): void {

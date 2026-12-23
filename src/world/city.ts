@@ -1,5 +1,6 @@
 import type { Area, Point } from "../geo/projection";
 import type { SpatialGrid } from "../geo/spatial-grid";
+import type { Barriers } from "./barriers";
 import type { Building } from "./buildings";
 import type { CityProps } from "./city-props";
 import type { Ground } from "./ground";
@@ -38,6 +39,7 @@ export type City = {
   buildings: PlacedBuilding[];
   landscape: Landscape;
   waterLevels: Map<Surface, number>;
+  barriers: Barriers;
   walls: SpatialGrid<Wall>;
   cover: LandCover;
   props: CityProps;

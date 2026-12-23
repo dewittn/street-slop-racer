@@ -45,6 +45,7 @@
     "flyingSeconds": "{seconds} s",
     "wrecked": "WRECKED",
     "wreckedDetail": "Back on the course in a moment",
+    "wreckedFreeDetail": "Back on the road in a moment",
     "wreckedSeconds": 1.5,
     "drift": "DRIFT",
     "wrongWay": "WRONG WAY",
@@ -103,6 +104,9 @@
     "resume": "Resume",
     "restart": "Restart race",
     "quit": "Back to map"
+  },
+  "freeDrive": {
+    "restart": "Start over"
   },
   "results": {
     "title": "Race complete",

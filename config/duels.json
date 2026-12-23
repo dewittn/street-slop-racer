@@ -11,5 +11,24 @@
     "freshSeconds": 2,
     "boost": 0.5,
     "safeSeconds": 1.5
+  },
+  "slipstream": {
+    "minSpeed": 18,
+    "nearestM": 3,
+    "reachM": 12,
+    "reachSeconds": 0.35,
+    "halfWidthM": 1.7,
+    "leaderPace": 0.7,
+    "fadeWithDistance": 0.5,
+    "buildSeconds": 1.1,
+    "fadeSeconds": 0.7,
+    "graceSeconds": 0.2,
+    "pullOutWithinM": 5,
+    "topSpeed": 0.12,
+    "acceleration": 0.35,
+    "slingFrom": 0.8,
+    "slingSeconds": 1,
+    "slingPull": 1.6,
+    "rivalShare": 0.5
   }
 }

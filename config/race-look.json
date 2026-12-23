@@ -196,6 +196,20 @@
     "ember": { "life": [0.15, 0.4], "size": [0.06, 0.12], "growth": 0.3, "alpha": 0.9, "drag": 1.5, "gravity": -0.5, "stretch": 0.03, "bounce": 0, "color": "#8fd0ff", "fadeTo": "#ff8a2b" }
   },
   "boostFlames": { "core": "#eaf6ff", "body": "#45a6ff", "edge": "#ff7a1a", "length": 1.25, "width": 0.46, "response": 12, "embersPerSecond": 60 },
+  "windStreaks": {
+    "color": "#ffffff",
+    "opacity": 0.9,
+    "mostStrength": 1.4,
+    "response": 6,
+    "count": 60,
+    "frontZ": -13,
+    "span": 15,
+    "length": 4.2,
+    "width": 0.055,
+    "radius": [1.25, 2.6],
+    "lowestAngle": 0.3,
+    "passesPerSecond": [2, 3.4]
+  },
   "speedLines": { "color": "#ffffff", "opacity": 0.2, "response": 7 },
   "wreck": { "smokePerSecond": 16, "smokeRise": 1.6, "smokeScatter": 0.8, "engineZ": -1.4, "engineY": 0.8, "returnSeconds": 0.35 },
   "debris": {

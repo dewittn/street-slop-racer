@@ -1,3 +1,4 @@
+import duels from "../../config/duels.json";
 import physics from "../../config/physics.json";
 import type { Point } from "../geo/projection";
 import type { Ground } from "../world/ground";
@@ -20,6 +21,7 @@ const STANDSTILL = 0.4;
 const IN_CONTROL = { steering: 1, helm: 1 };
 const { drift, boost, offRoad, air, wreck, highSpeed } = physics;
 const { shaken } = physics.collision;
+const { slipstream } = duels;
 
 export const NO_INPUT: DriveInput = { throttle: 0, brake: 0, steer: 0, eBrake: false, boost: false };
 
@@ -50,6 +52,7 @@ export class Vehicle {
       isBraking: false,
       isBoosting: false,
       boostCharge: boost.initial,
+      slipstream: 0,
       airTime: 0,
     };
     this.settle(ground);
@@ -77,7 +80,7 @@ export class Vehicle {
     state.vy = Math.min(wreck.maxHop, impactSpeed * wreck.hopShare);
     state.isGrounded = false;
     state.airTime = 0;
-    Object.assign(state, { steer: 0, isDrifting: false, isBraking: false, isBoosting: false });
+    Object.assign(state, { steer: 0, isDrifting: false, isBraking: false, isBoosting: false, slipstream: 0 });
   }
 
   tumble(ground: Ground, dt: number): void {
@@ -163,9 +166,11 @@ export class Vehicle {
   #pull(input: DriveInput, forward: number, { ground, isOnRoad }: Footing, dt: number): number {
     const { state, spec } = this;
     const surface = isOnRoad ? 1 : offRoad.topSpeedFactor;
-    const top = (spec.topSpeedKmh / KMH_PER_MS) * surface * (state.isBoosting ? boost.topSpeedFactor * spec.boost : 1);
+    const open = (spec.topSpeedKmh / KMH_PER_MS) * surface * (state.isBoosting ? boost.topSpeedFactor * spec.boost : 1);
+    const top = open * (1 + state.slipstream * slipstream.topSpeed);
     const slide = state.isDrifting ? drift.enginePush : 1;
-    const push = spec.acceleration * slide * (state.isBoosting ? boost.accelerationFactor : 1);
+    const draft = 1 + state.slipstream * slipstream.acceleration;
+    const push = spec.acceleration * slide * draft * (state.isBoosting ? boost.accelerationFactor : 1);
     const throttle = state.isBoosting ? 1 : input.throttle;
     let change = -forward * (physics.rollingDrag * 0.05 + (isOnRoad ? 0 : offRoad.drag)) * dt;
     if (forward < top) change += throttle * push * (1 - (Math.max(0, forward) / top) ** 2) * dt;

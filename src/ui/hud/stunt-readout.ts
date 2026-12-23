@@ -1,4 +1,6 @@
-import { el } from "../dom";
+import duels from "../../../config/duels.json";
+import text from "../../../config/text/race.json";
+import { el, fill } from "../dom";
 import { field } from "./fields";
 
 export class StuntReadout {
@@ -15,4 +17,11 @@ export class StuntReadout {
     if (this.element.hidden !== isHidden) this.element.hidden = isHidden;
     if (value !== undefined) this.#value.set(value);
   }
+}
+
+export function draftReadout(slipstream: number): string | undefined {
+  const { showFrom, building, ready, slingshot } = text.slipstream;
+  if (slipstream < showFrom) return undefined;
+  if (slipstream > 1) return slingshot;
+  return slipstream >= duels.slipstream.slingFrom ? ready : fill(building, { percent: Math.round(slipstream * 100) });
 }

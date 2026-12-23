@@ -123,8 +123,17 @@ export class Race implements RaceView {
       for (let i = 0; i < parts; i++) this.#stepRacer(racer, racer.isPlayer ? input : undefined, dt / parts);
     }
     this.#collideCars();
+    this.#draft(dt);
     if (this.#steps++ % ROOF_CHECK_STEPS === 0) this.#removeFromBuildings();
     this.#watchNearMisses(dt);
+  }
+
+  #draft(dt: number): void {
+    for (const racer of this.racers) {
+      if (racer.isWrecked) continue;
+      const rivals = this.racers.filter((other) => other !== racer && !other.isWrecked).map((other) => other.vehicle);
+      racer.draft(racer.isPlayer ? [...rivals, ...this.#traffic.cars] : rivals, dt, this.#events);
+    }
   }
 
   #countDown(dt: number): void {

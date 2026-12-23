@@ -57,6 +57,13 @@
     "bigAirSeconds": 1.1,
     "minAirSeconds": 0.45
   },
+  "slipstream": {
+    "label": "SLIPSTREAM",
+    "building": "{percent}%",
+    "ready": "PULL OUT!",
+    "slingshot": "SLINGSHOT",
+    "showFrom": 0.15
+  },
   "takedowns": {
     "title": "TAKEDOWN",
     "detail": "{name} wrecked, +{boost}% boost",

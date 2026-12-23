@@ -59,6 +59,8 @@ export class Effects {
     } else if (event.type === "landing" && event.isPlayer) {
       this.#tone({ hz: 90, slideTo: 35, seconds: 0.25, level: Math.min(0.8, 0.3 + event.airTime * 0.4) });
       this.#burst({ hz: 700, seconds: 0.18, level: 0.35 });
+    } else if (event.type === "slingshot" && event.isPlayer) {
+      this.#burst({ hz: 900, slideTo: 3400, seconds: 0.55, level: 0.5, type: "bandpass", q: 1.4 });
     } else if (event.type === "prop" && this.#isDue("prop", effects.propGapSeconds)) {
       this.#burst({ hz: 1400, slideTo: 300, seconds: 0.16, level: 0.45 });
     }

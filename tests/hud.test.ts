@@ -7,6 +7,7 @@ import { checkpointsPassed, easeAngle, pinToRim, relativeBearing, targetOf, wrap
 import { headingFor } from "../src/ui/hud/course-pointer";
 import { onMap } from "../src/ui/hud/map-gates";
 import { standings } from "../src/ui/hud/overlays";
+import { draftReadout } from "../src/ui/hud/stunt-readout";
 import { currentLap, currentLapSeconds, gateProgress } from "../src/ui/hud/race-state";
 
 function racer(values: Partial<Racer> = {}): Racer {
@@ -92,6 +93,10 @@ describe("callouts", () => {
     const suffered = { ...takedown, by: "Big Lou", victim: "You", isByPlayer: false, isOfPlayer: true };
     expect(calloutFor(suffered, route(false, 2))).toMatchObject({ title: "TAKEN DOWN", detail: "by Big Lou" });
     expect(calloutFor({ ...suffered, isOfPlayer: false }, route(false, 2))).toBeUndefined();
+  });
+
+  test("the slipstream readout says when to pull out", () => {
+    expect([0.05, 0.5, 1, 1.6].map(draftReadout)).toEqual([undefined, "50%", "PULL OUT!", "SLINGSHOT"]);
   });
 
   test("results are ordered by place", () => {

@@ -27,6 +27,7 @@ export type VehicleState = {
   isBraking: boolean;
   isBoosting: boolean;
   boostCharge: number;
+  slipstream: number;
   airTime: number;
 };
 
@@ -107,6 +108,7 @@ export type RaceEvent =
   | { type: "scrape"; racerId: number; at: Point & { y: number }; isPlayer: boolean }
   | { type: "landing"; racerId: number; airTime: number; isPlayer: boolean }
   | { type: "near-miss"; count: number }
+  | { type: "slingshot"; racerId: number; seconds: number; isPlayer: boolean }
   | { type: "drift-end"; score: number; seconds: number }
   | { type: "prop"; propId: number; at: Point & { y: number }; speed: number }
   | { type: "gate"; index: number; total: number }

@@ -1,5 +1,20 @@
 {
-  "renderer": { "maxPixelRatio": 2, "samples": 4, "exposure": 2.25 },
+  "renderer": {
+    "maxPixelRatio": 2,
+    "samples": 4,
+    "exposure": 2.25,
+    "sharpness": {
+      "levels": [1, 0.85, 0.72, 0.6, 0.5],
+      "windowSeconds": 0.75,
+      "lateSeconds": 0.0195,
+      "lateShare": 0.2,
+      "calmShare": 0.03,
+      "verySlowSeconds": 0.026,
+      "pauseSeconds": 0.5,
+      "sharperAfterSeconds": 12,
+      "patienceGrowth": 3
+    }
+  },
   "sun": {
     "heading": 236,
     "elevation": 47.9,

@@ -4,6 +4,7 @@ import { LoadingScreen } from "./app/loading-screen";
 import { RaceSession, type BestResult } from "./app/race-session";
 import { CourseStore } from "./course/course-store";
 import type { RaceRequest } from "./course/types";
+import { Sharpness } from "./render/race/picture/sharpness";
 import { SettingsStore } from "./settings/settings-store";
 import { fill } from "./ui/dom";
 import { MapScreen } from "./ui/map/map-screen";
@@ -15,6 +16,7 @@ class Game {
   readonly #raceRoot = findRoot("race-screen");
   readonly #store = new CourseStore(localStorage);
   readonly #settings = new SettingsStore(localStorage, navigator.language);
+  readonly #sharpness = new Sharpness();
   readonly #api = new WorldApi();
   readonly #cities = new CityLoader(this.#api);
   readonly #loading = new LoadingScreen(findRoot("loading-screen"), () => this.#backToMap());
@@ -49,6 +51,7 @@ class Game {
         request,
         loaded,
         settings: this.#settings,
+        sharpness: this.#sharpness,
         isDemo: IS_DEMO,
         onFinish: (seconds) => this.#recordResult(request, seconds),
         onRestart: () => void this.#startRace(request),

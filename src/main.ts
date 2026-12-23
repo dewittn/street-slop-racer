@@ -4,6 +4,7 @@ import { CityLoader } from "./app/city-loader";
 import { LoadingScreen } from "./app/loading-screen";
 import { RaceSession, type BestResult, type RaceSessionOptions } from "./app/race-session";
 import { newSeed, requestRush, type RushChoice } from "./app/rush-request";
+import { SoundCard } from "./audio/sound-card";
 import { CourseStore } from "./course/course-store";
 import { RushScores } from "./course/rush-scores";
 import type { RaceRequest } from "./course/types";
@@ -28,6 +29,7 @@ class Game {
   readonly #store = new CourseStore(localStorage, undefined, this.#ghosts);
   readonly #settings = new SettingsStore(localStorage, navigator.language);
   readonly #sharpness = new Sharpness();
+  readonly #soundCard = new SoundCard(window);
   readonly #api = new WorldApi();
   readonly #cities = new CityLoader(this.#api);
   readonly #loading = new LoadingScreen(findRoot("loading-screen"), () => this.#backToMap());
@@ -78,6 +80,7 @@ class Game {
         loaded,
         settings: this.#settings,
         sharpness: this.#sharpness,
+        soundCard: this.#soundCard,
         isDemo: IS_DEMO,
         ghost: request.courseId ? this.#ghosts.find({ ...request.setup, courseId: request.courseId, rules: request.rules }) : undefined,
         onFinish: (seconds, run) => this.#recordResult(request, seconds, run),

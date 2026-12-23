@@ -91,6 +91,13 @@ squares use the same path.
   a restart keeps the level that worked.
 - Measure speed at 5K (2560x1440 at twice the pixels) with nothing else using the graphics chip. Small windows hide problems.
 
+## Sound
+
+- The page has one `SoundCard` (`src/audio/sound-card.ts`), started by the first click or key press. Every race plugs its own `SoundDesk`
+  into it. Browsers may refuse a new `AudioContext` that isn't made during a click or key press, and a gamepad button doesn't count, so
+  never make one per race.
+- While a race runs, `keepAlive` asks again when the browser has stopped the sound, and replaces a card that stands still.
+
 ## Coordinates
 
 - Metres, relative to the centre of the chosen square. `x` is east, `z` is south, `y` is up. This matches Three.js.

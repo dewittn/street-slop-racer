@@ -57,6 +57,10 @@ export class EngineSound {
     this.#apply(engineHz(speed, gear, this.#load), speed);
   }
 
+  dispose(): void {
+    for (const oscillator of [this.#pulse, ...this.#layers.map((layer) => layer.oscillator)]) oscillator.stop();
+  }
+
   #apply(hz: number, speed: number): void {
     for (const { oscillator, ratio } of this.#layers) glide(oscillator.frequency, hz * ratio, 0.04);
     glide(this.#pulse.frequency, hz / 2);

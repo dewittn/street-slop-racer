@@ -35,6 +35,8 @@ export class Effects {
         return this.#chime([523, 392], 0.16);
       case "near-miss":
         return this.#burst({ hz: 500, slideTo: 2600, seconds: 0.32, level: 0.5, type: "bandpass", q: 2.5 });
+      case "horn":
+        return this.#horn();
       case "style-move":
         return this.#tone({ hz: 560 * 2 ** (event.multiplier / 8), seconds: 0.12, level: 0.16, type: "triangle" });
       case "chain-end":
@@ -69,6 +71,10 @@ export class Effects {
     } else if (event.type === "prop" && this.#isDue("prop", effects.propGapSeconds)) {
       this.#burst({ hz: 1400, slideTo: 300, seconds: 0.16, level: 0.45 });
     }
+  }
+
+  #horn(): void {
+    for (const delay of [0, 0.2]) for (const hz of [370, 466]) this.#tone({ hz, seconds: 0.15, delay, level: 0.22, type: "sawtooth" });
   }
 
   #takedown(): void {

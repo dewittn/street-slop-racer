@@ -95,6 +95,22 @@ street is the shorter drive. Rivals get their own routes from `planRivalRoutes`,
 `config/rivals.json`. The fastest rivals take the longest routes. Where no good alternative exists, rivals share the
 shortest way.
 
+## Duels and style
+
+The rules live in `src/sim/`, tuned by `config/duels.json` and `chain` in `config/scoring.json`:
+
+- `takedowns.ts` remembers who touched whom. Only contact with the player counts. A solid hit marks a rival as knocked, and
+  `Race` then uses the easier limits in `takedown.knockedWall`. The player's own limits never change.
+- A knocked rival loses its helm as well as its grip (`takedown.daze`). Without that, its autopilot steers it back within a
+  metre or two and it never reaches the wall.
+- `slipstream.ts` fills `VehicleState.slipstream`: up to 1 while drafting, above 1 during a slingshot.
+- `lean-watch.ts` decides which pushy rival leans on the player, and `Autopilot` does the driving.
+- `style-chain.ts` only listens to the race's own events. To let something new count towards a chain, emit an event for it and
+  add it to `moveFrom`.
+
+Small moves appear only in the chain readout beside the car. The banner in the middle is for the start, laps, checkpoints,
+warnings, wrecks and takedowns. A callout with `holdSeconds` stays that long, and smaller ones wait for it.
+
 ## Rules for the code
 
 - No comments. ESLint enforces this. Name things so they aren't needed, and put quirks in `docs/`.

@@ -122,6 +122,7 @@ export type RaceEvent =
   | { type: "scrape"; racerId: number; at: Point & { y: number }; isPlayer: boolean }
   | { type: "landing"; racerId: number; airTime: number; isPlayer: boolean }
   | { type: "near-miss"; count: number }
+  | { type: "horn"; racerId: number }
   | { type: "style-move"; move: StyleMove; points: number; multiplier: number }
   | ChainEndEvent
   | { type: "slingshot"; racerId: number; seconds: number; isPlayer: boolean }

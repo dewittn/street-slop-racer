@@ -17,6 +17,7 @@ type DriverOptions = {
   id: number;
   name: string;
   isPlayer: boolean;
+  leans: boolean;
   spec: CarSpec;
   paint: string;
   place: Place;
@@ -35,6 +36,7 @@ export class Driver implements Racer {
   readonly id: number;
   readonly name: string;
   readonly isPlayer: boolean;
+  readonly leans: boolean;
   readonly carId: string;
   readonly paint: string;
   readonly car: Vehicle;
@@ -63,6 +65,7 @@ export class Driver implements Racer {
     this.id = options.id;
     this.name = options.name;
     this.isPlayer = options.isPlayer;
+    this.leans = options.leans;
     this.carId = options.spec.id;
     this.paint = options.paint;
     this.autopilot = options.autopilot;

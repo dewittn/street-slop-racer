@@ -16,6 +16,7 @@ import { findCar, rivals, tuneCar } from "./cars";
 import { closureWalls } from "./closures";
 import { collideBodies, collideWithWalls, type Heft, type Impact, type WallImpact } from "./collision";
 import { Driver } from "./driver";
+import { LeanWatch } from "./lean-watch";
 import { NearMissWatch } from "./near-miss";
 import { OpenCourse, type Place } from "./open-course";
 import { FreeProgress, OpenProgress } from "./open-progress";
@@ -65,6 +66,7 @@ export class Race implements RaceView {
   readonly #buildings: BuildingIndex<PlacedBuilding>;
   readonly #nearMisses = new NearMissWatch();
   readonly #takedowns = new TakedownWatch();
+  readonly #leaning = new LeanWatch();
   #events: RaceEvent[] = [];
   #heard = 0;
   #countdown = race.countdownSeconds;
@@ -122,6 +124,8 @@ export class Race implements RaceView {
     }
     this.time += dt;
     this.#takedowns.tick(dt);
+    const leaner = this.#leaning.update(this.player, this.racers.slice(1), dt);
+    if (leaner !== undefined) this.#events.push({ type: "horn", racerId: leaner });
     for (const racer of this.racers) {
       const parts = Math.max(1, Math.ceil((racer.car.speed * dt) / physics.collision.maxTravelM));
       for (let i = 0; i < parts; i++) this.#stepRacer(racer, racer.isPlayer ? input : undefined, dt / parts);
@@ -243,7 +247,8 @@ export class Race implements RaceView {
   #autopilotInput(racer: Driver, paceFactor: number, dt: number): DriveInput {
     const others = this.racers.filter((other) => other !== racer).map((other) => other.vehicle);
     const obstacles = [...others, ...this.#traffic.cars];
-    const around = { routeS: racer.progress.routeS, halfWidth: racer.roadHalfWidth, obstacles, paceFactor };
+    const lean = racer.isPlayer ? undefined : this.#leaning.leanOf(racer, this.player);
+    const around = { routeS: racer.progress.routeS, halfWidth: racer.roadHalfWidth, obstacles, paceFactor, lean };
     return racer.autopilot.decide(racer.car, around, dt);
   }
 
@@ -424,11 +429,11 @@ export class Race implements RaceView {
     const { setup, playerName, route: main, rivalRoutes = [] } = this.#options;
     const player = findCar(setup.carId);
     const field = [
-      { name: playerName, carId: player.id, paint: player.paint, skill: PLAYER_SKILL },
+      { name: playerName, carId: player.id, paint: player.paint, skill: PLAYER_SKILL, leans: false },
       ...rivals.slice(0, setup.rivals),
     ];
     const laneOffset = Math.min(2.4, Math.max(1.2, main.gates[0].halfWidth / 2 - 0.6));
-    return field.map(({ name, carId, paint, skill }, id) => {
+    return field.map(({ name, carId, paint, skill, leans }, id) => {
       const slot = id === 0 ? field.length - 1 : id - 1;
       const side = field.length === 1 ? 0 : slot % 2 === 0 ? -laneOffset : laneOffset;
       const route = (id > 0 && rivalRoutes[id - 1]) || main;
@@ -437,7 +442,7 @@ export class Race implements RaceView {
       const place = this.#startPlace(route, s, side);
       const autopilot = new Autopilot(route, this.#planFor(route), skill, side * 0.6);
       const trackProgress = (start: VehicleState) => this.#trackProgress(route, s, isPlayer, start);
-      return new Driver({ id, name, isPlayer, spec: tuneCar(findCar(carId), setup.speed), paint, place, route, autopilot, trackProgress }, this.#options.city);
+      return new Driver({ id, name, isPlayer, leans, spec: tuneCar(findCar(carId), setup.speed), paint, place, route, autopilot, trackProgress }, this.#options.city);
     });
   }
 

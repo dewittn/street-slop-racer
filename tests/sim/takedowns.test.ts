@@ -132,6 +132,32 @@ describe("a sideswipe during a race", () => {
 
   test("still works when walls only bounce the player's car", () => expect(takedownShare(10, {}, false)).toBeGreaterThan(0.5));
 
+  test("wrecks a rival that is knocked into traffic, but not one that drives into it by itself", () => {
+    const intoTraffic = (isKnocked: boolean) => {
+      const setup: RaceSetup = { traffic: "heavy", rivals: 1, carId: "comet", speed: "fast" };
+      const race = new Race({ city, route, setup, closedEdges: new Set(), playerName: "You" });
+      while (race.time < 3) race.update(FRAME, { ...NO_INPUT, brake: 1 });
+      const target = race.traffic[0];
+      const [sin, cos] = [Math.sin(target.heading), Math.cos(target.heading)];
+      const behind = (metres: number, right: number, speed: number, sideways: number) => ({
+        x: target.x - sin * metres + cos * right,
+        z: target.z + cos * metres + sin * right,
+        y: target.y,
+        heading: target.heading,
+        vx: sin * speed + cos * sideways,
+        vz: -cos * speed + sin * sideways,
+      });
+      Object.assign(race.racers[1].vehicle, behind(9, 0, 45, 0));
+      if (isKnocked) Object.assign(race.player.vehicle, behind(9, -1.92, 45, 9));
+      const events: RaceEvent[] = [];
+      for (let t = 0; t < 0.4; t += FRAME) events.push(...race.update(FRAME, NO_INPUT));
+      expect(events.some((event) => event.type === "traffic-hit" && event.racerId === 1)).toBe(true);
+      return events.some((event) => event.type === "takedown" && event.isByPlayer);
+    };
+    expect(intoTraffic(true)).toBe(true);
+    expect(intoTraffic(false)).toBe(false);
+  });
+
   test("refills boost, and the wreck comes before the credit", () => {
     for (let when = 4; when < 24; when += 0.9) {
       const events = sideswipe({}, when, 1, 12) ?? [];

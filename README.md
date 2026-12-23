@@ -15,6 +15,9 @@ Open <http://127.0.0.1:5180>.
 To play while the code is being changed, use `bun run play` instead. It runs the last commit, never reloads the page by
 itself, and tells you in the terminal when a new commit is ready. Refresh the page to get it.
 
+To try another branch, stop it with Ctrl+C and name the branch, for example `bun run play time-of-day`. Your saved courses and
+best times are there too.
+
 1. **Find** a place and frame the area you want, up to 10 km (6.2 miles) across.
 2. **Build** a course: set a start, checkpoints and a finish. Erase streets to close them.
 3. **Race**: choose traffic, rivals, a car and a speed.

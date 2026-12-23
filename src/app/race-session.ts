@@ -5,6 +5,7 @@ import type { RaceRequest } from "../course/types";
 import type { Ghost, GhostRun } from "../ghost/ghost-run";
 import { Controls, type MenuAction } from "../input/controls";
 import { MenuNavigation } from "../input/menu-navigation";
+import type { Sharpness } from "../render/race/picture/sharpness";
 import { RaceRenderer } from "../render/race/race-renderer";
 import { RaceTape } from "../replay/race-tape";
 import { Race } from "../sim/race";
@@ -24,6 +25,7 @@ export type RaceSessionOptions = {
   request: RaceRequest;
   loaded: LoadedCity;
   settings: SettingsStore;
+  sharpness: Sharpness;
   isDemo: boolean;
   ghost?: GhostRun;
   onFinish: (seconds: number, run?: Ghost) => BestResult | undefined;
@@ -64,7 +66,7 @@ export class RaceSession {
 
   constructor(options: RaceSessionOptions) {
     this.#options = options;
-    const { root, request, loaded, settings, onRestart, onQuit } = options;
+    const { root, request, loaded, settings, sharpness, onRestart, onQuit } = options;
     const { route, setup, draft, network } = request;
     const canvas = el("canvas");
     const hudRoot = el("div");
@@ -78,7 +80,7 @@ export class RaceSession {
     const guide = new StreetGuide(loaded.city, draft.closedEdges);
     guide.update(this.race.player.vehicle);
     this.#guide = guide;
-    this.#renderer = new RaceRenderer(canvas, { city: loaded.city, route, scenery: loaded.view, race: this.race, guide, ghostCarId: this.#bestRun.carId });
+    this.#renderer = new RaceRenderer(canvas, { city: loaded.city, route, scenery: loaded.view, race: this.race, guide, sharpness, ghostCarId: this.#bestRun.carId });
     const onResume = () => this.#setPaused(false);
     this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, closedEdges: draft.closedEdges, guide, settings, onResume, onRestart, onQuit });
     this.#controls = new Controls(window, (action) => this.#handleAction(action));
@@ -104,17 +106,20 @@ export class RaceSession {
 
   readonly #frame = (now: number): void => {
     this.#frameRequest = requestAnimationFrame(this.#frame);
-    const dt = Math.min(MAX_FRAME_SECONDS, (now - this.#lastFrameAt) / 1000);
+    const sinceLastFrame = (now - this.#lastFrameAt) / 1000;
+    const dt = Math.min(MAX_FRAME_SECONDS, sinceLastFrame);
     this.#lastFrameAt = now;
     const input = this.#controls.read(dt, this.#options.settings.steering);
     this.#hud.usesGamepad = this.#controls.usesGamepad;
     if (!this.#replay && (this.#isPaused || this.#hasResults)) this.#menus.update();
     if (this.#replay) {
+      this.#renderer.keepPace(sinceLastFrame);
       this.#replay.frame(dt);
       return;
     }
     if (this.#isPaused) return;
 
+    this.#renderer.keepPace(sinceLastFrame);
     this.race.canWreck = this.#options.settings.wallCrashes;
     const raceDt = this.#slowMotion.scale(dt);
     const events = this.#tape.drive(this.race, raceDt, input);

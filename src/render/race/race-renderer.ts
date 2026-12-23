@@ -12,6 +12,7 @@ import { CourseFurniture } from "./course/course-furniture";
 import { RaceEffects } from "./effects/race-effects";
 import { SpeedLines } from "./effects/speed-lines";
 import { Picture } from "./picture/picture";
+import type { Sharpness } from "./picture/sharpness";
 import { installHaze } from "./stage/haze";
 import { Sky } from "./stage/sky";
 import { Sunlight } from "./stage/sunlight";
@@ -22,7 +23,7 @@ export type SceneryView = {
   update(view: Pick<RaceView, "worldTime" | "brokenProps" | "player">, dt: number): void;
 };
 
-type Subject = { city: City; route: Route; scenery: SceneryView; race: RaceView; guide: StreetGuide; ghostCarId?: string };
+type Subject = { city: City; route: Route; scenery: SceneryView; race: RaceView; guide: StreetGuide; sharpness: Sharpness; ghostCarId?: string };
 
 export class RaceRenderer {
   readonly #canvas: HTMLCanvasElement;
@@ -40,10 +41,12 @@ export class RaceRenderer {
   readonly #speedLines = new SpeedLines();
   readonly #furniture: CourseFurniture;
   readonly #cameraRig: CameraRig;
+  readonly #sharpness: Sharpness;
   readonly #ghost?: GhostCar;
 
-  constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, guide, ghostCarId }: Subject) {
+  constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, guide, sharpness, ghostCarId }: Subject) {
     this.#canvas = canvas;
+    this.#sharpness = sharpness;
     this.#race = race;
     this.#scenery = scenery;
     this.#renderer = createRenderer(canvas);
@@ -94,6 +97,10 @@ export class RaceRenderer {
     this.#surroundings.look(vehicle.x, vehicle.y, vehicle.z);
   }
 
+  keepPace(frameSeconds: number): void {
+    if (this.#sharpness.watch(frameSeconds)) this.#fitPicture();
+  }
+
   perform(race: RaceView, guestCamera?: THREE.PerspectiveCamera): void {
     this.#race = race;
     this.#guestCamera = guestCamera;
@@ -129,13 +136,19 @@ export class RaceRenderer {
     if (clientWidth === 0 || clientHeight === 0) return;
     this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, look.renderer.maxPixelRatio));
     this.#renderer.setSize(clientWidth, clientHeight, false);
-    this.#picture.resize(this.#canvas.width, this.#canvas.height);
+    this.#fitPicture();
     this.#camera.aspect = clientWidth / clientHeight;
     this.#camera.updateProjectionMatrix();
   }
 
   get #camera(): THREE.PerspectiveCamera {
     return this.#guestCamera ?? this.#cameraRig.camera;
+  }
+
+  #fitPicture(): void {
+    const { width, height } = this.#canvas;
+    const { share } = this.#sharpness;
+    this.#picture.resize(Math.round(width * share), Math.round(height * share));
   }
 
   dispose(): void {

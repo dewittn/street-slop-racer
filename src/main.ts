@@ -6,6 +6,7 @@ import { CourseStore } from "./course/course-store";
 import type { RaceRequest } from "./course/types";
 import type { Ghost } from "./ghost/ghost-run";
 import { GhostStore } from "./ghost/ghost-store";
+import { Sharpness } from "./render/race/picture/sharpness";
 import { SettingsStore } from "./settings/settings-store";
 import { fill } from "./ui/dom";
 import { MapScreen } from "./ui/map/map-screen";
@@ -18,6 +19,7 @@ class Game {
   readonly #ghosts = new GhostStore(localStorage);
   readonly #store = new CourseStore(localStorage, undefined, this.#ghosts);
   readonly #settings = new SettingsStore(localStorage, navigator.language);
+  readonly #sharpness = new Sharpness();
   readonly #api = new WorldApi();
   readonly #cities = new CityLoader(this.#api);
   readonly #loading = new LoadingScreen(findRoot("loading-screen"), () => this.#backToMap());
@@ -52,6 +54,7 @@ class Game {
         request,
         loaded,
         settings: this.#settings,
+        sharpness: this.#sharpness,
         isDemo: IS_DEMO,
         ghost: request.courseId ? this.#ghosts.find({ ...request.setup, courseId: request.courseId, rules: request.rules }) : undefined,
         onFinish: (seconds, run) => this.#recordResult(request, seconds, run),

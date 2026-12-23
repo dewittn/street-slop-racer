@@ -7,6 +7,7 @@
   "leastShare": { "next": 0.062, "later": 0.041 },
   "highest": 0.5,
   "stackGap": 0.007,
+  "roomToReturn": 0.02,
   "sideGap": 0.012,
   "response": { "fade": 9, "size": 7 },
   "brightness": 0.95,

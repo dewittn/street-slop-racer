@@ -49,7 +49,7 @@ export class Minimap {
     context.drawImage(image, left, top, sideM, sideM);
     const unit = frame.ratio / frame.scale;
     if (!this.#route.isOpen) this.#ringGate(nextGate, unit);
-    for (const car of traffic) this.#dot(car, marks.traffic * unit, this.#palette.traffic);
+    this.#drawTraffic(traffic, unit);
     if (ghost) this.#drawGhost(ghost, unit);
     for (const racer of racers) if (!racer.isPlayer) this.#drawRival(racer, unit);
     context.restore();
@@ -122,6 +122,18 @@ export class Minimap {
     context.beginPath();
     context.arc(at.x, at.z, marks.ghost * unit, 0, Math.PI * 2);
     context.stroke();
+  }
+
+  #drawTraffic(cars: readonly Point[], unit: number): void {
+    const context = this.#context;
+    const radius = unit * Math.max(marks.crowdedTraffic, marks.traffic * Math.min(1, marks.crowdFrom / cars.length));
+    context.fillStyle = this.#palette.traffic;
+    context.beginPath();
+    for (const { x, z } of cars) {
+      context.moveTo(x + radius, z);
+      context.arc(x, z, radius, 0, Math.PI * 2);
+    }
+    context.fill();
   }
 
   #dot(at: Point, radius: number, colour: string): void {

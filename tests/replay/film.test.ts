@@ -5,11 +5,13 @@ import { FilmView } from "../../src/replay/film-view";
 import { RaceTape } from "../../src/replay/race-tape";
 import type { RaceEvent } from "../../src/sim/types";
 import { NO_INPUT } from "../../src/sim/vehicle";
+import type { City } from "../../src/world/city";
 import { FRAME, hillCourse } from "../hill-race";
 import { loadRussianHill } from "../russian-hill";
 
 type Moment = { at: number; racers: { x: number; z: number }[]; traffic: Map<number, { x: number; z: number }>; place: number };
 
+let city: City;
 let film: Film;
 let events: RaceEvent[];
 let moments: Moment[];
@@ -17,7 +19,8 @@ let brokenAtEnd: number[];
 let finishTime: number;
 
 beforeAll(async () => {
-  const { makeRace } = hillCourse(await loadRussianHill(), false);
+  city = await loadRussianHill();
+  const { makeRace } = hillCourse(city, false);
   const setup = { traffic: "heavy", rivals: 3, speed: "extreme" } as const;
   const race = makeRace(setup);
   const tape = new RaceTape(true);
@@ -88,6 +91,17 @@ describe("the film of a race", () => {
       last = { ...view.player.vehicle };
     }
     expect(jumps).toBeLessThanOrEqual(1);
+  });
+
+  test("isn't upset by a race that goes on after the replay was opened", () => {
+    const { makeRace } = hillCourse(city, false);
+    const race = makeRace();
+    const tape = new RaceTape(true);
+    for (let i = 0; i < 60; i++) tape.drive(race, FRAME, NO_INPUT);
+    const maker = new FilmMaker(tape, makeRace());
+    for (let i = 0; i < 60; i++) tape.drive(race, FRAME, NO_INPUT);
+    while (maker.shootFrame());
+    expect(maker.film.endsAt).toBeCloseTo(1, 1);
   });
 
   test("stays small enough for a race of several minutes", () => {

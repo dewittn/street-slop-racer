@@ -71,18 +71,20 @@ export class RaceTape {
 export class TapeDeck {
   readonly race: Race;
   readonly #tape: RaceTape;
+  readonly #length: number;
   #index = 0;
   #frame?: TapedFrame;
   #stepsLeft = 0;
 
   constructor(tape: RaceTape, race: Race) {
     this.#tape = tape;
+    this.#length = tape.length;
     this.race = race;
   }
 
   step(): RaceEvent[] | undefined {
     while (this.#stepsLeft === 0) {
-      if (this.#index >= this.#tape.length) return undefined;
+      if (this.#index >= this.#length) return undefined;
       this.#frame = this.#tape.frameAt(this.#index++);
       this.#stepsLeft = this.#frame.steps;
       if (this.#frame.hasRespawned) this.race.respawnPlayer();

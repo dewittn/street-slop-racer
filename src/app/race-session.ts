@@ -102,11 +102,11 @@ export class RaceSession {
     this.#lastFrameAt = now;
     const input = this.#controls.read(dt, this.#options.settings.steering);
     this.#hud.usesGamepad = this.#controls.usesGamepad;
+    if (!this.#replay && (this.#isPaused || this.#hasResults)) this.#menus.update();
     if (this.#replay) {
       this.#replay.frame(dt);
       return;
     }
-    if (this.#isPaused || this.#hasResults) this.#menus.update();
     if (this.#isPaused) return;
 
     this.race.canWreck = this.#options.settings.wallCrashes;

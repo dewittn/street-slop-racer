@@ -94,7 +94,7 @@ function createMakers(city: City, layout: ChunkLayout, plan: StreetPlan, lights:
   const surfaces = new SurfaceMaterials(photos, paintings, lights);
   const facade = bin.keep(surfaces.create("facade"));
   const solid = bin.keep(surfaces.create("solid"));
-  const terrain = new TerrainMaker(city, layout, bin.keep(surfaces.create("ground")));
+  const terrain = new TerrainMaker(city, layout, { ground: bin.keep(surfaces.create("ground")), solid });
   const props = new PropsMaker(city, layout, lights, bin);
   const plants = new PlantsMaker(city, layout, surfaces, lights, bin);
   const bushes = new BushMaker(city, layout, plants.leaves, bin);

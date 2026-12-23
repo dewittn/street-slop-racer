@@ -3,6 +3,7 @@ import type { Polyline } from "../geo/polyline";
 import { DeckHeights } from "./deck-heights";
 import type { RoadIndex } from "./road-index";
 import type { RoadEdge, RoadNetwork } from "./road-network";
+import { RoadSlopes } from "./road-slopes";
 import type { SurfaceContacts } from "./surface-contacts";
 import type { Grades, Terrain } from "./terrain";
 
@@ -25,6 +26,7 @@ export function buildDecks({ roads, ...plan }: Site): Deck[] {
   const decks = edges.map((edge) => buildDeck(edge, heights.along(edge.id)));
   const toStreet = terrain.metresToKerb(streetsBeside(decks, roads));
   for (const deck of decks) terrain.cutBelow(deck.line, deck.edge.halfWidth, (s) => deckHeightAt(deck, s), toStreet);
+  new RoadSlopes(decks, roads, terrain).lay();
   const byId = new Map(decks.map((deck) => [deck.edge.id, deck]));
   for (const deck of decks) deck.isSolid = deck.heights.map((height, i) => isSolidUnder(deck, height, i, { contacts, terrain, byId }));
   return decks;

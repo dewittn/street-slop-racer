@@ -4,15 +4,18 @@ import type { LandCover } from "../../world/land-cover";
 import type { Terrain } from "../../world/terrain";
 import type { ChunkLayout } from "./chunk-layout";
 import { inBatches, meshFrom, primerOf, showing, type ChunkMaker, type MeshLook, type Show, type Step } from "./chunk-mesh";
-import { LandCuts, put, type LandVertex } from "./land-cuts";
-import { look, type Rgb } from "./look";
-import { MeshBuilder } from "./mesh-builder";
+import { LandCuts, put, type LandBuilders, type LandVertex } from "./land-cuts";
+import { linear, look, type Rgb } from "./look";
+import { MeshBuilder, type Surface } from "./mesh-builder";
+import { photoLayer } from "./surface/photo-files";
 import { layeredNoise } from "../../geo/noise";
 
 type Share = readonly number[];
+type Materials = { ground: Material; solid: Material };
 type LandRow = { vertices: LandVertex[]; added: number[]; columns: readonly number[]; row: number };
 
 const { terrain: style } = look;
+const CONCRETE: Surface = { photo: photoLayer("concrete") };
 const SHORE_RISE_M = 1.4;
 const DRY_M = 0.2;
 const TONE_NOISE_M = 60;
@@ -27,30 +30,37 @@ export class TerrainMaker implements ChunkMaker {
   readonly #cover: LandCover;
   readonly #slots: readonly number[];
   readonly #look: MeshLook;
+  readonly #wallLook: MeshLook;
 
-  constructor(city: City, layout: ChunkLayout, material: Material) {
+  constructor(city: City, layout: ChunkLayout, { ground, solid }: Materials) {
     this.#cuts = new LandCuts(city.ground);
     this.#terrain = city.ground.terrain;
     this.#half = city.half;
     this.#layout = layout;
     this.#cover = city.cover;
     this.#slots = this.#chooseSlots();
-    this.#look = { name: "terrain", material, receiveShadow: true, renderOrder: AFTER_STREETS };
-    this.primers = [primerOf(this.#look)];
+    this.#look = { name: "terrain", material: ground, receiveShadow: true, renderOrder: AFTER_STREETS };
+    this.#wallLook = { name: "land-walls", material: solid, castShadow: true, receiveShadow: true };
+    this.primers = [primerOf(this.#look), primerOf(this.#wallLook)];
   }
 
   stepsFor(key: number, show: Show): Step[] {
     const { minX, maxX, minZ, maxZ } = this.#layout.boxOf(key);
     const columns = this.#slotsBetween(minX, maxX);
-    const builder = new MeshBuilder();
+    const builders = { land: new MeshBuilder(), walls: new MeshBuilder() };
+    builders.walls.covered(CONCRETE).shaded(1).tinted(linear(look.bridges.concrete));
     let previous: LandRow | undefined;
     const addRow = (row: number) => {
       const vertices = columns.map((column) => this.#vertexAt(column, row));
-      const next = { vertices, added: vertices.map((vertex) => put(builder, vertex)), columns, row };
-      if (previous) this.#joinRows(builder, previous, next);
+      const next = { vertices, added: vertices.map((vertex) => put(builders.land, vertex)), columns, row };
+      if (previous) this.#joinRows(builders, previous, next);
       previous = next;
     };
-    return [...inBatches(this.#slotsBetween(minZ, maxZ), style.rowsPerStep, addRow), showing(show, builder, this.#look)];
+    return [
+      ...inBatches(this.#slotsBetween(minZ, maxZ), style.rowsPerStep, addRow),
+      showing(show, builders.land, this.#look),
+      showing(show, builders.walls, this.#wallLook),
+    ];
   }
 
   apron(): Mesh {
@@ -88,11 +98,11 @@ export class TerrainMaker implements ChunkMaker {
     return slot * this.#terrain.shape.cellSize - this.#terrain.shape.half;
   }
 
-  #joinRows(builder: MeshBuilder, near: LandRow, far: LandRow): void {
+  #joinRows(builders: LandBuilders, near: LandRow, far: LandRow): void {
     for (let i = 0; i < near.columns.length - 1; i++) {
       const isNearDeck = this.#cover.isNearDeck(near.row * this.#terrain.shape.cells + near.columns[i]);
-      if (isNearDeck && this.#cuts.open(builder, [near.vertices[i], near.vertices[i + 1], far.vertices[i], far.vertices[i + 1]])) continue;
-      builder.quad(far.added[i], far.added[i + 1], near.added[i + 1], near.added[i]);
+      if (isNearDeck && this.#cuts.open(builders, [near.vertices[i], near.vertices[i + 1], far.vertices[i], far.vertices[i + 1]])) continue;
+      builders.land.quad(far.added[i], far.added[i + 1], near.added[i + 1], near.added[i]);
     }
   }
 

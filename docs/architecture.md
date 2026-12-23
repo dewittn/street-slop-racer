@@ -158,9 +158,12 @@ recorded input and the chosen horn part of `RaceSetup`, so replays hear the same
   `Abutments` raises a street that dips where its bridge starts on the slope of a trench. Tuned in `config/road-grades.json`.
 - Where junctions leave a bridge no room to climb, the highway below goes down instead (`cutting` in `config/bridges.json`), but
   never below the sea. If the lower road isn't a plain highway, the crossing becomes level.
-- Terrain that would poke through a deck is cut away, but a street beside it keeps its ground. The 5 m grid can't follow that
-  edge, so land may lie over a lowered highway. `heightAt` keeps a car that is down there on the road, `LandCuts` leaves that
-  land out of the drawing, and barriers get a retaining wall (`Post.bank`).
+- Terrain that would poke through a deck is cut away, but a street beside it keeps its ground. The 5 m grid can't follow a road
+  edge, so `RoadSlopes` adds finer cuts beside decks (`terrain.cuts`, 8 × 8 pieces per cell) that slope the land down to the road.
+  Tuned in `slopes` in `config/road-grades.json`. `terrain.at` includes them, `terrain.heights` doesn't.
+- `LandCuts` draws those cells and opens the land along the road's edge. Where a street leaves no room for a slope, land still
+  stands above the road there, and `LandCuts` closes that step with a wall as high as the land. So a wall never stands alone.
+  Barriers only make it solid (`Post.bank`), and `heightAt` keeps a car that is down there on the road.
 - A car leaves the ground when the slope it feels falls away faster than it can follow. `Vehicle` limits how sharp a bend it feels
   (`sharpestBend` in `config/physics.json`), so a kerb or a joint is no jump and a crest still is.
 - Buildings that cut through a bridge are removed, such as its own towers.

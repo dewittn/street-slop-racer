@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { Polyline } from "../../src/geo/polyline";
 import { LandCuts, type LandCell, type LandVertex } from "../../src/render/world/land-cuts";
+import { look } from "../../src/render/world/look";
 import { MeshBuilder } from "../../src/render/world/mesh-builder";
 import { Ground } from "../../src/world/ground";
 import { flatCity, flatTerrain, way } from "../flat-world";
@@ -9,24 +10,29 @@ const ROAD_Y = -5;
 const CELL_M = 5;
 const { edges } = flatCity([way(1, { highway: "motorway" }, [{ x: -100, z: 0, node: 1 }, { x: 100, z: 0, node: 2 }])], []).network;
 const [{ halfWidth }] = edges;
+const edgeZ = halfWidth + look.terrain.cutEdgeM;
 const line = new Polyline([{ x: -100, z: 0 }, { x: 100, z: 0 }]);
 const cuts = new LandCuts(new Ground(flatTerrain(), [{ edge: edges[0], line, heights: [ROAD_Y, ROAD_Y], step: line.length, isSolid: [false, false] }]));
 
 test("land far from a lowered road is left whole", () => {
-  const builder = new MeshBuilder();
-  expect(cuts.open(builder, cellAt(halfWidth + 10))).toBe(false);
-  expect(builder.isEmpty).toBe(true);
+  const builders = { land: new MeshBuilder(), walls: new MeshBuilder() };
+  expect(cuts.open(builders, cellAt(halfWidth + 10))).toBe(false);
+  expect(builders.land.isEmpty && builders.walls.isEmpty).toBe(true);
 });
 
 test("land over a lowered road is opened, with a wall down to the road at its edge", () => {
-  const builder = new MeshBuilder();
-  expect(cuts.open(builder, cellAt(halfWidth - 2))).toBe(true);
-  const triangles = trianglesOf(builder);
-  const flat = triangles.filter((corners) => corners.every(({ y }) => y === 0));
-  const upright = triangles.filter((corners) => corners.some(({ y }) => y < ROAD_Y));
-  expect(flat.length).toBeGreaterThan(0);
-  expect(upright.length).toBeGreaterThan(0);
-  expect(Math.min(...flat.flat().map(({ z }) => z))).toBeGreaterThan(halfWidth - 0.7);
+  const builders = { land: new MeshBuilder(), walls: new MeshBuilder() };
+  expect(cuts.open(builders, cellAt(halfWidth - 2))).toBe(true);
+  const land = trianglesOf(builders.land);
+  const kept = land.filter((corners) => corners.every(({ y }) => y === 0)).flat();
+  const floor = land.filter((corners) => corners.every(({ y }) => y < ROAD_Y)).flat();
+  const wall = trianglesOf(builders.walls).flat();
+  expect(kept.length + floor.length).toBe(land.flat().length);
+  expect(Math.min(...kept.map(({ z }) => z))).toBeCloseTo(edgeZ, 4);
+  expect(Math.max(...floor.map(({ z }) => z))).toBeCloseTo(edgeZ, 4);
+  for (const { z } of wall) expect(z).toBeCloseTo(edgeZ, 4);
+  expect(Math.max(...wall.map(({ y }) => y))).toBe(0);
+  expect(Math.min(...wall.map(({ y }) => y))).toBeLessThan(ROAD_Y);
 });
 
 function cellAt(z: number): LandCell {

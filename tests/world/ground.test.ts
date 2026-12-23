@@ -65,10 +65,9 @@ describe("a deck and the land over it", () => {
     for (const landY of [0.95, 1.1, 1.5]) expect(on(0, landY).heightAt(0, 0, 0.1)).toBe(0);
   });
 
-  test("the road below the land can be found, and one above it isn't below", () => {
-    expect(on(-5, 0).deckBelow(0, 0, 0)).toBe(-5);
-    expect(on(5, 0).deckBelow(0, 0, 0)).toBeUndefined();
-    expect(on(-5, 0).deckBelow(0, 60, 0)).toBeUndefined();
+  test("the roads near a spot can be found", () => {
+    expect(on(-5, 0).decksNear(0, 0, 2)).toHaveLength(1);
+    expect(on(-5, 0).decksNear(0, 200, 2)).toHaveLength(0);
   });
 });
 

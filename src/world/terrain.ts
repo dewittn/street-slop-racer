@@ -1,5 +1,6 @@
 import { boxOf, crossingsAt, type Box } from "../geo/polygon";
 import type { Polyline } from "../geo/polyline";
+import { FineCuts } from "./fine-cuts";
 import type { Surface } from "./landscape";
 import type { RoadEdge, RoadNetwork } from "./road-network";
 
@@ -27,11 +28,13 @@ export class Terrain {
   readonly heights: Float32Array;
   readonly roadBed: Float32Array;
   readonly seaLevel: number;
+  readonly cuts: FineCuts;
 
   constructor(shape: GridShape, elevations: Float32Array) {
     if (elevations.length !== shape.cells ** 2) throw new Error("the elevation grid does not match its header");
     this.shape = shape;
     this.roadBed = new Float32Array(elevations.length);
+    this.cuts = new FineCuts(elevations.length);
     const base = elevations[Math.floor(elevations.length / 2)];
     this.seaLevel = -base;
     this.heights = blur(
@@ -53,7 +56,25 @@ export class Terrain {
       const { heights } = this;
       rows[i] = catmullRom(heights[start], heights[start + 1], heights[start + 2], heights[start + 3], tx);
     }
-    return catmullRom(rows[0], rows[1], rows[2], rows[3], row - top);
+    const height = catmullRom(rows[0], rows[1], rows[2], rows[3], row - top);
+    const cell = top * cells + left;
+    return this.cuts.has(cell) ? height - this.cuts.depthAt(cell, tx, row - top) : height;
+  }
+
+  isShapedAt(x: number, z: number): boolean {
+    return this.cuts.has(this.#cellAt(x, z).cell);
+  }
+
+  depthAt(x: number, z: number): number {
+    const { cell, across, down } = this.#cellAt(x, z);
+    return this.cuts.depthAt(cell, across, down);
+  }
+
+  #cellAt(x: number, z: number): { cell: number; across: number; down: number } {
+    const { cells, cellSize, half } = this.shape;
+    const [column, row] = [x, z].map((at) => clamp((at + half) / cellSize, 1, cells - 2.001));
+    const [left, top] = [Math.floor(column), Math.floor(row)];
+    return { cell: top * cells + left, across: column - left, down: row - top };
   }
 
   slotAt(coordinate: number): number {
@@ -123,10 +144,8 @@ export class Terrain {
     poses.forEach(({ x, z }, i) => {
       const height = heightAt((i / (poses.length - 1)) * line.length) - CUT_DEPTH_M;
       this.#forEachVertexWithin(x, z, flat + ROAD_BLEND_M, (index, gap) => {
-        const cut = height + Math.max(0, gap - flat);
-        const isWalled = this.heights[index] - cut > BANK_M;
-        if (toStreet && toStreet[index] < Math.max(isWalled ? this.shape.cellSize : 0, gap - halfWidth)) return;
-        this.heights[index] = Math.min(this.heights[index], cut);
+        if (toStreet && toStreet[index] < ROAD_BLEND_M) return;
+        this.heights[index] = Math.min(this.heights[index], height + Math.max(0, gap - flat));
       });
     });
   }

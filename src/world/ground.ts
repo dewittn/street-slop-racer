@@ -1,15 +1,13 @@
 import { boxOf } from "../geo/polygon";
-import type { Nearest } from "../geo/polyline";
-import type { Point } from "../geo/projection";
 import { SpatialGrid } from "../geo/spatial-grid";
 import { deckHeightAt, type Deck } from "./bridges";
+import { metresPastEnd } from "./deck-ends";
 import type { Terrain } from "./terrain";
 
 const GRID_CELL_M = 25;
 const STEP_UP_M = 1.4;
 const DECK_EDGE_M = 0.4;
 const ROOF_EDGE_M = 1.4;
-const PAST_END_M = 0.01;
 const LEAST_DROP_M = 0.25;
 const BURIED_M = 0.9;
 
@@ -34,7 +32,7 @@ export class Ground {
     this.#deckGrid.forEachNear(x, z, 0, (deck) => {
       const nearest = deck.line.nearest({ x, z });
       if (nearest.distance > deck.edge.halfWidth + DECK_EDGE_M) return;
-      const past = metresPastEnd(deck, nearest, { x, z });
+      const past = metresPastEnd(deck.line, nearest, { x, z });
       const height = deckHeightAt(deck, nearest.s) + past * endSlope(deck, nearest.s);
       if (height > currentY + STEP_UP_M) return;
       if (past === 0) paved = Math.max(paved, height);
@@ -57,14 +55,8 @@ export class Ground {
     return lowest;
   }
 
-  deckBelow(x: number, z: number, land: number): number | undefined {
-    let below: number | undefined;
-    this.#deckGrid.forEachNear(x, z, 0, (deck) => {
-      const { s, distance } = deck.line.nearest({ x, z });
-      const height = distance < deck.edge.halfWidth + DECK_EDGE_M ? deckHeightAt(deck, s) : Infinity;
-      if (height < land && height > (below ?? -Infinity)) below = height;
-    });
-    return below;
+  decksNear(x: number, z: number, radius: number): Deck[] {
+    return [...this.#deckGrid.near(x, z, radius)];
   }
 
   isWater(x: number, z: number, y: number, hasSea: boolean): boolean {
@@ -79,12 +71,6 @@ export class Ground {
       this.#deckGrid.insert(deck, { minX: box.minX - reach, maxX: box.maxX + reach, minZ: box.minZ - reach, maxZ: box.maxZ + reach });
     }
   }
-}
-
-function metresPastEnd({ line }: Deck, { s, point }: Nearest, { x, z }: Point): number {
-  if (s > 0 && s < line.length) return 0;
-  const along = (x - point.x) * point.dirX + (z - point.z) * point.dirZ;
-  return Math.abs(along) > PAST_END_M ? along : 0;
 }
 
 function endSlope({ heights, step }: Deck, s: number): number {

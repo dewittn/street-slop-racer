@@ -4,7 +4,7 @@ Street View Racer turns a square of the real world into an arcade race track, in
 
 ## Flow
 
-1. **Map screen** (`src/ui/map/`): pick a square, load its streets, build a course, choose traffic, rivals and car.
+1. **Map screen** (`src/ui/map/`): pick an area, load its streets once, build courses in it, choose traffic, rivals and car.
 2. **City build** (`src/world/`): streets, buildings, landscape and elevation become one `City`.
 3. **Race** (`src/sim/`): a fixed-step simulation with no DOM and no Three.js. It runs headless in tests.
 4. **Drawing** (`src/render/`): reads `City` once and `RaceView` every frame. It never changes simulation state.
@@ -113,9 +113,10 @@ squares use the same path.
 |---|---|---|---|
 | Point to point | false | false | Placed checkpoints, plus automatic ones that keep racers on the route |
 | Circuit | true | false | The same, once per lap |
-| Open | false | true | Only placed checkpoints and the finish |
+| Open route | false | true | Only placed checkpoints and the finish |
+| Free drive | false | true, and `isFree` | Only the start |
 
-An open course keeps its checkpoints when they're turned off. `rulesOf` in `src/course/race-rules.ts` calls that race `direct`,
+An open route keeps its checkpoints when they're turned off. `rulesOf` in `src/course/race-rules.ts` calls that race `direct`,
 and `racedDraft` hands the planner and the race a copy without them. Best times are stored per rule: `route`, `open` or `direct`.
 
 On an open route, racers may take any street. `route.line` is only the shortest way: it sets the starting grid and is a
@@ -127,6 +128,37 @@ always `route.gates[racer.nextGate]`.
 street is the shorter drive. Rivals get their own routes from `planRivalRoutes`, tuned by `openRoutes` in
 `config/rivals.json`. The fastest rivals take the longest routes. Where no good alternative exists, rivals share the
 shortest way.
+
+### Free drive
+
+`planFreeDrive` in `src/course/free-drive.ts` makes a route with `isFree` set. Its line is just the street the car starts on, so
+everything that needs a route still has one. Without a start marker it takes the biggest named street near the middle that leads
+to at least half of the area (`freeDrive` in `config/race.json`).
+
+- `Race` skips the countdown and the rivals, and never finishes. `Roaming` is the player's `CourseProgress`: it has no gates, and
+  puts the car back on the nearest open street, facing the way it last drove steadily or away from a dead end.
+- `CourseFurniture` only makes the street signs, and the HUD leaves out the clock, position and pointer.
+- Nothing is recorded. The tape has a limit of 0 seconds and there's no ghost recorder, so an hour of driving takes no more memory
+  than a minute.
+- It's saved as an open course without a finish, which no other type can be. Copies of the game from before free drives can read
+  that, and if one of them saves the list again and drops `isFree`, `CourseStore` still knows what it was.
+
+## Areas
+
+An area is a square that holds any number of courses. `AreaBook` in `src/course/area-book.ts` groups the saved courses by square
+every time it's asked, so courses are stored exactly as before and nothing had to be converted.
+
+- Two squares are the same area if they have the same size and their centres are closer than `sameAreaShare` of it (`isSameArea`, also
+  used for Street Rush scores). Going back to an area uses its first square, so new courses there share the same streets.
+- A course keeps the square it was made in, even if that's a little off from its area's. Its markers and ghost are in metres from the
+  centre of that square, so moving it would break them. Opening such a course loads its own square.
+- `streetview-racer.areas` holds the squares that were used and their names. If it's missing or damaged, the courses are still listed
+  and grouped. A damaged list is never overwritten.
+- `AreaNamer` picks the default name: the place that was searched for if it's inside the square, then the name from `/api/area-name`,
+  then the two main streets. That route reads the place labels in the map tiles that the scenery uses anyway. Small squares are called
+  after the part of town nearest the middle, large ones after the city.
+- `CourseDesk` in `src/ui/map/course-desk.ts` holds the course being worked on and every other one with unsaved changes. All
+  switching goes through it, so work is never dropped without a trace. It lasts as long as the page.
 
 ## Street Rush
 

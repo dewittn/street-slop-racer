@@ -7,43 +7,52 @@ export type Viewer = Spot & { tilt: number; tanHalfFov: number };
 export type SignShape = { at: Spot; side: CrossStreet["side"]; metres: number; aspect: number; leastShare: number };
 export type SignPose = Spot & { width: number; height: number };
 
+type Sized = { index: number; sign: SignShape; dirX: number; dirZ: number; away: number; height: number };
+
 const { drawnAtM, clearanceM, plateM, highest, stackGap, sideGap } = tuning;
 const NEAREST_M = 1;
+const LEFT_TO_RIGHT: readonly CrossStreet["side"][] = ["left", "both", "ahead", "right"];
 
 export function stackSigns(signs: readonly SignShape[], viewer: Viewer): SignPose[] {
   const poses: SignPose[] = [];
-  const farthestFirst = signs.map((sign, index) => ({ sign, index })).sort((a, b) => b.sign.metres - a.sign.metres);
   const ceiling = viewer.tilt + highest * viewer.tanHalfFov;
   let shelf = -Infinity;
-  let shelfTop = -Infinity;
-  let metres = Infinity;
-  for (const { sign, index } of farthestFirst) {
-    const { at, side, aspect, leastShare } = sign;
-    const [awayX, awayZ] = [at.x - viewer.x, at.z - viewer.z];
-    const away = Math.max(NEAREST_M, Math.hypot(awayX, awayZ));
-    const height = Math.max(plateM / away, leastShare * 2 * viewer.tanHalfFov);
-    if (sign.metres < metres) shelf = shelfTop + stackGap;
-    metres = sign.metres;
-    const overRoad = (at.y + clearanceM - viewer.y) / away;
+  for (const row of rowsOf(signs, viewer)) {
+    const height = Math.max(...row.map((sign) => sign.height));
+    const overRoad = Math.max(...row.map(({ sign, away }) => (sign.at.y + clearanceM - viewer.y) / away));
     const bottom = Math.max(shelf, Math.min(overRoad, ceiling - height));
-    shelfTop = Math.max(shelfTop, bottom + height);
-    const width = height * aspect;
-    const aside = sideways(side, signs, sign.metres) * (width / 2 + sideGap);
-    const reach = Math.min(away, drawnAtM);
-    const [dirX, dirZ] = [awayX / away, awayZ / away];
-    poses[index] = {
-      x: viewer.x + (dirX - dirZ * aside) * reach,
-      y: viewer.y + (bottom + height / 2) * reach,
-      z: viewer.z + (dirZ + dirX * aside) * reach,
-      width: width * reach,
-      height: height * reach,
-    };
+    shelf = bottom + height + stackGap;
+    const widths = row.map((sign) => sign.height * sign.sign.aspect);
+    let left = -(widths.reduce((total, width) => total + width, 0) + sideGap * (row.length - 1)) / 2;
+    row.forEach((sign, i) => {
+      poses[sign.index] = poseOf(sign, viewer, left + widths[i] / 2, bottom);
+      left += widths[i] + sideGap;
+    });
   }
   return poses;
 }
 
-function sideways(side: CrossStreet["side"], signs: readonly SignShape[], metres: number): number {
-  const isPair = signs.some((other) => other.metres === metres && other.side !== side && other.side !== "ahead");
-  if (side === "left") return isPair ? -1 : 0;
-  return side === "right" && isPair ? 1 : 0;
+function rowsOf(signs: readonly SignShape[], viewer: Viewer): Sized[][] {
+  const rows = new Map<number, Sized[]>();
+  signs.forEach((sign, index) => {
+    const [awayX, awayZ] = [sign.at.x - viewer.x, sign.at.z - viewer.z];
+    const away = Math.max(NEAREST_M, Math.hypot(awayX, awayZ));
+    const height = Math.max(plateM / away, sign.leastShare * 2 * viewer.tanHalfFov);
+    const row = rows.get(sign.metres) ?? [];
+    row.push({ index, sign, dirX: awayX / away, dirZ: awayZ / away, away, height });
+    rows.set(sign.metres, row);
+  });
+  const farthestFirst = [...rows].sort(([a], [b]) => b - a).map(([, row]) => row);
+  return farthestFirst.map((row) => row.sort((a, b) => LEFT_TO_RIGHT.indexOf(a.sign.side) - LEFT_TO_RIGHT.indexOf(b.sign.side)));
+}
+
+function poseOf({ sign, dirX, dirZ, away, height }: Sized, viewer: Viewer, aside: number, bottom: number): SignPose {
+  const reach = Math.min(away, drawnAtM);
+  return {
+    x: viewer.x + (dirX - dirZ * aside) * reach,
+    y: viewer.y + (bottom + height / 2) * reach,
+    z: viewer.z + (dirZ + dirX * aside) * reach,
+    width: height * sign.aspect * reach,
+    height: height * reach,
+  };
 }

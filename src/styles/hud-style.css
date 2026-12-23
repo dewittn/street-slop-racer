@@ -1,5 +1,5 @@
 .hud .hud-centre:has(.hud-callout[data-tone="takedown"]:not([hidden])) {
-  top: 23%;
+  top: 39%;
   left: var(--hud-edge);
   align-items: flex-start;
   text-align: left;

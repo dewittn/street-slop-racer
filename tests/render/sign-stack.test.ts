@@ -9,7 +9,7 @@ const driver = { x: 0, y: 2, z: 0, tilt: 0, tanHalfFov: 0.6 };
 const { next, later } = tuning.leastShare;
 
 function sign(metres: number, changes: Partial<SignShape> = {}): SignShape {
-  return { at: { x: 0, y: 0, z: -metres }, side: "both", metres, aspect: 4, leastShare: later, ...changes };
+  return { at: { x: 0, y: 0, z: -metres }, side: "both", metres, aspect: 4, leastShare: later, isLeaving: false, isCrowdedOut: false, ...changes };
 }
 
 function onScreen(shapes: SignShape[]) {
@@ -39,6 +39,17 @@ describe("street signs over the road", () => {
       const farther = signs[i + 1];
       if (farther) expect(middle - height / 2).toBeGreaterThan(farther.middle + farther.height / 2);
     });
+  });
+
+  test("make room for the nearest one when they would reach the panels at the top", () => {
+    const alleys = [sign(40, { leastShare: next }), sign(70), sign(100), sign(130), sign(160)];
+    const crowded = (signs: SignShape[]) => stackSigns(signs, driver).map(({ isCrowdedOut }) => isCrowdedOut);
+    const out = crowded(alleys);
+    expect(out[0]).toBe(false);
+    expect(out.at(-1)).toBe(true);
+    expect(out).toEqual([...out].sort((a, b) => Number(a) - Number(b)));
+    onScreen(alleys).forEach(({ middle, height }) => expect(middle + height / 2).toBeLessThan(tuning.highest / 2 + 1e-6));
+    expect(crowded([sign(8, { isLeaving: true }), sign(200, { leastShare: next }), sign(300)])).toEqual([false, false, false]);
   });
 
   test("two streets at one crossing stand side by side", () => {

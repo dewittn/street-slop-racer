@@ -9,7 +9,7 @@ import { SignPlate, signWords } from "./sign-plate";
 import { stackSigns } from "./sign-stack";
 
 type Driver = Pick<Racer, "isWrecked" | "finishTime"> & { vehicle: Pick<Racer["vehicle"], "vx" | "vz"> };
-type Board = { plate: SignPlate; key: string; street?: CrossStreet; y: number; opacity: number; share: number };
+type Board = { plate: SignPlate; key: string; street?: CrossStreet; y: number; opacity: number; share: number; isWanted: boolean; isCrowdedOut: boolean };
 
 const { shown, leastShare, response, paint } = tuning;
 const SPARE_BOARDS = 3;
@@ -33,6 +33,8 @@ export class StreetSigns {
       y: 0,
       opacity: 0,
       share: leastShare.later,
+      isWanted: false,
+      isCrowdedOut: false,
     }));
     this.group.add(...this.#boards.map(({ plate }) => plate.mesh));
     void document.fonts.load(paint.font).then(() => {
@@ -46,7 +48,10 @@ export class StreetSigns {
     for (const board of this.#boards) board.street = byKey.get(board.key) ?? board.street;
     for (const [key, street] of byKey) if (!this.#boards.some((board) => board.key === key)) this.#putUp(key, street);
     const nearest = wanted[0]?.metres;
-    for (const board of this.#boards) this.#ease(board, byKey.has(board.key), board.street?.metres === nearest, dt);
+    for (const board of this.#boards) {
+      board.isWanted = byKey.has(board.key);
+      this.#ease(board, board.street?.metres === nearest, dt);
+    }
     this.#place(camera);
   }
 
@@ -59,13 +64,13 @@ export class StreetSigns {
     const free = this.#boards.reduce((a, b) => (b.opacity < a.opacity ? b : a));
     const { ground } = this.#city;
     const { x, z } = street.at;
-    Object.assign(free, { key, street, opacity: 0, share: leastShare.later });
+    Object.assign(free, { key, street, opacity: 0, share: leastShare.later, isCrowdedOut: false });
     free.y = ground.heightAt(x, z, street.isRaised ? Infinity : ground.terrain.at(x, z));
     free.plate.write(signWords(street));
   }
 
-  #ease(board: Board, isWanted: boolean, isNext: boolean, dt: number): void {
-    board.opacity += ((isWanted ? 1 : 0) - board.opacity) * blend(response.fade, dt);
+  #ease(board: Board, isNext: boolean, dt: number): void {
+    board.opacity += ((board.isWanted && !board.isCrowdedOut ? 1 : 0) - board.opacity) * blend(response.fade, dt);
     board.share += ((isNext ? leastShare.next : leastShare.later) - board.share) * blend(response.size, dt);
     board.plate.mesh.visible = board.opacity > HIDDEN_BELOW;
     board.plate.mesh.material.opacity = board.opacity;
@@ -73,17 +78,20 @@ export class StreetSigns {
 
   #place(camera: THREE.PerspectiveCamera): void {
     const { position, fov } = camera;
-    const visible = this.#boards.filter(({ plate }) => plate.mesh.visible);
-    const signs = visible.flatMap(({ street, plate, share, y }) => {
-      if (!street) return [];
-      const { at, side, metres } = street;
-      return [{ at: { ...at, y }, side, metres, aspect: plate.aspect, leastShare: share }];
+    const placed = this.#boards.flatMap((board) => {
+      const { street, isWanted, plate } = board;
+      return street && (isWanted || plate.mesh.visible) ? [{ board, street }] : [];
+    });
+    const signs = placed.map(({ board: { plate, share, y, isWanted, isCrowdedOut }, street: { at, side, metres } }) => {
+      return { at: { ...at, y }, side, metres, aspect: plate.aspect, leastShare: share, isLeaving: !isWanted, isCrowdedOut };
     });
     const { x: forwardX, y: rise, z: forwardZ } = camera.getWorldDirection(this.#forward);
     const tilt = rise / Math.max(LEAST_RUN, Math.hypot(forwardX, forwardZ));
     const viewer = { x: position.x, y: position.y, z: position.z, tilt, tanHalfFov: Math.tan(THREE.MathUtils.degToRad(fov / 2)) };
-    stackSigns(signs, viewer).forEach(({ x, y, z, width, height }, i) => {
-      const { mesh } = visible[i].plate;
+    stackSigns(signs, viewer).forEach(({ x, y, z, width, height, isCrowdedOut }, i) => {
+      const { board } = placed[i];
+      const { mesh } = board.plate;
+      board.isCrowdedOut = isCrowdedOut;
       mesh.position.set(x, y, z);
       mesh.scale.set(width, height, 1);
       mesh.quaternion.copy(camera.quaternion);

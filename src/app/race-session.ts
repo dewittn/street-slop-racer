@@ -7,6 +7,7 @@ import { MenuNavigation } from "../input/menu-navigation";
 import { RaceRenderer } from "../render/race/race-renderer";
 import { Race } from "../sim/race";
 import type { SettingsStore } from "../settings/settings-store";
+import { StreetGuide } from "../sim/street-guide";
 import type { RaceEvent } from "../sim/types";
 import { el } from "../ui/dom";
 import { RaceHud } from "../ui/hud/race-hud";
@@ -36,6 +37,7 @@ export class RaceSession {
   readonly #options: RaceSessionOptions;
   readonly #renderer: RaceRenderer;
   readonly #hud: RaceHud;
+  readonly #guide: StreetGuide;
   readonly #audio = new RaceAudio();
   readonly #controls: Controls;
   readonly #menus: MenuNavigation;
@@ -60,8 +62,12 @@ export class RaceSession {
     const rivalRoutes = route.isOpen ? planRivalRoutes(network, draft, setup.rivals) : [];
     const course = { city: loaded.city, route, rivalRoutes, closedEdges: draft.closedEdges };
     this.race = new Race({ ...course, setup, playerName: text.playerName });
-    this.#renderer = new RaceRenderer(canvas, loaded.city, route, loaded.view, this.race);
-    this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, closedEdges: draft.closedEdges, settings, onResume: () => this.#setPaused(false), onRestart, onQuit });
+    const guide = new StreetGuide(loaded.city, draft.closedEdges);
+    guide.update(this.race.player.vehicle);
+    this.#guide = guide;
+    this.#renderer = new RaceRenderer(canvas, loaded.city, route, loaded.view, this.race, guide);
+    const onResume = () => this.#setPaused(false);
+    this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, closedEdges: draft.closedEdges, guide, settings, onResume, onRestart, onQuit });
     this.#controls = new Controls(window, (action) => this.#handleAction(action));
     this.#menus = new MenuNavigation(hudRoot);
     window.addEventListener("resize", this.#onResize);
@@ -96,6 +102,7 @@ export class RaceSession {
     const events = this.race.update(raceDt, this.#options.isDemo ? this.race.demoInput(raceDt) : input);
     this.#slowMotion.watch(events);
     this.#rumble(events);
+    if (!this.race.player.isWrecked) this.#guide.update(this.race.player.vehicle);
     this.#renderer.frame(raceDt, events);
     this.#hud.update(this.race, events, dt);
     this.#audio.update(this.race, events, dt);

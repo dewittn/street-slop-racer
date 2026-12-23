@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import type { Route } from "../../../course/types";
+import type { StreetGuide } from "../../../sim/street-guide";
 import type { RaceView } from "../../../sim/types";
 import type { City } from "../../../world/city";
 import { Gantry } from "./gantry";
 import { GateArches } from "./gate-arches";
 import { RoadGuide } from "./road-guide";
 import { RouteProfile } from "./route-profile";
+import { StreetSigns } from "./street-signs";
 import { TargetBeacon } from "./target-beacon";
 import { TurnBoards } from "./turn-boards";
 
@@ -16,28 +18,31 @@ export class CourseFurniture {
   readonly #boards: TurnBoards;
   readonly #guide?: RoadGuide;
   readonly #beacon: TargetBeacon;
+  readonly #signs: StreetSigns;
 
-  constructor(route: Route, city: City) {
+  constructor(route: Route, city: City, guide: StreetGuide) {
     const profile = new RouteProfile(route, city.ground);
     const lines = route.gates.filter(({ kind }) => kind === "finish" || (kind === "start" && !route.isCircuit));
-    this.#gantries = lines.map((gate) => new Gantry(gate, profile));
+    this.#gantries = lines.map((gate) => new Gantry(gate, profile, city.walls));
     this.#arches = new GateArches(profile);
     this.#boards = new TurnBoards(profile, city);
     this.#beacon = new TargetBeacon(profile);
+    this.#signs = new StreetSigns(city, guide);
     const gantries = this.#gantries.map(({ group }) => group);
-    this.group.add(...gantries, this.#arches.group, this.#boards.group, this.#beacon.mesh);
+    this.group.add(...gantries, this.#arches.group, this.#boards.group, this.#beacon.mesh, this.#signs.group);
     if (route.isOpen) return;
     this.#guide = new RoadGuide(profile);
     this.group.add(this.#guide.mesh);
   }
 
-  update(race: RaceView, dt: number): void {
+  update(race: RaceView, camera: THREE.PerspectiveCamera, dt: number): void {
+    this.#signs.update(race.player, camera, dt);
     this.#arches.update(race.player, dt);
     this.#guide?.update(race.player, dt);
     this.#beacon.update(race.player, dt);
   }
 
   dispose(): void {
-    for (const part of [...this.#gantries, this.#arches, this.#boards, this.#guide, this.#beacon]) part?.dispose();
+    for (const part of [...this.#gantries, this.#arches, this.#boards, this.#guide, this.#beacon, this.#signs]) part?.dispose();
   }
 }

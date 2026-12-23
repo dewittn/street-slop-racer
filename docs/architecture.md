@@ -109,8 +109,9 @@ The rules live in `src/sim/`, tuned by `config/duels.json` and `chain` in `confi
   add it to `moveFrom`.
 
 Small moves appear only in the chain readout beside the car. The banner in the middle is for the start, laps, checkpoints,
-warnings, wrecks and takedowns. A callout with `holdSeconds` stays that long. Smaller ones wait for it, and the slipstream
-readout stays hidden.
+warnings and wrecks. Your own takedowns appear on the left, because the street signs over the road can reach almost up to the
+street name at the top. A callout with `holdSeconds` stays that long. Smaller ones wait for it, and the slipstream readout
+stays hidden.
 
 ## Rules for the code
 

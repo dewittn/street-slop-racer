@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import look from "../../../config/race-look.json";
-import { segmentsCross } from "../../geo/polyline";
+import { projectOnSegment, segmentsCross } from "../../geo/polyline";
 import type { CrashEvent, RaceEvent, Racer, VehicleState } from "../../sim/types";
-import type { City, Wall } from "../../world/city";
+import type { City, Prop, Wall } from "../../world/city";
 import type { CarRig } from "./cars/car-rig";
 import { blend, clamp, wrapAngle } from "./easing";
 import { prefersCalm } from "./prefers-calm";
@@ -96,6 +96,7 @@ export class CameraRig {
     this.#wanted.z = vehicle.z + Math.cos(yaw) * distance;
     this.#wantedY = vehicle.y + height;
     this.#measureRoom(vehicle.y + aimHeight);
+    this.#city.props.forEachNear(vehicle.x, vehicle.z, distance, this.#checkTree);
     return this.#openFraction;
   }
 
@@ -186,6 +187,12 @@ export class CameraRig {
     if (y < wall.minY || y > wall.maxY + tuning.wallMargin) return;
     const reach = Math.hypot(this.#wanted.x - this.#pivot.x, this.#wanted.z - this.#pivot.z);
     this.#openFraction = Math.min(this.#openFraction, Math.max(tuning.closestFraction, t - tuning.wallMargin / reach));
+  };
+
+  readonly #checkTree = (prop: Prop): void => {
+    if (prop.kind !== "tree") return;
+    const { t, distanceSquared } = projectOnSegment(prop, this.#pivot, this.#wanted);
+    if (t > 0 && distanceSquared < (prop.radius + tuning.treeMargin) ** 2) this.#openFraction = Math.min(this.#openFraction, t);
   };
 
   #applyShake({ forwardSpeed }: VehicleState, dt: number): void {

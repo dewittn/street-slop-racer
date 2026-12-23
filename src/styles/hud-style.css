@@ -1,3 +1,24 @@
+.hud .hud-centre:has(.hud-callout[data-tone="takedown"]:not([hidden])) {
+  top: 23%;
+  left: var(--hud-edge);
+  align-items: flex-start;
+  text-align: left;
+}
+
+.hud-callout[data-tone="takedown"] {
+  color: var(--color-lane-yellow);
+  transform-origin: left;
+}
+
+.hud-callout[data-tone="takedown"] .hud-callout-title {
+  font-size: min(5.4vw, 9vh);
+}
+
+.hud-callout[data-tone="takedown"] .hud-callout-detail {
+  color: var(--color-sign-white);
+  font-size: min(2vw, 3vh);
+}
+
 .hud-stunt {
   position: absolute;
   left: 63%;

@@ -30,8 +30,8 @@ export class StreetBlade {
     this.element.hidden = false;
     this.#plate.animate?.(
       [
-        { transform: "translateY(60%)", opacity: 0 },
-        { transform: "translateY(-6%)", opacity: 1, offset: 0.75 },
+        { transform: "translateY(-130%)", opacity: 0 },
+        { transform: "translateY(8%)", opacity: 1, offset: 0.75 },
         { transform: "translateY(0)", opacity: 1 },
       ],
       { duration: 340, easing: "ease-out" },

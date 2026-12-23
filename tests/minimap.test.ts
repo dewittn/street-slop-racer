@@ -3,8 +3,8 @@ import look from "../config/minimap.json";
 import type { GateMarker, MapFrame } from "../src/ui/hud/map-gates";
 import { layOutSigns } from "../src/ui/hud/map-signs";
 import { easeRange } from "../src/ui/hud/minimap";
-import { placeFacing, StreetGuide } from "../src/ui/hud/street-guide";
-import { shortenStreet } from "../src/ui/shorten-street";
+import { placeFacing, StreetGuide } from "../src/sim/street-guide";
+import { shortenStreet } from "../src/world/shorten-street";
 import type { CrossStreet } from "../src/world/cross-streets";
 import { crossroads, flatCity } from "./flat-world";
 import type { OsmWay } from "../src/world/osm";
@@ -15,7 +15,7 @@ const WIDTH = 500;
 const measure = (text: string, fontPx: number) => text.length * fontPx * 0.6;
 
 function street(name: string, metres: number, side: CrossStreet["side"] = "both"): CrossStreet {
-  return { name, metres, side, at: { x: 0, z: -metres } };
+  return { name, metres, side, isRaised: false, at: { x: 0, z: -metres } };
 }
 
 const lay = (streets: CrossStreet[], markers: GateMarker[] = []) => layOutSigns(streets, { player: car, frame, markers, canvasWidth: WIDTH, measure });
@@ -34,6 +34,21 @@ describe("signs on the map", () => {
     expect(left.left + left.width).toBe(200 - look.signs.gap);
     expect(right.left).toBe(200 + look.signs.gap);
     expect([left.isNext, right.isNext]).toEqual([true, true]);
+  });
+
+  test("a name near the edge slides inwards instead of being cut to a few letters", () => {
+    const [edge] = layOutSigns([{ ...street("Hicks Street", 60, "left"), at: { x: -140, z: -60 } }], { player: car, frame, markers: [], canvasWidth: WIDTH, measure });
+    expect(edge).toMatchObject({ text: "Hicks St", left: 0 });
+  });
+
+  test("a new name for the street you are on stands over the road, past the junction", () => {
+    const [corner, renamed] = lay([street("Elm Street", 80, "right"), street("Columbus Avenue", 80, "ahead")]);
+    expect(renamed.text).toBe("↑ Columbus Ave");
+    expect(renamed.left + renamed.width / 2).toBeCloseTo(200, 5);
+    expect(renamed.top + renamed.height).toBeLessThan(corner.top + corner.height / 2);
+    const [alone] = lay([street("The Longest Street Name That Anybody Ever Put On A Sign", 60, "ahead")]);
+    expect(alone.left).toBeGreaterThanOrEqual(0);
+    expect(alone.left + alone.width).toBeLessThanOrEqual(WIDTH);
   });
 
   test("move aside for a checkpoint marker on the same corner", () => {
@@ -84,10 +99,10 @@ describe("the street guide", () => {
   test("names the street and what crosses it, and remembers both off the road", () => {
     const guide = new StreetGuide(city, new Set());
     const y = city.ground.heightAt(0, 200, Infinity);
-    guide.update({ x: 0, y, z: 200, heading: 0 }, 400);
+    guide.update({ x: 0, y, z: 200, heading: 0 });
     expect(guide.street).toBe("North Street");
     expect(guide.ahead.map(({ name, side }) => [name, side])).toEqual([["West Street", "both"]]);
-    guide.update({ x: 90, y, z: 150, heading: 0 }, 400);
+    guide.update({ x: 90, y, z: 150, heading: 0 });
     expect(guide.street).toBe("North Street");
     expect(guide.ahead).toHaveLength(1);
   });

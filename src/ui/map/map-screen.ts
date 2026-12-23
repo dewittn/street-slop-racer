@@ -241,9 +241,9 @@ export class MapScreen {
     this.#find.size = area.size;
     void this.#loadWorld(session);
     rememberArea(localStorage, area);
+    this.#goTo(step);
     this.#showAreas(({ areas }) => areas.remember(area));
     void this.#namer.nameOpened(session, this.#searched);
-    this.#goTo(step);
   }
 
   async #loadWorld(session: CourseSession): Promise<void> {

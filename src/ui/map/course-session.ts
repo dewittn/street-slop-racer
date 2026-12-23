@@ -4,6 +4,7 @@ import text from "../../../config/text/map.json";
 import type { CourseDetails, CourseStore, SavedCourse } from "../../course/course-store";
 import { snapToRoad } from "../../course/planner";
 import { rulesOf } from "../../course/race-rules";
+import { isSameArea } from "../../course/same-area";
 import { readTimeOfDay } from "../../course/time-of-day";
 import type { Anchor, RaceSetup, Route, RouteProblem } from "../../course/types";
 import type { Area, Point } from "../../geo/projection";
@@ -12,7 +13,7 @@ import { formatDistance, type Units } from "../../settings/units";
 import type { RoadEdge, RoadNetwork } from "../../world/road-network";
 import { fill } from "../dom";
 import { CourseEditor, emptyDraft } from "./course-editor";
-import { countOf } from "./format";
+import { countOf, unusedName } from "./format";
 import type { SignMessage } from "./guide-panel";
 import { hasSameLayout, restoreDraft, toCourseDetails } from "./saved-draft";
 import { defaultCourseName, streetName } from "./street-names";
@@ -105,7 +106,8 @@ export class CourseSession {
     const details = this.#details;
     if (!details) throw new Error("a course without a route cannot be saved");
     const known = this.#unchangedCourse ?? store.list().find((course) => hasSameLayout(course, details));
-    this.#saved = store.save({ ...details, name: this.typedName || this.#nameFrom(known), id: known?.id });
+    const name = this.typedName || (known ? this.#nameFrom(known) : unusedName(details.name, this.#namesIn(store)));
+    this.#saved = store.save({ ...details, name, id: known?.id });
     return this.#saved;
   }
 
@@ -123,6 +125,10 @@ export class CourseSession {
     const { draft } = this.editor;
     const wasTyped = saved && saved.name !== defaultCourseName(this.network, { ...draft, isOpen: saved.isOpen });
     return wasTyped ? saved.name : defaultCourseName(this.network, draft);
+  }
+
+  #namesIn(store: CourseStore): string[] {
+    return store.list().filter(({ area }) => isSameArea(area, this.area)).map(({ name }) => name);
   }
 
   get #details(): CourseDetails | undefined {

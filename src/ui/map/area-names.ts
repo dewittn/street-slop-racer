@@ -4,6 +4,7 @@ import type { Place } from "../../world/api";
 import type { RoadNetwork } from "../../world/road-network";
 import { shortenStreet } from "../../world/shorten-street";
 import { fill } from "../dom";
+import { unusedName } from "./format";
 
 const HOUSE_NUMBER = /^\d+[\p{L}\d/-]*$/u;
 
@@ -25,9 +26,5 @@ export function mainStreetsOf({ edges }: RoadNetwork): string | undefined {
 export function pickAreaName(candidates: readonly (string | undefined)[], taken: readonly string[]): string | undefined {
   const names = candidates.filter((name) => name !== undefined && name !== "") as string[];
   const free = names.find((name) => !taken.includes(name));
-  if (free || names.length === 0) return free;
-  const numbered = (n: number) => fill(text.areas.numbered, { name: names[0], n });
-  let n = 2;
-  while (taken.includes(numbered(n))) n++;
-  return numbered(n);
+  return free ?? (names.length > 0 ? unusedName(names[0], taken) : undefined);
 }

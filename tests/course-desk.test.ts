@@ -117,6 +117,29 @@ describe("switching between courses in an area", () => {
   });
 });
 
+describe("naming", () => {
+  test("two courses on the same streets get names you can tell apart", () => {
+    const names = [280, 200, 240].map((finishZ) => savedCourse(finishZ).name);
+    expect(names).toEqual(["West St to North St", "West St to North St 2", "West St to North St 3"]);
+  });
+
+  test("saving a numbered course again keeps its name", () => {
+    savedCourse(280);
+    const second = savedCourse(200);
+    const session = desk.open(second, network);
+    expect(session.hasUnsavedWork).toBe(false);
+    session.setup = { ...session.setup, traffic: "heavy" };
+    expect(session.save(store)).toMatchObject({ id: second.id, name: "West St to North St 2" });
+  });
+
+  test("a name someone typed is used as it is", () => {
+    savedCourse(280);
+    const session = drawCourse(desk.start(square), 200);
+    session.typedName = "West St to North St";
+    expect(session.save(store).name).toBe("West St to North St");
+  });
+});
+
 describe("deleting and renaming", () => {
   test("deleting the open course leaves an empty one in the same area", () => {
     const course = savedCourse(280);

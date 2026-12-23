@@ -57,7 +57,6 @@
   "areas": {
     "unnamed": "Unnamed area",
     "twoStreets": "{first} and {second}",
-    "numbered": "{name} {n}",
     "square": "{size} square",
     "unsaved": "{count} not saved",
     "noCourses": "no courses yet",
@@ -132,6 +131,7 @@
     "laps": { "one": "1 lap", "other": "{count} laps" }
   },
   "names": {
+    "numbered": "{name} {n}",
     "direct": { "twoStreets": "{start} to {finish}", "sameStreet": "{start} sprint" },
     "open": { "twoStreets": "{start} to {finish} dash", "sameStreet": "{start} dash" },
     "circuit": "{start} and {stop} circuit",

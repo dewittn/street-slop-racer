@@ -7,7 +7,7 @@
       "levels": [1, 0.85, 0.72, 0.6, 0.5],
       "windowSeconds": 0.75,
       "lateSeconds": 0.0195,
-      "lateShare": 0.2,
+      "lateShare": 0.1,
       "calmShare": 0.03,
       "verySlowSeconds": 0.026,
       "pauseSeconds": 0.5,

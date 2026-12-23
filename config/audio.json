@@ -19,13 +19,13 @@
   "wind": { "volume": 0.14, "fullSpeed": 65, "hz": 750, "draftVolume": 1.3, "draftPitch": 0.7 },
   "boost": { "volume": 0.16, "hz": 520 },
   "horns": {
-    "classic": { "volume": 0.22, "wave": "sawtooth", "notes": [415, 523], "cutoffHz": 2400, "attack": 0.012, "release": 0.03 },
-    "train": { "volume": 0.5, "wave": "sawtooth", "notes": [155.5, 311, 370, 415, 494, 622], "cutoffHz": 1900, "attack": 0.07, "release": 0.16 },
+    "classic": { "volume": 0.34, "wave": "sawtooth", "notes": [92.5, 185, 233], "cutoffHz": 1300, "attack": 0.012, "release": 0.03 },
+    "train": { "volume": 0.62, "wave": "sawtooth", "notes": [77.8, 155.5, 185, 207.5, 247, 311], "cutoffHz": 1100, "attack": 0.07, "release": 0.16 },
     "siren": { "volume": 0.07, "wave": "square", "notes": [980], "cutoffHz": 1700, "attack": 0.05, "release": 0.12, "sweep": { "hz": 420, "perSecond": 0.32 } }
   },
   "tune": {
-    "volume": 0.14, "wave": "square", "cutoffHz": 2600, "beatSeconds": 0.125, "gapSeconds": 0.02,
-    "notes": [[392, 1], [392, 1], [392, 1], [523, 3], [659, 2], [392, 1], [392, 1], [392, 1], [523, 3], [659, 4]]
+    "volume": 0.18, "wave": "square", "cutoffHz": 1500, "beatSeconds": 0.125, "gapSeconds": 0.02,
+    "notes": [[196, 1], [196, 1], [196, 1], [262, 3], [330, 2], [196, 1], [196, 1], [196, 1], [262, 3], [330, 4]]
   },
   "honkBack": { "lowestHz": 340, "spreadHz": 130, "interval": 1.26, "level": 0.5, "halfVolumeM": 16 },
   "effects": { "volume": 0.5, "scrapeGapSeconds": 0.18, "propGapSeconds": 0.08, "trafficHitGapSeconds": 0.12 }

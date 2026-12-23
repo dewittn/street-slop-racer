@@ -40,6 +40,12 @@ describe("picture sharpness", () => {
     expect(sharpness.share).toBe(enough);
   });
 
+  test("drops when one frame in seven is late, which looks like stutter", () => {
+    const sharpness = new Sharpness();
+    for (let i = 0; i < 180; i++) sharpness.watch(i % 7 === 0 ? 2 * SMOOTH : SMOOTH);
+    expect(sharpness.share).toBeLessThan(1);
+  });
+
   test("never drops below the lowest level", () => {
     const sharpness = new Sharpness();
     play(sharpness, 30, 1 / 20);

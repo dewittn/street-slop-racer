@@ -1,56 +1,48 @@
 import audio from "../../config/audio.json";
 import type { RaceEvent, RaceView } from "../sim/types";
-import { Effects } from "./effects";
-import { EngineSound } from "./engine";
-import { gainNode, glide, noiseBuffer } from "./nodes";
-import { RoadNoise } from "./road-noise";
+import type { SoundCard } from "./sound-card";
+import { SoundDesk, type Levels } from "./sound-desk";
+
+const PAUSE_S = 0.03;
+const MOVE_S = 0.06;
+const MUTE_S = 0.02;
 
 export class RaceAudio {
-  readonly #context = new AudioContext();
-  readonly #master: GainNode;
-  readonly #running: GainNode;
-  readonly #engine: EngineSound;
-  readonly #road: RoadNoise;
-  readonly #effects: Effects;
+  readonly #card: SoundCard;
+  #desk: SoundDesk;
   #distance = 0;
   #isPaused = false;
   #isMuted = readMuted();
 
-  constructor() {
-    const compressor = this.#context.createDynamicsCompressor();
-    compressor.connect(this.#context.destination);
-    this.#master = gainNode(this.#context, this.#isMuted ? 0 : audio.masterVolume, compressor);
-    this.#running = gainNode(this.#context, 1, this.#master);
-    const noise = noiseBuffer(this.#context);
-    this.#engine = new EngineSound(this.#context, this.#running);
-    this.#road = new RoadNoise(this.#context, noise, this.#running);
-    this.#effects = new Effects(this.#context, noise, this.#master);
+  constructor(card: SoundCard) {
+    this.#card = card;
+    this.#desk = new SoundDesk(card.context, this.#levels);
   }
 
-  async resume(): Promise<void> {
-    if (this.#context.state === "suspended") await this.#context.resume();
+  resume(): void {
+    this.#card.wake();
   }
 
   update(view: RaceView, events: readonly RaceEvent[], dt: number): void {
-    if (this.#context.state !== "running") return;
-    this.#engine.update(view.player.vehicle, dt);
-    this.#road.update(view.player.vehicle);
-    for (const event of events) this.#effects.play(event);
+    this.#card.keepAlive(dt);
+    const { context } = this.#card;
+    if (context !== this.#desk.context) this.#moveTo(context);
+    if (context.state === "running") this.#desk.play(view.player.vehicle, events, dt);
   }
 
   setPaused(isPaused: boolean): void {
     this.#isPaused = isPaused;
-    this.#balance(0.03);
+    this.#desk.balance(this.#levels, PAUSE_S);
   }
 
   listenFrom(metres: number): void {
     this.#distance = metres;
-    this.#balance(0.06);
+    this.#desk.balance(this.#levels, MOVE_S);
   }
 
   toggleMute(): boolean {
     this.#isMuted = !this.#isMuted;
-    glide(this.#master.gain, this.#isMuted ? 0 : audio.masterVolume, 0.02);
+    this.#desk.balance(this.#levels, MUTE_S);
     try {
       localStorage.setItem(audio.muteStorageKey, String(this.#isMuted));
     } catch {
@@ -59,12 +51,20 @@ export class RaceAudio {
     return this.#isMuted;
   }
 
-  #balance(seconds: number): void {
-    glide(this.#running.gain, this.#isPaused ? 0 : 1 / (1 + this.#distance / audio.halfVolumeM), seconds);
+  dispose(): void {
+    this.#desk.dispose();
   }
 
-  dispose(): void {
-    if (this.#context.state !== "closed") void this.#context.close();
+  get #levels(): Levels {
+    return {
+      master: this.#isMuted ? 0 : audio.masterVolume,
+      running: this.#isPaused ? 0 : 1 / (1 + this.#distance / audio.halfVolumeM),
+    };
+  }
+
+  #moveTo(context: AudioContext): void {
+    this.#desk.dispose();
+    this.#desk = new SoundDesk(context, this.#levels);
   }
 }
 

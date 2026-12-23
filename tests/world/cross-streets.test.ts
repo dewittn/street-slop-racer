@@ -61,6 +61,15 @@ describe("cross streets ahead", () => {
     expect(ahead(1000)[0].at.z).toBeCloseTo(200, 0);
   });
 
+  test("know where each side of the street begins, just off the road you are on", () => {
+    const [first, wide] = ahead(1000);
+    expect(first.kerbs.left!.x).toBeLessThan(-2);
+    expect(first.kerbs.right!.x).toBeCloseTo(-first.kerbs.left!.x, 1);
+    expect(wide.kerbs.left!.z).toBeCloseTo(0, 0);
+    expect(wide.kerbs.right!.z).toBeCloseTo(-20, 0);
+    expect(ahead(1000)[2].kerbs.right).toBeUndefined();
+  });
+
   test("stop at the edge of the map, and leave out closed streets", () => {
     expect(ahead(200).map(({ name }) => name)).toEqual(["First Street"]);
     const closed = new Set([edgeBetween(network, 7, 2).id]);

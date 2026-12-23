@@ -7,15 +7,26 @@
     "reachMarginM": 8
   },
   "chain": {
-    "count": 30,
+    "count": 45,
     "firstLegM": 420,
     "lastLegM": 950,
     "grownAfter": 12,
     "largestShare": 0.6,
     "searchSlack": 1.5,
     "recent": 10,
-    "behindRad": 1.9,
-    "costs": { "behind": 0.5, "recent": 2, "minorStreet": 0.12, "sideStreet": 0.35, "jitter": 0.6 }
+    "costs": { "recent": 2, "minorStreet": 0.12, "sideStreet": 0.2, "jitter": 0.25 }
+  },
+  "flow": {
+    "gentleRad": 0.6,
+    "behindRad": 1.4,
+    "turnRad": 0.6,
+    "trendShare": 0.85,
+    "onward": { "nearest": 0.5, "farthest": 1.4 },
+    "straightM": 120,
+    "turnCostM": 90,
+    "shortlist": 80,
+    "pathsTried": 10,
+    "costs": { "bend": 2, "behind": 3, "deadEnd": 2, "turnAtOnce": 2.4, "noWayOn": 0.8 }
   },
   "clock": {
     "startSeconds": 16,

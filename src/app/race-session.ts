@@ -2,6 +2,7 @@ import text from "../../config/text/app.json";
 import raceText from "../../config/text/race.json";
 import rushText from "../../config/text/rush.json";
 import { RaceAudio } from "../audio/race-audio";
+import type { SoundCard } from "../audio/sound-card";
 import { planRivalRoutes } from "../course/rival-routes";
 import { readTimeOfDay } from "../course/time-of-day";
 import type { RaceRequest } from "../course/types";
@@ -33,6 +34,7 @@ export type RaceSessionOptions = {
   loaded: LoadedCity;
   settings: SettingsStore;
   sharpness: Sharpness;
+  soundCard: SoundCard;
   isDemo: boolean;
   ghost?: GhostRun;
   onFinish: (seconds: number, run?: Ghost) => BestResult | undefined;
@@ -53,7 +55,7 @@ export class RaceSession {
   readonly #renderer: RaceRenderer;
   readonly #hud: RaceHud;
   readonly #guide: StreetGuide;
-  readonly #audio = new RaceAudio();
+  readonly #audio: RaceAudio;
   readonly #controls: Controls;
   readonly #menus: MenuNavigation;
   readonly #slowMotion = new SlowMotion();
@@ -76,6 +78,7 @@ export class RaceSession {
 
   constructor(options: RaceSessionOptions) {
     this.#options = options;
+    this.#audio = new RaceAudio(options.soundCard);
     const { root, request, loaded, settings, sharpness, onRestart, onQuit } = options;
     const { route, setup, draft, network } = request;
     const canvas = el("canvas");
@@ -104,7 +107,7 @@ export class RaceSession {
   }
 
   start(): void {
-    void this.#audio.resume();
+    this.#audio.resume();
     this.#lastFrameAt = performance.now();
     this.#frameRequest = requestAnimationFrame(this.#frame);
   }

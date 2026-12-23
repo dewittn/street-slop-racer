@@ -15,7 +15,7 @@ const WIDTH = 500;
 const measure = (text: string, fontPx: number) => text.length * fontPx * 0.6;
 
 function street(name: string, metres: number, side: CrossStreet["side"] = "both"): CrossStreet {
-  return { name, metres, side, isRaised: false, at: { x: 0, z: -metres } };
+  return { name, metres, side, isRaised: false, kerbs: {}, at: { x: 0, z: -metres } };
 }
 
 const lay = (streets: CrossStreet[], markers: GateMarker[] = []) => layOutSigns(streets, { player: car, frame, markers, canvasWidth: WIDTH, measure });

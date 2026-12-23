@@ -58,6 +58,15 @@ squares use the same path.
 - To draw something new per chunk, write a `ChunkMaker` (`src/render/world/chunk-mesh.ts`). Its `primers` are tiny meshes that
   make the graphics card prepare each material before the race starts.
 
+## Street signs over the road
+
+`crossStreetsAhead` lists the streets ahead and where each side of them begins. `StreetSigns` hangs every name over its own street,
+on the outside of the kerb, so the road ahead stays clear. Streets that cross take turns on the left and right.
+
+- `layOutSigns` (`src/render/race/course/sign-layout.ts`) places them from near to far. Signs never get smaller than `leastShare` of the
+  picture. A sign that would cover a nearer one stays hidden until there's room.
+- They're drawn close to the camera, so buildings can't cut into them. Their place on screen is that of the real street.
+
 ## Time of day and city lights
 
 `config/race-look.json` is the afternoon. Sunset and night in `config/times-of-day.json` only name what they change, and
@@ -90,6 +99,13 @@ squares use the same path.
 - The levels and limits are under `renderer.sharpness` in `config/race-look.json`. One `Sharpness` lives as long as the page, so
   a restart keeps the level that worked.
 - Measure speed at 5K (2560x1440 at twice the pixels) with nothing else using the graphics chip. Small windows hide problems.
+
+## Sound
+
+- The page has one `SoundCard` (`src/audio/sound-card.ts`), started by the first click or key press. Every race plugs its own `SoundDesk`
+  into it. Browsers may refuse a new `AudioContext` that isn't made during a click or key press, and a gamepad button doesn't count, so
+  never make one per race.
+- While a race runs, `keepAlive` asks again when the browser has stopped the sound, and replaces a card that stands still.
 
 ## Coordinates
 
@@ -162,12 +178,15 @@ every time it's asked, so courses are stored exactly as before and nothing had t
 
 ## Street Rush
 
-A rush is an open course that nobody drew. `planRush` in `src/course/rush-chain.ts` picks 30 corners from a seed before the run
+A rush is an open course that nobody drew. `planRush` in `src/course/rush-chain.ts` picks 45 corners from a seed before the run
 starts and turns them into the checkpoints of a route with `isRush` set, so the compass, beacon, minimap, respawn and autopilot
 work as they do in open races. The same seed always gives the same corners.
 
 - `findCorners` lists the junctions where two differently named streets meet. Junctions of the same two streets within 60 m are one
   corner, so a divided street counts once.
+- Every next corner should lie ahead, or a run turns into a string of U-turns. `rush-flow.ts` scores that: how far the corner is off the
+  way the car is going, whether anything lies beyond it, whether the street goes on past it, and how far the car can go straight before
+  the first turn. The weights are under `flow` in `config/rush.json`. In small squares some sharp turns are left, because the map ends.
 - A corner counts anywhere inside a circle around the junction (`corner.reachM`), from any side.
 - `RushRun` in `src/sim/rush-run.ts` is the clock and the score. It reads the race's events, turns `gate` into `corner`, and ends the
   run with `time-up`. The race itself knows nothing about the clock.

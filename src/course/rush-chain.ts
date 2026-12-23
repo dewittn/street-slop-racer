@@ -1,7 +1,6 @@
 import race from "../../config/race.json";
 import tuning from "../../config/rush.json";
 import type { Polyline } from "../geo/polyline";
-import type { Point } from "../geo/projection";
 import { createRandom, pick, type Random } from "../geo/random";
 import type { RoadNetwork } from "../world/road-network";
 import { findCorners, type StreetCorner } from "./corners";
@@ -9,15 +8,17 @@ import { DistanceField } from "./distance-field";
 import { findPath, type Heading, type Span } from "./path-search";
 import { findTurns, routeAlong } from "./planner";
 import { legSeconds } from "./rush-clock";
+import { bearingTo, bendCost, bendTowards, deadEndCost, goesStraightOn, straightRun, type Way } from "./rush-flow";
 import type { Anchor, CourseDraft, Gate, Route, RushLeg, RushPlan, SpeedClass } from "./types";
 
 export type RushOptions = { speed: SpeedClass; closedEdges: ReadonlySet<number>; seed: number; start?: Anchor };
 export type RushCourse = { draft: CourseDraft; route: Route; plan: RushPlan };
 
-type Place = { anchor: Anchor; heading?: Heading; facing?: number };
+type Place = { anchor: Anchor; heading?: Heading; way?: Way };
+type Option = { corner: StreetCorner; cost: number };
 type Stop = { corner: StreetCorner; spans: Span[]; metres: number };
 
-const { chain, corners: cornerRules } = tuning;
+const { chain, flow, corners: cornerRules } = tuning;
 const START_SHARE = 0.5;
 const MAIN_STREET_RANK = 4;
 const GATE_KERB_M = 1;
@@ -66,27 +67,47 @@ class ChainBuilder {
       const stop = this.#nextStop(place);
       if (!stop) break;
       this.#stops.push(stop);
-      place = endOf(this.#network, stop.spans);
+      const { anchor, heading, facing } = endOf(this.#network, stop.spans);
+      place = { anchor, heading, way: { facing, trend: bearingTo(place.anchor, anchor) } };
     }
     return this.#stops;
   }
 
-  #nextStop({ anchor, heading, facing }: Place): Stop | undefined {
+  #nextStop(place: Place): Stop | undefined {
     const wanted = this.#wantedMetres(this.#stops.length);
+    const later = this.#wantedMetres(this.#stops.length + 1);
+    const best = this.#rank(place, wanted)
+      .slice(0, flow.shortlist)
+      .map(({ corner, cost }) => ({ corner, cost: cost + deadEndCost(corner, bearingTo(place.anchor, corner), this.#corners, later) }))
+      .sort(cheapestFirst)
+      .slice(0, flow.pathsTried)
+      .flatMap((option) => this.#drive(place, option));
+    return best.sort(cheapestFirst)[0]?.stop;
+  }
+
+  #rank({ anchor, way }: Place, wanted: number): Option[] {
     const { closedEdges } = this.#options;
     const field = new DistanceField(this.#network, anchor, closedEdges, wanted * chain.searchSlack);
-    const ranked = this.#corners.flatMap((corner) => {
+    const options = this.#corners.flatMap((corner) => {
       const jitter = this.#random() * chain.costs.jitter;
       const metres = field.from(anchorAt(this.#network, corner.nodeId, closedEdges));
-      const isWithinReach = metres > corner.reachM && metres <= wanted * chain.searchSlack;
-      return isWithinReach ? [{ corner, cost: Math.abs(metres / wanted - 1) + jitter + this.#dislike(corner, anchor, facing) }] : [];
+      if (metres <= corner.reachM || metres > wanted * chain.searchSlack) return [];
+      const bend = way ? bendCost(bendTowards(anchor, corner, way)) : 0;
+      return [{ corner, cost: Math.abs(metres / wanted - 1) + jitter + bend + this.#dislike(corner) }];
     });
-    for (const { corner } of ranked.sort((a, b) => a.cost - b.cost)) {
-      const to = anchorAt(this.#network, corner.nodeId, closedEdges);
-      const spans = findPath(this.#network, anchor, to, { closedEdges, leaveHeading: heading })?.filter(({ fromS, toS }) => fromS !== toS);
-      if (spans?.length) return { corner, spans, metres: lengthOf(spans) };
-    }
-    return undefined;
+    return options.sort(cheapestFirst);
+  }
+
+  #drive({ anchor, heading, way }: Place, { corner, cost }: Option): { stop: Stop; cost: number }[] {
+    const { closedEdges, speed } = this.#options;
+    const to = anchorAt(this.#network, corner.nodeId, closedEdges);
+    const spans = findPath(this.#network, anchor, to, { closedEdges, leaveHeading: heading, turnCostM: flow.turnCostM })?.filter(({ fromS, toS }) => fromS !== toS);
+    if (!spans?.length) return [];
+    const wantedRun = flow.straightM * race.speedClasses[speed].topSpeed;
+    const run = way ? straightRun(this.#network, spans, way.facing) : wantedRun;
+    const turnAtOnce = Math.max(0, 1 - run / wantedRun) * flow.costs.turnAtOnce;
+    const noWayOn = goesStraightOn(this.#network, spans[spans.length - 1], closedEdges) ? 0 : flow.costs.noWayOn;
+    return [{ stop: { corner, spans, metres: lengthOf(spans) }, cost: cost + turnAtOnce + noWayOn }];
   }
 
   #wantedMetres(index: number): number {
@@ -95,14 +116,15 @@ class ChainBuilder {
     return Math.min(metres * race.speedClasses[this.#options.speed].topSpeed, this.#network.half * 2 * largestShare);
   }
 
-  #dislike(corner: StreetCorner, from: Point, facing: number | undefined): number {
-    const { behind, recent, minorStreet, sideStreet } = chain.costs;
+  #dislike(corner: StreetCorner): number {
+    const { recent, minorStreet, sideStreet } = chain.costs;
     const isRecent = this.#stops.slice(-chain.recent).some((stop) => stop.corner === corner);
-    const bearing = Math.atan2(corner.x - from.x, from.z - corner.z);
-    const isBehind = facing !== undefined && Math.cos(bearing - facing) < Math.cos(chain.behindRad);
-    const smallness = Math.max(0, MAIN_STREET_RANK - corner.rank) * minorStreet + (corner.isCrossroads ? 0 : sideStreet);
-    return (isRecent ? recent : 0) + (isBehind ? behind : 0) + smallness;
+    return (isRecent ? recent : 0) + Math.max(0, MAIN_STREET_RANK - corner.rank) * minorStreet + (corner.isCrossroads ? 0 : sideStreet);
   }
+}
+
+function cheapestFirst(a: { cost: number }, b: { cost: number }): number {
+  return a.cost - b.cost;
 }
 
 function startAnchor(network: RoadNetwork, corners: readonly StreetCorner[], closedEdges: ReadonlySet<number>, random: Random): Anchor | undefined {
@@ -118,7 +140,7 @@ function anchorAt(network: RoadNetwork, nodeId: number, closedEdges: ReadonlySet
   return { x, z, edgeId: edge.id, s: edge.from === nodeId ? 0 : edge.line.length };
 }
 
-function endOf(network: RoadNetwork, spans: readonly Span[]): Place & { heading: Heading } {
+function endOf(network: RoadNetwork, spans: readonly Span[]): { anchor: Anchor; heading: Heading; facing: number } {
   const { edgeId, toS: s, heading } = spans[spans.length - 1];
   const { x, z, dirX, dirZ } = network.edges[edgeId].line.at(s);
   return { anchor: { x, z, edgeId, s }, heading, facing: Math.atan2(dirX * heading, -dirZ * heading) };

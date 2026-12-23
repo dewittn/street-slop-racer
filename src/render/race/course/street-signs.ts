@@ -1,15 +1,16 @@
 import * as THREE from "three";
 import tuning from "../../../../config/street-signs.json";
+import { distance } from "../../../geo/polyline";
 import type { StreetGuide } from "../../../sim/street-guide";
 import type { Racer } from "../../../sim/types";
 import type { City } from "../../../world/city";
 import type { CrossStreet } from "../../../world/cross-streets";
 import { blend } from "../easing";
 import { SignPlate, signWords } from "./sign-plate";
-import { stackSigns } from "./sign-stack";
+import { hangFor, layOutSigns, type Hang } from "./sign-layout";
 
 type Driver = Pick<Racer, "isWrecked" | "finishTime"> & { vehicle: Pick<Racer["vehicle"], "vx" | "vz"> };
-type Board = { plate: SignPlate; key: string; street?: CrossStreet; y: number; opacity: number; share: number; isWanted: boolean; isCrowdedOut: boolean };
+type Board = { plate: SignPlate; key: string; street?: CrossStreet; hang: Hang; y: number; opacity: number; share: number; isWanted: boolean; isHeldBack: boolean };
 
 const { shown, leastShare, response, paint } = tuning;
 const SPARE_BOARDS = 3;
@@ -30,11 +31,12 @@ export class StreetSigns {
     this.#boards = Array.from({ length: shown.most + SPARE_BOARDS }, () => ({
       plate: new SignPlate(this.#geometry, tuning.brightness * dimming),
       key: "",
+      hang: "middle",
       y: 0,
       opacity: 0,
       share: leastShare.later,
       isWanted: false,
-      isCrowdedOut: false,
+      isHeldBack: false,
     }));
     this.group.add(...this.#boards.map(({ plate }) => plate.mesh));
     void document.fonts.load(paint.font).then(() => {
@@ -46,10 +48,10 @@ export class StreetSigns {
     const wanted = streetsToShow(this.#guide.ahead, driver);
     const byKey = new Map(wanted.map((street) => [keyOf(street), street]));
     for (const board of this.#boards) board.street = byKey.get(board.key) ?? board.street;
+    for (const board of this.#boards) board.isWanted = byKey.has(board.key);
     for (const [key, street] of byKey) if (!this.#boards.some((board) => board.key === key)) this.#putUp(key, street);
     const nearest = wanted[0]?.metres;
     for (const board of this.#boards) {
-      board.isWanted = byKey.has(board.key);
       this.#ease(board, board.street?.metres === nearest, dt);
     }
     this.#place(camera);
@@ -64,13 +66,20 @@ export class StreetSigns {
     const free = this.#boards.reduce((a, b) => (b.opacity < a.opacity ? b : a));
     const { ground } = this.#city;
     const { x, z } = street.at;
-    Object.assign(free, { key, street, opacity: 0, share: leastShare.later, isCrowdedOut: false });
+    const hang = this.#hangOf(street);
+    Object.assign(free, { key, street, hang, opacity: 0, share: leastShare.later, isWanted: true, isHeldBack: false });
     free.y = ground.heightAt(x, z, street.isRaised ? Infinity : ground.terrain.at(x, z));
     free.plate.write(signWords(street), street.isWanted);
   }
 
+  #hangOf(street: CrossStreet): Hang {
+    const twin = this.#boards.find((board) => board.street?.name === street.name && distance(board.street.at, street.at) < shown.sameStreetM);
+    if (twin && (street.side === "both" || street.side === twin.hang)) return twin.hang;
+    return hangFor(street, this.#boards.filter(({ isWanted }) => isWanted).map(({ hang }) => hang));
+  }
+
   #ease(board: Board, isNext: boolean, dt: number): void {
-    board.opacity += ((board.isWanted && !board.isCrowdedOut ? 1 : 0) - board.opacity) * blend(response.fade, dt);
+    board.opacity += ((board.isWanted && !board.isHeldBack ? 1 : 0) - board.opacity) * blend(response.fade, dt);
     board.share += ((isNext ? leastShare.next : leastShare.later) - board.share) * blend(response.size, dt);
     board.plate.mesh.visible = board.opacity > HIDDEN_BELOW;
     board.plate.mesh.material.opacity = board.opacity;
@@ -82,16 +91,18 @@ export class StreetSigns {
       const { street, isWanted, plate } = board;
       return street && (isWanted || plate.mesh.visible) ? [{ board, street }] : [];
     });
-    const signs = placed.map(({ board: { plate, share, y, isWanted, isCrowdedOut }, street: { at, side, metres } }) => {
-      return { at: { ...at, y }, side, metres, aspect: plate.aspect, leastShare: share, isLeaving: !isWanted, isCrowdedOut };
+    const signs = placed.map(({ board: { plate, hang, share, y, isWanted, isHeldBack }, street: { at, kerbs, metres } }) => {
+      const spot = (hang === "middle" ? undefined : kerbs[hang]) ?? at;
+      return { at: { ...spot, y }, hang, metres, aspect: plate.aspect, leastShare: share, isLeaving: !isWanted, isHeldBack };
     });
     const { x: forwardX, y: rise, z: forwardZ } = camera.getWorldDirection(this.#forward);
-    const tilt = rise / Math.max(LEAST_RUN, Math.hypot(forwardX, forwardZ));
-    const viewer = { x: position.x, y: position.y, z: position.z, tilt, tanHalfFov: Math.tan(THREE.MathUtils.degToRad(fov / 2)) };
-    stackSigns(signs, viewer).forEach(({ x, y, z, width, height, isCrowdedOut }, i) => {
+    const run = Math.max(LEAST_RUN, Math.hypot(forwardX, forwardZ));
+    const forward = { x: forwardX / run, z: forwardZ / run };
+    const viewer = { x: position.x, y: position.y, z: position.z, forward, tilt: rise / run, tanHalfFov: Math.tan(THREE.MathUtils.degToRad(fov / 2)) };
+    layOutSigns(signs, viewer).forEach(({ x, y, z, width, height, isHeldBack }, i) => {
       const { board } = placed[i];
       const { mesh } = board.plate;
-      board.isCrowdedOut = isCrowdedOut;
+      board.isHeldBack = isHeldBack;
       mesh.position.set(x, y, z);
       mesh.scale.set(width, height, 1);
       mesh.quaternion.copy(camera.quaternion);

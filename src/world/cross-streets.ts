@@ -2,9 +2,18 @@ import type { Point } from "../geo/projection";
 import type { RoadEdge, RoadNetwork } from "./road-network";
 
 export type RoadPlace = { edge: RoadEdge; s: number; isForward: boolean };
-export type CrossStreet = { name: string; at: Point; isRaised: boolean; metres: number; side: "left" | "right" | "both" | "ahead"; isWanted?: boolean };
+export type Kerbs = { left?: Point; right?: Point };
+export type CrossStreet = {
+  name: string;
+  at: Point;
+  kerbs: Kerbs;
+  isRaised: boolean;
+  metres: number;
+  side: "left" | "right" | "both" | "ahead";
+  isWanted?: boolean;
+};
 
-type Arm = { edge: RoadEdge; isForward: boolean; angle: number };
+type Arm = { edge: RoadEdge; isForward: boolean; angle: number; leaving: Point };
 
 const DIRECTION_REACH_M = 15;
 const STRAIGHT_RAD = 0.8;
@@ -21,11 +30,13 @@ export function crossStreetsAhead(network: RoadNetwork, from: RoadPlace, reachM:
     const arms = armsAhead(network, edge, isForward).filter((arm) => !closed.has(arm.edge.id));
     const onward = straightOn(arms, edge.name);
     const { x, z } = network.nodes[isForward ? edge.to : edge.from];
-    const junction = { at: { x, z }, isRaised: edge.isBridge || edge.isRamp, metres };
+    const junction = { at: { x, z }, kerbs: {}, isRaised: edge.isBridge || edge.isRamp, metres };
+    const { halfWidth } = edge;
     for (const arm of arms) {
       const { name } = arm.edge;
       if (arm === onward || !name || Math.abs(arm.angle) > HAIRPIN_RAD || name === onward?.edge.name) continue;
-      addStreet(found, { name, ...junction, side: arm.angle > 0 ? "right" : "left" });
+      const side = arm.angle > 0 ? "right" : "left";
+      addStreet(found, { name, ...junction, side, kerbs: { [side]: kerbOf(junction.at, arm, halfWidth) } });
     }
     if (!onward) break;
     ({ edge, isForward } = onward);
@@ -38,8 +49,12 @@ export function crossStreetsAhead(network: RoadNetwork, from: RoadPlace, reachM:
 
 function addStreet(found: CrossStreet[], street: CrossStreet): void {
   const known = found.find(({ name, metres }) => name === street.name && street.metres - metres < SAME_CROSSING_M);
-  if (!known) found.push(street);
-  else if (known.side !== street.side && known.side !== "ahead") known.side = street.side === "ahead" ? "ahead" : "both";
+  if (!known) {
+    found.push(street);
+    return;
+  }
+  known.kerbs = { ...street.kerbs, ...known.kerbs };
+  if (known.side !== street.side && known.side !== "ahead") known.side = street.side === "ahead" ? "ahead" : "both";
 }
 
 function armsAhead({ nodes, edges }: RoadNetwork, current: RoadEdge, isForward: boolean): Arm[] {
@@ -53,8 +68,13 @@ function armsAhead({ nodes, edges }: RoadNetwork, current: RoadEdge, isForward: 
       const leaving = directionFrom(node, edge, leaves);
       const cross = arriving.z * leaving.x - arriving.x * leaving.z;
       const along = -arriving.x * leaving.x - arriving.z * leaving.z;
-      return { edge, isForward: leaves, angle: Math.atan2(cross, along) };
+      return { edge, isForward: leaves, angle: Math.atan2(cross, along), leaving };
     });
+}
+
+function kerbOf({ x, z }: Point, { leaving }: Arm, halfWidth: number): Point {
+  const share = halfWidth / Math.hypot(leaving.x, leaving.z);
+  return { x: x + leaving.x * share, z: z + leaving.z * share };
 }
 
 function directionFrom(node: Point, { line }: RoadEdge, isFromStart: boolean): Point {

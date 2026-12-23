@@ -2,6 +2,7 @@
   "halfVolumeM": 22,
   "masterVolume": 0.6,
   "muteStorageKey": "streetview-racer.muted",
+  "recovery": { "askAgainSeconds": 1, "stuckSeconds": 1.5 },
   "engine": {
     "volume": 0.2,
     "gearTops": [13, 23, 33, 44, 55, 75, 96, 120, 150],

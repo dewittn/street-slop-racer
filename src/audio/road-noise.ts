@@ -18,6 +18,7 @@ export class RoadNoise {
   readonly #windTone: BiquadFilterNode;
   readonly #boost: GainNode;
   readonly #boostTone: BiquadFilterNode;
+  readonly #loops: AudioBufferSourceNode[];
 
   constructor(context: AudioContext, noise: AudioBuffer, bus: AudioNode) {
     this.#screech = gainNode(context, 0, bus);
@@ -26,7 +27,7 @@ export class RoadNoise {
     this.#windTone = filterNode(context, "lowpass", { hz: wind.hz }, this.#wind);
     this.#boost = gainNode(context, 0, bus);
     this.#boostTone = filterNode(context, "bandpass", { hz: boost.hz, q: 1.6 }, this.#boost);
-    for (const tone of [this.#screechTone, this.#windTone, this.#boostTone]) noiseLoop(context, noise, tone);
+    this.#loops = [this.#screechTone, this.#windTone, this.#boostTone].map((tone) => noiseLoop(context, noise, tone));
   }
 
   update(vehicle: VehicleState): void {
@@ -39,5 +40,9 @@ export class RoadNoise {
     glide(this.#windTone.frequency, wind.hz * (0.5 + pace) * (1 + draft * wind.draftPitch), 0.2);
     glide(this.#boost.gain, vehicle.isBoosting ? boost.volume * 2 : 0, 0.08);
     glide(this.#boostTone.frequency, boost.hz * (vehicle.isBoosting ? 2.4 : 1), 0.5);
+  }
+
+  dispose(): void {
+    for (const loop of this.#loops) loop.stop();
   }
 }

@@ -2,8 +2,8 @@ import type { AddLayerObject, MapOptions } from "maplibre-gl";
 import type { Route } from "../../course/types";
 import { boundsOf, Projection, type Area, type Point } from "../../geo/projection";
 import type { RoadEdge, RoadNetwork } from "../../world/road-network";
+import { shortenStreet } from "../shorten-street";
 import settings from "../../../config/map.json";
-import { shortenStreetName } from "./street-names";
 
 export type BaseStyle = Exclude<NonNullable<MapOptions["style"]>, string>;
 export type SourceName = "mask" | "streets" | "closures" | "hover" | "route";
@@ -189,7 +189,7 @@ export class MapShapes {
 
   #street(edge: RoadEdge, extra: Record<string, string> = {}): GeoJSON.Feature {
     const width = edge.halfWidth * 2 * this.#scale;
-    return this.#line(edge.line.points, { name: shortenStreetName(edge.name), rank: edge.rank, width, ...extra });
+    return this.#line(edge.line.points, { name: shortenStreet(edge.name), rank: edge.rank, width, ...extra });
   }
 
   #line(points: readonly Point[], properties: GeoJSON.GeoJsonProperties): GeoJSON.Feature {

@@ -146,9 +146,5 @@
     "blocked": "The browser refused to store it ({detail})."
   },
   "attribution": "Streets from OpenStreetMap",
-  "mapLabel": "Map",
-  "streetTypes": {
-    "Street": "St", "Avenue": "Ave", "Boulevard": "Blvd", "Road": "Rd", "Drive": "Dr", "Lane": "Ln", "Court": "Ct",
-    "Place": "Pl", "Terrace": "Ter", "Highway": "Hwy", "Parkway": "Pkwy", "Square": "Sq", "Circle": "Cir", "Alley": "Aly"
-  }
+  "mapLabel": "Map"
 }

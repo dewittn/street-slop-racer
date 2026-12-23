@@ -4,7 +4,7 @@ import type { GateMarker, MapFrame } from "../src/ui/hud/map-gates";
 import { layOutSigns } from "../src/ui/hud/map-signs";
 import { easeRange } from "../src/ui/hud/minimap";
 import { placeFacing, StreetGuide } from "../src/ui/hud/street-guide";
-import { shortenStreet } from "../src/ui/hud/street-names";
+import { shortenStreet } from "../src/ui/shorten-street";
 import type { CrossStreet } from "../src/world/cross-streets";
 import { crossroads, flatCity } from "./flat-world";
 import type { OsmWay } from "../src/world/osm";

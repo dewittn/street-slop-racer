@@ -83,7 +83,7 @@ Race step.
 | `config/traffic.json` | How other drivers behave, and how struck cars tumble |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
 | `config/minimap.json` | Size and reach of the minimap, and its street signs |
-| `config/street-names.json` | How street names are shortened on the minimap |
+| `config/street-names.json` | How street names are shortened on the maps |
 | `config/controls.json` | Key and gamepad bindings, and how steering responds |
 | `config/text/` | Wording |
 

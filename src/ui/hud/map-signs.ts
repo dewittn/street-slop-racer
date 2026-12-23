@@ -1,8 +1,8 @@
 import look from "../../../config/minimap.json";
 import type { Point } from "../../geo/projection";
 import type { CrossStreet } from "../../world/cross-streets";
+import { shortenStreet } from "../shorten-street";
 import { onMap, type GateMarker, type MapFrame } from "./map-gates";
-import { shortenStreet } from "./street-names";
 
 export type Sign = { text: string; left: number; top: number; width: number; height: number; fontPx: number; isNext: boolean };
 export type SignColours = { plate: string; next: string; ink: string };

@@ -1,4 +1,4 @@
-import names from "../../../config/street-names.json";
+import names from "../../config/street-names.json";
 
 const ENDINGS = new Map(Object.entries(names.endings));
 const DIRECTIONS = new Map(Object.entries(names.directions));

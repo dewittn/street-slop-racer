@@ -1,4 +1,5 @@
 import text from "../../config/text/app.json";
+import rushText from "../../config/text/rush.json";
 import { RaceAudio } from "../audio/race-audio";
 import { planRivalRoutes } from "../course/rival-routes";
 import type { RaceRequest } from "../course/types";
@@ -6,15 +7,18 @@ import { Controls, type MenuAction } from "../input/controls";
 import { MenuNavigation } from "../input/menu-navigation";
 import { RaceRenderer } from "../render/race/race-renderer";
 import { Race } from "../sim/race";
+import { RushRun, type RushScore } from "../sim/rush-run";
 import type { SettingsStore } from "../settings/settings-store";
 import { StreetGuide } from "../sim/street-guide";
 import type { RaceEvent } from "../sim/types";
 import { el } from "../ui/dom";
 import { RaceHud } from "../ui/hud/race-hud";
+import type { RushRecord } from "../ui/hud/rush-results";
 import type { LoadedCity } from "./city-loader";
 import { SlowMotion } from "./slow-motion";
 
 export type BestResult = { seconds: number; isNew: boolean };
+export type RushHandlers = { onOver: (score: Readonly<RushScore>) => RushRecord | undefined; onSameCorners: () => void };
 export type RaceSessionOptions = {
   root: HTMLElement;
   request: RaceRequest;
@@ -24,6 +28,7 @@ export type RaceSessionOptions = {
   onFinish: (seconds: number) => BestResult | undefined;
   onRestart: () => void;
   onQuit: () => void;
+  rush?: RushHandlers;
 };
 
 const MAX_FRAME_SECONDS = 0.1;
@@ -41,6 +46,7 @@ export class RaceSession {
   readonly #controls: Controls;
   readonly #menus: MenuNavigation;
   readonly #slowMotion = new SlowMotion();
+  readonly #rush?: RushRun;
   readonly #onResize = () => this.#renderer.resize();
   readonly #onHide = () => {
     if (document.hidden) this.#setPaused(true);
@@ -65,8 +71,9 @@ export class RaceSession {
     guide.update(this.race.player.vehicle);
     this.#guide = guide;
     this.#renderer = new RaceRenderer(canvas, loaded.city, route, loaded.view, this.race, guide);
-    const onResume = () => this.#setPaused(false);
-    this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, closedEdges: draft.closedEdges, guide, settings, onResume, onRestart, onQuit });
+    this.#rush = request.rush && new RushRun(request.rush);
+    const menu = { onResume: () => this.#setPaused(false), onRestart, onQuit, restartLabel: this.#rush && rushText.results.restart };
+    this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, closedEdges: draft.closedEdges, guide, settings, rush: this.#rush, ...menu });
     this.#controls = new Controls(window, (action) => this.#handleAction(action));
     this.#menus = new MenuNavigation(hudRoot);
     window.addEventListener("resize", this.#onResize);
@@ -98,7 +105,7 @@ export class RaceSession {
 
     this.race.canWreck = this.#options.settings.wallCrashes;
     const raceDt = this.#slowMotion.scale(dt);
-    const events = this.race.update(raceDt, this.#options.isDemo ? this.race.demoInput(raceDt) : input);
+    const events = this.#followRush(this.race.update(raceDt, this.#options.isDemo ? this.race.demoInput(raceDt) : input));
     this.#slowMotion.watch(events);
     this.#rumble(events);
     if (!this.race.player.isWrecked) this.#guide.update(this.race.player.vehicle);
@@ -108,13 +115,24 @@ export class RaceSession {
     this.#showResultsWhenDone(dt);
   };
 
+  #followRush(events: RaceEvent[]): RaceEvent[] {
+    if (!this.#rush) return events;
+    const news = this.#rush.follow(this.race, events);
+    if (this.#rush.isOver) this.race.stopPlayer();
+    const { route } = this.#options.request;
+    this.#guide.wanted = route.gates[this.race.player.nextGate].corner?.streets ?? [];
+    return news;
+  }
+
   #showResultsWhenDone(dt: number): void {
     const { player, phase } = this.race;
     if (phase !== "finished" || player.finishTime === undefined || this.#hasResults) return;
     this.#sinceFinish += dt;
     if (this.#sinceFinish < RESULTS_DELAY_SECONDS) return;
     this.#hasResults = true;
-    this.#hud.showResults(this.race, this.#options.onFinish(player.finishTime));
+    const { rush, onFinish } = this.#options;
+    if (this.#rush && rush) this.#hud.showRushResults(this.#rush, rush.onSameCorners, rush.onOver(this.#rush.score));
+    else this.#hud.showResults(this.race, onFinish(player.finishTime));
   }
 
   #handleAction(action: MenuAction): void {
@@ -138,6 +156,7 @@ export class RaceSession {
     for (const event of events) {
       if (event.type === "crash" && event.isPlayer) this.#controls.rumble(event.severity, CRASH_RUMBLE_MS);
       if (event.type === "landing" && event.isPlayer) this.#controls.rumble(Math.min(1, event.airTime), CRASH_RUMBLE_MS / 2);
+      if (event.type === "corner") this.#controls.rumble(ALERT_RUMBLE.strength, ALERT_RUMBLE.milliseconds);
       if (event.type === "course-alert") this.#controls.rumble(ALERT_RUMBLE.strength, ALERT_RUMBLE.milliseconds);
     }
   }

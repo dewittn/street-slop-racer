@@ -101,6 +101,12 @@ export class Race implements RaceView {
     return this.#autopilotInput(this.player, 1, dt);
   }
 
+  stopPlayer(): void {
+    if (this.phase === "finished") return;
+    this.player.finishTime = this.time;
+    this.phase = "finished";
+  }
+
   respawnPlayer(): void {
     if (this.phase === "racing") this.#respawn(this.player);
   }
@@ -345,7 +351,7 @@ export class Race implements RaceView {
   }
 
   #trackProgress(route: Route, s: number, isPlayer: boolean, start: VehicleState): CourseProgress {
-    const guide = new Progress(route, s);
+    const guide = new Progress(route.isRush ? withoutCorners(route) : route, s);
     if (!this.#openCourse) return guide;
     if (isPlayer) return new FreeProgress(this.#openCourse, guide, start);
     return new OpenProgress(this.#openCourse, guide, start, new Set(route.edgeIds));
@@ -385,6 +391,10 @@ export class Race implements RaceView {
     });
     order.forEach((racer, i) => (racer.place = i + 1));
   }
+}
+
+function withoutCorners(route: Route): Route {
+  return { ...route, gates: [route.gates[0], route.gates[route.gates.length - 1]] };
 }
 
 function describeImpact({ id, isPlayer }: Driver, { x, y, z }: Impact) {

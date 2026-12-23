@@ -1,0 +1,19 @@
+import tuning from "../../config/rush.json";
+import type { SpeedClass } from "./types";
+
+export type LegShape = { metres: number; turns: number };
+
+const { clock } = tuning;
+
+export function legSeconds(leg: LegShape, index: number, speed: SpeedClass): number {
+  return Math.round(parSeconds(leg, speed) * slackAt(index));
+}
+
+export function parSeconds({ metres, turns }: LegShape, speed: SpeedClass): number {
+  return clock.legSeconds + turns * clock.turnSeconds + metres / clock.cruise[speed];
+}
+
+export function slackAt(index: number): number {
+  const { first, last, tightenedAfter } = clock.slack;
+  return first + (last - first) * Math.min(1, index / tightenedAfter);
+}

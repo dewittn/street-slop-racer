@@ -88,6 +88,8 @@ export type TrafficHitEvent = {
   isPlayer: boolean;
 };
 
+export type CornerEvent = { type: "corner"; number: number; seconds: number; points: number };
+
 export type RaceEvent =
   | { type: "count"; secondsLeft: number }
   | { type: "go" }
@@ -102,6 +104,9 @@ export type RaceEvent =
   | { type: "course-alert"; alert: CourseAlert; nextGate: number }
   | { type: "lap"; lap: number; seconds: number }
   | { type: "respawn"; racerId: number; isPlayer: boolean }
+  | CornerEvent
+  | { type: "clock-low"; secondsLeft: number }
+  | { type: "time-up"; isCleared: boolean }
   | { type: "finish"; racerId: number; place: number; seconds: number; isPlayer: boolean };
 
 export type RacePhase = "countdown" | "racing" | "finished";

@@ -110,7 +110,7 @@
     "service": "Service road"
   },
   "setup": {
-    "notReady": { "title": "Not ready to race yet", "detail": "Go back to Build to finish the course." },
+    "notReady": { "title": "Not ready to race yet", "detail": "Go back to Build to finish the course, or play Street Rush without one." },
     "nameLabel": "Course name",
     "trafficLabel": "Traffic",
     "traffic": {

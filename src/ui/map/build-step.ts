@@ -5,6 +5,7 @@ import { ChoiceGroup } from "./choice-group";
 import type { CourseEditor, CourseShape, MarkerRef, Tool } from "./course-editor";
 import { markerIcon, markerName } from "./course-markers";
 import type { Step } from "./guide-panel";
+import { RushCard, type RushHandlers } from "./rush-card";
 import { signIcon } from "./sign-shapes";
 import { streetName } from "./street-names";
 
@@ -17,7 +18,7 @@ export type BuildHandlers = {
   onRemove: (ref: MarkerRef) => void;
   onReopen: (edgeId: number) => void;
   onNext: () => void;
-};
+} & RushHandlers;
 
 const SHAPES: readonly CourseShape[] = ["sprint", "open", "circuit"];
 const TOOLS: readonly Tool[] = ["start", "checkpoint", "finish", "erase"];
@@ -29,6 +30,7 @@ export function lapsChoice(name: string, onLaps: (laps: number) => void): Choice
 }
 
 export class BuildStep implements Step {
+  readonly rush: RushCard;
   readonly body: HTMLElement;
   readonly footer: HTMLElement;
   readonly #handlers: BuildHandlers;
@@ -58,6 +60,7 @@ export class BuildStep implements Step {
     this.#undo = button(text.build.undo, handlers.onUndo);
     this.#clear = button(text.build.clear, handlers.onClear);
     this.#itinerarySection = el("section", {}, [el("h2", { class: "field-label", text: text.build.itinerary }), this.#stopsOff, this.#itinerary]);
+    this.rush = new RushCard(handlers);
     this.body = el("div", { class: "step" }, [
       el("div", { class: "course-shape" }, [
         el("div", { class: "course-shape__type" }, [this.#shape.element, this.#shapeHint]),
@@ -65,6 +68,7 @@ export class BuildStep implements Step {
       ]),
       el("section", {}, [this.#tools.element, this.#toolHint, this.#doublesBack]),
       this.#itinerarySection,
+      this.rush.element,
     ]);
     const next = button(text.build.next, handlers.onNext, "button--primary");
     this.footer = el("div", { class: "actions" }, [el("div", { class: "actions__pair" }, [this.#undo, this.#clear]), next]);
@@ -83,6 +87,7 @@ export class BuildStep implements Step {
     this.#undo.disabled = !canUndo;
     this.#clear.disabled = isEmpty;
     this.#itinerarySection.hidden = isEmpty;
+    this.rush.element.hidden = !isEmpty;
     this.#stopsOff.hidden = rules !== "direct";
     this.#doublesBack.hidden = doublesBackOn === undefined;
     this.#doublesBack.textContent = fill(text.build.doublesBack, { street: doublesBackOn ?? "" });

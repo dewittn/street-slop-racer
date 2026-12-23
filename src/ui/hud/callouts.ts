@@ -5,7 +5,7 @@ import type { CourseAlert, RaceEvent } from "../../sim/types";
 import { el, fill } from "../dom";
 import { formatTime } from "./format";
 
-export type CalloutTone = "go" | "bonus" | "info" | "warning";
+export type CalloutTone = "go" | "bonus" | "info" | "warning" | "time";
 export type Callout = { title: string; detail?: string; tone: CalloutTone; seconds: number };
 
 const { callouts, alerts } = text;

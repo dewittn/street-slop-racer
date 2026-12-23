@@ -5,6 +5,8 @@ import { shortenStreet } from "../../../world/shorten-street";
 import { VEIL } from "../veil";
 import { paintedTexture } from "./sign-textures";
 
+type PlateColours = { plate: string; ink: string };
+
 const { paint, arrows } = tuning;
 const RENDER_ORDER = 4;
 
@@ -18,6 +20,7 @@ export class SignPlate {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   aspect = 1;
   #words = "";
+  #colours: PlateColours = paint;
   readonly #texture = paintedTexture(paint.width, paint.height, () => undefined);
 
   constructor(geometry: THREE.PlaneGeometry) {
@@ -29,14 +32,15 @@ export class SignPlate {
     this.mesh.visible = false;
   }
 
-  write(words: string): void {
+  write(words: string, isWanted = false): void {
     this.#words = words;
+    this.#colours = isWanted ? paint.wanted : paint;
     this.repaint();
   }
 
   repaint(): void {
     const canvas = this.#texture.image as HTMLCanvasElement;
-    const width = paintPlate(canvas.getContext("2d")!, this.#words);
+    const width = paintPlate(canvas.getContext("2d")!, this.#words, this.#colours);
     this.aspect = width / paint.height;
     this.#texture.repeat.x = width / paint.width;
     this.#texture.offset.x = (1 - this.#texture.repeat.x) / 2;
@@ -49,8 +53,8 @@ export class SignPlate {
   }
 }
 
-function paintPlate(context: CanvasRenderingContext2D, words: string): number {
-  const { height, padding, inset, border, corner, ink, plate, font, baselineShift } = paint;
+function paintPlate(context: CanvasRenderingContext2D, words: string, { plate, ink }: PlateColours): number {
+  const { height, padding, inset, border, corner, font, baselineShift } = paint;
   context.clearRect(0, 0, paint.width, height);
   context.font = font;
   context.textAlign = "center";

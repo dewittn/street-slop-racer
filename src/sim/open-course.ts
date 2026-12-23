@@ -1,7 +1,7 @@
 import { DistanceField } from "../course/distance-field";
 import type { Gate, Route } from "../course/types";
 import type { City } from "../world/city";
-import type { RoadEdge } from "../world/road-network";
+import type { RoadEdge, RoadNetwork } from "../world/road-network";
 import { RoadLocator, type RoadSpot } from "./road-locator";
 import type { VehicleState } from "./types";
 
@@ -12,27 +12,33 @@ const GATE_REACH_M = 2.5;
 const GATE_SIDE_MARGIN_M = 5;
 const BELOW_GATE_M = 3;
 const ABOVE_GATE_M = 4.5;
+const CORNER_LEVEL_M = 9;
 const HEADING_PROBE_M = 6;
 
 export class OpenCourse {
   readonly raceLength: number;
+  readonly isRush: boolean;
+  readonly #network: RoadNetwork;
   readonly #gates: readonly Gate[];
   readonly #gateHeights: number[];
-  readonly #fields: DistanceField[];
+  readonly #spots: { edgeId: number; s: number }[];
+  readonly #fields: DistanceField[] = [];
   readonly #lengthAfter: number[];
   readonly #locator: RoadLocator;
   readonly #closedEdges: ReadonlySet<number>;
 
-  constructor(city: City, { gates, raceLength }: Route, closedEdges: ReadonlySet<number>) {
+  constructor(city: City, { gates, raceLength, isRush = false }: Route, closedEdges: ReadonlySet<number>) {
     this.raceLength = raceLength;
+    this.isRush = isRush;
+    this.#network = city.network;
     this.#gates = gates;
     this.#locator = new RoadLocator(city);
     this.#closedEdges = closedEdges;
-    const spots = gates.map((gate) => ({ edgeId: gate.edgeId, s: city.network.edges[gate.edgeId].line.nearest(gate).s }));
-    this.#gateHeights = spots.map(({ edgeId, s }) => this.#locator.heightOn(city.network.edges[edgeId], s));
-    this.#fields = spots.map((spot) => new DistanceField(city.network, spot, closedEdges));
+    this.#spots = gates.map((gate) => ({ edgeId: gate.edgeId, s: city.network.edges[gate.edgeId].line.nearest(gate).s }));
+    this.#gateHeights = this.#spots.map(({ edgeId, s }) => this.#locator.heightOn(city.network.edges[edgeId], s));
     this.#lengthAfter = gates.map(() => 0);
-    for (let i = gates.length - 2; i >= 0; i--) this.#lengthAfter[i] = this.#fields[i + 1].from(spots[i]) + this.#lengthAfter[i + 1];
+    if (isRush) return;
+    for (let i = gates.length - 2; i >= 0; i--) this.#lengthAfter[i] = this.#fieldTo(i + 1).from(this.#spots[i]) + this.#lengthAfter[i + 1];
   }
 
   get finishGate(): number {
@@ -47,14 +53,15 @@ export class OpenCourse {
   }
 
   distanceLeft({ edge, s, gap }: RoadSpot, nextGate: number): number {
-    return gap + this.#fields[nextGate].from({ edgeId: edge.id, s }) + this.#lengthAfter[nextGate];
+    return gap + this.#fieldTo(nextGate).from({ edgeId: edge.id, s }) + this.#lengthAfter[nextGate];
   }
 
   isAtGate(index: number, { x, y, z }: VehicleState): boolean {
     const gate = this.#gates[index];
+    const above = y - this.#gateHeights[index];
+    if (gate.corner) return Math.abs(above) < CORNER_LEVEL_M && Math.hypot(x - gate.x, z - gate.z) < gate.corner.reachM;
     const along = Math.abs((x - gate.x) * gate.dirX + (z - gate.z) * gate.dirZ);
     const side = Math.abs((x - gate.x) * -gate.dirZ + (z - gate.z) * gate.dirX);
-    const above = y - this.#gateHeights[index];
     const isLevel = above > -BELOW_GATE_M && above < ABOVE_GATE_M;
     return isLevel && along < GATE_REACH_M && side < gate.halfWidth + GATE_SIDE_MARGIN_M;
   }
@@ -62,8 +69,12 @@ export class OpenCourse {
   placeFacingGate({ edge, s, y }: RoadSpot, nextGate: number): Place {
     const pose = edge.line.at(s);
     const distanceAt = (position: number) =>
-      this.#fields[nextGate].from({ edgeId: edge.id, s: Math.min(edge.line.length, Math.max(0, position)) });
+      this.#fieldTo(nextGate).from({ edgeId: edge.id, s: Math.min(edge.line.length, Math.max(0, position)) });
     const direction = distanceAt(s + HEADING_PROBE_M) <= distanceAt(s - HEADING_PROBE_M) ? 1 : -1;
     return { x: pose.x, y, z: pose.z, heading: Math.atan2(pose.dirX * direction, -pose.dirZ * direction) };
+  }
+
+  #fieldTo(index: number): DistanceField {
+    return (this.#fields[index] ??= new DistanceField(this.#network, this.#spots[index], this.#closedEdges));
   }
 }

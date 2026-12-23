@@ -10,6 +10,7 @@ const ON_ROAD_GAP_M = 12;
 export class StreetGuide {
   street = "";
   ahead: readonly CrossStreet[] = [];
+  wanted: readonly string[] = [];
   readonly #city: City;
   readonly #closed: ReadonlySet<number>;
   readonly #locator: RoadLocator;
@@ -27,7 +28,8 @@ export class StreetGuide {
     if (!place) return;
     this.#edge = place.edge;
     this.street = place.edge.name || this.street;
-    this.ahead = crossStreetsAhead(this.#city.network, place, signs.reachM, this.#closed);
+    const ahead = crossStreetsAhead(this.#city.network, place, signs.reachM, this.#closed);
+    this.ahead = ahead.map((street) => ({ ...street, isWanted: this.wanted.includes(street.name) }));
   }
 }
 

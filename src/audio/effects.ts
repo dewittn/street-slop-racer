@@ -29,6 +29,12 @@ export class Effects {
         return this.#tone({ hz: 880, seconds: 0.55, type: "square", level: 0.3 });
       case "gate":
         return this.#chime([784, 1175], 0.07);
+      case "corner":
+        return this.#chime([784, 988, 1175, 1568], 0.055);
+      case "clock-low":
+        return this.#tone({ hz: event.secondsLeft <= 3 ? 1175 : 784, seconds: 0.09, type: "square", level: 0.2 });
+      case "time-up":
+        return this.#chime(event.isCleared ? [523, 659, 784, 1047, 1319] : [523, 415, 330, 262], 0.15);
       case "lap":
         return this.#chime([659, 880, 1319], 0.09);
       case "course-alert":

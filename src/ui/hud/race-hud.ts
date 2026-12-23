@@ -1,6 +1,7 @@
 import rules from "../../../config/scoring.json";
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
+import type { RushRun } from "../../sim/rush-run";
 import type { RaceEvent, RaceView } from "../../sim/types";
 import type { SettingsStore } from "../../settings/settings-store";
 import type { StreetGuide } from "../../sim/street-guide";
@@ -13,10 +14,19 @@ import { CoursePointer, headingFor } from "./course-pointer";
 import { Minimap } from "./minimap";
 import { pauseMenu, resultsScreen, type Best, type MenuCallbacks } from "./overlays";
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
+import { RushHud, rushCallout } from "./rush-hud";
+import { rushResults, type RushRecord } from "./rush-results";
 import { StreetBlade } from "./street-blade";
 import { StuntReadout } from "./stunt-readout";
 
-type Options = { city: City; route: Route; closedEdges: ReadonlySet<number>; guide: StreetGuide; settings: SettingsStore } & MenuCallbacks;
+type Options = {
+  city: City;
+  route: Route;
+  closedEdges: ReadonlySet<number>;
+  guide: StreetGuide;
+  settings: SettingsStore;
+  rush?: RushRun;
+} & MenuCallbacks;
 
 export class RaceHud {
   usesGamepad = false;
@@ -25,6 +35,7 @@ export class RaceHud {
   readonly #speed = new SpeedPanel();
   readonly #standing: StandingPanel;
   readonly #timing = new TimingPanel();
+  readonly #rush?: RushHud;
   readonly #blade = new StreetBlade();
   readonly #minimap: Minimap;
   readonly #pointer = new CoursePointer();
@@ -42,14 +53,14 @@ export class RaceHud {
     this.#options = options;
     this.#standing = new StandingPanel(options.route);
     this.#minimap = new Minimap(options.city, options.route, options.closedEdges, options.guide);
+    this.#rush = options.rush && new RushHud(options.rush);
     this.#count.show(false);
     this.#wrongWay.show(false);
     this.#settingsPanel = new SettingsPanel(options.settings);
     this.#element = el("div", { class: "hud" }, [
-      this.#standing.element,
+      ...(this.#rush?.elements ?? [this.#standing.element, this.#timing.element]),
       this.#blade.element,
       this.#pointer.element,
-      this.#timing.element,
       this.#minimap.element,
       this.#speed.element,
       el("div", { class: "hud-centre" }, [this.#count.element, this.#banner.element, this.#wrongWay.element]),
@@ -70,6 +81,7 @@ export class RaceHud {
     this.#hints.update(this.usesGamepad, view.phase === "racing", dt);
     this.#banner.tick(dt);
     this.#updateStunts(view);
+    this.#rush?.update(events);
     for (const event of events) this.#handle(event);
     this.#count.show(view.phase === "countdown");
     const { isGoingWrongWay, courseAlert } = view.player;
@@ -84,12 +96,12 @@ export class RaceHud {
   }
 
   showResults(view: RaceView, best?: Best): void {
-    this.#closeOverlay();
-    this.#hasResults = true;
-    this.#banner.clear();
-    this.#element.classList.remove("is-paused");
-    this.#element.classList.add("is-finished");
-    this.#openOverlay(resultsScreen(view, this.#options, best));
+    this.#finishWith(resultsScreen(view, this.#options, best));
+  }
+
+  showRushResults({ score, secondsLeft }: RushRun, onSameCorners: () => void, record?: RushRecord): void {
+    const { settings, onRestart, onQuit } = this.#options;
+    this.#finishWith(rushResults({ score, isCleared: secondsLeft > 0, record, units: settings.units }, { onRestart, onSameCorners, onQuit }));
   }
 
   dispose(): void {
@@ -97,9 +109,18 @@ export class RaceHud {
     this.#element.remove();
   }
 
+  #finishWith(results: HTMLElement): void {
+    this.#closeOverlay();
+    this.#hasResults = true;
+    this.#banner.clear();
+    this.#element.classList.remove("is-paused");
+    this.#element.classList.add("is-finished");
+    this.#openOverlay(results);
+  }
+
   #handle(event: RaceEvent): void {
     if (event.type !== "count") {
-      const callout = calloutFor(event, this.#options.route);
+      const callout = rushCallout(event) ?? calloutFor(event, this.#options.route);
       if (callout) this.#banner.show(callout);
       return;
     }

@@ -20,7 +20,8 @@
     "corner": 24,
     "baselineShift": 0.07,
     "plate": "#006b4f",
-    "ink": "#f7f6f1"
+    "ink": "#f7f6f1",
+    "wanted": { "plate": "#ffc72c", "ink": "#17191c" }
   },
   "arrows": { "left": "←", "right": "→", "ahead": "↑" }
 }

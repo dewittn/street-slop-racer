@@ -2,7 +2,7 @@ import type { Point } from "../geo/projection";
 import type { RoadEdge, RoadNetwork } from "./road-network";
 
 export type RoadPlace = { edge: RoadEdge; s: number; isForward: boolean };
-export type CrossStreet = { name: string; at: Point; isRaised: boolean; metres: number; side: "left" | "right" | "both" | "ahead" };
+export type CrossStreet = { name: string; at: Point; isRaised: boolean; metres: number; side: "left" | "right" | "both" | "ahead"; isWanted?: boolean };
 
 type Arm = { edge: RoadEdge; isForward: boolean; angle: number };
 

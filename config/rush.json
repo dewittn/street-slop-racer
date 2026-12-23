@@ -1,0 +1,35 @@
+{
+  "corners": {
+    "skippedKinds": ["service", "motorway", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"],
+    "leastArms": 3,
+    "edgeMarginM": 60,
+    "sameCornerM": 60,
+    "reachMarginM": 8
+  },
+  "chain": {
+    "count": 30,
+    "firstLegM": 420,
+    "lastLegM": 950,
+    "grownAfter": 12,
+    "largestShare": 0.6,
+    "searchSlack": 1.5,
+    "recent": 10,
+    "behindRad": 1.9,
+    "costs": { "behind": 0.5, "recent": 2, "minorStreet": 0.12, "sideStreet": 0.35, "jitter": 0.6 }
+  },
+  "clock": {
+    "startSeconds": 16,
+    "legSeconds": 1.5,
+    "turnSeconds": 2.1,
+    "cruise": { "street": 45, "fast": 53, "extreme": 60 },
+    "slack": { "first": 1.8, "last": 0.45, "tightenedAfter": 9 },
+    "lowSeconds": 10
+  },
+  "points": { "perMetre": 1, "roundTo": 10 },
+  "look": {
+    "tenthsBelow": 10,
+    "alarmFrom": 6,
+    "ring": { "segments": 72, "heightM": 5.5, "sunkM": 0.6, "opacity": 0.75, "brightness": 1.6, "pulseRate": 3.2, "response": 5, "seenWithinM": 700 }
+  },
+  "scores": { "storageKey": "streetview-racer.rush", "sameAreaShare": 0.1, "most": 300 }
+}

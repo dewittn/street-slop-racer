@@ -114,7 +114,7 @@ export class FreeProgress extends OpenProgress {
 
   #watchLaterGates(vehicle: VehicleState, dt: number): void {
     this.#alertSeconds = Math.max(0, this.#alertSeconds - dt);
-    if (this.#isFinished) return;
+    if (this.#isFinished || this.course.isRush) return;
     for (let gate = this.#nextGate + 1; gate <= this.course.finishGate; gate++) {
       if (this.course.isAtGate(gate, vehicle)) this.#alertSeconds = race.courseAlert.openSeconds;
     }

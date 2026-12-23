@@ -53,7 +53,9 @@ export class Minimap {
     for (const racer of racers) if (!racer.isPlayer) this.#drawRival(racer, unit);
     context.restore();
     this.#drawArrow(frame.anchor);
-    const markers = this.#route.isOpen ? gateMarkers(this.#route.gates, nextGate, vehicle, frame) : [];
+    const { gates, isOpen, isRush } = this.#route;
+    const known = isRush ? gates.slice(0, nextGate + 1) : gates;
+    const markers = isOpen ? gateMarkers(known, nextGate, vehicle, frame) : [];
     this.#drawSigns(vehicle, frame, markers);
     drawMarkers(context, markers, { plain: this.#palette.mark, target: this.#palette.route, ink: this.#palette.ground });
   }
@@ -92,7 +94,8 @@ export class Minimap {
       return context.measureText(text).width;
     };
     const signs = layOutSigns(this.#guide.ahead, { player, frame, markers, canvasWidth: this.#canvas.width - frame.ratio * 2, measure });
-    drawSigns(context, signs, { plate: this.#palette.sign, next: this.#palette.next, ink: this.#palette.mark }, frame.ratio);
+    const { sign: plate, next, mark: ink, route: wanted, ground: wantedInk } = this.#palette;
+    drawSigns(context, signs, { plate, next, ink, wanted, wantedInk }, frame.ratio);
   }
 
   #ringGate(index: number, unit: number): void {

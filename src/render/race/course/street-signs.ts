@@ -61,7 +61,7 @@ export class StreetSigns {
     const { x, z } = street.at;
     Object.assign(free, { key, street, opacity: 0, share: leastShare.later });
     free.y = ground.heightAt(x, z, street.isRaised ? Infinity : ground.terrain.at(x, z));
-    free.plate.write(signWords(street));
+    free.plate.write(signWords(street), street.isWanted);
   }
 
   #ease(board: Board, isWanted: boolean, isNext: boolean, dt: number): void {
@@ -97,6 +97,6 @@ export function streetsToShow(ahead: readonly CrossStreet[], { vehicle, isWrecke
   return ahead.filter(({ metres }) => metres > shown.passedM && metres < reach).slice(0, shown.most);
 }
 
-function keyOf({ name, side, at }: CrossStreet): string {
-  return `${name}|${side}|${Math.round(at.x)}|${Math.round(at.z)}`;
+function keyOf({ name, side, at, isWanted = false }: CrossStreet): string {
+  return `${name}|${side}|${isWanted}|${Math.round(at.x)}|${Math.round(at.z)}`;
 }

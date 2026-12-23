@@ -3,17 +3,17 @@ import type { Racer, RaceView } from "../../sim/types";
 import { el, fill } from "../dom";
 import { formatTime, ordinal } from "./format";
 
-export type MenuCallbacks = { onResume: () => void; onRestart: () => void; onQuit: () => void };
+export type MenuCallbacks = { onResume: () => void; onRestart: () => void; onQuit: () => void; restartLabel?: string };
 export type Best = { seconds: number; isNew: boolean };
 
 const { pause, results } = text;
 
-export function pauseMenu({ onResume, onRestart, onQuit }: MenuCallbacks, settings: HTMLElement): HTMLElement {
+export function pauseMenu({ onResume, onRestart, onQuit, restartLabel = pause.restart }: MenuCallbacks, settings: HTMLElement): HTMLElement {
   return dialog("hud-pause", pause.title, [
     el("h2", { class: "hud-dialog-title", text: pause.title }),
     el("div", { class: "hud-actions is-stacked" }, [
       button(pause.resume, onResume, { class: "is-primary", "data-menu-back": "" }),
-      button(pause.restart, onRestart),
+      button(restartLabel, onRestart),
       button(pause.quit, onQuit),
     ]),
     settings,
@@ -73,7 +73,7 @@ function lapList(lapTimes: readonly number[]): HTMLElement {
   return el("section", { class: "hud-lap-list" }, [el("h3", { text: results.yourLaps }), el("ol", {}, laps)]);
 }
 
-function button(label: string, onClick: () => void, attributes: Record<string, string> = {}): HTMLButtonElement {
+export function button(label: string, onClick: () => void, attributes: Record<string, string> = {}): HTMLButtonElement {
   const { class: modifier = "", ...rest } = attributes;
   return el("button", {
     class: `hud-button ${modifier}`.trim(),
@@ -83,7 +83,7 @@ function button(label: string, onClick: () => void, attributes: Record<string, s
   });
 }
 
-function dialog(className: string, label: string, children: HTMLElement[]): HTMLElement {
+export function dialog(className: string, label: string, children: HTMLElement[]): HTMLElement {
   return el("div", { class: `hud-overlay ${className}`, attributes: { role: "dialog", "aria-label": label } }, [
     el("div", { class: "hud-dialog" }, children),
   ]);

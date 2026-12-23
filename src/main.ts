@@ -1,19 +1,27 @@
 import text from "../config/text/app.json";
+import rushText from "../config/text/rush.json";
 import { CityLoader } from "./app/city-loader";
 import { LoadingScreen } from "./app/loading-screen";
-import { RaceSession, type BestResult } from "./app/race-session";
+import { RaceSession, type BestResult, type RaceSessionOptions } from "./app/race-session";
+import { newSeed, requestRush, type RushChoice } from "./app/rush-request";
 import { CourseStore } from "./course/course-store";
+import { RushScores } from "./course/rush-scores";
 import type { RaceRequest } from "./course/types";
 import { SettingsStore } from "./settings/settings-store";
+import type { RushScore } from "./sim/rush-run";
 import { fill } from "./ui/dom";
+import type { RushRecord } from "./ui/hud/rush-results";
 import { MapScreen } from "./ui/map/map-screen";
 import { WorldApi } from "./world/api";
+
+type RerunOptions = Partial<Pick<RaceSessionOptions, "onRestart" | "rush">>;
 
 const IS_DEMO = new URLSearchParams(location.search).has("demo");
 
 class Game {
   readonly #raceRoot = findRoot("race-screen");
   readonly #store = new CourseStore(localStorage);
+  readonly #rushScores = new RushScores(localStorage);
   readonly #settings = new SettingsStore(localStorage, navigator.language);
   readonly #api = new WorldApi();
   readonly #cities = new CityLoader(this.#api);
@@ -22,7 +30,9 @@ class Game {
     api: this.#api,
     store: this.#store,
     settings: this.#settings,
+    rushScores: this.#rushScores,
     onRace: (request) => void this.#startRace(request),
+    onRush: (choice) => this.#startRush(choice),
   });
   #session?: RaceSession;
   #attempt = 0;
@@ -31,7 +41,20 @@ class Game {
     this.#map.show();
   }
 
-  async #startRace(request: RaceRequest): Promise<void> {
+  #startRush(choice: RushChoice, seed = newSeed()): void {
+    const request = requestRush(choice, seed);
+    if (!request) {
+      this.#backToMap();
+      this.#map.showProblem(rushText.problems.noCorners);
+      return;
+    }
+    void this.#startRace(request, {
+      onRestart: () => this.#startRush(choice),
+      rush: { onSameCorners: () => this.#startRush(choice, seed), onOver: (score) => this.#recordRush(choice, score) },
+    });
+  }
+
+  async #startRace(request: RaceRequest, { onRestart = () => void this.#startRace(request), rush }: RerunOptions = {}): Promise<void> {
     const attempt = ++this.#attempt;
     this.#session?.dispose();
     this.#session = undefined;
@@ -51,7 +74,8 @@ class Game {
         settings: this.#settings,
         isDemo: IS_DEMO,
         onFinish: (seconds) => this.#recordResult(request, seconds),
-        onRestart: () => void this.#startRace(request),
+        onRestart,
+        rush,
         onQuit: () => this.#backToMap(),
       });
       this.#loading.hide();
@@ -72,6 +96,15 @@ class Game {
       return { seconds: isNew ? seconds : previous, isNew };
     } catch (error) {
       this.#map.showProblem(fill(text.problems.resultNotSaved, { reason: reasonFor(error) }));
+      return undefined;
+    }
+  }
+
+  #recordRush({ area, setup }: RushChoice, score: Readonly<RushScore>): RushRecord | undefined {
+    try {
+      return this.#rushScores.record(area, setup, score);
+    } catch (error) {
+      this.#map.showProblem(fill(rushText.problems.scoreNotSaved, { reason: reasonFor(error) }));
       return undefined;
     }
   }

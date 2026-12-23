@@ -1,7 +1,9 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import "../../styles/map.css";
 import text from "../../../config/text/map.json";
+import type { RushChoice } from "../../app/rush-request";
 import type { CourseStore, SavedCourse } from "../../course/course-store";
+import type { RushBest, RushScores } from "../../course/rush-scores";
 import type { RaceRequest, RaceSetup, SpeedClass, TrafficLevel } from "../../course/types";
 import type { Area, Point } from "../../geo/projection";
 import type { SettingsStore } from "../../settings/settings-store";
@@ -20,7 +22,14 @@ import { Notice } from "./notice";
 import { SetupStep, type WorldStatus } from "./setup-step";
 import { StreetMap } from "./street-map";
 
-export type MapScreenOptions = { api: WorldApi; store: CourseStore; settings: SettingsStore; onRace: (request: RaceRequest) => void };
+export type MapScreenOptions = {
+  api: WorldApi;
+  store: CourseStore;
+  rushScores: RushScores;
+  settings: SettingsStore;
+  onRace: (request: RaceRequest) => void;
+  onRush: (choice: RushChoice) => void;
+};
 
 type AreaRequest = { area: Area; course?: SavedCourse };
 
@@ -134,6 +143,8 @@ export class MapScreen {
       onRemove: (ref) => this.#session?.editor.remove(ref),
       onReopen: (edgeId) => this.#session?.editor.toggleClosure(edgeId),
       onNext: () => this.#goTo("setup"),
+      onRush: () => this.#rush(),
+      onRushSetup: () => this.#goTo("setup"),
     });
   }
 
@@ -153,6 +164,7 @@ export class MapScreen {
         this.#refresh();
       },
       onRace: () => this.#race(),
+      onRush: () => this.#rush(),
     }, this.#options.settings);
   }
 
@@ -254,6 +266,7 @@ export class MapScreen {
     const { draft, plan, markers } = editor;
     this.#map.drawCourse(markers, draft.closedEdges, plan.route);
     this.#build.update(editor, session.doublesBackOn);
+    this.#build.rush.update(setup, this.#rushBest(session));
     this.#setup.update({ setup, draft, typedName, defaultName, problem, world: this.#world, isSaved });
     this.#hover(this.#hoverPoint);
   }
@@ -330,6 +343,25 @@ export class MapScreen {
     const courseId = this.#saveCourse()?.id;
     this.#refresh();
     this.#options.onRace({ area, network, draft: editor.raced, route, rules: editor.rules, setup, courseId, courseName: name });
+  }
+
+  #rush(): void {
+    const session = this.#session;
+    if (!session) return;
+    this.#notice.hide();
+    if (this.#world === "failed") void this.#loadWorld(session);
+    const { area, network, setup, editor } = session;
+    const { closedEdges, start } = editor.draft;
+    this.#options.onRush({ area, network, setup, closedEdges, start });
+  }
+
+  #rushBest({ area, setup }: CourseSession): RushBest | undefined {
+    try {
+      return this.#options.rushScores.best(area, setup);
+    } catch (error) {
+      this.#notice.show(messageOf(error));
+      return undefined;
+    }
   }
 
   #showSavedCourses(): void {

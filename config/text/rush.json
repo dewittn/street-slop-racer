@@ -1,0 +1,42 @@
+{
+  "name": "Street Rush",
+  "card": {
+    "pitch": "No course needed. Read the street signs and race the clock from corner to corner.",
+    "start": "Play Street Rush",
+    "best": "Best here: {points} points, {corners}",
+    "setup": "{car}, {speed} speed, {traffic}. Change",
+    "change": "Change car, speed and traffic",
+    "corners": { "one": "1 corner", "other": "{count} corners" }
+  },
+  "problems": {
+    "noCorners": "Street Rush needs named streets that cross. Pick a bigger square or one with more streets.",
+    "scoreNotSaved": "Your score wasn't saved: {reason}",
+    "damaged": "your Street Rush scores can't be read ({detail}). Nothing was deleted.",
+    "blocked": "the browser refused to store it ({detail})."
+  },
+  "hud": {
+    "time": "Time",
+    "points": "Points",
+    "corners": "Corners",
+    "toGo": "to go",
+    "gained": "+{seconds} s",
+    "gainedDetail": "+{points} points",
+    "timeUp": "TIME'S UP",
+    "cleared": "EVERY CORNER!",
+    "gainedSeconds": 1.5,
+    "overSeconds": 2.5
+  },
+  "results": {
+    "title": "Time's up",
+    "cleared": "You reached every corner",
+    "points": "{points} points",
+    "best": "Best {points}",
+    "newBest": "New best",
+    "corners": "Corners",
+    "distance": "Distance",
+    "time": "Time",
+    "again": "New corners",
+    "same": "Same corners again",
+    "restart": "Restart with new corners"
+  }
+}

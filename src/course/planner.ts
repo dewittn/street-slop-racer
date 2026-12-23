@@ -193,7 +193,7 @@ function fillGaps(positions: number[]): number[] {
   });
 }
 
-function findTurns(line: Polyline, isLoop: boolean): Turn[] {
+export function findTurns(line: Polyline, isLoop: boolean): Turn[] {
   const wrap = (s: number) => (isLoop ? (s + line.length) % line.length : s);
   const turns: Turn[] = [];
   let sharpest: Turn | undefined;

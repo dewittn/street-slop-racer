@@ -1,4 +1,5 @@
 import type { Polyline } from "../geo/polyline";
+import type { LegShape } from "./rush-clock";
 import type { Area, Point } from "../geo/projection";
 import type { RoadNetwork } from "../world/road-network";
 
@@ -16,13 +17,15 @@ export type CourseDraft = {
 };
 
 export type GateKind = "start" | "checkpoint" | "finish";
-export type Gate = Point & { s: number; dirX: number; dirZ: number; halfWidth: number; kind: GateKind; edgeId: number };
+export type Corner = { streets: readonly [string, string]; reachM: number };
+export type Gate = Point & { s: number; dirX: number; dirZ: number; halfWidth: number; kind: GateKind; edgeId: number; corner?: Corner };
 export type Turn = Point & { s: number; dirX: number; dirZ: number; direction: "left" | "right"; angle: number };
 
 export type Route = {
   line: Polyline;
   isCircuit: boolean;
   isOpen: boolean;
+  isRush?: boolean;
   laps: number;
   startS: number;
   lapLength: number;
@@ -40,6 +43,9 @@ export type SpeedClass = "street" | "fast" | "extreme";
 export type RaceRules = "route" | "open" | "direct";
 export type RaceSetup = { traffic: TrafficLevel; speed: SpeedClass; rivals: number; carId: string };
 
+export type RushLeg = LegShape & { seconds: number };
+export type RushPlan = { seed: number; legs: RushLeg[] };
+
 export type RaceRequest = {
   area: Area;
   network: RoadNetwork;
@@ -49,4 +55,5 @@ export type RaceRequest = {
   setup: RaceSetup;
   courseId?: string;
   courseName: string;
+  rush?: RushPlan;
 };

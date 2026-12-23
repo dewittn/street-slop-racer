@@ -1,6 +1,7 @@
 import cars from "../../../config/cars.json";
 import race from "../../../config/race.json";
 import text from "../../../config/text/map.json";
+import rush from "../../../config/text/rush.json";
 import { SPEED_CLASSES, TRAFFIC_LEVELS } from "../../course/course-store";
 import type { CourseDraft, RaceSetup, SpeedClass, TrafficLevel } from "../../course/types";
 import type { SettingsStore } from "../../settings/settings-store";
@@ -22,6 +23,7 @@ export type SetupHandlers = {
   onUsesStops: (usesStops: boolean) => void;
   onSave: () => void;
   onRace: () => void;
+  onRush: () => void;
 };
 export type SetupView = {
   setup: RaceSetup;
@@ -89,7 +91,8 @@ export class SetupStep implements Step {
       ]),
       this.#world,
     ]);
-    this.footer = el("div", { class: "actions" }, [this.#reason, this.#race, this.#save]);
+    const playRush = el("button", { class: "button button--rush", text: rush.name, attributes: { type: "button", title: rush.card.pitch }, on: { click: handlers.onRush } });
+    this.footer = el("div", { class: "actions" }, [this.#reason, this.#race, el("div", { class: "actions__pair" }, [playRush, this.#save])]);
   }
 
   update({ setup, draft, typedName, defaultName, problem, world, isSaved }: SetupView): void {

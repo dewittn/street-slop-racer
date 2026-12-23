@@ -69,7 +69,7 @@ export class Progress implements CourseProgress {
 
   update(vehicle: VehicleState, dt: number): ProgressNews {
     this.#trackPosition(vehicle, dt);
-    if (this.isFinished) return {};
+    if (this.isFinished || this.#route.isRush) return {};
     const gate = this.#route.gates[this.nextGate];
     if (!hasPassed(gate, vehicle)) return {};
     return this.#passGate(gate);

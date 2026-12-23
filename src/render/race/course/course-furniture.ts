@@ -3,6 +3,7 @@ import type { Route } from "../../../course/types";
 import type { StreetGuide } from "../../../sim/street-guide";
 import type { RaceView } from "../../../sim/types";
 import type { City } from "../../../world/city";
+import { CornerRing } from "./corner-ring";
 import { Gantry } from "./gantry";
 import { GateArches } from "./gate-arches";
 import { RoadGuide } from "./road-guide";
@@ -14,7 +15,7 @@ import { TurnBoards } from "./turn-boards";
 export class CourseFurniture {
   readonly group = new THREE.Group();
   readonly #gantries: Gantry[];
-  readonly #arches: GateArches;
+  readonly #arches: GateArches | CornerRing;
   readonly #boards: TurnBoards;
   readonly #guide?: RoadGuide;
   readonly #beacon: TargetBeacon;
@@ -24,7 +25,7 @@ export class CourseFurniture {
     const profile = new RouteProfile(route, city.ground);
     const lines = route.gates.filter(({ kind }) => kind === "finish" || (kind === "start" && !route.isCircuit));
     this.#gantries = lines.map((gate) => new Gantry(gate, profile, city.walls));
-    this.#arches = new GateArches(profile);
+    this.#arches = route.isRush ? new CornerRing(route, city.ground) : new GateArches(profile);
     this.#boards = new TurnBoards(profile, city);
     this.#beacon = new TargetBeacon(profile);
     this.#signs = new StreetSigns(city, guide);

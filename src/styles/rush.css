@@ -1,0 +1,137 @@
+.rush-clock {
+  top: var(--hud-edge);
+  right: var(--hud-edge);
+  text-align: right;
+}
+
+.rush-clock-value {
+  font-size: clamp(4.2rem, 7.6vw, 7rem);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 0.95;
+  transform-origin: 100% 30%;
+}
+
+.rush-clock.is-low .rush-clock-value {
+  color: #ff5a4a;
+  -webkit-text-stroke: 6px var(--color-asphalt);
+  paint-order: stroke fill;
+  animation: rush-beat 1s ease-out infinite;
+}
+
+.rush-alarm {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 22vh 3vh rgb(255 48 32 / 0.75);
+  opacity: 0;
+}
+
+.hud-callout[data-tone="time"] {
+  color: #3ee6a8;
+}
+
+.hud-callout[data-tone="time"] .hud-callout-title {
+  font-size: clamp(3.6rem, 7.6vw, 6.6rem);
+}
+
+.hud-pointer :is(.hud-label, .hud-pointer-target):empty {
+  display: none;
+}
+
+.hud-pointer-signs {
+  display: grid;
+  gap: 3px;
+}
+
+.hud-pointer-sign {
+  padding: 0.22rem 0.95rem 0.08rem;
+  background: var(--color-lane-yellow);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px var(--color-lane-yellow), inset 0 0 0 4px var(--color-asphalt);
+  color: var(--color-asphalt);
+  font-size: clamp(1.35rem, 2.3vw, 2.05rem);
+  font-weight: 800;
+  line-height: 1.12;
+  text-align: center;
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+.hud-result-time:has(+ .rush-tally) {
+  font-size: 3.2rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.rush-tally {
+  display: flex;
+  gap: var(--space-l);
+  margin: 0;
+  text-align: center;
+}
+
+.rush-tally dd {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 800;
+}
+
+@keyframes rush-beat {
+  from {
+    transform: scale(1.14);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+.rush-card {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.8rem 0.9rem 0.7rem;
+  background: var(--color-asphalt-raised);
+  border-radius: 10px;
+}
+
+.rush-card .hint {
+  line-height: 1.25;
+}
+
+.rush-card__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.rush-card__best {
+  margin: 0;
+  color: var(--color-lane-yellow);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.map-screen .button.rush-card__setup {
+  justify-self: center;
+  min-height: 0;
+  padding: 0.1rem 0;
+  font-size: 0.88rem;
+}
+
+.map-screen .button.button--rush {
+  border-color: var(--color-sign-white);
+  background: var(--color-sign-green);
+  box-shadow: 0 0 0 3px var(--color-sign-green);
+  margin: 3px;
+  font-weight: 800;
+}
+
+.map-screen .button.button--rush:hover:enabled {
+  border-color: var(--color-sign-white);
+  background: var(--color-sign-green-bright);
+}
+
+.map-screen .button--rush + .button:not(.rush-card__setup) {
+  padding-inline: 0.4rem;
+}

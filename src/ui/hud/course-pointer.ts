@@ -1,8 +1,10 @@
 import text from "../../../config/text/race.json";
+import rushText from "../../../config/text/rush.json";
 import type { Route } from "../../course/types";
 import type { Point } from "../../geo/projection";
 import { formatDistance, type Units } from "../../settings/units";
 import type { Racer } from "../../sim/types";
+import { shortenStreet } from "../../world/shorten-street";
 import { el, fill } from "../dom";
 import { field } from "./fields";
 import { easeAngle, relativeBearing, targetOf } from "./open-state";
@@ -15,14 +17,21 @@ export type Heading = {
   metresLabel: string;
   isAlert: boolean;
   canReturn: boolean;
+  streets?: readonly string[];
 };
 
 const { open, alerts } = text;
+const { hud: rush } = rushText;
 const ARROW_PATH = "M24 3 L43 27 H31 V45 H17 V27 H5 Z";
 
 export function headingFor(route: Route, player: Racer): Heading | undefined {
   if (player.finishTime !== undefined) return undefined;
   const { gate, isFinish, number, checkpoints } = targetOf(route, player);
+  if (gate.corner) {
+    const streets = gate.corner.streets.map(shortenStreet);
+    const metres = player.distanceLeft;
+    return { target: gate, label: "", name: "", metres, metresLabel: rush.toGo, isAlert: false, canReturn: false, streets };
+  }
   const isMissed = player.courseAlert === "missed-gate";
   if (route.isOpen) {
     const name = isFinish ? open.finishTarget : fill(open.checkpointTarget, { number, total: checkpoints });
@@ -46,6 +55,7 @@ export class CoursePointer {
   readonly #arrow = arrowIcon();
   readonly #label = field("hud-label");
   readonly #name = field("hud-pointer-target");
+  readonly #signs = el("div", { class: "hud-pointer-signs" });
   readonly #distance = field("hud-pointer-distance");
   readonly #distanceLabel = field("hud-label");
   readonly #key = el("kbd");
@@ -53,13 +63,14 @@ export class CoursePointer {
   readonly element = el("div", { class: "hud-pointer" }, [
     el("div", { class: "hud-pointer-pill" }, [
       el("div", { class: "hud-pointer-dial" }),
-      el("div", {}, [this.#label.element, this.#name.element]),
+      el("div", {}, [this.#label.element, this.#name.element, this.#signs]),
       el("div", { class: "hud-pointer-remaining" }, [this.#distance.element, this.#distanceLabel.element]),
     ]),
     this.#hint,
   ]);
   #angle: number | undefined;
   #degrees: number | undefined;
+  #streets = "";
 
   constructor() {
     this.element.querySelector(".hud-pointer-dial")!.append(this.#arrow);
@@ -77,11 +88,20 @@ export class CoursePointer {
     this.#turnArrow((this.#angle * 180) / Math.PI);
     this.#label.set(heading.label);
     this.#name.set(heading.name);
+    this.#nameStreets(heading.streets ?? []);
     this.#distance.set(formatDistance(heading.metres, options.units));
     this.#distanceLabel.set(heading.metresLabel);
     this.element.classList.toggle("is-alert", heading.isAlert);
     this.#hint.hidden = !heading.canReturn;
     this.#key.textContent = options.usesGamepad ? alerts.goBackKeys.gamepad : alerts.goBackKeys.keyboard;
+  }
+
+  #nameStreets(streets: readonly string[]): void {
+    const names = streets.join("|");
+    if (names === this.#streets) return;
+    this.#streets = names;
+    this.#signs.replaceChildren(...streets.map((text) => el("div", { class: "hud-pointer-sign", text })));
+    this.#signs.animate?.([{ transform: "rotateX(90deg)" }, { transform: "rotateX(0)" }], { duration: 260, easing: "ease-out" });
   }
 
   #turnArrow(exact: number): void {

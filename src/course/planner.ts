@@ -2,6 +2,7 @@ import rules from "../../config/race.json";
 import { Polyline, distance } from "../geo/polyline";
 import type { Point } from "../geo/projection";
 import { nearestRoad, type RoadNetwork } from "../world/road-network";
+import { planFreeDrive } from "./free-drive";
 import { findPath, type Heading, type PathLimits, type Span } from "./path-search";
 import type { Anchor, CourseDraft, Gate, GateKind, Route, RoutePlan, RouteProblem, Turn } from "./types";
 
@@ -33,6 +34,7 @@ export function snapToRoad(network: RoadNetwork, point: Point, maxDistance = DEF
 }
 
 export function planRoute(network: RoadNetwork, draft: CourseDraft): RoutePlan {
+  if (draft.isFree) return planFreeDrive(network, draft);
   const missing = missingPiece(draft);
   if (missing) return { problem: missing };
 

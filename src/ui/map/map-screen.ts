@@ -143,6 +143,7 @@ export class MapScreen {
       onRemove: (ref) => this.#session?.editor.remove(ref),
       onReopen: (edgeId) => this.#session?.editor.toggleClosure(edgeId),
       onNext: () => this.#goTo("setup"),
+      onDrive: () => this.#race(),
       onRush: () => this.#rush(),
       onRushSetup: () => this.#goTo("setup"),
     });
@@ -264,7 +265,7 @@ export class MapScreen {
     if (!session) return;
     const { editor, setup, typedName, defaultName, problem, isSaved } = session;
     const { draft, plan, markers } = editor;
-    this.#map.drawCourse(markers, draft.closedEdges, plan.route);
+    this.#map.drawCourse(markers, draft.closedEdges, draft.isFree ? undefined : plan.route);
     this.#build.update(editor, session.doublesBackOn);
     this.#build.rush.update(setup, this.#rushBest(session));
     this.#setup.update({ setup, draft, typedName, defaultName, problem, world: this.#world, isSaved });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Route } from "../src/course/types";
-import type { Racer } from "../src/sim/types";
+import type { RaceEvent, Racer } from "../src/sim/types";
 import { calloutFor } from "../src/ui/hud/callouts";
 import { dashFill, formatGap, formatTime, ordinal } from "../src/ui/hud/format";
 import { checkpointsPassed, easeAngle, pinToRim, relativeBearing, targetOf, wrapAngle } from "../src/ui/hud/open-state";
@@ -61,6 +61,10 @@ describe("missed checkpoints", () => {
     expect(headingFor(open, racer({ vehicle, courseAlert: "missed-gate" }))).toMatchObject({ isAlert: true, canReturn: false });
   });
 
+  test("a free drive has nothing to point at", () => {
+    expect(headingFor({ ...course, isOpen: true, isFree: true }, racer({ vehicle, distanceLeft: 0 }))).toBeUndefined();
+  });
+
   test("the callout names what was missed", () => {
     const titleFor = (nextGate: number) => calloutFor({ type: "course-alert", alert: "missed-gate", nextGate }, course)?.title;
     expect(titleFor(1)).toBe("MISSED CHECKPOINT");
@@ -70,6 +74,12 @@ describe("missed checkpoints", () => {
 });
 
 describe("callouts", () => {
+  test("a wreck in a free drive doesn't mention a course", () => {
+    const wreck = { type: "crash", isPlayer: true, isWreck: true } as RaceEvent;
+    expect(calloutFor(wreck, route(false, 2))?.detail).toContain("course");
+    expect(calloutFor(wreck, { ...route(false, 2), isFree: true })?.detail).not.toContain("course");
+  });
+
   test("lap, final lap and finish line", () => {
     expect(calloutFor({ type: "lap", lap: 1, seconds: 61 }, route(true, 4, 3))?.title).toBe("LAP 2");
     expect(calloutFor({ type: "lap", lap: 2, seconds: 61 }, route(true, 4, 3))?.title).toBe("FINAL LAP");

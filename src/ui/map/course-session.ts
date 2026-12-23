@@ -77,6 +77,10 @@ export class CourseSession {
 
   get sign(): SignMessage {
     const { route, problem } = this.editor.plan;
+    if (route?.isFree) {
+      const street = streetName(this.network.edges[route.gates[0].edgeId]);
+      return { title: this.name, detail: fill(text.route.free, { street }) };
+    }
     if (route) return { title: this.name, detail: describeRoute(route, this.#settings.units) };
     const alarm = ALARMS[problem];
     return { title: alarm ?? text.build.title, detail: this.problem ?? "", isAlarm: alarm !== undefined };

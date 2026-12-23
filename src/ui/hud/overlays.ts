@@ -10,9 +10,10 @@ export type Outcome = { best?: Best; onReplay?: () => void };
 
 const { pause, results } = text;
 
-export function pauseMenu({ onResume, onRestart, onQuit, restartLabel = pause.restart }: MenuCallbacks, settings: HTMLElement): HTMLElement {
+export function pauseMenu({ onResume, onRestart, onQuit, restartLabel = pause.restart }: MenuCallbacks, settings: HTMLElement, summary?: HTMLElement | false): HTMLElement {
   return dialog("hud-pause", pause.title, [
     el("h2", { class: "hud-dialog-title", text: pause.title }),
+    ...(summary ? [summary] : []),
     el("div", { class: "hud-actions is-stacked" }, [
       button(pause.resume, onResume, { class: "is-primary", "data-menu-back": "" }),
       button(restartLabel, onRestart),

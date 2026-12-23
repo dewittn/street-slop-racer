@@ -5,7 +5,7 @@ import type { RoadNetwork } from "../../world/road-network";
 import settings from "../../../config/map.json";
 
 export type Tool = "start" | "checkpoint" | "finish" | "erase";
-export type CourseShape = "sprint" | "open" | "circuit";
+export type CourseShape = "sprint" | "open" | "circuit" | "free";
 export type MarkerRef = { kind: "start" } | { kind: "finish" } | { kind: "checkpoint"; index: number };
 export type PlacedMarker = { ref: MarkerRef; anchor: Anchor; isSkipped: boolean };
 
@@ -30,6 +30,7 @@ export class CourseEditor {
   }
 
   get draft(): CourseDraft {
+    if (this.#draft.isFree) return { ...this.#draft, finish: undefined, stops: [] };
     return this.#draft.isCircuit ? { ...this.#draft, finish: undefined } : this.#draft;
   }
 
@@ -46,6 +47,7 @@ export class CourseEditor {
   }
 
   get shape(): CourseShape {
+    if (this.#draft.isFree) return "free";
     if (this.#draft.isCircuit) return "circuit";
     return this.#draft.isOpen ? "open" : "sprint";
   }
@@ -73,8 +75,14 @@ export class CourseEditor {
     ];
   }
 
+  allows(tool: Tool): boolean {
+    const { isFree, isCircuit } = this.#draft;
+    if (isFree) return tool === "start" || tool === "erase";
+    return tool !== "finish" || !isCircuit;
+  }
+
   pickTool(tool: Tool): void {
-    if (tool === "finish" && this.#draft.isCircuit) return;
+    if (!this.allows(tool)) return;
     this.#tool = tool;
     this.#onChange();
   }
@@ -108,7 +116,8 @@ export class CourseEditor {
 
   setShape(shape: CourseShape): void {
     if (shape === this.shape) return;
-    this.#change({ isCircuit: shape === "circuit", isOpen: shape === "open" });
+    const isFree = shape === "free";
+    this.#change({ isCircuit: shape === "circuit", isOpen: isFree || shape === "open", isFree });
     if (this.#tool !== "erase") this.pickTool(this.#nextTool());
   }
 
@@ -133,8 +142,8 @@ export class CourseEditor {
   }
 
   #nextTool(): Tool {
-    const { start, finish, isCircuit } = this.#draft;
-    if (!start) return "start";
+    const { start, finish, isCircuit, isFree } = this.#draft;
+    if (!start || isFree) return "start";
     return isCircuit || finish ? "checkpoint" : "finish";
   }
 

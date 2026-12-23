@@ -18,9 +18,10 @@ export type BuildHandlers = {
   onRemove: (ref: MarkerRef) => void;
   onReopen: (edgeId: number) => void;
   onNext: () => void;
+  onDrive: () => void;
 } & RushHandlers;
 
-const SHAPES: readonly CourseShape[] = ["sprint", "open", "circuit"];
+const SHAPES: readonly CourseShape[] = ["sprint", "open", "circuit", "free"];
 const TOOLS: readonly Tool[] = ["start", "checkpoint", "finish", "erase"];
 const CHECKPOINT_SAMPLE = "1";
 
@@ -45,6 +46,8 @@ export class BuildStep implements Step {
   readonly #itinerarySection: HTMLElement;
   readonly #undo: HTMLButtonElement;
   readonly #clear: HTMLButtonElement;
+  readonly #next: HTMLButtonElement;
+  readonly #drive: HTMLButtonElement;
 
   constructor(handlers: BuildHandlers) {
     this.#handlers = handlers;
@@ -53,7 +56,7 @@ export class BuildStep implements Step {
       name: "course-shape",
       choices: SHAPES.map((value) => ({ value, label: text.build.shapes[value].label, title: text.build.shapes[value].detail })),
       onPick: handlers.onShape,
-      class: "choices--row choices--shape",
+      class: "choices--shape",
     });
     this.#laps = lapsChoice("build-laps", handlers.onLaps);
     this.#tools = toolChoice(handlers.onTool);
@@ -70,24 +73,32 @@ export class BuildStep implements Step {
       this.#itinerarySection,
       this.rush.element,
     ]);
-    const next = button(text.build.next, handlers.onNext, "button--primary");
-    this.footer = el("div", { class: "actions" }, [el("div", { class: "actions__pair" }, [this.#undo, this.#clear]), next]);
+    this.#next = button(text.build.next, handlers.onNext, "button--primary");
+    this.#drive = button(text.setup.drive, handlers.onDrive, "button--primary");
+    this.footer = el("div", { class: "actions" }, [
+      el("div", { class: "actions__pair" }, [this.#undo, this.#clear]),
+      el("div", { class: "actions__pair" }, [this.#next, this.#drive]),
+    ]);
   }
 
   update(editor: CourseEditor, doublesBackOn: string | undefined): void {
-    const { draft, shape, tool, canUndo, isEmpty, rules } = editor;
+    const { draft, shape, tool, canUndo, isEmpty, rules, plan, markers } = editor;
+    const isFree = shape === "free";
     this.#shape.value = shape;
     this.#shapeHint.textContent = text.build.shapes[shape].detail;
     this.#laps.value = draft.laps;
     this.#laps.element.hidden = !draft.isCircuit;
     this.#tools.value = tool;
-    this.#tools.setEnabled("finish", !draft.isCircuit);
-    const isOpenCheckpoint = shape === "open" && tool === "checkpoint";
-    this.#toolHint.textContent = isOpenCheckpoint ? text.build.openCheckpointHint : text.build.toolHints[tool];
+    for (const name of TOOLS) this.#tools.setEnabled(name, editor.allows(name));
+    this.#toolHint.textContent = toolHint(shape, tool);
     this.#undo.disabled = !canUndo;
     this.#clear.disabled = isEmpty;
-    this.#itinerarySection.hidden = isEmpty;
-    this.rush.element.hidden = !isEmpty;
+    this.#itinerarySection.hidden = markers.length + draft.closedEdges.size === 0;
+    this.rush.element.hidden = isFree || !isEmpty;
+    this.#next.textContent = isFree ? text.build.nextFree : text.build.next;
+    this.#next.classList.toggle("button--primary", !isFree);
+    this.#drive.hidden = !isFree;
+    this.#drive.disabled = plan.route === undefined;
     this.#stopsOff.hidden = rules !== "direct";
     this.#doublesBack.hidden = doublesBackOn === undefined;
     this.#doublesBack.textContent = fill(text.build.doublesBack, { street: doublesBackOn ?? "" });
@@ -110,6 +121,11 @@ export class BuildStep implements Step {
       }),
     ];
   }
+}
+
+function toolHint(shape: CourseShape, tool: Tool): string {
+  if (shape === "free" && tool === "start") return text.build.freeStartHint;
+  return shape === "open" && tool === "checkpoint" ? text.build.openCheckpointHint : text.build.toolHints[tool];
 }
 
 function toolChoice(onPick: (tool: Tool) => void): ChoiceGroup<Tool> {

@@ -255,6 +255,10 @@
     gap: var(--space-s);
   }
 
+  .actions__pair:has(> [hidden]) > * {
+    grid-column: 1 / -1;
+  }
+
   .text-field {
     width: 100%;
     min-width: 0;

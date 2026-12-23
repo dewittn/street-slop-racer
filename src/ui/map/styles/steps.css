@@ -201,8 +201,15 @@
     gap: 0.5rem;
   }
 
-  .choices--row.choices--shape .choices__options {
-    grid-auto-columns: auto;
+  .choices--shape .choices__options {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .choices--shape .choice {
+    min-height: 2.75rem;
+    place-items: center;
+    padding: 0.35rem 0.4rem 0.2rem;
+    text-align: center;
   }
 
   .choices--tools .choices__options {

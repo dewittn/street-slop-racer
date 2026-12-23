@@ -18,16 +18,16 @@ export type CourseParts = {
 const SAME_PLACE_M = 1;
 
 export function toCourseDetails({ name, area, network, draft, route, setup }: CourseParts): CourseDetails {
-  const { start, finish, stops, closedEdges, isCircuit, isOpen, usesStops, laps } = draft;
-  if (!start) throw new Error("a course without a start cannot be saved");
+  const { start, finish, stops, closedEdges, isCircuit, isOpen, isFree, usesStops, laps } = draft;
   return {
     name,
     area,
     isCircuit,
     isOpen,
+    ...(isFree ? { isFree, isStartAutomatic: !start } : {}),
     usesStops,
     laps,
-    start: toPoint(start),
+    start: toPoint(start ?? route.gates[0]),
     ...(finish ? { finish: toPoint(finish) } : {}),
     stops: stops.map(toPoint),
     closures: [...closedEdges].map((id) => middleOf(network, id)),
@@ -38,16 +38,17 @@ export function toCourseDetails({ name, area, network, draft, route, setup }: Co
 
 export function restoreDraft(network: RoadNetwork, course: SavedCourse): RestoredDraft {
   const snap = (point: Point | undefined): Anchor | undefined => point && snapToRoad(network, point);
-  const start = snap(course.start);
+  const start = course.isStartAutomatic ? undefined : snap(course.start);
   const finish = snap(course.finish);
   const stops = course.stops.map(snap).filter((anchor) => anchor !== undefined);
   const closures = course.closures.map(snap).filter((anchor) => anchor !== undefined);
-  const wanted = 1 + (course.finish ? 1 : 0) + course.stops.length + course.closures.length;
+  const wanted = (course.isStartAutomatic ? 0 : 1) + (course.finish ? 1 : 0) + course.stops.length + course.closures.length;
   const found = [start, finish].filter(Boolean).length + stops.length + closures.length;
   return {
     draft: {
       isCircuit: course.isCircuit,
       isOpen: course.isOpen,
+      isFree: course.isFree,
       usesStops: course.usesStops,
       laps: course.laps,
       start,
@@ -62,6 +63,8 @@ export function restoreDraft(network: RoadNetwork, course: SavedCourse): Restore
 export function hasSameLayout(a: CourseDetails, b: CourseDetails): boolean {
   return (
     a.isCircuit === b.isCircuit &&
+    Boolean(a.isFree) === Boolean(b.isFree) &&
+    Boolean(a.isStartAutomatic) === Boolean(b.isStartAutomatic) &&
     (!a.isCircuit || a.laps === b.laps) &&
     a.area.lat === b.area.lat &&
     a.area.lon === b.area.lon &&

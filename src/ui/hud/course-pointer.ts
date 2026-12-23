@@ -25,7 +25,7 @@ const { hud: rush } = rushText;
 const ARROW_PATH = "M24 3 L43 27 H31 V45 H17 V27 H5 Z";
 
 export function headingFor(route: Route, player: Racer): Heading | undefined {
-  if (player.finishTime !== undefined) return undefined;
+  if (route.isFree || player.finishTime !== undefined) return undefined;
   const { gate, isFinish, number, checkpoints } = targetOf(route, player);
   if (gate.corner) {
     const streets = gate.corner.streets.map(shortenStreet);

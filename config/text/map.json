@@ -33,8 +33,8 @@
     "empty": "Courses you race are kept here.",
     "places": {
       "route": "{length} in a {size} square",
-      "open": "Open course, at least {length} in a {size} square",
-      "direct": "Open course, checkpoints off, at least {length} in a {size} square"
+      "open": "Open route, at least {length} in a {size} square",
+      "direct": "Open route, checkpoints off, at least {length} in a {size} square"
     },
     "bestTime": "Best {time}, {traffic}",
     "bestFastTime": "Best {time}, {traffic}, {speed} speed",
@@ -54,8 +54,9 @@
     "title": "Build your course",
     "shapes": {
       "sprint": { "label": "Point to point", "detail": "Follow the marked route to the finish." },
-      "open": { "label": "Open", "detail": "Take any streets you like to the finish." },
-      "circuit": { "label": "Circuit", "detail": "Laps of a loop that ends where it starts." }
+      "open": { "label": "Open route", "detail": "Take any streets you like to the finish." },
+      "circuit": { "label": "Circuit", "detail": "Laps of a loop that ends where it starts." },
+      "free": { "label": "Free drive", "detail": "No finish and no clock. Just drive around." }
     },
     "shapeLabel": "Course type",
     "lapsLabel": "Laps",
@@ -68,6 +69,7 @@
       "finish": "The race is over the moment you cross this line.",
       "erase": "Pick a marker to remove it, or a street to close it. Pick a closed street to reopen it."
     },
+    "freeStartHint": "Pick where you want to begin. Leave it out and you begin on a main street.",
     "openCheckpointHint": "Pick a street everyone has to pass, in order. On the dashed line, it lands between the markers around it.",
     "signs": { "start": "GO", "finish": "END" },
     "undo": "Undo",
@@ -85,6 +87,7 @@
     "noStreetNearby": "No street close enough. Pick a spot on one of the dark streets.",
     "doublesBack": "The course turns back on itself on {street}. If you don't want a U-turn there, drag the nearest marker to a through street.",
     "next": "Set up the race",
+    "nextFree": "Set up",
     "alarm": { "no-path": "No way through", "too-short": "Too short to race" }
   },
   "problems": {
@@ -98,6 +101,7 @@
     "sprint": "{length}, {turns}",
     "circuit": "{laps} of {length}, {turns}",
     "open": "{length} by the shortest way",
+    "free": "Starts on {street}, then go anywhere.",
     "turns": { "one": "1 turn", "other": "{count} turns" },
     "laps": { "one": "1 lap", "other": "{count} laps" }
   },
@@ -106,6 +110,7 @@
     "open": { "twoStreets": "{start} to {finish} dash", "sameStreet": "{start} dash" },
     "circuit": "{start} and {stop} circuit",
     "sameStreetCircuit": "{start} circuit",
+    "free": { "fromStreet": "{start} free drive", "anywhere": "Free drive" },
     "unnamed": "Unnamed street",
     "service": "Service road"
   },
@@ -141,13 +146,15 @@
     "carLabel": "Car",
     "stats": { "topSpeedKmh": "Top speed", "acceleration": "Acceleration", "grip": "Grip", "massKg": "Weight" },
     "world": {
-      "loading": "Buildings and hills are loading. You can press Race before they're done.",
+      "loading": "Buildings and hills are loading. You can press {start} before they're done.",
       "ready": "Buildings and hills are ready.",
-      "failed": "Buildings and hills didn't load. Pressing Race tries again."
+      "failed": "Buildings and hills didn't load. Pressing {start} tries again."
     },
     "save": "Save without racing",
+    "saveFree": "Save for later",
     "saved": "Saved",
-    "race": "Race"
+    "race": "Race",
+    "drive": "Drive"
   },
   "notice": {
     "dismiss": "Dismiss",

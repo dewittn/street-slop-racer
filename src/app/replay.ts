@@ -18,6 +18,7 @@ import type { Race } from "../sim/race";
 import type { RaceEvent } from "../sim/types";
 import { FilmingCard, ReplayPanel } from "../ui/replay/replay-panel";
 import type { LoadedCity } from "./city-loader";
+import { PhotoMode } from "./photo-mode";
 import { SlowMotion } from "./slow-motion";
 
 const { warmUpSeconds, warmUpStep, refillBeyondM, sliceMs } = settings.playback;
@@ -43,8 +44,8 @@ export class Replay {
     this.#options = options;
     this.#maker = new FilmMaker(options.tape, options.race);
     this.#input = new ReplayInput(window, (action, device) => {
-      if (action === "leave") options.onLeave();
-      else this.#screening?.act(action, device);
+      if (this.#screening) this.#screening.act(action, device);
+      else if (action === "leave") options.onLeave();
     });
     options.audio.setPaused(true);
     options.root.append(this.#card.element);
@@ -89,6 +90,7 @@ class Screening {
   readonly #slowMotion = new SlowMotion();
   readonly #panel: ReplayPanel;
   readonly #raceStart: number;
+  #photo?: PhotoMode;
   #filledAt = { x: Infinity, z: Infinity };
 
   constructor(film: Film, options: ReplayOptions) {
@@ -101,7 +103,7 @@ class Screening {
     this.#playback = new Playback({ startsAt, endsAt: film.endsAt });
     this.#plan = new ShotPlan(new Director(this.#path, this.#sight, startsAt));
     this.#panel = new ReplayPanel({
-      onAction: (action) => (action === "leave" ? options.onLeave() : this.act(action)),
+      onAction: (action) => this.act(action),
       onSeek: (share) => this.#playback.seek(share),
     });
     this.#panel.mark(
@@ -114,6 +116,7 @@ class Screening {
   }
 
   act(action: ReplayAction, device?: "keyboard" | "gamepad"): void {
+    if (this.#photo) return;
     const playback = this.#playback;
     const actions: Record<ReplayAction, () => void> = {
       pause: () => playback.togglePause(),
@@ -122,6 +125,7 @@ class Screening {
       slower: () => playback.changeSpeed(-1),
       faster: () => playback.changeSpeed(1),
       camera: () => this.#plan.next(),
+      photo: () => this.#openPhoto(device),
       leave: () => this.#options.onLeave(),
     };
     if (device) this.#panel.useDevice(device);
@@ -134,6 +138,10 @@ class Screening {
   }
 
   frame(dt: number): void {
+    if (this.#photo) {
+      this.#photo.frame(dt);
+      return;
+    }
     const { renderer, audio } = this.#options;
     if (this.#playback.takeJump()) this.#catchUp();
     const isTv = this.#plan.choice === "tv" && this.#playback.isNormalSpeed;
@@ -148,7 +156,26 @@ class Screening {
   }
 
   dispose(): void {
+    this.#photo?.dispose();
     this.#panel.dispose();
+  }
+
+  #openPhoto(device: "keyboard" | "gamepad" = "keyboard"): void {
+    this.pause();
+    this.#panel.setHidden(true);
+    this.#photo = new PhotoMode({
+      root: this.#options.root,
+      renderer: this.#options.renderer,
+      camera: this.#camera,
+      sight: this.#sight,
+      centre: { ...this.#view.player.vehicle },
+      device,
+      onLeave: () => {
+        this.#photo?.dispose();
+        this.#photo = undefined;
+        this.#panel.setHidden(false);
+      },
+    });
   }
 
   #sound(audio: RaceAudio, events: readonly RaceEvent[], dt: number): void {

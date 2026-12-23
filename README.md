@@ -53,6 +53,9 @@ After the finish, **Watch replay** shows the whole race again, filmed like a TV 
 of the car, from a helicopter and from beside a wheel. The marks on its timeline are crashes (orange), jumps (blue) and drifts
 (green). Click the timeline to go there.
 
+**Photo** pauses the replay and gives you a free camera. Move with W, A, S and D, go down and up with Q and E, drag to look around and
+use the wheel to zoom. On a gamepad, use the sticks, the triggers and the shoulder buttons. **Save picture** puts it in your downloads.
+
 The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on its size
 and on how busy the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.
 Courses and best times are saved in your browser.
@@ -78,6 +81,7 @@ In a replay:
 | Back or ahead 10 seconds | Left and right arrows | LB and RB |
 | Slower or faster | Down and up arrows | LT and RT |
 | Next camera | C | Y |
+| Photo | F | X |
 | Leave | Esc | B |
 
 To drift, turn in and pull the e-brake above about 15 mph (25 km/h). A tap loosens the tail and a hold swings it out. Steer

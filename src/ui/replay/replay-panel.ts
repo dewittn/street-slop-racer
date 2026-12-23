@@ -13,7 +13,7 @@ type Handlers = { onAction: (action: ReplayAction) => void; onSeek: (share: numb
 
 const { idleSeconds, skipSeconds } = settings.playback;
 const BEFORE_SPEED: readonly ReplayAction[] = ["back", "pause", "ahead", "slower"];
-const AFTER_SPEED: readonly ReplayAction[] = ["faster", "camera", "leave"];
+const AFTER_SPEED: readonly ReplayAction[] = ["faster", "camera", "photo", "leave"];
 
 export class ReplayPanel {
   readonly element: HTMLElement;
@@ -70,6 +70,11 @@ export class ReplayPanel {
     if (play && play.label.textContent !== label) play.label.textContent = label;
     this.#idleFor = isPaused ? 0 : this.#idleFor + dt;
     this.element.classList.toggle("is-idle", this.#idleFor > idleSeconds);
+  }
+
+  setHidden(isHidden: boolean): void {
+    this.element.hidden = isHidden;
+    this.#wake();
   }
 
   dispose(): void {

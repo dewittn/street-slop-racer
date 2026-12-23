@@ -8,10 +8,13 @@ const { near, far, fov } = look.camera;
 
 export class ReplayCamera {
   readonly camera = new THREE.PerspectiveCamera(fov.resting, 1, near, far);
+  pose: CameraPose = { eye: { x: 0, y: 0, z: 0 }, aim: { x: 0, y: 0, z: -1 }, up: { x: 0, y: 1, z: 0 }, fov: fov.resting };
   readonly #aim = new THREE.Vector3();
   readonly #isCalm = prefersCalm();
 
-  point({ eye, aim, up, fov: angle }: CameraPose, kind: ShotKind, time: number): void {
+  point(pose: CameraPose, kind?: ShotKind, time = 0): void {
+    this.pose = pose;
+    const { eye, aim, up, fov: angle } = pose;
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.camera.up.set(up.x, up.y, up.z);
     this.camera.lookAt(this.#aim.set(aim.x, aim.y, aim.z));

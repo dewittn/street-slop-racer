@@ -106,6 +106,10 @@ export class RaceRenderer {
     this.#effects.clear();
   }
 
+  get canvas(): HTMLCanvasElement {
+    return this.#canvas;
+  }
+
   settle(seconds: number): void {
     this.#scenery.update(this.#race, seconds);
   }

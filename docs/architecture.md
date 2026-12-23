@@ -127,6 +127,8 @@ during the race. `tests/replay/race-tape.test.ts` proves that a re-run matches t
   over time have a `clear()`. After a jump, the last few seconds are run through them unseen, so skid marks, smoke and damage are
   there.
 - The film exists only while the replay is open.
+- Photo mode draws the paused moment from `FreeCamera`, which stays above ground, out of buildings and within 80 m of the car. Saved
+  pictures carry the map credit.
 
 ## Rules for the code
 

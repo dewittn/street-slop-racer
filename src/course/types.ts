@@ -7,6 +7,7 @@ export type Anchor = Point & { edgeId: number; s: number };
 export type CourseDraft = {
   isCircuit: boolean;
   isOpen: boolean;
+  usesStops: boolean;
   laps: number;
   start?: Anchor;
   finish?: Anchor;
@@ -36,6 +37,7 @@ export type RoutePlan = { route: Route; problem?: undefined } | { route?: undefi
 
 export type TrafficLevel = "none" | "light" | "heavy";
 export type SpeedClass = "street" | "fast" | "extreme";
+export type RaceRules = "route" | "open" | "direct";
 export type RaceSetup = { traffic: TrafficLevel; speed: SpeedClass; rivals: number; carId: string };
 
 export type RaceRequest = {
@@ -43,6 +45,7 @@ export type RaceRequest = {
   network: RoadNetwork;
   draft: CourseDraft;
   route: Route;
+  rules: RaceRules;
   setup: RaceSetup;
   courseId?: string;
   courseName: string;

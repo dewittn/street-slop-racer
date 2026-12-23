@@ -2,7 +2,7 @@ import cars from "../../../config/cars.json";
 import race from "../../../config/race.json";
 import text from "../../../config/text/map.json";
 import { SPEED_CLASSES, TRAFFIC_LEVELS } from "../../course/course-store";
-import type { RaceSetup, SpeedClass, TrafficLevel } from "../../course/types";
+import type { CourseDraft, RaceSetup, SpeedClass, TrafficLevel } from "../../course/types";
 import type { SettingsStore } from "../../settings/settings-store";
 import { speedIn } from "../../settings/units";
 import { findCar, tuneCar } from "../../sim/cars";
@@ -19,13 +19,13 @@ export type SetupHandlers = {
   onName: (name: string) => void;
   onSetup: (changes: Partial<RaceSetup>) => void;
   onLaps: (laps: number) => void;
+  onUsesStops: (usesStops: boolean) => void;
   onSave: () => void;
   onRace: () => void;
 };
 export type SetupView = {
   setup: RaceSetup;
-  laps: number;
-  isCircuit: boolean;
+  draft: CourseDraft;
   typedName: string;
   defaultName: string;
   problem: string | undefined;
@@ -33,11 +33,13 @@ export type SetupView = {
   isSaved: boolean;
 };
 
+type Toggle = "on" | "off";
 type Stat = keyof typeof text.setup.stats;
 type Car = (typeof cars.cars)[number];
 
 const KMH_PER_MS = 3.6;
 const ROUND_SPEED_TO = 5;
+const TOGGLES: readonly Toggle[] = ["on", "off"];
 const STATS = Object.keys(text.setup.stats) as Stat[];
 
 export class SetupStep implements Step {
@@ -50,6 +52,7 @@ export class SetupStep implements Step {
   readonly #speedDetails = new Map(SPEED_CLASSES.map((speed) => [speed, el("span", { class: "choice__detail" })]));
   readonly #rivals: ChoiceGroup<number>;
   readonly #laps: ChoiceGroup<number>;
+  readonly #checkpoints: ChoiceGroup<Toggle>;
   readonly #cars: ChoiceGroup<string>;
   readonly #world = el("p", { class: "hint", attributes: { role: "status" } });
   readonly #reason = el("p", { class: "problem", attributes: { id: "race-problem", role: "status" } });
@@ -64,6 +67,7 @@ export class SetupStep implements Step {
     this.#speed = speedChoice(this.#speedDetails, (speed) => handlers.onSetup({ speed }));
     this.#rivals = rivalsChoice((rivals) => handlers.onSetup({ rivals }));
     this.#laps = lapsChoice("setup-laps", handlers.onLaps);
+    this.#checkpoints = checkpointsChoice(handlers.onUsesStops);
     this.#cars = carChoice((carId) => handlers.onSetup({ carId }));
     this.#save = el("button", { class: "button", attributes: { type: "button" }, on: { click: handlers.onSave } });
     this.#race = el("button", {
@@ -73,6 +77,7 @@ export class SetupStep implements Step {
       on: { click: handlers.onRace },
     });
     this.body = el("div", { class: "step" }, [
+      this.#checkpoints.element,
       this.#traffic.element,
       el("div", { class: "race-counts" }, [this.#rivals.element, this.#laps.element]),
       this.#cars.element,
@@ -87,13 +92,15 @@ export class SetupStep implements Step {
     this.footer = el("div", { class: "actions" }, [this.#reason, this.#race, this.#save]);
   }
 
-  update({ setup, laps, isCircuit, typedName, defaultName, problem, world, isSaved }: SetupView): void {
+  update({ setup, draft, typedName, defaultName, problem, world, isSaved }: SetupView): void {
     this.#traffic.value = setup.traffic;
     this.#speed.value = setup.speed;
     this.#describeSpeeds(setup.carId);
     this.#rivals.value = setup.rivals;
-    this.#laps.value = laps;
-    this.#laps.element.hidden = !isCircuit;
+    this.#laps.value = draft.laps;
+    this.#laps.element.hidden = !draft.isCircuit;
+    this.#checkpoints.value = draft.usesStops ? "on" : "off";
+    this.#checkpoints.element.hidden = !draft.isOpen || draft.stops.length === 0;
     this.#cars.value = setup.carId;
     this.#name.placeholder = defaultName;
     if (this.#name.value.trim() !== typedName) this.#name.value = typedName;
@@ -122,6 +129,20 @@ function trafficChoice(onPick: (traffic: TrafficLevel) => void): ChoiceGroup<Tra
     return { value, label, details: [el("span", { class: "choice__detail", text: detail })] };
   });
   return new ChoiceGroup({ legend: text.setup.trafficLabel, name: "traffic", choices, onPick, class: "choices--stack" });
+}
+
+function checkpointsChoice(onPick: (usesStops: boolean) => void): ChoiceGroup<Toggle> {
+  const choices = TOGGLES.map((value) => {
+    const { label, detail } = text.setup.checkpoints[value];
+    return { value, label, details: [el("span", { class: "choice__detail", text: detail })] };
+  });
+  return new ChoiceGroup({
+    legend: text.setup.checkpointsLabel,
+    name: "checkpoints",
+    choices,
+    onPick: (value) => onPick(value === "on"),
+    class: "choices--stack",
+  });
 }
 
 function speedChoice(details: ReadonlyMap<SpeedClass, Node>, onPick: (speed: SpeedClass) => void): ChoiceGroup<SpeedClass> {

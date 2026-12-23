@@ -16,7 +16,7 @@ let route: Route;
 beforeAll(async () => {
   city = await loadRussianHill();
   const at = (x: number, z: number) => snapToRoad(city.network, { x, z }) as Anchor;
-  draft = { isCircuit: false, isOpen: true, laps: 1, start: at(-400, 300), finish: at(400, -400), stops: [], closedEdges: new Set() };
+  draft = { isCircuit: false, isOpen: true, usesStops: true, laps: 1, start: at(-400, 300), finish: at(400, -400), stops: [], closedEdges: new Set() };
   route = planOpen();
 });
 

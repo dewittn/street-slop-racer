@@ -18,7 +18,7 @@ beforeAll(async () => {
   city = await loadRussianHill();
   const at = (x: number, z: number) => snapToRoad(city.network, { x, z }) as Anchor;
   const plan = (draft: Partial<CourseDraft>) => {
-    const { route: planned, problem } = planRoute(city.network, { isCircuit: false, isOpen: false, laps: 1, stops: [], closedEdges: new Set(), ...draft });
+    const { route: planned, problem } = planRoute(city.network, { isCircuit: false, isOpen: false, usesStops: true, laps: 1, stops: [], closedEdges: new Set(), ...draft });
     if (!planned) throw new Error(problem);
     return planned;
   };
@@ -103,7 +103,7 @@ describe("a race through Russian Hill", () => {
   test("rescues rivals from a course that doubles back in a dead end", () => {
     const at = (x: number, z: number) => snapToRoad(city.network, { x, z }) as Anchor;
     const stops = [at(300, 60), at(300, 200)];
-    const draft = { isCircuit: true, isOpen: false, laps: 1, start: at(150, 60), stops, closedEdges: new Set<number>() };
+    const draft = { isCircuit: true, isOpen: false, usesStops: true, laps: 1, start: at(150, 60), stops, closedEdges: new Set<number>() };
     const awkward = planRoute(city.network, draft).route as Route;
     expect(awkward.turns.some((turn) => Math.abs(turn.angle) > 2.6)).toBe(true);
     const race = startRace(awkward, { rivals: 3 });

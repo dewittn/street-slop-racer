@@ -35,7 +35,11 @@ There are three speeds, and rivals get the same one as you. In the Comet, **Stre
 **Fast** near 185 mph (295 km/h) and **Extreme** near 250 mph (400 km/h). The faster ones also accelerate and brake harder,
 but you still need long, straight streets to reach those numbers.
 
-A saved course keeps its open and normal best times apart, and separately for each traffic level and speed.
+If an open course has checkpoints, you can turn them off under **Race** and only the finish counts. They stay on the course, so
+you can turn them back on for another run.
+
+A saved course keeps separate best times for the marked route, for open races and for open races with checkpoints off, and
+separately for each traffic level and speed.
 
 The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on its size
 and on how busy the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.

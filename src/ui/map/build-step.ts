@@ -39,6 +39,7 @@ export class BuildStep implements Step {
   readonly #toolHint = el("p", { class: "hint tool-hint" });
   readonly #doublesBack = el("p", { class: "doubles-back", attributes: { role: "status" } });
   readonly #itinerary = el("ol", { class: "itinerary" });
+  readonly #stopsOff = el("p", { class: "hint", text: text.build.checkpointsOff, attributes: { role: "status" } });
   readonly #itinerarySection: HTMLElement;
   readonly #undo: HTMLButtonElement;
   readonly #clear: HTMLButtonElement;
@@ -56,7 +57,7 @@ export class BuildStep implements Step {
     this.#tools = toolChoice(handlers.onTool);
     this.#undo = button(text.build.undo, handlers.onUndo);
     this.#clear = button(text.build.clear, handlers.onClear);
-    this.#itinerarySection = el("section", {}, [el("h2", { class: "field-label", text: text.build.itinerary }), this.#itinerary]);
+    this.#itinerarySection = el("section", {}, [el("h2", { class: "field-label", text: text.build.itinerary }), this.#stopsOff, this.#itinerary]);
     this.body = el("div", { class: "step" }, [
       el("div", { class: "course-shape" }, [
         el("div", { class: "course-shape__type" }, [this.#shape.element, this.#shapeHint]),
@@ -70,7 +71,7 @@ export class BuildStep implements Step {
   }
 
   update(editor: CourseEditor, doublesBackOn: string | undefined): void {
-    const { draft, shape, tool, canUndo, isEmpty } = editor;
+    const { draft, shape, tool, canUndo, isEmpty, rules } = editor;
     this.#shape.value = shape;
     this.#shapeHint.textContent = text.build.shapes[shape].detail;
     this.#laps.value = draft.laps;
@@ -82,6 +83,7 @@ export class BuildStep implements Step {
     this.#undo.disabled = !canUndo;
     this.#clear.disabled = isEmpty;
     this.#itinerarySection.hidden = isEmpty;
+    this.#stopsOff.hidden = rules !== "direct";
     this.#doublesBack.hidden = doublesBackOn === undefined;
     this.#doublesBack.textContent = fill(text.build.doublesBack, { street: doublesBackOn ?? "" });
     this.#itinerary.replaceChildren(...this.#itineraryRows(editor));
@@ -90,11 +92,12 @@ export class BuildStep implements Step {
   #itineraryRows({ markers, draft, network }: CourseEditor): HTMLElement[] {
     const nameOf = (edgeId: number) => streetName(network.edges[edgeId]);
     return [
-      ...markers.map(({ ref, anchor }) =>
-        row(markerIcon(ref), nameOf(anchor.edgeId), fill(text.build.remove, { marker: markerName(ref) }), () =>
-          this.#handlers.onRemove(ref),
-        ),
-      ),
+      ...markers.map(({ ref, anchor, isSkipped }) => {
+        const label = fill(text.build.remove, { marker: markerName(ref) });
+        const item = row(markerIcon(ref), nameOf(anchor.edgeId), label, () => this.#handlers.onRemove(ref));
+        item.classList.toggle("is-skipped", isSkipped);
+        return item;
+      }),
       ...[...draft.closedEdges].map((edgeId) => {
         const street = nameOf(edgeId);
         const label = fill(text.build.reopen, { street });

@@ -3,6 +3,7 @@ import race from "../../../config/race.json";
 import text from "../../../config/text/map.json";
 import type { CourseDetails, CourseStore, SavedCourse } from "../../course/course-store";
 import { snapToRoad } from "../../course/planner";
+import { rulesOf } from "../../course/race-rules";
 import type { Anchor, RaceSetup, Route, RouteProblem } from "../../course/types";
 import type { Area, Point } from "../../geo/projection";
 import type { SettingsStore } from "../../settings/settings-store";
@@ -57,7 +58,7 @@ export class CourseSession {
 
   get isSaved(): boolean {
     const saved = this.#unchangedCourse;
-    if (!saved || saved.name !== this.name || saved.isOpen !== this.editor.draft.isOpen) return false;
+    if (!saved || saved.name !== this.name || rulesOf(saved) !== this.editor.rules) return false;
     const { traffic, speed, rivals, carId } = saved.setup;
     if (speed !== this.setup.speed) return false;
     return traffic === this.setup.traffic && rivals === this.setup.rivals && carId === this.setup.carId;

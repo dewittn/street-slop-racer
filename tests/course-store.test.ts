@@ -9,6 +9,7 @@ const HYDE_TO_LOMBARD: CourseDetails = {
   area: { lat: 37.8022, lon: -122.4175, size: 1200 },
   isCircuit: false,
   isOpen: false,
+  usesStops: true,
   laps: 2,
   start: { x: -120.25, z: 88.5 },
   finish: { x: 210, z: -40 },
@@ -45,6 +46,7 @@ describe("saving", () => {
     expect(loaded).toMatchObject(HYDE_TO_LOMBARD);
     expect(loaded.bestTimes).toEqual({});
     expect(loaded.openTimes).toEqual({});
+    expect(loaded.directTimes).toEqual({});
   });
 
   test("a circuit is saved without a finish", () => {
@@ -62,11 +64,11 @@ describe("saving", () => {
 
   test("saving with an id replaces the course and keeps its best times", () => {
     const { id } = store.save(HYDE_TO_LOMBARD);
-    store.recordResult(id, { seconds: 90, traffic: "light", speed: "street", isOpen: false });
+    store.recordResult(id, { seconds: 90, traffic: "light", speed: "street", rules: "route" });
     store.save({ ...HYDE_TO_LOMBARD, id, setup: { traffic: "heavy", speed: "fast", rivals: 5, carId: "arrow" } });
     expect(store.list()).toHaveLength(1);
     expect(store.list()[0].setup).toEqual({ traffic: "heavy", speed: "fast", rivals: 5, carId: "arrow" });
-    expect(store.bestTime(id, { traffic: "light", speed: "street" }, false)).toBe(90);
+    expect(store.bestTime(id, { traffic: "light", speed: "street" }, "route")).toBe(90);
   });
 
   test("saving with an id nobody knows is an error", () => {
@@ -90,7 +92,7 @@ test("a course saved before there were speeds races at street speed", () => {
   storage.setItem(KEY, storedCourse({ setup: { traffic: "heavy", rivals: 1, carId: "comet" }, bestTimes: { heavy: 71 } }));
   const [course] = store.list();
   expect(course.setup.speed).toBe("street");
-  expect(store.bestTime(course.id, { traffic: "heavy", speed: "street" }, false)).toBe(71);
+  expect(store.bestTime(course.id, { traffic: "heavy", speed: "street" }, "route")).toBe(71);
 });
 
 describe("renaming and removing", () => {
@@ -116,75 +118,85 @@ describe("renaming and removing", () => {
 describe("best times", () => {
   test("are kept apart for each speed", () => {
     const { id } = store.save(HYDE_TO_LOMBARD);
-    store.recordResult(id, { seconds: 90, traffic: "light", speed: "street", isOpen: false });
-    store.recordResult(id, { seconds: 55, traffic: "light", speed: "extreme", isOpen: false });
-    expect(store.bestTime(id, { traffic: "light", speed: "street" }, false)).toBe(90);
-    expect(store.bestTime(id, { traffic: "light", speed: "extreme" }, false)).toBe(55);
-    expect(store.bestTime(id, { traffic: "light", speed: "fast" }, false)).toBeUndefined();
+    store.recordResult(id, { seconds: 90, traffic: "light", speed: "street", rules: "route" });
+    store.recordResult(id, { seconds: 55, traffic: "light", speed: "extreme", rules: "route" });
+    expect(store.bestTime(id, { traffic: "light", speed: "street" }, "route")).toBe(90);
+    expect(store.bestTime(id, { traffic: "light", speed: "extreme" }, "route")).toBe(55);
+    expect(store.bestTime(id, { traffic: "light", speed: "fast" }, "route")).toBeUndefined();
   });
 
   test("only a faster result replaces the best time", () => {
     const { id } = store.save(HYDE_TO_LOMBARD);
-    store.recordResult(id, { seconds: 101.4, traffic: "none", speed: "street", isOpen: false });
-    store.recordResult(id, { seconds: 120, traffic: "none", speed: "street", isOpen: false });
-    expect(store.bestTime(id, { traffic: "none", speed: "street" }, false)).toBe(101.4);
-    store.recordResult(id, { seconds: 98.2, traffic: "none", speed: "street", isOpen: false });
-    expect(store.bestTime(id, { traffic: "none", speed: "street" }, false)).toBe(98.2);
+    store.recordResult(id, { seconds: 101.4, traffic: "none", speed: "street", rules: "route" });
+    store.recordResult(id, { seconds: 120, traffic: "none", speed: "street", rules: "route" });
+    expect(store.bestTime(id, { traffic: "none", speed: "street" }, "route")).toBe(101.4);
+    store.recordResult(id, { seconds: 98.2, traffic: "none", speed: "street", rules: "route" });
+    expect(store.bestTime(id, { traffic: "none", speed: "street" }, "route")).toBe(98.2);
   });
 
   test("each traffic level has its own best time", () => {
     const { id } = store.save(HYDE_TO_LOMBARD);
-    store.recordResult(id, { seconds: 80, traffic: "none", speed: "street", isOpen: false });
-    store.recordResult(id, { seconds: 95, traffic: "heavy", speed: "street", isOpen: false });
-    expect(store.bestTime(id, { traffic: "none", speed: "street" }, false)).toBe(80);
-    expect(store.bestTime(id, { traffic: "heavy", speed: "street" }, false)).toBe(95);
-    expect(store.bestTime(id, { traffic: "light", speed: "street" }, false)).toBeUndefined();
+    store.recordResult(id, { seconds: 80, traffic: "none", speed: "street", rules: "route" });
+    store.recordResult(id, { seconds: 95, traffic: "heavy", speed: "street", rules: "route" });
+    expect(store.bestTime(id, { traffic: "none", speed: "street" }, "route")).toBe(80);
+    expect(store.bestTime(id, { traffic: "heavy", speed: "street" }, "route")).toBe(95);
+    expect(store.bestTime(id, { traffic: "light", speed: "street" }, "route")).toBeUndefined();
   });
 
   test("a course nobody knows has no best time and accepts no result", () => {
-    expect(store.bestTime("missing", { traffic: "none", speed: "street" }, false)).toBeUndefined();
-    expect(() => store.recordResult("missing", { seconds: 80, traffic: "none", speed: "street", isOpen: false })).toThrow(CourseStoreError);
+    expect(store.bestTime("missing", { traffic: "none", speed: "street" }, "route")).toBeUndefined();
+    expect(() => store.recordResult("missing", { seconds: 80, traffic: "none", speed: "street", rules: "route" })).toThrow(CourseStoreError);
   });
 
   test("an impossible time is refused", () => {
     const { id } = store.save(HYDE_TO_LOMBARD);
-    expect(() => store.recordResult(id, { seconds: 0, traffic: "none", speed: "street", isOpen: false })).toThrow("bestTimes.none");
-    expect(() => store.recordResult(id, { seconds: Number.NaN, traffic: "none", speed: "street", isOpen: false })).toThrow("bestTimes.none");
-    expect(store.bestTime(id, { traffic: "none", speed: "street" }, false)).toBeUndefined();
+    expect(() => store.recordResult(id, { seconds: 0, traffic: "none", speed: "street", rules: "route" })).toThrow("bestTimes.none");
+    expect(() => store.recordResult(id, { seconds: Number.NaN, traffic: "none", speed: "street", rules: "route" })).toThrow("bestTimes.none");
+    expect(store.bestTime(id, { traffic: "none", speed: "street" }, "route")).toBeUndefined();
   });
 });
 
 describe("open courses", () => {
   test("open and normal times never mix", () => {
     const { id } = store.save(HYDE_TO_LOMBARD);
-    store.recordResult(id, { seconds: 90, traffic: "light", speed: "street", isOpen: false });
-    store.recordResult(id, { seconds: 70, traffic: "light", speed: "street", isOpen: true });
-    store.recordResult(id, { seconds: 75, traffic: "light", speed: "street", isOpen: true });
-    expect(store.bestTime(id, { traffic: "light", speed: "street" }, false)).toBe(90);
-    expect(store.bestTime(id, { traffic: "light", speed: "street" }, true)).toBe(70);
-    expect(store.bestTime(id, { traffic: "none", speed: "street" }, true)).toBeUndefined();
+    store.recordResult(id, { seconds: 90, traffic: "light", speed: "street", rules: "route" });
+    store.recordResult(id, { seconds: 70, traffic: "light", speed: "street", rules: "open" });
+    store.recordResult(id, { seconds: 75, traffic: "light", speed: "street", rules: "open" });
+    expect(store.bestTime(id, { traffic: "light", speed: "street" }, "route")).toBe(90);
+    expect(store.bestTime(id, { traffic: "light", speed: "street" }, "open")).toBe(70);
+    expect(store.bestTime(id, { traffic: "none", speed: "street" }, "open")).toBeUndefined();
   });
 
   test("switching a saved course to open keeps one course with both sets of times", () => {
     const { id } = store.save(HYDE_TO_LOMBARD);
-    store.recordResult(id, { seconds: 90, traffic: "light", speed: "street", isOpen: false });
+    store.recordResult(id, { seconds: 90, traffic: "light", speed: "street", rules: "route" });
     store.save({ ...HYDE_TO_LOMBARD, id, isOpen: true });
-    store.recordResult(id, { seconds: 70, traffic: "light", speed: "street", isOpen: true });
+    store.recordResult(id, { seconds: 70, traffic: "light", speed: "street", rules: "open" });
     const [course, ...others] = store.list();
     expect(others).toEqual([]);
     expect(course).toMatchObject({ id, isOpen: true, bestTimes: { light: 90 }, openTimes: { light: 70 } });
-    expect(timesFor(course, true)).toEqual({ light: 70 });
-    expect(timesFor(course, false)).toEqual({ light: 90 });
+    expect(timesFor(course, "open")).toEqual({ light: 70 });
+    expect(timesFor(course, "route")).toEqual({ light: 90 });
   });
 
   test("a course saved before open courses existed still loads and can be raced open", () => {
-    const old = { ...store.save(HYDE_TO_LOMBARD), bestTimes: { none: 80 }, isOpen: undefined, openTimes: undefined };
+    const old = { ...store.save(HYDE_TO_LOMBARD), bestTimes: { none: 80 }, isOpen: undefined, usesStops: undefined, openTimes: undefined, directTimes: undefined };
     storage.setItem(KEY, JSON.stringify({ version: 1, courses: [old] }));
     expect(storage.getItem(KEY)).not.toContain("pen");
-    expect(store.list()).toEqual([{ ...old, isOpen: false, openTimes: {} }]);
-    store.recordResult(old.id, { seconds: 60, traffic: "none", speed: "street", isOpen: true });
-    expect(store.bestTime(old.id, { traffic: "none", speed: "street" }, false)).toBe(80);
-    expect(store.bestTime(old.id, { traffic: "none", speed: "street" }, true)).toBe(60);
+    expect(store.list()).toEqual([{ ...old, isOpen: false, usesStops: true, openTimes: {}, directTimes: {} }]);
+    store.recordResult(old.id, { seconds: 60, traffic: "none", speed: "street", rules: "open" });
+    expect(store.bestTime(old.id, { traffic: "none", speed: "street" }, "route")).toBe(80);
+    expect(store.bestTime(old.id, { traffic: "none", speed: "street" }, "open")).toBe(60);
+  });
+
+  test("turning checkpoints off keeps them on the course, with times of its own", () => {
+    const { id } = store.save({ ...HYDE_TO_LOMBARD, isOpen: true });
+    store.recordResult(id, { seconds: 70, traffic: "light", speed: "street", rules: "open" });
+    store.save({ ...HYDE_TO_LOMBARD, id, isOpen: true, usesStops: false });
+    store.recordResult(id, { seconds: 50, traffic: "light", speed: "street", rules: "direct" });
+    const [course, ...others] = new CourseStore(storage).list();
+    expect(others).toEqual([]);
+    expect(course).toMatchObject({ id, usesStops: false, stops: HYDE_TO_LOMBARD.stops, bestTimes: {}, openTimes: { light: 70 }, directTimes: { light: 50 } });
   });
 
   test("a course that is both open and a circuit is refused", () => {
@@ -203,6 +215,8 @@ describe("damaged data", () => {
     ["a broken point", () => storedCourse({ stops: [{ x: "1", z: 2 }] }), "courses[0].stops[0].x"],
     ["a broken flag", () => storedCourse({ isCircuit: "yes" }), "courses[0].isCircuit"],
     ["a broken open flag", () => storedCourse({ isOpen: "yes" }), "courses[0].isOpen"],
+    ["a broken checkpoints flag", () => storedCourse({ usesStops: 1 }), "courses[0].usesStops"],
+    ["a broken time without checkpoints", () => storedCourse({ directTimes: { light: 0 } }), "courses[0].directTimes.light"],
     ["a broken open time", () => storedCourse({ openTimes: { light: -4 } }), "courses[0].openTimes.light"],
     ["an open circuit", () => storedCourse({ isCircuit: true, isOpen: true }), "courses[0] is both open and a circuit"],
     ["an unknown traffic level", () => storedCourse({ setup: { traffic: "jam", rivals: 1, carId: "comet" } }), "setup.traffic"],

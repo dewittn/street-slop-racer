@@ -1,18 +1,19 @@
 import text from "../../config/text/map.json";
 import type { Area, Point } from "../geo/projection";
 import { fill } from "../ui/dom";
-import type { RaceSetup, SpeedClass, TrafficLevel } from "./types";
+import type { RaceRules, RaceSetup, SpeedClass, TrafficLevel } from "./types";
 
 export type RaceStyle = Pick<RaceSetup, "traffic" | "speed">;
 export type TimeKey = TrafficLevel | `${Exclude<SpeedClass, "street">}-${TrafficLevel}`;
 export type BestTimes = Partial<Record<TimeKey, number>>;
-export type CourseResult = RaceStyle & { seconds: number; isOpen: boolean };
+export type CourseResult = RaceStyle & { seconds: number; rules: RaceRules };
 
 export type CourseDetails = {
   name: string;
   area: Area;
   isCircuit: boolean;
   isOpen: boolean;
+  usesStops: boolean;
   laps: number;
   start: Point;
   finish?: Point;
@@ -22,13 +23,16 @@ export type CourseDetails = {
   setup: RaceSetup;
 };
 
-export type SavedCourse = CourseDetails & { id: string; savedAt: string; bestTimes: BestTimes; openTimes: BestTimes };
+type TimesField = "bestTimes" | "openTimes" | "directTimes";
+export type SavedCourse = CourseDetails & Record<TimesField, BestTimes> & { id: string; savedAt: string };
 
 const STORAGE_KEY = "streetview-racer.courses";
 const FORMAT_VERSION = 1;
 export const TRAFFIC_LEVELS: readonly TrafficLevel[] = ["none", "light", "heavy"];
 export const SPEED_CLASSES: readonly SpeedClass[] = ["street", "fast", "extreme"];
 export const RACE_STYLES: readonly RaceStyle[] = SPEED_CLASSES.flatMap((speed) => TRAFFIC_LEVELS.map((traffic) => ({ speed, traffic })));
+
+const TIMES_FIELDS: Record<RaceRules, TimesField> = { route: "bestTimes", open: "openTimes", direct: "directTimes" };
 
 type Fields = Record<string, unknown>;
 
@@ -64,6 +68,7 @@ export class CourseStore {
       savedAt: this.#now().toISOString(),
       bestTimes: known?.bestTimes ?? {},
       openTimes: known?.openTimes ?? {},
+      directTimes: known?.directTimes ?? {},
     });
     this.#write([saved, ...courses.filter(({ id }) => id !== saved.id)]);
     return saved;
@@ -80,19 +85,19 @@ export class CourseStore {
     this.#write(this.list().filter((course) => course.id !== id));
   }
 
-  recordResult(id: string, { seconds, isOpen, ...style }: CourseResult): void {
+  recordResult(id: string, { seconds, rules, ...style }: CourseResult): void {
     const courses = this.list();
     const course = findCourse(courses, id);
-    const times = timesFor(course, isOpen);
+    const times = timesFor(course, rules);
     const key = timeKey(style);
     const improved = { ...times, [key]: Math.min(seconds, times[key] ?? Infinity) };
-    const updated = checkCourse({ ...course, ...(isOpen ? { openTimes: improved } : { bestTimes: improved }) });
+    const updated = checkCourse({ ...course, [TIMES_FIELDS[rules]]: improved });
     this.#write(courses.map((other) => (other.id === id ? updated : other)));
   }
 
-  bestTime(id: string, style: RaceStyle, isOpen: boolean): number | undefined {
+  bestTime(id: string, style: RaceStyle, rules: RaceRules): number | undefined {
     const course = this.list().find((candidate) => candidate.id === id);
-    return course && timesFor(course, isOpen)[timeKey(style)];
+    return course && timesFor(course, rules)[timeKey(style)];
   }
 
   #write(courses: SavedCourse[]): void {
@@ -108,8 +113,8 @@ export function timeKey({ traffic, speed }: RaceStyle): TimeKey {
   return speed === "street" ? traffic : `${speed}-${traffic}`;
 }
 
-export function timesFor({ bestTimes, openTimes }: SavedCourse, isOpen: boolean): BestTimes {
-  return isOpen ? openTimes : bestTimes;
+export function timesFor(course: SavedCourse, rules: RaceRules): BestTimes {
+  return course[TIMES_FIELDS[rules]];
 }
 
 function findCourse(courses: SavedCourse[], id: string): SavedCourse {
@@ -148,6 +153,7 @@ function readCourse(value: unknown, path: string): SavedCourse {
     area: readArea(fields.area, `${path}.area`),
     isCircuit,
     isOpen,
+    usesStops: fields.usesStops === undefined || readFlag(fields.usesStops, `${path}.usesStops`),
     laps: readPositive(fields.laps, `${path}.laps`),
     start: readPoint(fields.start, `${path}.start`),
     ...(fields.finish === undefined ? {} : { finish: readPoint(fields.finish, `${path}.finish`) }),
@@ -156,7 +162,8 @@ function readCourse(value: unknown, path: string): SavedCourse {
     raceLength: readPositive(fields.raceLength, `${path}.raceLength`),
     setup: readSetup(fields.setup, `${path}.setup`),
     bestTimes: readBestTimes(fields.bestTimes, `${path}.bestTimes`),
-    openTimes: fields.openTimes === undefined ? {} : readBestTimes(fields.openTimes, `${path}.openTimes`),
+    openTimes: readBestTimes(fields.openTimes ?? {}, `${path}.openTimes`),
+    directTimes: readBestTimes(fields.directTimes ?? {}, `${path}.directTimes`),
   };
 }
 

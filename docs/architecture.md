@@ -82,6 +82,9 @@ squares use the same path.
 | Circuit | true | false | The same, once per lap |
 | Open | false | true | Only placed checkpoints and the finish |
 
+An open course keeps its checkpoints when they're turned off. `rulesOf` in `src/course/race-rules.ts` calls that race `direct`,
+and `racedDraft` hands the planner and the race a copy without them. Best times are stored per rule: `route`, `open` or `direct`.
+
 On an open route, racers may take any street. `route.line` is only the shortest way: it sets the starting grid and is a
 hint on the map. `route.turns` is empty, and gates count from either direction. Racers are ranked by `distanceLeft`, the
 driving distance to the finish over open streets, through any checkpoints they still have to pass. The next target is

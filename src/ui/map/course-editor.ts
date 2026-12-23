@@ -1,15 +1,16 @@
 import { planRoute } from "../../course/planner";
-import type { Anchor, CourseDraft, RoutePlan } from "../../course/types";
+import { racedDraft, rulesOf } from "../../course/race-rules";
+import type { Anchor, CourseDraft, RaceRules, RoutePlan } from "../../course/types";
 import type { RoadNetwork } from "../../world/road-network";
 import settings from "../../../config/map.json";
 
 export type Tool = "start" | "checkpoint" | "finish" | "erase";
 export type CourseShape = "sprint" | "open" | "circuit";
 export type MarkerRef = { kind: "start" } | { kind: "finish" } | { kind: "checkpoint"; index: number };
-export type PlacedMarker = { ref: MarkerRef; anchor: Anchor };
+export type PlacedMarker = { ref: MarkerRef; anchor: Anchor; isSkipped: boolean };
 
 export function emptyDraft(): CourseDraft {
-  return { isCircuit: false, isOpen: false, laps: settings.defaults.laps, stops: [], closedEdges: new Set() };
+  return { isCircuit: false, isOpen: false, usesStops: true, laps: settings.defaults.laps, stops: [], closedEdges: new Set() };
 }
 
 export class CourseEditor {
@@ -24,12 +25,20 @@ export class CourseEditor {
     this.network = network;
     this.#onChange = onChange;
     this.#draft = draft;
-    this.#plan = planRoute(network, this.draft);
+    this.#plan = planRoute(network, this.raced);
     this.#tool = this.#nextTool();
   }
 
   get draft(): CourseDraft {
     return this.#draft.isCircuit ? { ...this.#draft, finish: undefined } : this.#draft;
+  }
+
+  get raced(): CourseDraft {
+    return racedDraft(this.draft);
+  }
+
+  get rules(): RaceRules {
+    return rulesOf(this.#draft);
   }
 
   get plan(): RoutePlan {
@@ -56,10 +65,11 @@ export class CourseEditor {
 
   get markers(): PlacedMarker[] {
     const { start, finish, stops } = this.draft;
+    const isSkipped = this.rules === "direct";
     return [
-      ...(start ? [{ ref: { kind: "start" } as const, anchor: start }] : []),
-      ...stops.map((anchor, index) => ({ ref: { kind: "checkpoint", index } as const, anchor })),
-      ...(finish ? [{ ref: { kind: "finish" } as const, anchor: finish }] : []),
+      ...(start ? [{ ref: { kind: "start" } as const, anchor: start, isSkipped: false }] : []),
+      ...stops.map((anchor, index) => ({ ref: { kind: "checkpoint", index } as const, anchor, isSkipped })),
+      ...(finish ? [{ ref: { kind: "finish" } as const, anchor: finish, isSkipped: false }] : []),
     ];
   }
 
@@ -72,11 +82,7 @@ export class CourseEditor {
   place(anchor: Anchor, onRouteWithin: number): void {
     if (this.#tool === "start") this.#change({ start: anchor });
     if (this.#tool === "finish") this.#change({ finish: anchor });
-    if (this.#tool === "checkpoint") {
-      const index = this.#stopIndexFor(anchor, onRouteWithin);
-      this.#change({ stops: this.#draft.stops.toSpliced(index, 0, anchor) });
-      return;
-    }
+    if (this.#tool === "checkpoint") return this.#addStop(anchor, onRouteWithin);
     this.pickTool(this.#nextTool());
   }
 
@@ -106,6 +112,10 @@ export class CourseEditor {
     if (this.#tool !== "erase") this.pickTool(this.#nextTool());
   }
 
+  setUsesStops(usesStops: boolean): void {
+    if (usesStops !== this.#draft.usesStops) this.#change({ usesStops });
+  }
+
   setLaps(laps: number): void {
     this.#change({ laps });
   }
@@ -126,6 +136,12 @@ export class CourseEditor {
     const { start, finish, isCircuit } = this.#draft;
     if (!start) return "start";
     return isCircuit || finish ? "checkpoint" : "finish";
+  }
+
+  #addStop(anchor: Anchor, onRouteWithin: number): void {
+    this.#remember();
+    if (!this.#draft.usesStops) this.#apply({ usesStops: true });
+    this.#apply({ stops: this.#draft.stops.toSpliced(this.#stopIndexFor(anchor, onRouteWithin), 0, anchor) });
   }
 
   #stopIndexFor(anchor: Anchor, onRouteWithin: number): number {
@@ -153,7 +169,7 @@ export class CourseEditor {
 
   #show(draft: CourseDraft): void {
     this.#draft = draft;
-    this.#plan = planRoute(this.network, this.draft);
+    this.#plan = planRoute(this.network, this.raced);
     this.#onChange();
   }
 }

@@ -31,8 +31,11 @@
   "saved": {
     "heading": "Your courses",
     "empty": "Courses you race are kept here.",
-    "place": "{length} in a {size} square",
-    "openPlace": "Open course, at least {length} in a {size} square",
+    "places": {
+      "route": "{length} in a {size} square",
+      "open": "Open course, at least {length} in a {size} square",
+      "direct": "Open course, checkpoints off, at least {length} in a {size} square"
+    },
     "bestTime": "Best {time}, {traffic}",
     "bestFastTime": "Best {time}, {traffic}, {speed} speed",
     "noTime": "Not finished yet",
@@ -72,6 +75,8 @@
     "itinerary": "On this course",
     "markers": { "start": "Start", "checkpoint": "Checkpoint {number}", "finish": "Finish" },
     "markerLabel": "{marker} on {street}. Drag to move it, or press Delete to remove it.",
+    "skippedMarkerLabel": "{marker} on {street}, turned off. Drag to move it, or press Delete to remove it.",
+    "checkpointsOff": "Checkpoints are off. Turn them back on under Race, or place a new one.",
     "remove": "Remove {marker}",
     "closed": "{street}, closed",
     "reopen": "Reopen {street}",
@@ -112,6 +117,11 @@
       "none": { "label": "None", "detail": "Empty streets. It's you and your rivals." },
       "light": { "label": "Light", "detail": "A few cars that stop at red lights. You don't have to." },
       "heavy": { "label": "Heavy", "detail": "Rush hour. Everyone else obeys the signals, so expect queues." }
+    },
+    "checkpointsLabel": "Checkpoints",
+    "checkpoints": {
+      "on": { "label": "On", "detail": "Everyone has to pass them in order before the finish." },
+      "off": { "label": "Off", "detail": "Only the finish counts. They stay on the course for next time." }
     },
     "speedLabel": "Speed",
     "speed": {

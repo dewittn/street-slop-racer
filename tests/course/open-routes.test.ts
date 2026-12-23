@@ -37,7 +37,7 @@ describe("rival routes on Russian Hill", () => {
   beforeAll(async () => {
     network = await loadRussianHillNetwork();
     const at = (x: number, z: number) => snapToRoad(network, { x, z }) as Anchor;
-    draft = { isCircuit: false, isOpen: true, laps: 1, start: at(-400, 300), finish: at(400, -400), stops: [at(0, 0)], closedEdges: new Set() };
+    draft = { isCircuit: false, isOpen: true, usesStops: true, laps: 1, start: at(-400, 300), finish: at(400, -400), stops: [at(0, 0)], closedEdges: new Set() };
   });
 
   test("spread out, but share the starting grid, the checkpoint and the finish", () => {

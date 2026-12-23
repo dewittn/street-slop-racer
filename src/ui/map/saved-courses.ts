@@ -1,5 +1,6 @@
 import text from "../../../config/text/map.json";
 import { RACE_STYLES, timeKey, timesFor, type SavedCourse } from "../../course/course-store";
+import { rulesOf } from "../../course/race-rules";
 import type { SettingsStore } from "../../settings/settings-store";
 import { formatDistance, type Units } from "../../settings/units";
 import { el, fill } from "../dom";
@@ -102,13 +103,14 @@ function action(label: string, onClick: () => void, className = "", isFocused = 
   });
 }
 
-function describeCourse({ raceLength, area, isOpen }: SavedCourse, units: Units): string {
+function describeCourse(course: SavedCourse, units: Units): string {
+  const { raceLength, area } = course;
   const sizes = { length: formatDistance(raceLength, units), size: formatDistance(area.size, units) };
-  return fill(isOpen ? text.saved.openPlace : text.saved.place, sizes);
+  return fill(text.saved.places[rulesOf(course)], sizes);
 }
 
 function describeTimes(course: SavedCourse): string[] {
-  const times = timesFor(course, course.isOpen);
+  const times = timesFor(course, rulesOf(course));
   const described = RACE_STYLES.flatMap(({ traffic, speed }) => {
     const seconds = times[timeKey({ traffic, speed })];
     if (seconds === undefined) return [];

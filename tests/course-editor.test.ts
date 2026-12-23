@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import type { SavedCourse } from "../src/course/course-store";
+import { CourseStore, type SavedCourse } from "../src/course/course-store";
 import { snapToRoad } from "../src/course/planner";
 import type { Anchor, RaceSetup } from "../src/course/types";
 import { CourseEditor, emptyDraft, type Tool } from "../src/ui/map/course-editor";
@@ -158,6 +158,94 @@ describe("undo", () => {
   });
 });
 
+describe("checkpoints on an open course", () => {
+  const OFF_THE_WAY = at(250, 0);
+
+  beforeEach(() => {
+    editor.setShape("open");
+    place("start", START);
+    place("finish", FINISH);
+    place("checkpoint", OFF_THE_WAY);
+  });
+
+  const skipped = () => editor.markers.map(({ isSkipped }) => isSkipped);
+  const lengthOf = () => editor.plan.route?.lapLength ?? 0;
+
+  test("turning them off races straight to the finish and keeps them on the map", () => {
+    const longWay = lengthOf();
+    expect(editor.rules).toBe("open");
+    editor.setUsesStops(false);
+    expect(editor.rules).toBe("direct");
+    expect(editor.raced.stops).toEqual([]);
+    expect(editor.plan.route?.gates.map(({ kind }) => kind)).toEqual(["start", "finish"]);
+    expect(lengthOf()).toBeLessThan(longWay);
+    expect(editor.draft.stops).toEqual([OFF_THE_WAY]);
+    expect(skipped()).toEqual([false, true, false]);
+  });
+
+  test("turning them on again, or undoing, brings the same course back", () => {
+    const longWay = lengthOf();
+    editor.setUsesStops(false);
+    editor.setUsesStops(true);
+    expect(editor.raced.stops).toEqual([OFF_THE_WAY]);
+    expect(lengthOf()).toBe(longWay);
+    editor.undo();
+    expect(editor.rules).toBe("direct");
+    editor.undo();
+    expect(editor.rules).toBe("open");
+    expect(skipped()).toEqual([false, false, false]);
+  });
+
+  test("placing a new one turns them on, and one undo takes both back", () => {
+    editor.setUsesStops(false);
+    place("checkpoint", ON_THE_WAY);
+    expect(editor.rules).toBe("open");
+    expect(editor.raced.stops).toEqual([ON_THE_WAY, OFF_THE_WAY]);
+    editor.undo();
+    expect(editor.rules).toBe("direct");
+    expect(editor.draft.stops).toEqual([OFF_THE_WAY]);
+  });
+
+  test("a marked route always uses them, and open remembers they were off", () => {
+    editor.setUsesStops(false);
+    editor.setShape("sprint");
+    expect(editor.rules).toBe("route");
+    expect(editor.raced.stops).toEqual([OFF_THE_WAY]);
+    editor.setShape("open");
+    expect(editor.rules).toBe("direct");
+  });
+
+  test("without any placed there is nothing to turn off", () => {
+    editor.remove({ kind: "checkpoint", index: 0 });
+    editor.setUsesStops(false);
+    expect(editor.rules).toBe("open");
+  });
+
+  test("a saved course opens with them still off and still there", () => {
+    const store = new CourseStore(new MemoryStorage());
+    const settings = new SettingsStore(new MemoryStorage(), "de-DE");
+    const openSession = (course?: SavedCourse) => new CourseSession({ area: AREA, network, setup: SETUP, settings, course, onChange: () => undefined });
+    const first = openSession();
+    first.editor.setShape("open");
+    for (const [tool, anchor] of [["start", START], ["finish", FINISH], ["checkpoint", OFF_THE_WAY]] as const) {
+      first.editor.pickTool(tool);
+      first.editor.place(anchor, 10);
+    }
+    const withStops = first.save(store);
+    first.editor.setUsesStops(false);
+    expect(first.isSaved).toBe(false);
+    expect(first.save(store).id).toBe(withStops.id);
+    expect(first.isSaved).toBe(true);
+
+    const second = openSession(store.list()[0]);
+    expect(store.list()).toHaveLength(1);
+    expect(second.editor.rules).toBe("direct");
+    second.editor.setUsesStops(true);
+    expect(second.editor.raced.stops).toHaveLength(1);
+    expect(second.editor.plan.route?.lapLength).toBeCloseTo(withStops.raceLength, 3);
+  });
+});
+
 describe("switching a saved course between point to point and open", () => {
   function openSession(name: string): CourseSession {
     place("start", START);
@@ -165,7 +253,7 @@ describe("switching a saved course between point to point and open", () => {
     const { draft, plan } = editor;
     if (!plan.route) throw new Error("expected a route");
     const details = toCourseDetails({ name, area: AREA, network, draft, route: plan.route, setup: SETUP });
-    const course: SavedCourse = { ...details, id: "saved", savedAt: "2026-01-01", bestTimes: {}, openTimes: {} };
+    const course: SavedCourse = { ...details, id: "saved", savedAt: "2026-01-01", bestTimes: {}, openTimes: {}, directTimes: {} };
     return new CourseSession({ area: AREA, network, setup: SETUP, settings: new SettingsStore(new MemoryStorage(), "de-DE"), course, onChange: () => undefined });
   }
 

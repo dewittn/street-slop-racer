@@ -18,6 +18,7 @@ const at = (x: number, z: number) => snapToRoad(network, { x, z }) as Anchor;
 const draft = (changes: Partial<CourseDraft>): CourseDraft => ({
   isCircuit: false,
   isOpen: false,
+  usesStops: true,
   laps: 1,
   stops: [],
   closedEdges: new Set(),

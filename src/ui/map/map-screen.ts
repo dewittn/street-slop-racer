@@ -147,6 +147,7 @@ export class MapScreen {
       onName: (name) => change((session) => { session.typedName = name; }),
       onSetup: (changes) => change((session) => { session.setup = { ...session.setup, ...changes }; }),
       onLaps: (laps) => this.#session?.editor.setLaps(laps),
+      onUsesStops: (usesStops) => this.#session?.editor.setUsesStops(usesStops),
       onSave: () => {
         this.#saveCourse();
         this.#refresh();
@@ -253,8 +254,7 @@ export class MapScreen {
     const { draft, plan, markers } = editor;
     this.#map.drawCourse(markers, draft.closedEdges, plan.route);
     this.#build.update(editor, session.doublesBackOn);
-    const { isCircuit, laps } = draft;
-    this.#setup.update({ setup, laps, isCircuit, typedName, defaultName, problem, world: this.#world, isSaved });
+    this.#setup.update({ setup, draft, typedName, defaultName, problem, world: this.#world, isSaved });
     this.#hover(this.#hoverPoint);
   }
 
@@ -329,7 +329,7 @@ export class MapScreen {
     const { area, network, setup, name, editor } = session;
     const courseId = this.#saveCourse()?.id;
     this.#refresh();
-    this.#options.onRace({ area, network, draft: editor.draft, route, setup, courseId, courseName: name });
+    this.#options.onRace({ area, network, draft: editor.raced, route, rules: editor.rules, setup, courseId, courseName: name });
   }
 
   #showSavedCourses(): void {

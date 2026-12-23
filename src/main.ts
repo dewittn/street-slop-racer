@@ -63,11 +63,11 @@ class Game {
     }
   }
 
-  #recordResult({ courseId, setup, route: { isOpen } }: RaceRequest, seconds: number): BestResult | undefined {
+  #recordResult({ courseId, setup, rules }: RaceRequest, seconds: number): BestResult | undefined {
     if (!courseId) return undefined;
     try {
-      const previous = this.#store.bestTime(courseId, setup, isOpen);
-      this.#store.recordResult(courseId, { seconds, traffic: setup.traffic, speed: setup.speed, isOpen });
+      const previous = this.#store.bestTime(courseId, setup, rules);
+      this.#store.recordResult(courseId, { seconds, traffic: setup.traffic, speed: setup.speed, rules });
       const isNew = previous === undefined || seconds < previous;
       return { seconds: isNew ? seconds : previous, isNew };
     } catch (error) {

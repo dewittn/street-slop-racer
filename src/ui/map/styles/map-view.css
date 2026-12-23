@@ -162,6 +162,11 @@
     cursor: grabbing;
   }
 
+  .course-marker.is-skipped > * {
+    filter: grayscale(1);
+    opacity: 0.55;
+  }
+
   .map-view:not(.is-building) .course-marker {
     display: none;
   }

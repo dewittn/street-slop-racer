@@ -47,12 +47,14 @@ export class CourseMarkers {
       marker.remove();
       this.#markers.delete(key);
     }
-    for (const { ref, anchor } of placed) {
+    for (const { ref, anchor, isSkipped } of placed) {
       const key = markerKey(ref);
       const { lat, lon } = projection.toLatLon(anchor);
       const marker = this.#markers.get(key) ?? this.#create(ref, projection);
       const street = streetName(network.edges[anchor.edgeId]);
-      marker.getElement().setAttribute("aria-label", fill(text.build.markerLabel, { marker: markerName(ref), street }));
+      const label = isSkipped ? text.build.skippedMarkerLabel : text.build.markerLabel;
+      marker.getElement().setAttribute("aria-label", fill(label, { marker: markerName(ref), street }));
+      marker.getElement().classList.toggle("is-skipped", isSkipped);
       if (key !== this.#draggedKey) marker.setLngLat([lon, lat]);
       if (this.#markers.has(key)) continue;
       marker.addTo(this.#map);

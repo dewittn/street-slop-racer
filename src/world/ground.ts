@@ -40,7 +40,7 @@ export class Ground {
       if (past === 0) paved = Math.max(paved, height);
       else pastEnd = Math.max(pastEnd, height);
     });
-    const isOnDeck = paved > -Infinity && (land - paved < BURIED_M || land - currentY > BURIED_M);
+    const isOnDeck = paved > -Infinity && (land - paved < BURIED_M || land - currentY > currentY - paved);
     const best = isOnDeck ? paved : land;
     return pastEnd > best + LEAST_DROP_M ? pastEnd : best;
   }

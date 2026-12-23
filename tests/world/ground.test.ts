@@ -61,6 +61,10 @@ describe("a deck and the land over it", () => {
     expect(cutting.heightAt(0, 0, 0)).toBe(0);
   });
 
+  test("a car just above a road that lies a metre below the land stays on the road", () => {
+    for (const landY of [0.95, 1.1, 1.5]) expect(on(0, landY).heightAt(0, 0, 0.1)).toBe(0);
+  });
+
   test("the road below the land can be found, and one above it isn't below", () => {
     expect(on(-5, 0).deckBelow(0, 0, 0)).toBe(-5);
     expect(on(5, 0).deckBelow(0, 0, 0)).toBeUndefined();

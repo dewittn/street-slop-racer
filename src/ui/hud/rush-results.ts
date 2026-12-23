@@ -9,11 +9,11 @@ import { button, dialog } from "./overlays";
 
 export type RushRecord = { best: RushBest; isNew: boolean };
 type Options = { score: Readonly<RushScore>; isCleared: boolean; record?: RushRecord; units: Units };
-type Actions = { onRestart: () => void; onSameCorners: () => void; onQuit: () => void };
+type Actions = { onRestart: () => void; onSameCorners: () => void; onReplay?: () => void; onQuit: () => void };
 
 const { results } = text;
 
-export function rushResults({ score, isCleared, record, units }: Options, { onRestart, onSameCorners, onQuit }: Actions): HTMLElement {
+export function rushResults({ score, isCleared, record, units }: Options, { onRestart, onSameCorners, onReplay, onQuit }: Actions): HTMLElement {
   const rows = [
     [results.corners, String(score.corners)],
     [results.distance, formatDistance(score.metres, units)],
@@ -33,6 +33,7 @@ export function rushResults({ score, isCleared, record, units }: Options, { onRe
     el("div", { class: "hud-actions" }, [
       button(results.again, onRestart, { class: "is-primary" }),
       button(results.same, onSameCorners),
+      ...(onReplay ? [button(race.results.replay, onReplay)] : []),
       button(race.results.quit, onQuit, { "data-menu-back": "" }),
     ]),
   ]);

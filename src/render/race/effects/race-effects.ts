@@ -72,6 +72,11 @@ export class RaceEffects {
     this.#debris.update(camera.position, dt);
   }
 
+  clear(): void {
+    for (const part of [this.#smoke, this.#sparks, this.#skids, this.#debris]) part.clear();
+    this.#wakes.clear();
+  }
+
   dispose(): void {
     for (const part of [this.#smoke, this.#sparks, this.#skids, this.#flames, this.#debris, this.#wind]) part.dispose();
   }

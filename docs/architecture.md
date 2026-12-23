@@ -144,6 +144,43 @@ warnings and wrecks. Your own takedowns appear on the left, because the street s
 street name at the top. A callout with `holdSeconds` stays that long. Smaller ones wait for it, and the slipstream readout
 stays hidden.
 
+## Ghosts
+
+`src/ghost/` records the player ten times a second while racing and packs it to about 95 characters a second, so a three-minute run
+takes 17,000. `GhostStore` keeps them under `streetview-racer.ghosts`, at most 1.5 million characters together, which leaves over
+half of the browser's storage free. One ghost is kept for each course, rule, traffic level and speed.
+
+- When the ghosts outgrow their share, or the browser is full, the oldest go first. `CourseStore` asks for that room before it
+  reports that a course or time couldn't be saved.
+- The ghost is the fastest *recorded* run. If the best time has no recording, the ghost can be slower than the best time.
+- The gap compares times at the same checkpoint. Open races without checkpoints compare times at the same distance left, because
+  the two runs may be on different streets.
+
+## Replays
+
+The race runs in fixed steps from seeded randomness, so the same inputs give exactly the same race. `RaceTape` therefore only
+records each frame's inputs, step count, wall-crash setting and jumps back to the course: about 21 bytes a frame, with no other work
+during the race. `tests/replay/race-tape.test.ts` proves that a re-run matches to the last digit.
+
+1. **Watch replay** makes a second `Race` and runs the tape through it, at over 100 times normal speed, in slices that leave the
+   page responsive. `FilmMaker` stores where every car was, 60 times a second, in a `Film`.
+2. `FilmView` is a `RaceView` at any moment of the film. The renderer and the audio can't tell it from a live race, so smoke, sparks,
+   damage and sounds come for free, and playback can jump anywhere.
+3. `findHighlights` lists crashes, takedowns, jumps and drifts. `Director` splits the film into shots around them. For each it tries several
+   cameras, and `ShotJudge` marks them down when a building, tree, hill, bridge deck or other car hides the player's car.
+4. `poseFor` turns a shot and a time into a camera, with no memory of earlier frames.
+
+- Anything in `src/sim` that isn't seeded, or that depends on the clock or on how often the screen refreshes, breaks replays. The
+  tape test fails when that happens.
+- The replay uses the race's own renderer and canvas, so leaving it and restarting cost no more than before. Effects that build up
+  over time have a `clear()`. After a jump, the last few seconds are run through them unseen, so skid marks, smoke and damage are
+  there.
+- Aids for the driver (road arrows, beacon, street signs over the road, speed lines, ghost) are hidden in replays and photo mode.
+  `CourseFurniture.showHints` switches the first three, so add new ones there.
+- The film exists only while the replay is open.
+- Photo mode draws the paused moment from `FreeCamera`, which stays above ground, out of buildings and within 80 m of the car. Saved
+  pictures carry the map credit.
+
 ## Rules for the code
 
 - No comments. ESLint enforces this. Name things so they aren't needed, and put quirks in `docs/`.

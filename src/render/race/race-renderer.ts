@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import look from "../../../config/race-look.json";
 import type { Route } from "../../course/types";
+import type { GhostPose } from "../../ghost/ghost-run";
 import type { StreetGuide } from "../../sim/street-guide";
 import type { RaceEvent, RaceView } from "../../sim/types";
 import type { City } from "../../world/city";
 import { CameraRig } from "./camera-rig";
 import { CarFleet } from "./cars/car-fleet";
+import { GhostCar } from "./cars/ghost-car";
 import { CourseFurniture } from "./course/course-furniture";
 import { RaceEffects } from "./effects/race-effects";
 import { SpeedLines } from "./effects/speed-lines";
@@ -21,11 +23,12 @@ export type SceneryView = {
   update(view: Pick<RaceView, "worldTime" | "brokenProps" | "player">, dt: number): void;
 };
 
-type Options = { city: City; route: Route; scenery: SceneryView; race: RaceView; guide: StreetGuide; sharpness: Sharpness };
+type Subject = { city: City; route: Route; scenery: SceneryView; race: RaceView; guide: StreetGuide; sharpness: Sharpness; ghostCarId?: string };
 
 export class RaceRenderer {
   readonly #canvas: HTMLCanvasElement;
-  readonly #race: RaceView;
+  #race: RaceView;
+  #guestCamera?: THREE.PerspectiveCamera;
   readonly #scenery: SceneryView;
   readonly #renderer: THREE.WebGLRenderer;
   readonly #scene = new THREE.Scene();
@@ -39,8 +42,9 @@ export class RaceRenderer {
   readonly #furniture: CourseFurniture;
   readonly #cameraRig: CameraRig;
   readonly #sharpness: Sharpness;
+  readonly #ghost?: GhostCar;
 
-  constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, guide, sharpness }: Options) {
+  constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, guide, sharpness, ghostCarId }: Subject) {
     this.#canvas = canvas;
     this.#sharpness = sharpness;
     this.#race = race;
@@ -60,8 +64,11 @@ export class RaceRenderer {
       this.#furniture.group,
       this.#speedLines.mesh,
     );
+    if (ghostCarId) this.#ghost = new GhostCar(ghostCarId);
     const { group: cars } = this.#fleet;
-    const nearCars = [cars, this.#effects.group, this.#furniture.group, this.#speedLines.mesh];
+    const ghosts = this.#ghost ? [this.#ghost.group] : [];
+    for (const ghost of ghosts) this.#scene.add(ghost);
+    const nearCars = [...ghosts, cars, this.#effects.group, this.#furniture.group, this.#speedLines.mesh];
     this.#surroundings = new Surroundings(this.#renderer, this.#scene, nearCars);
     this.#fleet.reflect(this.#surroundings.texture);
     this.resize();
@@ -71,15 +78,18 @@ export class RaceRenderer {
     this.#surroundings.lookAround(x, y, z);
   }
 
-  frame(dt: number, events: readonly RaceEvent[]): void {
+  frame(dt: number, events: readonly RaceEvent[], ghost?: GhostPose): void {
     const { player } = this.#race;
     const { vehicle } = player;
-    const { camera } = this.#cameraRig;
+    const camera = this.#camera;
     this.#fleet.update(this.#race, events, camera.position, dt);
-    this.#cameraRig.react(events, vehicle);
-    this.#cameraRig.update(player, this.#fleet.rigFor(player), dt);
+    if (!this.#guestCamera) {
+      this.#cameraRig.react(events, vehicle);
+      this.#cameraRig.update(player, this.#fleet.rigFor(player), dt);
+    }
+    this.#ghost?.update(ghost, vehicle, camera.position, dt);
     this.#effects.update(this.#race, events, this.#fleet, camera, dt);
-    this.#speedLines.update(vehicle.isBoosting, camera.aspect, dt);
+    this.#speedLines.update(vehicle.isBoosting && !this.#guestCamera, camera.aspect, dt);
     this.#furniture.update(this.#race, camera, dt);
     this.#scenery.update(this.#race, dt);
     this.#sky.light(this.#scene, this.#renderer);
@@ -89,6 +99,32 @@ export class RaceRenderer {
 
   keepPace(frameSeconds: number): void {
     if (this.#sharpness.watch(frameSeconds)) this.#fitPicture();
+  }
+
+  perform(race: RaceView, guestCamera?: THREE.PerspectiveCamera): void {
+    this.#race = race;
+    this.#guestCamera = guestCamera;
+    this.#furniture.showHints(!guestCamera);
+    this.clear();
+    this.resize();
+  }
+
+  clear(): void {
+    this.#fleet.clear();
+    this.#effects.clear();
+  }
+
+  get canvas(): HTMLCanvasElement {
+    return this.#canvas;
+  }
+
+  settle(seconds: number): void {
+    this.#scenery.update(this.#race, seconds);
+  }
+
+  rehearse(dt: number, events: readonly RaceEvent[]): void {
+    this.#fleet.update(this.#race, events, this.#camera.position, dt);
+    this.#effects.update(this.#race, events, this.#fleet, this.#camera, dt);
   }
 
   cycleCamera(): void {
@@ -101,8 +137,12 @@ export class RaceRenderer {
     this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, look.renderer.maxPixelRatio));
     this.#renderer.setSize(clientWidth, clientHeight, false);
     this.#fitPicture();
-    this.#cameraRig.camera.aspect = clientWidth / clientHeight;
-    this.#cameraRig.camera.updateProjectionMatrix();
+    this.#camera.aspect = clientWidth / clientHeight;
+    this.#camera.updateProjectionMatrix();
+  }
+
+  get #camera(): THREE.PerspectiveCamera {
+    return this.#guestCamera ?? this.#cameraRig.camera;
   }
 
   #fitPicture(): void {
@@ -115,6 +155,7 @@ export class RaceRenderer {
     this.#scene.remove(this.#scenery.group);
     const parts = [this.#fleet, this.#effects, this.#speedLines, this.#furniture, this.#sunlight, this.#sky, this.#picture, this.#surroundings];
     for (const part of parts) part.dispose();
+    this.#ghost?.dispose();
     this.#renderer.resetState();
     this.#renderer.dispose();
     this.#renderer.forceContextLoss();

@@ -36,6 +36,10 @@ const TIMES_FIELDS: Record<RaceRules, TimesField> = { route: "bestTimes", open: 
 
 type Fields = Record<string, unknown>;
 
+export type Companions = { makeRoom: () => boolean; forget: (courseId: string) => void };
+
+const ALONE: Companions = { makeRoom: () => false, forget: () => undefined };
+
 export class CourseStoreError extends Error {
   override name = "CourseStoreError";
 }
@@ -43,10 +47,12 @@ export class CourseStoreError extends Error {
 export class CourseStore {
   readonly #storage: Storage;
   readonly #now: () => Date;
+  readonly #companions: Companions;
 
-  constructor(storage: Storage, now: () => Date = () => new Date()) {
+  constructor(storage: Storage, now: () => Date = () => new Date(), companions: Companions = ALONE) {
     this.#storage = storage;
     this.#now = now;
+    this.#companions = companions;
   }
 
   list(): SavedCourse[] {
@@ -83,6 +89,7 @@ export class CourseStore {
 
   remove(id: string): void {
     this.#write(this.list().filter((course) => course.id !== id));
+    this.#companions.forget(id);
   }
 
   recordResult(id: string, { seconds, rules, ...style }: CourseResult): void {
@@ -104,6 +111,7 @@ export class CourseStore {
     try {
       this.#storage.setItem(STORAGE_KEY, JSON.stringify({ version: FORMAT_VERSION, courses }));
     } catch (error) {
+      if (this.#companions.makeRoom()) return this.#write(courses);
       throw new CourseStoreError(fill(text.store.blocked, { detail: describe(error) }));
     }
   }

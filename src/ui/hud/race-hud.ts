@@ -2,7 +2,8 @@ import rules from "../../../config/scoring.json";
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
 import type { RushRun } from "../../sim/rush-run";
-import type { RaceEvent, RaceView } from "../../sim/types";
+import type { Point } from "../../geo/projection";
+import type { RaceEvent, RaceView, ScoredRaceView } from "../../sim/types";
 import type { SettingsStore } from "../../settings/settings-store";
 import type { StreetGuide } from "../../sim/street-guide";
 import type { City } from "../../world/city";
@@ -13,14 +14,16 @@ import { ChainPanel } from "./chain-panel";
 import { field } from "./fields";
 import { CoursePointer, headingFor } from "./course-pointer";
 import { LeanCue } from "./lean-cue";
+import { GapReadout } from "./gap-readout";
 import { Minimap } from "./minimap";
-import { pauseMenu, resultsScreen, type Best, type MenuCallbacks } from "./overlays";
+import { pauseMenu, resultsScreen, type MenuCallbacks, type Outcome } from "./overlays";
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
 import { RushHud, rushCallout } from "./rush-hud";
 import { rushResults, type RushRecord } from "./rush-results";
 import { StreetBlade } from "./street-blade";
 import { draftReadout, StuntReadout } from "./stunt-readout";
 
+export type Rivalry = { pose?: Point; gap?: number };
 type Options = {
   city: City;
   route: Route;
@@ -29,6 +32,7 @@ type Options = {
   settings: SettingsStore;
   rush?: RushRun;
 } & MenuCallbacks;
+type RushEnding = { onSameCorners: () => void; onReplay?: () => void; record?: RushRecord };
 
 export class RaceHud {
   usesGamepad = false;
@@ -43,6 +47,7 @@ export class RaceHud {
   readonly #pointer = new CoursePointer();
   readonly #settingsPanel: SettingsPanel;
   readonly #hints = new Hints();
+  readonly #gap = new GapReadout();
   readonly #banner = new CalloutBanner();
   readonly #count = field("hud-count");
   readonly #wrongWay = field("hud-wrong-way", text.callouts.wrongWay);
@@ -68,7 +73,7 @@ export class RaceHud {
       this.#pointer.element,
       this.#minimap.element,
       this.#speed.element,
-      el("div", { class: "hud-centre" }, [this.#count.element, this.#banner.element, this.#wrongWay.element]),
+      el("div", { class: "hud-centre" }, [this.#gap.flash, this.#count.element, this.#banner.element, this.#wrongWay.element]),
       this.#drift.element,
       this.#air.element,
       this.#draft.element,
@@ -76,18 +81,21 @@ export class RaceHud {
       this.#lean.element,
       this.#hints.element,
     ]);
+    this.#timing.element.append(this.#gap.kept);
     root.append(this.#element);
   }
 
-  update(view: RaceView, events: readonly RaceEvent[], dt: number): void {
+  update(view: ScoredRaceView, events: readonly RaceEvent[], dt: number, { pose, gap }: Rivalry = {}): void {
     this.#speed.update(view, this.#options.settings.units);
     this.#standing.update(view, this.#options.route);
     this.#timing.update(view, this.#options.route);
     this.#blade.update(this.#options.guide.street, dt);
-    this.#minimap.draw(view, dt);
+    this.#minimap.draw(view, dt, pose);
     this.#updatePointer(view, dt);
     this.#hints.update(this.usesGamepad, view.phase === "racing", dt);
     this.#banner.tick(dt);
+    this.#gap.tick(dt);
+    if (gap !== undefined) this.#gap.show(gap);
     this.#updateStunts(view);
     this.#rush?.update(events);
     this.#chain.update(view.style, events, dt);
@@ -105,13 +113,18 @@ export class RaceHud {
     else if (!this.#overlay) this.#openOverlay(pauseMenu(this.#options, this.#settingsPanel.element));
   }
 
-  showResults(view: RaceView, best?: Best): void {
-    this.#finishWith(resultsScreen(view, this.#options, best));
+  showResults(view: ScoredRaceView, outcome?: Outcome): void {
+    this.#finishWith(resultsScreen(view, this.#options, outcome));
   }
 
-  showRushResults({ score, secondsLeft }: RushRun, onSameCorners: () => void, record?: RushRecord): void {
+  showRushResults({ score, secondsLeft }: RushRun, { record, ...actions }: RushEnding): void {
     const { settings, onRestart, onQuit } = this.#options;
-    this.#finishWith(rushResults({ score, isCleared: secondsLeft > 0, record, units: settings.units }, { onRestart, onSameCorners, onQuit }));
+    this.#finishWith(rushResults({ score, isCleared: secondsLeft > 0, record, units: settings.units }, { onRestart, onQuit, ...actions }));
+  }
+
+  setHidden(isHidden: boolean): void {
+    this.#element.hidden = isHidden;
+    if (!isHidden) this.#overlay?.querySelector("button")?.focus();
   }
 
   dispose(): void {

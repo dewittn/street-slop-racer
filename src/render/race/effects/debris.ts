@@ -74,6 +74,12 @@ export class Debris {
     this.mesh.instanceMatrix.needsUpdate = true;
   }
 
+  clear(): void {
+    for (const shard of this.#shards) shard.life = 0;
+    this.#busy = false;
+    this.mesh.visible = false;
+  }
+
   dispose(): void {
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();

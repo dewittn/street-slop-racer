@@ -116,6 +116,10 @@ export class SkidMarks {
     trail.darkness = darkness;
   }
 
+  clear(): void {
+    this.tick(life * 2);
+  }
+
   dispose(): void {
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();

@@ -146,7 +146,8 @@ export type RaceView = {
   readonly worldTime: number;
   readonly racers: readonly Racer[];
   readonly player: Racer;
-  readonly style: StyleView;
   readonly traffic: readonly TrafficCar[];
   readonly brokenProps: ReadonlySet<number>;
 };
+
+export type ScoredRaceView = RaceView & { readonly style: StyleView };

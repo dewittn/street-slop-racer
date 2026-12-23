@@ -7,6 +7,8 @@ import { newSeed, requestRush, type RushChoice } from "./app/rush-request";
 import { CourseStore } from "./course/course-store";
 import { RushScores } from "./course/rush-scores";
 import type { RaceRequest } from "./course/types";
+import type { Ghost } from "./ghost/ghost-run";
+import { GhostStore } from "./ghost/ghost-store";
 import { Sharpness } from "./render/race/picture/sharpness";
 import { SettingsStore } from "./settings/settings-store";
 import type { RushScore } from "./sim/rush-run";
@@ -21,8 +23,9 @@ const IS_DEMO = new URLSearchParams(location.search).has("demo");
 
 class Game {
   readonly #raceRoot = findRoot("race-screen");
-  readonly #store = new CourseStore(localStorage);
   readonly #rushScores = new RushScores(localStorage);
+  readonly #ghosts = new GhostStore(localStorage);
+  readonly #store = new CourseStore(localStorage, undefined, this.#ghosts);
   readonly #settings = new SettingsStore(localStorage, navigator.language);
   readonly #sharpness = new Sharpness();
   readonly #api = new WorldApi();
@@ -76,7 +79,8 @@ class Game {
         settings: this.#settings,
         sharpness: this.#sharpness,
         isDemo: IS_DEMO,
-        onFinish: (seconds) => this.#recordResult(request, seconds),
+        ghost: request.courseId ? this.#ghosts.find({ ...request.setup, courseId: request.courseId, rules: request.rules }) : undefined,
+        onFinish: (seconds, run) => this.#recordResult(request, seconds, run),
         onRestart,
         rush,
         onQuit: () => this.#backToMap(),
@@ -90,11 +94,12 @@ class Game {
     }
   }
 
-  #recordResult({ courseId, setup, rules }: RaceRequest, seconds: number): BestResult | undefined {
+  #recordResult({ courseId, setup, rules }: RaceRequest, seconds: number, run?: Ghost): BestResult | undefined {
     if (!courseId) return undefined;
     try {
       const previous = this.#store.bestTime(courseId, setup, rules);
       this.#store.recordResult(courseId, { seconds, traffic: setup.traffic, speed: setup.speed, rules });
+      if (run) this.#ghosts.keepIfFastest({ ...setup, courseId, rules }, run);
       const isNew = previous === undefined || seconds < previous;
       return { seconds: isNew ? seconds : previous, isNew };
     } catch (error) {

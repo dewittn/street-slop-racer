@@ -44,6 +44,18 @@ you can turn them back on for another run.
 A saved course keeps separate best times for the marked route, for open races and for open races with checkpoints off, and
 separately for each traffic level and speed.
 
+Your fastest run on a saved course is recorded. Race it again with the same rules, traffic and speed, and a see-through ghost of
+that run drives with you. At every checkpoint, or every few blocks in an open race without them, you see how far ahead (green) or
+behind (orange) you are. You can hide the ghost under **Settings**. A best time from before there were ghosts has none, so your next
+finished run becomes the ghost until you beat it.
+
+After the finish, **Watch replay** shows the whole race again, filmed like a TV broadcast: from the roadside, low behind or ahead
+of the car, from a helicopter and from beside a wheel. The marks on its timeline are crashes (orange), jumps (blue) and drifts
+(green). Click the timeline to go there.
+
+**Photo** pauses the replay and gives you a free camera. Move with W, A, S and D, go down and up with Q and E, drag to look around and
+use the wheel to zoom. On a gamepad, use the sticks, the triggers and the shoulder buttons. **Save picture** puts it in your downloads.
+
 The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on its size
 and on how busy the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.
 Courses and best times are saved in your browser.
@@ -76,6 +88,17 @@ come from **Race**, and there are no rivals. Each area keeps a best score for ev
 | Pause | Esc or P | Start |
 | Mute | M | |
 
+In a replay:
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Pause or play | Space or P | A or Start |
+| Back or ahead 10 seconds | Left and right arrows | LB and RB |
+| Slower or faster | Down and up arrows | LT and RT |
+| Next camera | C | Y |
+| Photo | F | X |
+| Leave | Esc | B |
+
 To drift, turn in and pull the e-brake above about 15 mph (25 km/h). A tap loosens the tail and a hold swings it out. Steer
 the other way to catch it. Drifts, near misses, jumps, takedowns and chains fill the boost meter.
 
@@ -91,7 +114,7 @@ Traffic you hit loses parts too, and stays damaged.
 Hitting other cars doesn't wreck you. You plough through and lose some speed, while the other car is thrown and can take more
 traffic with it.
 
-The steering gets sharper as you go faster. Steering sensitivity, miles or kilometers, and whether walls wreck cars are under **Settings**, in the pause menu and in the
+The steering gets sharper as you go faster. Steering sensitivity, miles or kilometers, whether walls wreck cars and whether the ghost shows are under **Settings**, in the pause menu and in the
 Race step.
 
 ## Racing hard
@@ -129,6 +152,8 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | `config/scoring.json` | Points and boost for drifts, near misses, jumps and chains |
 | `config/traffic.json` | How other drivers behave, and how struck cars tumble |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
+| `config/replay.json` | Replay speeds, which moments count as highlights, how long shots last and where the cameras stand |
+| `config/ghost.json` | How the ghost looks, how long runs may be and how often the gap shows |
 | `config/minimap.json` | Size and reach of the minimap, and its street signs |
 | `config/street-signs.json` | Size, reach and look of the street signs over the road |
 | `config/street-names.json` | How street names are shortened on the maps and signs |

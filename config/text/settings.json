@@ -9,5 +9,9 @@
   "wallCrashes": "Hitting a wall hard",
   "wrecks": "Wrecks the car",
   "bounces": "Bounces off",
-  "wallCrashesHint": "A wrecked car comes back on the course, starting from a stop."
+  "wallCrashesHint": "A wrecked car comes back on the course, starting from a stop.",
+  "ghost": "Ghost of your best run",
+  "ghostOn": "Show it",
+  "ghostOff": "Hide it",
+  "ghostHint": "A see-through copy of your fastest run on this course. The time gap shows either way."
 }

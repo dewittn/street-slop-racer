@@ -26,7 +26,7 @@ import { StyleChain } from "./style-chain";
 import { TakedownWatch } from "./takedowns";
 import { Traffic } from "./traffic";
 import type { TrafficDriver } from "./traffic-driver";
-import type { DriveInput, RaceEvent, RacePhase, RaceView, TrafficCar, VehicleState } from "./types";
+import type { DriveInput, RaceEvent, RacePhase, ScoredRaceView, TrafficCar, VehicleState } from "./types";
 import { NO_INPUT } from "./vehicle";
 
 export type RaceOptions = {
@@ -49,7 +49,7 @@ const { takedown } = duels;
 const ROOF_CHECK_STEPS = 12;
 const CAR_HEIGHT_M = 1.3;
 
-export class Race implements RaceView {
+export class Race implements ScoredRaceView {
   phase: RacePhase = "countdown";
   time = 0;
   worldTime = 0;

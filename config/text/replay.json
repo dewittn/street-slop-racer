@@ -1,0 +1,47 @@
+{
+  "title": "Replay",
+  "filming": "Rolling the tape",
+  "failed": "This replay couldn't be made.",
+  "controls": "Replay controls",
+  "timeline": "Position in the replay",
+  "speed": "{speed}x",
+  "actions": {
+    "back": "Back {seconds} s",
+    "pause": "Pause",
+    "play": "Play",
+    "ahead": "Ahead {seconds} s",
+    "slower": "Slower",
+    "faster": "Faster",
+    "camera": "Next camera",
+    "photo": "Photo",
+    "leave": "Leave"
+  },
+  "keys": {
+    "keyboard": { "back": "←", "pause": "Space", "ahead": "→", "slower": "↓", "faster": "↑", "camera": "C", "photo": "F", "leave": "Esc" },
+    "gamepad": { "back": "LB", "pause": "A", "ahead": "RB", "slower": "LT", "faster": "RT", "camera": "Y", "photo": "X", "leave": "B" }
+  },
+  "photo": {
+    "title": "Photo",
+    "save": "Save picture",
+    "leave": "Back to the replay",
+    "saved": "Picture saved to your downloads",
+    "failed": "The picture couldn't be saved.",
+    "fileName": "Street View Racer {date}.png",
+    "hints": [
+      { "action": "Move", "keyboard": "W A S D", "gamepad": "Left stick" },
+      { "action": "Down and up", "keyboard": "Q E", "gamepad": "LT RT" },
+      { "action": "Look", "keyboard": "Drag or arrows", "gamepad": "Right stick" },
+      { "action": "Zoom", "keyboard": "Wheel or + −", "gamepad": "LB RB" },
+      { "action": "Faster", "keyboard": "Shift", "gamepad": "L3" }
+    ],
+    "keys": { "keyboard": { "save": "Enter", "leave": "Esc" }, "gamepad": { "save": "A", "leave": "B" } }
+  },
+  "cameras": {
+    "tv": "TV",
+    "trackside": "Trackside",
+    "chase": "Low chase",
+    "lead": "Lead car",
+    "helicopter": "Helicopter",
+    "closeup": "Close-up"
+  }
+}

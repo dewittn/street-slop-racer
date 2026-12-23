@@ -12,6 +12,8 @@ export class RaceAudio {
   readonly #engine: EngineSound;
   readonly #road: RoadNoise;
   readonly #effects: Effects;
+  #distance = 0;
+  #isPaused = false;
   #isMuted = readMuted();
 
   constructor() {
@@ -37,7 +39,13 @@ export class RaceAudio {
   }
 
   setPaused(isPaused: boolean): void {
-    glide(this.#running.gain, isPaused ? 0 : 1, 0.03);
+    this.#isPaused = isPaused;
+    this.#balance(0.03);
+  }
+
+  listenFrom(metres: number): void {
+    this.#distance = metres;
+    this.#balance(0.06);
   }
 
   toggleMute(): boolean {
@@ -49,6 +57,10 @@ export class RaceAudio {
       return this.#isMuted;
     }
     return this.#isMuted;
+  }
+
+  #balance(seconds: number): void {
+    glide(this.#running.gain, this.#isPaused ? 0 : 1 / (1 + this.#distance / audio.halfVolumeM), seconds);
   }
 
   dispose(): void {

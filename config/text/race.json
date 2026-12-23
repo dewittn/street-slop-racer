@@ -28,6 +28,7 @@
     "offCourseDetail": "Follow the arrow to the next checkpoint",
     "seconds": 2.6
   },
+  "gap": { "label": "vs your best" },
   "labels": {
     "position": "Position",
     "lap": "Lap",
@@ -119,6 +120,7 @@
     "bestChain": "Best chain",
     "chainValue": "{multiplier}, {points}",
     "styleScore": "Style score",
+    "replay": "Watch replay",
     "restart": "Race again",
     "quit": "Back to map"
   }

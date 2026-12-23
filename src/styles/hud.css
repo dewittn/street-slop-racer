@@ -1,6 +1,7 @@
 .hud {
   --hud-shadow: 0 2px 0 rgb(0 0 0 / 0.55), 0 0 12px rgb(0 0 0 / 0.55);
   --hud-edge: clamp(14px, 2.2vw, 32px);
+  --hud-below-blade: calc(var(--hud-edge) + clamp(58px, 5.6vw, 78px));
   --hud-map-size: clamp(220px, min(23vw, 36vh), 400px);
   position: absolute;
   inset: 0;
@@ -154,7 +155,7 @@
 
 .hud-pointer {
   position: absolute;
-  top: calc(var(--hud-edge) + clamp(58px, 5.6vw, 78px));
+  top: var(--hud-below-blade);
   left: 50%;
   translate: -50% 0;
   display: grid;
@@ -232,12 +233,12 @@
 }
 
 .hud.has-pointer .hud-centre {
-  top: 31%;
+  top: max(31%, calc(var(--hud-below-blade) + clamp(62px, 5.6vw, 80px) + 24px));
 }
 
 .hud-centre {
   position: absolute;
-  top: 17%;
+  top: max(17%, var(--hud-below-blade));
   left: 0;
   right: 0;
   display: flex;
@@ -245,6 +246,35 @@
   align-items: center;
   gap: var(--space-s);
   text-align: center;
+}
+
+.hud-gap {
+  font-size: 1.5rem;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.hud-gap span {
+  margin-left: 0.45em;
+  font-size: 0.6em;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.hud-gap[data-side="ahead"] b {
+  color: var(--color-ahead);
+}
+
+.hud-gap[data-side="behind"] b {
+  color: var(--color-detour-orange);
+}
+
+.hud-gap--flash {
+  padding: 0.2rem 1.1rem 0;
+  background: rgb(23 25 28 / 0.72);
+  border-radius: 999px;
+  font-size: clamp(1.8rem, 3vw, 2.7rem);
 }
 
 .hud-count,

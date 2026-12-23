@@ -20,6 +20,7 @@ export class CourseFurniture {
   readonly #guide?: RoadGuide;
   readonly #beacon: TargetBeacon;
   readonly #signs: StreetSigns;
+  #hasHints = true;
 
   constructor(route: Route, city: City, guide: StreetGuide) {
     const profile = new RouteProfile(route, city.ground);
@@ -36,9 +37,17 @@ export class CourseFurniture {
     this.group.add(this.#guide.mesh);
   }
 
+  showHints(isShown: boolean): void {
+    this.#hasHints = isShown;
+    this.#beacon.mesh.visible = isShown;
+    this.#signs.group.visible = isShown;
+    if (this.#guide) this.#guide.mesh.visible = isShown;
+  }
+
   update(race: RaceView, camera: THREE.PerspectiveCamera, dt: number): void {
-    this.#signs.update(race.player, camera, dt);
     this.#arches.update(race.player, dt);
+    if (!this.#hasHints) return;
+    this.#signs.update(race.player, camera, dt);
     this.#guide?.update(race.player, dt);
     this.#beacon.update(race.player, dt);
   }

@@ -98,6 +98,12 @@ export class CarFleet {
     this.#shadows.commit();
   }
 
+  clear(): void {
+    for (const rig of this.#racerRigs.values()) rig.damage.repair();
+    this.#trafficRigs.clear();
+    this.#yard.loose.clear();
+  }
+
   dispose(): void {
     for (const batch of this.#bodies.values()) batch.dispose();
     for (const batch of this.#wheels.values()) batch.dispose();
@@ -225,19 +231,10 @@ export class CarFleet {
   }
 
   #drawWheels(rig: CarRig): void {
-    const { radius, width, trackX, frontZ, rearZ, style } = rig.spec.wheel;
-    const batch = this.#wheels.get(style);
+    const batch = this.#wheels.get(rig.spec.wheel.style);
     if (!batch) return;
-    this.#scale.set(width, radius, radius);
     for (let i = 0; i < WHEELS_PER_CAR; i++) {
-      if (!rig.damage.hasWheel(i)) continue;
-      const side = i % 2 === 0 ? 1 : -1;
-      const isFront = i < 2;
-      const outwards = side === 1 ? 0 : Math.PI;
-      this.#euler.set(-rig.spin * side, outwards - (isFront ? rig.steer : 0), 0);
-      this.#place.set(side * trackX, radius, isFront ? frontZ : rearZ);
-      this.#matrix.compose(this.#place, this.#turn.setFromEuler(this.#euler), this.#scale);
-      batch.add(this.#matrix.premultiply(rig.chassis));
+      if (rig.damage.hasWheel(i)) batch.add(rig.placeWheel(i, this.#matrix));
     }
   }
 }

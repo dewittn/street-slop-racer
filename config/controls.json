@@ -35,6 +35,30 @@
     },
     "rumble": { "weakRatio": 0.6 }
   },
+  "replay": {
+    "keyboard": {
+      "pause": ["Space", "KeyP"],
+      "back": ["ArrowLeft", "KeyA"],
+      "ahead": ["ArrowRight", "KeyD"],
+      "slower": ["ArrowDown", "KeyS"],
+      "faster": ["ArrowUp", "KeyW"],
+      "camera": ["KeyC"],
+      "photo": ["KeyF"],
+      "leave": ["Escape"]
+    },
+    "gamepad": { "pause": [0, 9], "back": [14, 4], "ahead": [15, 5], "slower": [13, 6], "faster": [12, 7], "camera": [3], "photo": [2], "leave": [1] }
+  },
+  "photo": {
+    "keyboard": {
+      "move": { "forward": ["KeyW"], "back": ["KeyS"], "left": ["KeyA"], "right": ["KeyD"], "up": ["KeyE"], "down": ["KeyQ"] },
+      "look": { "left": ["ArrowLeft"], "right": ["ArrowRight"], "up": ["ArrowUp"], "down": ["ArrowDown"] },
+      "zoom": { "in": ["Equal", "NumpadAdd"], "out": ["Minus", "NumpadSubtract"] },
+      "fast": ["ShiftLeft", "ShiftRight"],
+      "save": ["Enter"],
+      "leave": ["Escape", "KeyF"]
+    },
+    "gamepad": { "moveAxes": [0, 1], "lookAxes": [2, 3], "up": 7, "down": 6, "zoomIn": 5, "zoomOut": 4, "fast": 10, "save": [0], "leave": [1, 2] }
+  },
   "menu": {
     "confirm": [0],
     "back": [1],

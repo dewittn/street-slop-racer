@@ -74,6 +74,7 @@ A race against the clock that needs no course. Pick an area, then press **Play S
 - Corners get farther apart and the time gets tighter. The run ends when the clock hits zero.
 - Cross a corner flat out for 2 extra seconds and 200 points. Near misses and drifts multiply the points for the next corner, up to
   three times. A wreck loses the multiplier.
+- Style chains count too. Each one you bank adds its points to your score, so corners keep you alive and stunts win the record.
 
 **New corners** starts over somewhere else, and **Same corners again** lets you beat the run you just had. To choose where you
 start, put down a start marker and press **Street Rush** under **Race**. Closed streets stay closed. The car, speed and traffic

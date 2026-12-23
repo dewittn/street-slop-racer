@@ -54,6 +54,15 @@ describe("the clock and the score", () => {
     expect(run.multiplier).toBe(1);
   });
 
+  test("a banked chain adds its points, and a lost one doesn't", () => {
+    const run = new RushRun(PLAN, "fast");
+    const chain = { type: "chain-end", moves: 3, multiplier: 3, score: 1350, boost: 0.1 } as const;
+    run.follow(at(1), [{ ...chain, isBanked: false }]);
+    expect(run.score.points).toBe(0);
+    run.follow(at(2), [{ ...chain, isBanked: true }]);
+    expect(run.score.points).toBe(1350);
+  });
+
   test("the multiplier has a limit, and the player's own wreck loses it", () => {
     const run = new RushRun(PLAN, "fast");
     const wreck = { type: "crash", isWreck: true, isPlayer: true } as RaceEvent;

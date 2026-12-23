@@ -141,6 +141,7 @@ work as they do in open races. The same seed always gives the same corners.
   run with `time-up`. The race itself knows nothing about the clock.
 - The time for a leg is a predicted driving time multiplied by a slack that shrinks from 1.8 to 0.45 over the first nine corners. The
   prediction counts turns as well as distance, because turns cost more time than anything else.
+- Corners give time, and a banked style chain adds its points to the score. A chain still running when time is up is lost.
 - Scores are in `streetview-racer.rush`, apart from the saved courses.
 
 After changing `clock` in `config/rush.json`, let the autopilot play several seeds at each speed. With the current values it lasts 4 to

@@ -30,6 +30,7 @@ export class RushRun {
     this.#passTime(view);
     const news = events.flatMap((event) => {
       this.#raiseMultiplier(event);
+      if (event.type === "chain-end" && event.isBanked) this.#score.points += event.score;
       if (event.type === "gate") return [this.#reachCorner(view.player.vehicle)];
       return event.type === "finish" ? [] : [event];
     });

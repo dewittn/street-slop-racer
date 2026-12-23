@@ -329,7 +329,7 @@
   text-shadow: none;
 }
 
-.hud.is-paused :is(.hud-centre, .hud-stunt, .hud-chain, .hud-hints),
+.hud.is-paused :is(.hud-centre, .hud-stunt, .hud-chain, .hud-lean, .hud-hints),
 .hud.is-finished > :not(.hud-overlay) {
   visibility: hidden;
 }

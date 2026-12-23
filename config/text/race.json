@@ -64,6 +64,7 @@
     "lost": "CHAIN LOST",
     "endedSeconds": 1.6
   },
+  "lean": { "left": "← {name}", "right": "{name} →" },
   "slipstream": {
     "label": "SLIPSTREAM",
     "building": "{percent}%",

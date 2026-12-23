@@ -11,6 +11,7 @@ import { CalloutBanner, calloutFor } from "./callouts";
 import { ChainPanel } from "./chain-panel";
 import { field } from "./fields";
 import { CoursePointer, headingFor } from "./course-pointer";
+import { LeanCue } from "./lean-cue";
 import { Minimap } from "./minimap";
 import { pauseMenu, resultsScreen, type Best, type MenuCallbacks } from "./overlays";
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
@@ -38,6 +39,7 @@ export class RaceHud {
   readonly #air = new StuntReadout(text.callouts.flying);
   readonly #draft = new StuntReadout(text.slipstream.label);
   readonly #chain = new ChainPanel();
+  readonly #lean = new LeanCue();
   #overlay: HTMLElement | undefined;
   #hasResults = false;
 
@@ -60,6 +62,7 @@ export class RaceHud {
       this.#air.element,
       this.#draft.element,
       this.#chain.element,
+      this.#lean.element,
       this.#hints.element,
     ]);
     root.append(this.#element);
@@ -76,6 +79,7 @@ export class RaceHud {
     this.#banner.tick(dt);
     this.#updateStunts(view);
     this.#chain.update(view.style, events, dt);
+    this.#lean.update(view, events, dt);
     for (const event of events) this.#handle(event);
     this.#count.show(view.phase === "countdown");
     const { isGoingWrongWay, courseAlert } = view.player;

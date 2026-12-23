@@ -104,7 +104,8 @@ The rules live in `src/sim/`, tuned by `config/duels.json` and `chain` in `confi
 - A knocked rival loses its helm as well as its grip (`takedown.daze`). Without that, its autopilot steers it back within a
   metre or two and it never reaches the wall.
 - `slipstream.ts` fills `VehicleState.slipstream`: up to 1 while drafting, above 1 during a slingshot.
-- `lean-watch.ts` decides which pushy rival leans on the player, and `Autopilot` does the driving.
+- `lean-watch.ts` decides which pushy rival leans on the player, and `Autopilot` does the driving. The `horn` event starts both
+  warnings: the honk, and the rival's name in `src/ui/hud/lean-cue.ts`.
 - `style-chain.ts` only listens to the race's own events. To let something new count towards a chain, emit an event for it and
   add it to `moveFrom`.
 

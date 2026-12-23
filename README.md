@@ -87,8 +87,8 @@ Swerve into a rival next to a wall. A solid hit throws it sideways and leaves it
 a wall or a car in traffic wrecks it. That's a takedown: half a boost meter and a short slow-motion beat. A light touch does
 nothing. You can't wreck in the second and a half after a takedown. Takedowns also work when walls only bounce your own car.
 
-Most rivals drive clean. Dot and Big Lou lean on you when you're beside them. They honk first, only one does it at a time, and
-they leave you alone when you're slow or just back on the course.
+Most rivals drive clean. Dot and Big Lou lean on you when you're beside them. They honk first, and their name shows on the
+side they're coming from. Only one does it at a time, and they leave you alone when you're slow or just back on the course.
 
 ### Slipstream
 

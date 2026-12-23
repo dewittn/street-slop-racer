@@ -42,6 +42,29 @@
   font-size: clamp(2.8rem, 5vw, 4.6rem);
 }
 
+.hud-lean {
+  position: absolute;
+  top: 51.8%;
+  padding: 0.15rem 0.7rem;
+  background: var(--color-detour-orange);
+  border-radius: 999px;
+  color: var(--color-asphalt);
+  font-size: min(1.7vw, 2.6vh);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+.hud-lean[data-side="left"] {
+  right: 63%;
+}
+
+.hud-lean[data-side="right"] {
+  left: 63%;
+}
+
 .hud-chain {
   position: absolute;
   left: 63%;

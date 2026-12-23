@@ -3,6 +3,7 @@ import type { RaceLook } from "../../mood";
 import { Bloom } from "./bloom";
 import { Fullscreen, SOUND_COLOR } from "./fullscreen";
 import { Occlusion } from "./occlusion";
+import { WET_STREET_COLOR, WET_STREET_INPUTS, WetStreets } from "./wet-streets";
 
 const DEVELOP = `
 varying vec2 vUv;
@@ -17,6 +18,9 @@ uniform float trueHue;
 uniform float saturation;
 uniform float vignette;
 uniform vec3 balance;
+#ifdef WET
+${WET_STREET_INPUTS}
+#endif
 #include <common>
 #include <tonemapping_pars_fragment>
 ${SOUND_COLOR}
@@ -46,6 +50,9 @@ void main() {
   float inSun = smoothstep( sunlit.x, sunlit.y, luminance( color ) );
   float open = mix( openness(), 1.0, inSun * 0.6 );
   color *= mix( 1.0, open, clamp( scene.a, 0.0, 1.0 ) );
+  #ifdef WET
+${WET_STREET_COLOR}
+  #endif
   color = mix( color, halo, glowShare );
   vec2 fromMiddle = vUv - 0.5;
   color *= balance * ( 1.0 - vignette * dot( fromMiddle, fromMiddle ) * 2.0 );
@@ -63,14 +70,17 @@ export class Picture {
   readonly #exposed: THREE.WebGLRenderTarget;
   readonly #occlusion: Occlusion;
   readonly #bloom: Bloom;
+  readonly #wetStreets?: WetStreets;
   readonly #develop: THREE.ShaderMaterial;
 
-  constructor({ renderer, grade, bloom, occlusion }: RaceLook) {
+  constructor({ renderer, grade, bloom, occlusion, haze }: RaceLook, isWet: boolean) {
     const depthTexture = new THREE.DepthTexture(1, 1, THREE.FloatType);
     this.#exposed = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: renderer.samples, depthTexture });
     this.#occlusion = new Occlusion(this.#screen, depthTexture);
     this.#bloom = new Bloom(this.#screen, bloom);
-    this.#develop = this.#screen.material(DEVELOP, {
+    if (isWet) this.#wetStreets = new WetStreets(this.#screen, this.#exposed, haze.color);
+    const uniforms = {
+      mirrored: { value: this.#wetStreets?.texture ?? null },
       exposed: { value: this.#exposed.texture },
       glow: { value: this.#bloom.texture },
       shade: { value: this.#occlusion.texture },
@@ -83,12 +93,14 @@ export class Picture {
       saturation: { value: grade.saturation },
       vignette: { value: grade.vignette },
       balance: { value: new THREE.Vector3().fromArray(grade.balance) },
-    });
+    };
+    this.#develop = this.#screen.material(DEVELOP, uniforms, { defines: isWet ? { WET: 1 } : {} });
   }
 
   resize(width: number, height: number): void {
     this.#exposed.setSize(width, height);
     this.#occlusion.resize(width, height);
+    this.#wetStreets?.resize(width, height);
     this.#bloom.resize(width, height);
     this.#develop.uniforms.shadeTexel.value.set(2 / width, 2 / height);
   }
@@ -102,12 +114,14 @@ export class Picture {
     renderer.setRenderTarget(this.#exposed);
     renderer.render(scene, camera);
     this.#occlusion.draw(renderer, camera);
+    this.#wetStreets?.draw(renderer, camera);
     this.#bloom.draw(renderer, this.#exposed);
     this.#screen.draw(renderer, this.#develop, null);
   }
 
   dispose(): void {
     this.#occlusion.dispose();
+    this.#wetStreets?.dispose();
     this.#bloom.dispose();
     this.#exposed.depthTexture?.dispose();
     this.#exposed.dispose();

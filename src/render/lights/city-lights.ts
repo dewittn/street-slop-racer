@@ -1,8 +1,8 @@
 import { Color, Vector3, type IUniform, type Matrix4, type MeshStandardMaterial, type Texture } from "three";
 import settings from "../../../config/city-lights.json";
 import type { LightsLook } from "../mood";
-import { LampGrid } from "./lamp-grid";
-import { LIGHT_INPUTS, STREET_LIGHT } from "./light-shaders";
+import { LAMP_SLOTS, LampGrid } from "./lamp-grid";
+import { lightInputs, STREET_LIGHT } from "./light-shaders";
 
 type Compile = MeshStandardMaterial["onBeforeCompile"];
 
@@ -12,6 +12,7 @@ export class CityLights {
     lampGrid: { value: this.grid.texture as Texture },
     lampTones: { value: settings.lampTones.map((hex) => new Color(hex)) },
     lampPower: { value: 0 },
+    rain: { value: 0 },
     beamAt: { value: new Vector3() },
     beamAhead: { value: new Vector3(0, 0, -1) },
     beamRight: { value: new Vector3(1, 0, 0) },
@@ -35,19 +36,20 @@ export class CityLights {
     roomShare.value = look?.windows.share ?? 0;
     shopPower.value = look?.shops.power ?? 0;
     signPower.value = look?.shops.signs ?? 0;
+    this.uniforms.rain.value = look?.rain ?? 0;
     this.uniforms.beamLight.value.setScalar(0);
   }
 
-  illuminate<T extends MeshStandardMaterial>(material: T): T {
+  illuminate<T extends MeshStandardMaterial>(material: T, lampsSeen = LAMP_SLOTS): T {
     const recipe = material.customProgramCacheKey();
     const compile: Compile = material.onBeforeCompile;
-    material.customProgramCacheKey = () => `${recipe}|${this.#look ? "lit" : "unlit"}`;
+    material.customProgramCacheKey = () => `${recipe}|${this.#look ? `lit by ${lampsSeen}` : "unlit"}`;
     material.onBeforeCompile = (shader, renderer) => {
       compile.call(material, shader, renderer);
       if (!this.#look) return;
       Object.assign(shader.uniforms, this.uniforms);
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", LIGHT_INPUTS)
+        .replace("#include <common>", lightInputs(lampsSeen))
         .replace("#include <lights_fragment_maps>", STREET_LIGHT);
     };
     return material;

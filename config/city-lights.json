@@ -27,6 +27,10 @@
     "garage-entry": { "share": 0.35, "power": 0.4 },
     "garage": { "share": 0.12, "power": 0.25 }
   },
+  "rain": {
+    "damp": 0.5, "puddles": [0.98, 1.16], "puddleScale": [0.037, 0.031], "darkens": 0.3,
+    "mirror": { "steps": 20, "firstM": 0.35, "growth": 1.36, "thicknessM": 0.8, "leastShare": 0.08, "mostShare": 0.72, "brightest": 8, "taps": 7, "smearTall": 0.05, "smearWide": 0.007 }
+  },
   "beam": { "halfGapM": 0.6, "nearM": 1.2, "halfPowerM": 48, "reachM": 240, "spread": 0.42, "focus": 0.14, "cutoff": [0.045, -0.015], "spill": 0.07, "wrap": 0.6 },
   "beamPool": { "aheadM": 15, "halfWidthM": 3.4, "behindM": 4.2, "liftM": 0.07 }
 }

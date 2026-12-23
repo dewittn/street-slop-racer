@@ -63,6 +63,7 @@ export function buildCityView(city: City, closedEdges: ReadonlySet<number>, star
     light(look) {
       lights.use(look);
       props.light(look);
+      boundary.shine(look?.barrier ?? 1);
     },
     update({ worldTime, brokenProps, player }, dt) {
       stream.advance(player.vehicle, look.stream.budgetMs);

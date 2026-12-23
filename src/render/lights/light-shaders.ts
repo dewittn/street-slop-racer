@@ -4,13 +4,15 @@ import { LAMP_SLOTS } from "./lamp-grid";
 const { lampGrid, beam, lampTones } = settings;
 const float = (value: number): string => value.toFixed(5);
 
-export const LIGHT_INPUTS = `#include <common>
+export const lightInputs = (lampsSeen: number): string => `#include <common>
 #define CITY_LIT
+#define LAMPS_SEEN ${lampsSeen}
 #define LAMP_CELL_M ${float(lampGrid.cellM)}
 #define LAMP_REACH_M ${float(lampGrid.reachM)}
 uniform highp sampler2D lampGrid;
 uniform vec3 lampTones[ ${lampTones.length} ];
 uniform float lampPower;
+uniform float rain;
 uniform vec3 beamAt;
 uniform vec3 beamAhead;
 uniform vec3 beamRight;
@@ -21,7 +23,7 @@ vec3 lampsAt( vec3 at, vec3 front ) {
 	ivec2 slot = ivec2( mod( home, ${float(lampGrid.cellsPerSide)} ) );
 	vec2 here = at.xz - home * LAMP_CELL_M;
 	vec3 total = vec3( 0.0 );
-	for ( int i = 0; i < ${LAMP_SLOTS}; i ++ ) {
+	for ( int i = 0; i < LAMPS_SEEN; i ++ ) {
 		vec4 lamp = texelFetch( lampGrid, ivec2( slot.x * ${LAMP_SLOTS} + i, slot.y ), 0 );
 		if ( lamp.w < 0.5 ) break;
 		vec3 towards = vec3( lamp.x - here.x, lamp.y - at.y, lamp.z - here.y );
@@ -29,7 +31,7 @@ vec3 lampsAt( vec3 at, vec3 front ) {
 		float edge = 1.0 - gapSquared / ( LAMP_REACH_M * LAMP_REACH_M );
 		if ( edge <= 0.0 || towards.y <= 0.0 ) continue;
 		vec3 ray = towards * inversesqrt( gapSquared + 0.01 );
-		float wide = pow( max( ray.y, 0.22 ), - 1.25 ) * smoothstep( 0.05, 0.34, ray.y );
+		float wide = 1.0 / max( ray.y, 0.2 ) * smoothstep( 0.05, 0.34, ray.y );
 		float facing = max( dot( front, ray ) * 0.86 + 0.14, 0.0 );
 		total += lampTones[ int( lamp.w ) - 1 ] * ( fract( lamp.w ) * 2.0 * edge * edge * wide * facing * 60.0 / ( gapSquared + 24.0 ) );
 	}

@@ -50,7 +50,7 @@ export class RaceRenderer {
     this.#scene.fog = installHaze(mood.look);
     this.#sky = new Sky(mood);
     this.#sunlight = new Sunlight(mood.look);
-    this.#picture = new Picture(mood.look);
+    this.#picture = new Picture(mood.look, (mood.lights?.rain ?? 0) > 0);
     this.#sky.light(this.#scene, this.#renderer);
     this.#fleet = new CarFleet(race, city, mood.look, scenery.lights);
     this.#effects = new RaceEffects(city, race, mood.look, scenery.lights);

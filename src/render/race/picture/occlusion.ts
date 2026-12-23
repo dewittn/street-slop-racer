@@ -4,7 +4,7 @@ import type { Fullscreen } from "./fullscreen";
 
 const { occlusion } = look;
 
-const VIEW_POSITION = `
+export const VIEW_POSITION = `
 uniform sampler2D depthMap;
 uniform vec2 lens;
 uniform vec2 range;

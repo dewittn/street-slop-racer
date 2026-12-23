@@ -31,6 +31,8 @@
     },
     "lights": {
       "lamps": { "power": 1.1, "glow": { "sizeM": 0.8, "leastAngle": 0.0022, "power": 9 } },
+      "rain": 0,
+      "barrier": 0.8,
       "windows": { "power": 1.3, "share": 0.55 },
       "shops": { "power": 3.2, "signs": 0.55 },
       "signals": { "sizeM": 0.55, "leastAngle": 0.0024, "power": 1.6 },
@@ -47,7 +49,7 @@
       "sun": { "heading": 205, "elevation": 42, "color": "#93b0ff", "intensity": 0.5 },
       "sky": {
         "sunGlare": 5,
-        "environmentIntensity": 1.7,
+        "environmentIntensity": 2.1,
         "environmentColorfulness": 0.9,
         "surroundings": { "facades": [0.04, 0.033, 0.033], "street": [0.03, 0.026, 0.024] }
       },
@@ -73,7 +75,9 @@
       "stars": 0.55
     },
     "lights": {
-      "lamps": { "power": 4.2, "glow": { "sizeM": 1.1, "leastAngle": 0.0024, "power": 14 } },
+      "lamps": { "power": 5.4, "glow": { "sizeM": 1.1, "leastAngle": 0.0024, "power": 14 } },
+      "rain": 0.9,
+      "barrier": 0.42,
       "windows": { "power": 1.5, "share": 1 },
       "shops": { "power": 4, "signs": 1.5 },
       "signals": { "sizeM": 0.8, "leastAngle": 0.0028, "power": 2.2 },

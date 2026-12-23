@@ -22,6 +22,15 @@ describe("moods", () => {
     expect(toSunDirection(moodFor("sunset").look.sun).y).toBeLessThan(toSunDirection(usual.sun).y / 2);
     expect(moodFor("night").look.sun.intensity).toBeLessThan(usual.sun.intensity / 5);
   });
+
+  test("the city is lit a little at sunset and fully at night, when the streets are wet", () => {
+    const [sunset, night] = [moodFor("sunset").lights, moodFor("night").lights];
+    expect(moodFor("afternoon").lights).toBeUndefined();
+    expect(sunset?.windows.share).toBeLessThan(night?.windows.share ?? 0);
+    expect(sunset?.lamps.power).toBeLessThan(night?.lamps.power ?? 0);
+    expect(sunset?.rain).toBe(0);
+    expect(night?.rain).toBeGreaterThan(0);
+  });
 });
 
 describe("changing settings", () => {

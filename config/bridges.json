@@ -8,6 +8,7 @@
   "solidBelowM": 2.6,
   "openHighway": { "leastRunM": 500, "signalReachM": 25 },
   "carriageway": { "leastLaneM": 2.7, "leastWidthM": 5.6, "fitShare": 0.75 },
+  "ramps": { "openShare": 0.5, "fullShare": 0.85, "leastRise": 0.4, "fullAboveM": 3 },
   "barriers": {
     "sampleM": 4,
     "longestPieceM": 24,

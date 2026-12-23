@@ -132,6 +132,9 @@ on the outside of the kerb, so the road ahead stays clear. Streets that cross ta
 - `planBarriers` makes one plan, `city.barriers`, from the outline of all highway and bridge surfaces at the same level.
   Collision walls and the drawing both read it, so they can't drift apart. It opens only where roads really join or cross,
   at tunnel mouths, and next to the edge of the map.
+- Ramps are open at the street end. `RampWalls` lets the barrier start halfway and build up to full height near the highway, tuned by
+  `ramps` in `config/bridges.json`. Where a ramp is off the ground it keeps a rail, which starts low and grows with the ramp. A ramp
+  between two highways stays closed all the way.
 - Highway carriageways that overlap in the map data are drawn narrower, with a median between them.
 - A car in the air stays below any bridge over its road. `stayUnderDecks` bends its climb before it gets there, unless it's
   high enough to clear the whole bridge. The chase camera sinks below the deck in the same way (`highestEye`).

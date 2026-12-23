@@ -61,7 +61,8 @@ function addPiece(builder: MeshBuilder, piece: Piece): void {
   sweep(builder, piece, outline);
   if (isFirst) cap(builder, from, to, outline);
   if (isLast) cap(builder, to, from, outline);
-  if (from.post.isRaised && to.post.isRaised) addRail(builder, piece);
+  const isFullHeight = Math.min(from.post.rise, to.post.rise) === 1;
+  if (from.post.isRaised && to.post.isRaised && isFullHeight) addRail(builder, piece);
 }
 
 function addRail(builder: MeshBuilder, piece: Piece): void {
@@ -109,7 +110,7 @@ function cap(builder: MeshBuilder, end: Section, inner: Section, outline: readon
 }
 
 function corner(builder: MeshBuilder, { post, outX, outZ }: Section, [out, rise]: Corner): number {
-  return builder.vertex(post.x + outX * out, post.y + rise, post.z + outZ * out);
+  return builder.vertex(post.x + outX * out, post.y + (rise > 0 ? rise * post.rise : rise), post.z + outZ * out);
 }
 
 function addEndWall(builder: MeshBuilder, { a, b, foot, top, dirX, dirZ }: EndWall): void {

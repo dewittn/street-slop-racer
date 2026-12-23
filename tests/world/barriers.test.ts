@@ -56,6 +56,35 @@ describe("a ramp that joins a highway", () => {
   });
 });
 
+describe("a ramp that comes from a street", () => {
+  const joined = { x: 0, z: 0, node: 5 };
+  const corner = { x: -400, z: 100, node: 3 };
+  const city = flatCity(
+    [
+      way(1, MOTORWAY, [{ x: -450, z: 0, node: 1 }, joined, { x: 450, z: 0, node: 2 }]),
+      way(2, RAMP, [corner, { x: -90, z: 24, node: 4 }, joined]),
+      way(3, STREET, [{ x: -400, z: 300, node: 6 }, corner, { x: -400, z: 160, node: 7 }]),
+    ],
+    [],
+  );
+  const { id } = city.network.edges.find(({ kind }) => kind === "motorway_link")!;
+  const { line, halfWidth } = city.network.edges[id];
+  const isShutAt = (s: number) => isShut(city, line.offsetAt(s, halfWidth + 6), line.at(s));
+
+  test("is open at the street end and shut near the highway", () => {
+    expect([20, 60, 120, 180].map(isShutAt)).toEqual([false, false, false, false]);
+    expect([260, 320, 370].map(isShutAt)).toEqual([true, true, true]);
+  });
+
+  test("has a barrier that builds up towards the highway", () => {
+    const posts = city.barriers.runs.flatMap(({ posts }) => posts).filter((post) => post.rise < 1);
+    const byPlace = posts.map((post) => ({ s: line.nearest(post).s, rise: post.rise })).sort((a, b) => a.s - b.s);
+    expect(byPlace.length).toBeGreaterThan(3);
+    expect(byPlace[0].rise).toBeLessThan(0.5);
+    expect(byPlace.at(-1)!.rise).toBeGreaterThan(byPlace[0].rise + 0.3);
+  });
+});
+
 describe("a street that crosses a highway at the same level", () => {
   const crossing = { x: 0, z: 0, node: 5 };
   const city = flatCity(

@@ -124,27 +124,27 @@
 
 .hud-blade {
   position: absolute;
-  bottom: -8px;
+  top: var(--hud-edge);
   left: 50%;
   translate: -50% 0;
   width: max-content;
-  max-width: calc(100% + var(--hud-edge) * 2);
+  max-width: min(46vw, 620px);
 }
 
 .hud-blade-plate {
-  padding: 3px;
+  padding: 5px;
   background: var(--color-sign-green);
   border-radius: var(--radius-sign);
-  box-shadow: 0 3px 12px rgb(0 0 0 / 0.4);
+  box-shadow: 0 5px 18px rgb(0 0 0 / 0.4);
 }
 
 .hud-blade-name {
   display: block;
   overflow: hidden;
-  padding: 0.1rem var(--space-s);
-  border: 2px solid var(--color-sign-white);
+  padding: 0.2rem var(--space-l);
+  border: 2.5px solid var(--color-sign-white);
   border-radius: 4px;
-  font-size: clamp(1rem, 1.5vw, 1.45rem);
+  font-size: clamp(1.25rem, 2.3vw, 2.1rem);
   font-weight: 800;
   text-align: center;
   text-overflow: ellipsis;
@@ -154,7 +154,7 @@
 
 .hud-pointer {
   position: absolute;
-  top: var(--hud-edge);
+  top: calc(var(--hud-edge) + clamp(58px, 5.6vw, 78px));
   left: 50%;
   translate: -50% 0;
   display: grid;
@@ -232,7 +232,7 @@
 }
 
 .hud.has-pointer .hud-centre {
-  top: 24%;
+  top: 31%;
 }
 
 .hud-centre {
@@ -502,6 +502,12 @@
 .hud-button.is-primary {
   background: var(--color-sign-white);
   color: var(--color-sign-green);
+}
+
+@media (max-width: 1180px) {
+  .hud-blade {
+    max-width: 40vw;
+  }
 }
 
 @keyframes hud-blink {

@@ -2,7 +2,7 @@ import type { Point } from "../geo/projection";
 import type { RoadEdge, RoadNetwork } from "./road-network";
 
 export type RoadPlace = { edge: RoadEdge; s: number; isForward: boolean };
-export type CrossStreet = { name: string; at: Point; metres: number; side: "left" | "right" | "both" | "ahead" };
+export type CrossStreet = { name: string; at: Point; isRaised: boolean; metres: number; side: "left" | "right" | "both" | "ahead" };
 
 type Arm = { edge: RoadEdge; isForward: boolean; angle: number };
 
@@ -20,15 +20,16 @@ export function crossStreetsAhead(network: RoadNetwork, from: RoadPlace, reachM:
   for (let i = 0; i < MAX_JUNCTIONS && metres <= reachM; i++) {
     const arms = armsAhead(network, edge, isForward).filter((arm) => !closed.has(arm.edge.id));
     const onward = straightOn(arms, edge.name);
-    const at = network.nodes[isForward ? edge.to : edge.from];
+    const { x, z } = network.nodes[isForward ? edge.to : edge.from];
+    const junction = { at: { x, z }, isRaised: edge.isBridge || edge.isRamp, metres };
     for (const arm of arms) {
       const { name } = arm.edge;
       if (arm === onward || !name || Math.abs(arm.angle) > HAIRPIN_RAD || name === onward?.edge.name) continue;
-      addStreet(found, { name, at: { x: at.x, z: at.z }, metres, side: arm.angle > 0 ? "right" : "left" });
+      addStreet(found, { name, ...junction, side: arm.angle > 0 ? "right" : "left" });
     }
     if (!onward) break;
     ({ edge, isForward } = onward);
-    if (edge.name && street && edge.name !== street) addStreet(found, { name: edge.name, at: { x: at.x, z: at.z }, metres, side: "ahead" });
+    if (edge.name && street && edge.name !== street) addStreet(found, { name: edge.name, ...junction, side: "ahead" });
     street = edge.name || street;
     metres += edge.line.length;
   }

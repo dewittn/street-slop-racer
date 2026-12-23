@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import look from "../../../config/race-look.json";
 import type { Route } from "../../course/types";
+import type { StreetGuide } from "../../sim/street-guide";
 import type { RaceEvent, RaceView } from "../../sim/types";
 import type { City } from "../../world/city";
 import { CameraRig } from "./camera-rig";
@@ -35,7 +36,7 @@ export class RaceRenderer {
   readonly #furniture: CourseFurniture;
   readonly #cameraRig: CameraRig;
 
-  constructor(canvas: HTMLCanvasElement, city: City, route: Route, scenery: SceneryView, race: RaceView) {
+  constructor(canvas: HTMLCanvasElement, city: City, route: Route, scenery: SceneryView, race: RaceView, guide: StreetGuide) {
     this.#canvas = canvas;
     this.#race = race;
     this.#scenery = scenery;
@@ -44,7 +45,7 @@ export class RaceRenderer {
     this.#sky.light(this.#scene, this.#renderer);
     this.#fleet = new CarFleet(race, city);
     this.#effects = new RaceEffects(city, race);
-    this.#furniture = new CourseFurniture(route, city);
+    this.#furniture = new CourseFurniture(route, city, guide);
     this.#cameraRig = new CameraRig(city, 1);
     this.#scene.add(
       this.#sunlight.group,
@@ -74,7 +75,7 @@ export class RaceRenderer {
     this.#cameraRig.update(player, this.#fleet.rigFor(player), dt);
     this.#effects.update(this.#race, events, this.#fleet, camera, dt);
     this.#speedLines.update(vehicle.isBoosting, camera.aspect, dt);
-    this.#furniture.update(this.#race, dt);
+    this.#furniture.update(this.#race, camera, dt);
     this.#scenery.update(this.#race, dt);
     this.#sky.light(this.#scene, this.#renderer);
     this.#picture.draw(this.#renderer, this.#scene, camera);

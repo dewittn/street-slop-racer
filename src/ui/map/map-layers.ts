@@ -2,7 +2,7 @@ import type { AddLayerObject, MapOptions } from "maplibre-gl";
 import type { Route } from "../../course/types";
 import { boundsOf, Projection, type Area, type Point } from "../../geo/projection";
 import type { RoadEdge, RoadNetwork } from "../../world/road-network";
-import { shortenStreet } from "../shorten-street";
+import { shortenStreet } from "../../world/shorten-street";
 import settings from "../../../config/map.json";
 
 export type BaseStyle = Exclude<NonNullable<MapOptions["style"]>, string>;

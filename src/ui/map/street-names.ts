@@ -2,7 +2,7 @@ import text from "../../../config/text/map.json";
 import type { CourseDraft } from "../../course/types";
 import type { RoadEdge, RoadNetwork } from "../../world/road-network";
 import { fill } from "../dom";
-import { shortenStreet } from "../shorten-street";
+import { shortenStreet } from "../../world/shorten-street";
 
 export function streetName({ name, kind }: Pick<RoadEdge, "name" | "kind">): string {
   if (name) return shortenStreet(name);

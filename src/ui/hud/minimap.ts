@@ -2,13 +2,12 @@ import look from "../../../config/minimap.json";
 import type { Route } from "../../course/types";
 import type { Point } from "../../geo/projection";
 import type { Racer, RaceView } from "../../sim/types";
+import type { StreetGuide } from "../../sim/street-guide";
 import type { City } from "../../world/city";
 import { el } from "../dom";
 import { drawMarkers, gateMarkers, type GateMarker, type MapFrame } from "./map-gates";
 import { disc, MapSheet } from "./map-sheet";
 import { drawSigns, layOutSigns, signFont } from "./map-signs";
-import { StreetBlade } from "./street-blade";
-import { StreetGuide } from "./street-guide";
 
 const { size: SIZE, overhang, playerY, range, marks } = look;
 const WIDTH = overhang.left + SIZE + overhang.right;
@@ -16,9 +15,8 @@ const ARROW = 10;
 const NEXT_GATE = { radius: 12, width: 4 };
 
 export class Minimap {
-  readonly #blade = new StreetBlade();
   readonly #canvas = el("canvas", { class: "hud-minimap", attributes: { "aria-hidden": "true" } });
-  readonly element = el("div", { class: "hud-corner hud-map" }, [this.#canvas, this.#blade.element]);
+  readonly element = el("div", { class: "hud-corner hud-map" }, [this.#canvas]);
   readonly #context: CanvasRenderingContext2D;
   readonly #palette = readPalette();
   readonly #route: Route;
@@ -27,9 +25,9 @@ export class Minimap {
   readonly #ratio = Math.min(2, window.devicePixelRatio || 1);
   #rangeM = range.nearM;
 
-  constructor(city: City, route: Route, closedEdges: ReadonlySet<number>) {
+  constructor(city: City, route: Route, closedEdges: ReadonlySet<number>, guide: StreetGuide) {
     this.#route = route;
-    this.#guide = new StreetGuide(city, closedEdges);
+    this.#guide = guide;
     this.#sheet = new MapSheet(city.roads, route, closedEdges, this.#palette, this.#ratio);
     this.#canvas.width = WIDTH * this.#ratio;
     this.#canvas.height = SIZE * this.#ratio;
@@ -39,11 +37,9 @@ export class Minimap {
   }
 
   draw({ player, racers, traffic }: RaceView, dt: number): void {
-    const { vehicle, isWrecked, nextGate } = player;
+    const { vehicle, nextGate } = player;
     this.#rangeM = easeRange(this.#rangeM, Math.hypot(vehicle.vx, vehicle.vz), dt);
     const reachM = 2 * this.#rangeM * playerY;
-    if (!isWrecked) this.#guide.update(vehicle, reachM);
-    this.#blade.update(this.#guide.street, dt);
     const frame = this.#frame();
     const context = this.#context;
     context.clearRect(0, 0, this.#canvas.width, this.#canvas.height);

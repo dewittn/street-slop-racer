@@ -1,6 +1,7 @@
 import type { Material, Mesh } from "three";
+import settings from "../../../config/bridges.json";
 import type { City } from "../../world/city";
-import { junctionRadius } from "../../world/road-network";
+import { Levels } from "../../world/levels";
 import { inBatches, primerOf, showing, type ChunkMaker, type MeshLook, type Show, type Step } from "./chunk-mesh";
 import { linear, look, type Rgb } from "./look";
 import { MeshBuilder, type Surface } from "./mesh-builder";
@@ -12,11 +13,10 @@ type Corner = { offset: number; rise: number };
 type Beam = { corners: readonly Corner[]; colour: Rgb };
 
 const { bridges: style } = look;
+const { slabM } = settings;
 const CONCRETE: Surface = { photo: photoLayer("concrete") };
-const RAIL_TRIM_M = 2;
 const PIER_HALF_M = 0.7;
 const PIER_ROAD_GAP_M = 1.2;
-const POST_M = 0.09;
 
 export class BridgeMaker implements ChunkMaker {
   readonly primers: readonly Mesh[];
@@ -41,22 +41,18 @@ export class BridgeMaker implements ChunkMaker {
 
 class BridgeMesher {
   readonly #city: City;
+  readonly #levels: Levels;
 
   constructor(city: City) {
     this.#city = city;
+    this.#levels = new Levels(city.ground.terrain, city.ground.decks);
   }
 
   addSpan(builder: MeshBuilder, { frame, from, to }: StreetSpan): void {
     const { edge } = frame;
     builder.covered(CONCRETE).shaded(1);
     this.#sweep(builder, frame, frame.rowsBetween(from, to), slabBeam(edge.halfWidth));
-    const network = this.#city.network;
-    const start = Math.max(from, RAIL_TRIM_M, junctionRadius(network, edge.from));
-    const end = Math.min(to, edge.line.length - Math.max(RAIL_TRIM_M, junctionRadius(network, edge.to)));
-    for (const run of this.#raisedRuns(frame, frame.rowsBetween(start, Math.max(start, end)))) {
-      for (const beam of railBeams(edge.halfWidth)) this.#sweep(builder, frame, run, beam);
-      this.#addPosts(builder, frame, run);
-    }
+    this.#addSkirts(builder, frame, frame.rowsBetween(from, to));
     this.#addPiers(builder, { frame, from, to });
   }
 
@@ -65,19 +61,24 @@ class BridgeMesher {
     return frame.heightAt(pose, s) - this.#city.ground.terrain.at(pose.x, pose.z);
   }
 
-  #raisedRuns(frame: StreetFrame, rows: readonly number[]): number[][] {
-    const runs: number[][] = [];
-    let run: number[] = [];
-    for (const s of rows) {
-      if (this.#clearanceAt(frame, s) >= style.railNeededAboveM) {
-        run.push(s);
-        continue;
+  #addSkirts(builder: MeshBuilder, frame: StreetFrame, rows: readonly number[]): void {
+    const { edge } = frame;
+    builder.tinted(linear(style.concrete));
+    for (const side of [-1, 1]) {
+      const reach = (edge.halfWidth + style.overhangM) * side;
+      let previous: [number, number] | undefined;
+      for (const s of rows) {
+        const pose = frame.poseAt(s);
+        const [x, z] = [pose.x - pose.dirZ * reach, pose.z + pose.dirX * reach];
+        const top = frame.heightAt(pose, s) - slabM;
+        const land = this.#city.ground.terrain.at(x, z) - style.skirtDepthM;
+        const isNeeded = this.#levels.isSolidUnder(edge, s) && land < top;
+        builder.facing(-pose.dirZ * side, 0, pose.dirX * side);
+        const pair: [number, number] | undefined = isNeeded ? [builder.vertex(x, top, z), builder.vertex(x, land, z)] : undefined;
+        if (previous && pair) addSide(builder, previous, pair, side);
+        previous = pair;
       }
-      if (run.length > 1) runs.push(run);
-      run = [];
     }
-    if (run.length > 1) runs.push(run);
-    return runs;
   }
 
   #sweep(builder: MeshBuilder, frame: StreetFrame, rows: readonly number[], { corners, colour }: Beam): void {
@@ -101,20 +102,6 @@ class BridgeMesher {
     });
   }
 
-  #addPosts(builder: MeshBuilder, frame: StreetFrame, rows: readonly number[]): void {
-    const { barrierHeightM, barrierThicknessM, railHeightM } = style;
-    const height = railHeightM - barrierHeightM;
-    const reach = frame.edge.halfWidth + barrierThicknessM / 2;
-    builder.tinted(linear(style.rail));
-    for (const s of rows) {
-      const pose = frame.poseAt(s);
-      const y = frame.heightAt(pose, s) + barrierHeightM + height / 2;
-      for (const offset of [-reach, reach]) {
-        builder.box(pose.x - pose.dirZ * offset, y, pose.z + pose.dirX * offset, POST_M, height, POST_M);
-      }
-    }
-  }
-
   #addPiers(builder: MeshBuilder, { frame, from, to }: StreetSpan): void {
     const { line } = frame.edge;
     const count = Math.floor(line.length / style.pierSpacingM);
@@ -123,12 +110,15 @@ class BridgeMesher {
       if (s < from || s >= to) continue;
       const clearance = this.#clearanceAt(frame, s);
       const pose = frame.poseAt(s);
+      const deckY = frame.heightAt(pose, s);
       const isOverRoad = this.#city.roads
         .hitsNear(pose, PIER_ROAD_GAP_M + frame.edge.halfWidth * 2)
-        .some(({ edge, distance }) => !edge.isBridge && distance < edge.halfWidth + PIER_HALF_M + PIER_ROAD_GAP_M);
+        .some(({ edge, s: at, distance }) => {
+          return distance < edge.halfWidth + PIER_HALF_M + PIER_ROAD_GAP_M && deckY - this.#levels.heightOn(edge, at) > slabM;
+        });
       if (clearance < style.pierMinHeightM || isOverRoad) continue;
-      const height = clearance - style.slabM + 1;
-      const top = frame.heightAt(pose, s) - style.slabM;
+      const height = clearance - slabM + 1;
+      const top = deckY - slabM;
       builder.tinted(linear(style.underside));
       builder.box(pose.x, top - height / 2, pose.z, PIER_HALF_M * 2, height, PIER_HALF_M * 2);
     }
@@ -141,28 +131,13 @@ function slabBeam(halfWidth: number): Beam {
   const corners = [
     { offset: -reach, rise: top },
     { offset: reach, rise: top },
-    { offset: reach, rise: -style.slabM },
-    { offset: -reach, rise: -style.slabM },
+    { offset: reach, rise: -slabM },
+    { offset: -reach, rise: -slabM },
   ];
   return { corners, colour: linear(style.concrete) };
 }
 
-function railBeams(halfWidth: number): Beam[] {
-  const { barrierHeightM, barrierThicknessM, railHeightM } = style;
-  return [-1, 1].flatMap((side) => {
-    const centre = side * (halfWidth + barrierThicknessM / 2);
-    return [
-      { corners: boxCorners(centre, barrierThicknessM, 0, barrierHeightM), colour: linear(style.concrete) },
-      { corners: boxCorners(centre, 0.1, railHeightM - 0.1, railHeightM), colour: linear(style.rail) },
-    ];
-  });
-}
-
-function boxCorners(centre: number, width: number, bottom: number, top: number): Corner[] {
-  return [
-    { offset: centre - width / 2, rise: top },
-    { offset: centre + width / 2, rise: top },
-    { offset: centre + width / 2, rise: bottom },
-    { offset: centre - width / 2, rise: bottom },
-  ];
+function addSide(builder: MeshBuilder, [a, b]: [number, number], [c, d]: [number, number], side: number): void {
+  if (side > 0) builder.quad(a, c, d, b);
+  else builder.quad(a, b, d, c);
 }

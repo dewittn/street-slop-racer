@@ -1,15 +1,9 @@
 import type { Point } from "../geo/projection";
 import { SpatialGrid } from "../geo/spatial-grid";
-import { deckHeightAt, type Deck } from "./bridges";
+import type { Barriers } from "./barriers";
 import type { PlacedBuilding, Wall } from "./city";
-import type { Ground } from "./ground";
-import { junctionRadius, type RoadNetwork } from "./road-network";
 
 const CELL_M = 12;
-const RAIL_STEP_M = 6;
-const RAIL_HEIGHT_M = 1.3;
-const RAIL_TRIM_M = 2;
-const RAIL_NEEDED_ABOVE_M = 0.8;
 const EDGE_INSET_M = 1;
 const DRIVE_UNDER_M = 4;
 
@@ -23,7 +17,7 @@ export function insertWall(grid: SpatialGrid<Wall>, wall: Wall): void {
   });
 }
 
-export function buildWalls(buildings: readonly PlacedBuilding[], ground: Ground, network: RoadNetwork): SpatialGrid<Wall> {
+export function buildWalls(buildings: readonly PlacedBuilding[], barriers: Barriers, half: number): SpatialGrid<Wall> {
   const grid = new SpatialGrid<Wall>(CELL_M);
   for (const building of buildings) {
     if (canDriveUnder(building)) continue;
@@ -31,10 +25,8 @@ export function buildWalls(buildings: readonly PlacedBuilding[], ground: Ground,
       forEachSide(ring, (a, b) => insertWall(grid, { a, b, minY: building.baseY, maxY: building.topY, kind: "building" }));
     }
   }
-  for (const wall of edgeWalls(network.half - EDGE_INSET_M)) insertWall(grid, wall);
-  for (const deck of ground.decks) {
-    for (const wall of railsFor(deck, ground, network)) insertWall(grid, wall);
-  }
+  for (const wall of edgeWalls(half - EDGE_INSET_M)) insertWall(grid, wall);
+  for (const wall of barrierWalls(barriers)) insertWall(grid, wall);
   return grid;
 }
 
@@ -54,22 +46,14 @@ function edgeWalls(reach: number): Wall[] {
   return walls;
 }
 
-export function railsFor(deck: Deck, ground: Ground, network: RoadNetwork): Wall[] {
-  const { edge, line } = deck;
-  const start = Math.max(RAIL_TRIM_M, junctionRadius(network, edge.from));
-  const end = line.length - Math.max(RAIL_TRIM_M, junctionRadius(network, edge.to));
-  const walls: Wall[] = [];
-  for (let s = start; s + 1 < end; s += RAIL_STEP_M) {
-    const next = Math.min(end, s + RAIL_STEP_M);
-    const height = deckHeightAt(deck, s);
-    const middle = line.at((s + next) / 2);
-    if (height - ground.terrain.at(middle.x, middle.z) < RAIL_NEEDED_ABOVE_M) continue;
-    for (const side of [-edge.halfWidth, edge.halfWidth]) {
-      const limits = { minY: height - 1, maxY: height + RAIL_HEIGHT_M };
-      walls.push({ a: line.offsetAt(s, side), b: line.offsetAt(next, side), ...limits, kind: "rail" });
-    }
-  }
-  return walls;
+export function barrierWalls({ runs, endWalls }: Barriers): Wall[] {
+  const along = runs.flatMap(({ posts }) =>
+    posts.slice(1).map((b, i): Wall => {
+      const a = posts[i];
+      return { a, b, minY: Math.min(a.foot, b.foot), maxY: Math.min(a.top, b.top), kind: "rail" };
+    }),
+  );
+  return [...along, ...endWalls.map(({ a, b, foot, top }): Wall => ({ a, b, minY: foot, maxY: top, kind: "rail" }))];
 }
 
 function forEachSide(ring: readonly Point[], visit: (a: Point, b: Point) => void): void {

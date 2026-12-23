@@ -4,6 +4,7 @@ import type { City } from "../../world/city";
 import { CityLights } from "../lights/city-lights";
 import type { LightsLook } from "../mood";
 import { BackdropMaker } from "./backdrop";
+import { BarrierMaker } from "./barrier-mesh";
 import { buildBoundary } from "./boundary";
 import { BridgeMaker } from "./bridge-mesh";
 import { BuildingMaker } from "./building-mesh";
@@ -92,6 +93,7 @@ function createMakers(city: City, layout: ChunkLayout, plan: StreetPlan, lights:
   for (const texture of [paintings.texture, photos.colours, photos.reliefs]) bin.keep(texture);
   const surfaces = new SurfaceMaterials(photos, paintings, lights);
   const facade = bin.keep(surfaces.create("facade"));
+  const solid = bin.keep(surfaces.create("solid"));
   const terrain = new TerrainMaker(city, layout, bin.keep(surfaces.create("ground")));
   const props = new PropsMaker(city, layout, lights, bin);
   const plants = new PlantsMaker(city, layout, surfaces, lights, bin);
@@ -99,7 +101,8 @@ function createMakers(city: City, layout: ChunkLayout, plan: StreetPlan, lights:
   const makers: ChunkMaker[] = [
     terrain,
     new StreetMaker(city, plan, surfaces, bin),
-    new BridgeMaker(city, plan, bin.keep(surfaces.create("solid"))),
+    new BridgeMaker(city, plan, solid),
+    new BarrierMaker(city, layout, solid),
     new BuildingMaker(city, layout, facade, paintings),
     new BackdropMaker(city, layout, facade),
     props,

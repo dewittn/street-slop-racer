@@ -36,6 +36,14 @@ export class Polyline {
     return { ...pose, x: pose.x - pose.dirZ * right, z: pose.z + pose.dirX * right };
   }
 
+  smoothAt(s: number, reach: number): Pose {
+    const centre = this.at(s);
+    const before = this.at(s - reach);
+    const after = this.at(s + reach);
+    const span = distance(before, after) || 1;
+    return { x: centre.x, z: centre.z, dirX: (after.x - before.x) / span, dirZ: (after.z - before.z) / span };
+  }
+
   nearest(point: Point, fromS = 0, toS = this.length): Nearest {
     const first = this.#segmentAt(Math.max(0, fromS));
     const last = this.#segmentAt(Math.min(this.length, toS));

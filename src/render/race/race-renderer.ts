@@ -91,7 +91,7 @@ export class RaceRenderer {
     const { player } = this.#race;
     const { vehicle } = player;
     const camera = this.#camera;
-    this.#fleet.update(this.#race, events, camera.position, dt);
+    this.#fleet.update(this.#race, events, camera, dt);
     if (!this.#guestCamera) {
       this.#cameraRig.react(events, vehicle);
       this.#cameraRig.update(player, this.#fleet.rigFor(player), dt);
@@ -132,7 +132,7 @@ export class RaceRenderer {
   }
 
   rehearse(dt: number, events: readonly RaceEvent[]): void {
-    this.#fleet.update(this.#race, events, this.#camera.position, dt);
+    this.#fleet.update(this.#race, events, this.#camera, dt);
     this.#effects.update(this.#race, events, this.#fleet, this.#camera, dt);
   }
 

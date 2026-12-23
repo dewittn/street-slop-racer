@@ -102,7 +102,7 @@
     "damping": 13
   },
   "cars": {
-    "maxTraffic": 96,
+    "traffic": { "most": 1000, "mostUpClose": 170, "upCloseWithinM": 60, "damageWithinM": 170, "sightMarginM": 10 },
     "clearcoat": 1,
     "clearcoatRoughness": 0.03,
     "paintSaturation": 1,

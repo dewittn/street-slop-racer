@@ -4,7 +4,7 @@ import type { SurfaceName } from "./surfaces";
 
 export type StationRow = readonly number[];
 export type WheelArches = { centers: readonly number[]; height: number; radius: number; wellX: number; floorY: number };
-export type LoftOptions = { step: number; arches?: WheelArches };
+export type LoftOptions = { step: number; arches?: WheelArches; isPlain?: boolean };
 
 type Corner = { x: number; y: number };
 type SidePoint = Corner & { outX: number; outY: number };
@@ -17,6 +17,7 @@ const SAME_SLICE_M = 0.001;
 const WELL_COVER_M = 0.03;
 const WIDEST_FACE_M = 0.12;
 const CAP_FRACTIONS = [0, 0.25, 0.5, 0.75, 1];
+const PLAIN_CAP = [0, 1];
 
 export class LoftProfile {
   readonly stations: readonly number[];
@@ -64,10 +65,9 @@ export class LoftProfile {
 
 export function buildLoft(shell: Shell, profile: LoftProfile, skin: SurfaceName, options: LoftOptions): void {
   const underRows = options.arches ? 3 : 0;
-  const slices = splitWideFaces(
-    slicePositions(profile, options).map((z) => sliceAt(profile, z, options.arches)),
-    underRows,
-  );
+  const caps = options.isPlain ? PLAIN_CAP : CAP_FRACTIONS;
+  const plainSlices = slicePositions(profile, options).map((z) => sliceAt(profile, z, options.arches));
+  const slices = options.isPlain ? plainSlices : splitWideFaces(plainSlices, underRows);
   for (let j = 0; j < slices.length - 1; j++) {
     const near = slices[j];
     const far = slices[j + 1];
@@ -76,8 +76,8 @@ export function buildLoft(shell: Shell, profile: LoftProfile, skin: SurfaceName,
       shell.quadOnBothSides(vertex(near, i), vertex(near, i + 1), vertex(far, i + 1), vertex(far, i), surface);
     }
   }
-  capEnd(shell, slices[0], skin, underRows, false);
-  capEnd(shell, slices[slices.length - 1], skin, underRows, true);
+  capEnd(shell, slices[0], { skin, caps, firstRow: underRows, isRear: false });
+  capEnd(shell, slices[slices.length - 1], { skin, caps, firstRow: underRows, isRear: true });
 }
 
 function splitWideFaces(slices: readonly Slice[], firstRow: number): Slice[] {
@@ -169,13 +169,15 @@ function vertex({ z, corners }: Slice, index: number): Vec3 {
   return [corners[index].x, corners[index].y, z];
 }
 
-function capEnd(shell: Shell, { z, corners }: Slice, skin: SurfaceName, firstRow: number, isRear: boolean): void {
+type Cap = { skin: SurfaceName; caps: readonly number[]; firstRow: number; isRear: boolean };
+
+function capEnd(shell: Shell, { z, corners }: Slice, { skin, caps, firstRow, isRear }: Cap): void {
   for (let i = firstRow; i < corners.length - 1; i++) {
     const low = corners[i];
     const high = corners[i + 1];
-    for (let k = 0; k < CAP_FRACTIONS.length - 1; k++) {
-      const inner = CAP_FRACTIONS[k];
-      const outer = CAP_FRACTIONS[k + 1];
+    for (let k = 0; k < caps.length - 1; k++) {
+      const inner = caps[k];
+      const outer = caps[k + 1];
       const ring: Vec3[] = [
         [low.x * inner, low.y, z],
         [high.x * inner, high.y, z],

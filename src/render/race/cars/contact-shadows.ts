@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import { uploadFirst } from "./upload";
 
 const VERTEX = `
 varying vec2 vUv;
@@ -67,8 +68,7 @@ export class ContactShadows {
   }
 
   commit(): void {
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.#strengths.needsUpdate = true;
+    for (const attribute of [this.mesh.instanceMatrix, this.#strengths]) uploadFirst(attribute, this.mesh.count);
   }
 
   dispose(): void {

@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { createGlowMaterial, createGlowQuad, setGlow } from "../../lights/glow-sprite";
 import type { LightsLook } from "../../mood";
 import { BeamPools } from "./beam-pools";
-import type { CarRig } from "./car-rig";
+import type { CarPose } from "./car-rig";
+import { uploadFirst } from "./upload";
 
 export type LampPlaces = { head: THREE.Vector3; tail: THREE.Vector3 };
 type Shine = { head: number; tail: number };
@@ -48,7 +49,7 @@ export class CarLights {
     this.#pools.begin();
   }
 
-  add(rig: CarRig, places: LampPlaces, isPlayer: boolean, isWrecked: boolean): void {
+  add(rig: CarPose, places: LampPlaces, isPlayer: boolean, isWrecked: boolean): void {
     const { headGlow, tailGlow, brakeGlow } = this.#look;
     const shine: Shine = {
       head: isWrecked ? 0 : headGlow,
@@ -62,8 +63,7 @@ export class CarLights {
   }
 
   commit(): void {
-    this.#glows.instanceMatrix.needsUpdate = true;
-    if (this.#glows.instanceColor) this.#glows.instanceColor.needsUpdate = true;
+    for (const attribute of [this.#glows.instanceMatrix, this.#glows.instanceColor]) uploadFirst(attribute, this.#glows.count);
     this.#pools.commit();
   }
 

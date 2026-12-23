@@ -12,7 +12,9 @@ import { buildWheelGeometry } from "../car-shape/wheel-geometry";
 import { CarBatch, type CarMaterials } from "./car-batch";
 import { CarLights, findLampPlaces, type LampPlaces } from "./car-lights";
 import { createCarMaterial, createCarShadowMaterial } from "./car-material";
-import { CarRig, type CarSample } from "./car-rig";
+import { CarRig, type CarPose, type CarSample } from "./car-rig";
+import { FarTraffic } from "./far-traffic";
+import { Sight } from "./sight";
 import { clamp } from "../easing";
 import { ContactShadows } from "./contact-shadows";
 import type { LooseParts } from "./loose-parts";
@@ -25,7 +27,8 @@ const SMALLEST_SHARE = 0.02;
 const SHADOW_LIFT_M = 0.04;
 const SHADOW_FADE_HEIGHT_M = 2.5;
 const UPRIGHT = 0.8;
-const { shadowHalfWidth, shadowHalfLength } = look.cars;
+const { shadowHalfWidth, shadowHalfLength, traffic: limits } = look.cars;
+const SPARE_RIGS = 60;
 const TRAFFIC_KINDS: readonly TrafficCar["kind"][] = ["sedan", "suv", "van", "taxi"];
 
 export class CarFleet {
@@ -44,6 +47,8 @@ export class CarFleet {
   readonly #racerRigs = new Map<number, CarRig>();
   readonly #trafficRigs = new Map<number, CarRig>();
   readonly #capacity: number;
+  readonly #far: FarTraffic;
+  readonly #sight = new Sight();
   readonly #sample: CarSample = {
     x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, speed: 0, vy: 0, steer: 0, isGrounded: true, isBraking: false, size: 1, isTumbling: false,
   };
@@ -59,10 +64,12 @@ export class CarFleet {
     this.#cityLights = lights;
     this.#ground = city.ground;
     this.#yard = new WreckYard(city, this.#wheels);
-    this.#capacity = race.racers.length + look.cars.maxTraffic;
-    this.#shadows = new ContactShadows(this.#capacity);
-    this.group.add(this.#shadows.mesh, this.#yard.group);
-    if (lights.look) this.#lights = new CarLights(this.#capacity, lights.look.cars);
+    this.#capacity = race.racers.length + limits.mostUpClose;
+    const everyCar = race.racers.length + limits.most;
+    this.#far = new FarTraffic(TRAFFIC_KINDS, this.#materials, limits.most);
+    this.#shadows = new ContactShadows(everyCar);
+    this.group.add(this.#shadows.mesh, this.#yard.group, this.#far.group);
+    if (lights.look) this.#lights = new CarLights(everyCar, lights.look.cars);
     if (this.#lights) this.group.add(this.#lights.group);
     for (const racer of race.racers) this.rigFor(racer);
     for (const kind of TRAFFIC_KINDS) this.#prepareBody(kind, bodies.sliceM.traffic);
@@ -93,20 +100,20 @@ export class CarFleet {
     return this.#yard.loose;
   }
 
-  update(race: RaceView, events: readonly RaceEvent[], eye: THREE.Vector3, dt: number): void {
+  update(race: RaceView, events: readonly RaceEvent[], camera: THREE.PerspectiveCamera, dt: number): void {
     for (const event of events) this.#react(event, race);
     for (const batch of this.#bodies.values()) batch.begin();
     for (const batch of this.#wheels.values()) batch.begin();
+    this.#far.begin();
     this.#yard.begin();
     this.#shadows.begin();
     this.#lights?.begin();
     for (const racer of race.racers) this.#drawRacer(racer, dt);
-    const trafficCount = Math.min(race.traffic.length, look.cars.maxTraffic);
-    for (let i = 0; i < trafficCount; i++) this.#drawTraffic(race.traffic[i], race.worldTime, dt);
-    if (this.#trafficRigs.size > trafficCount) this.#forgetAbsent(race.traffic);
-    this.#yard.draw(eye, dt);
+    this.#drawTraffic(race, camera, dt);
+    this.#yard.draw(camera.position, dt);
     for (const batch of this.#bodies.values()) batch.commit();
     for (const batch of this.#wheels.values()) batch.commit();
+    this.#far.commit();
     this.#shadows.commit();
     this.#lights?.commit();
   }
@@ -120,6 +127,7 @@ export class CarFleet {
   dispose(): void {
     for (const batch of this.#bodies.values()) batch.dispose();
     for (const batch of this.#wheels.values()) batch.dispose();
+    this.#far.dispose();
     this.#yard.dispose();
     this.#shadows.dispose();
     this.#lights?.dispose();
@@ -128,10 +136,31 @@ export class CarFleet {
     this.#glyphs.dispose();
   }
 
-  #forgetAbsent(traffic: readonly TrafficCar[]): void {
-    const present = new Set(traffic.map(({ id }) => id));
+  #drawTraffic({ traffic, worldTime }: RaceView, camera: THREE.PerspectiveCamera, dt: number): void {
+    this.#sight.aim(camera);
+    const count = Math.min(traffic.length, limits.most);
+    let upClose = 0;
+    for (let i = 0; i < count; i++) {
+      const car = traffic[i];
+      if (!this.#sight.covers(car)) continue;
+      if (upClose < limits.mostUpClose && this.#needsDetail(car)) {
+        this.#drawUpClose(car, worldTime, dt);
+        upClose++;
+      } else this.#drawFar(car, worldTime);
+    }
+    if (this.#trafficRigs.size > upClose + SPARE_RIGS) this.#forgetRigs(traffic);
+  }
+
+  #needsDetail(car: TrafficCar): boolean {
+    const isDamaged = this.#trafficRigs.get(car.id)?.damage.isWhole === false;
+    return this.#sight.rangeTo(car) < (isDamaged ? limits.damageWithinM : limits.upCloseWithinM);
+  }
+
+  #forgetRigs(traffic: readonly TrafficCar[]): void {
+    const present = new Map(traffic.map((car) => [car.id, car]));
     for (const [id, rig] of this.#trafficRigs) {
-      if (present.has(id)) continue;
+      const car = present.get(id);
+      if (car && (!rig.damage.isWhole || this.#needsDetail(car))) continue;
       rig.damage.repair();
       this.#trafficRigs.delete(id);
     }
@@ -200,12 +229,21 @@ export class CarFleet {
     sample.vy = 0;
     sample.steer = 0;
     sample.isGrounded = true;
-    sample.isBraking = car.isWrecked ? Math.sin(worldTime * HAZARD_RATE) > 0 : car.isBraking;
+    sample.isBraking = showsBrakes(car, worldTime);
     sample.isTumbling = car.isWrecked;
     return sample;
   }
 
-  #drawTraffic(car: TrafficCar, worldTime: number, dt: number): void {
+  #drawFar(car: TrafficCar, worldTime: number): void {
+    const pose = this.#far.add(car, showsBrakes(car, worldTime) ? 1 : 0);
+    const { elements } = pose.chassis;
+    this.#place.set(elements[12], elements[13] + SHADOW_LIFT_M, elements[14]);
+    this.#matrix.copy(pose.chassis).scale(this.#scale.set(shadowHalfWidth, 1, shadowHalfLength)).setPosition(this.#place);
+    this.#shadows.add(this.#matrix, Math.max(0, elements[5]));
+    this.#lightUp(pose, car.kind, { isPlayer: false, isWrecked: car.isWrecked });
+  }
+
+  #drawUpClose(car: TrafficCar, worldTime: number, dt: number): void {
     const rig = this.rigForTraffic(car);
     rig.update(this.#sampleTraffic(car, worldTime), dt);
     this.#draw(rig, car.kind, car.isWrecked ? this.#ground.heightAt(car.x, car.z, car.y) : car.y, car.y);
@@ -229,7 +267,7 @@ export class CarFleet {
     this.#drawShadow(rig, groundY, carY);
   }
 
-  #lightUp(rig: CarRig, bodyId: string, { isPlayer, isWrecked }: Pick<Racer, "isPlayer" | "isWrecked">): void {
+  #lightUp(rig: CarPose, bodyId: string, { isPlayer, isWrecked }: Pick<Racer, "isPlayer" | "isWrecked">): void {
     const lamps = this.#lamps.get(bodyId);
     if (!this.#lights || !lamps) return;
     this.#lights.add(rig, lamps, isPlayer, isWrecked);
@@ -261,6 +299,10 @@ export class CarFleet {
       if (rig.damage.hasWheel(i)) batch.add(rig.placeWheel(i, this.#matrix));
     }
   }
+}
+
+function showsBrakes({ isWrecked, isBraking }: TrafficCar, worldTime: number): boolean {
+  return isWrecked ? Math.sin(worldTime * HAZARD_RATE) > 0 : isBraking;
 }
 
 function returnSize(sinceRespawn: number): number {

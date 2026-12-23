@@ -2,6 +2,7 @@ import * as THREE from "three";
 import settings from "../../../../config/city-lights.json";
 import type { LightsLook } from "../../mood";
 import type { LampPlaces } from "./car-lights";
+import { uploadFirst } from "./upload";
 
 const { aheadM, behindM, halfWidthM, liftM } = settings.beamPool;
 
@@ -90,8 +91,7 @@ export class BeamPools {
   }
 
   commit(): void {
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.#strengths.needsUpdate = true;
+    for (const attribute of [this.mesh.instanceMatrix, this.#strengths]) uploadFirst(attribute, this.mesh.count);
   }
 
   dispose(): void {

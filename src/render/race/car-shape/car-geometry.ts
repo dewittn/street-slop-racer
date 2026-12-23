@@ -80,7 +80,7 @@ function buildPart(name: PanelName, skins: readonly Facets[], extras: readonly F
   return { geometry, center: box.getCenter(new THREE.Vector3()), half: box.getSize(new THREE.Vector3()).multiplyScalar(0.5) };
 }
 
-function bowEnds({ bow }: BodySpec, hull: LoftProfile): (point: THREE.Vector3) => void {
+export function bowEnds({ bow }: BodySpec, hull: LoftProfile): (point: THREE.Vector3) => void {
   return (point) => {
     const spread = Math.min(1, Math.abs(point.x) / 0.9) ** 2.4;
     const atFront = Math.max(0, 1 - (point.z - hull.front) / BOW_REACH_M);
@@ -132,7 +132,7 @@ function writePanels({ panels, recesses, surfaces }: Facets, out: Float32Array, 
   }
 }
 
-function withCabin(geometry: THREE.BufferGeometry, cabin: BodySpec["cabin"]): THREE.BufferGeometry {
+export function withCabin(geometry: THREE.BufferGeometry, cabin: BodySpec["cabin"]): THREE.BufferGeometry {
   const middle = cabin[Math.floor(cabin.length / 2)];
   const roof = Math.max(...cabin.map((row) => row[row.length - 1]));
   const extent = [middle[2], roof, cabin[0][0], cabin[cabin.length - 1][0]];

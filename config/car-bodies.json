@@ -1,5 +1,11 @@
 {
   "sliceM": { "racer": 0.11, "traffic": 0.22 },
+  "far": {
+    "surfaces": ["glass", "headlight", "taillight", "grille", "trim", "ink", "plate"],
+    "wheelSides": 10,
+    "rimShare": 0.64,
+    "wheelStandOutM": 0.012
+  },
   "surfaces": {
     "paint": { "color": "#ffffff", "roughness": 0.38, "metalness": 0.45, "isPainted": true },
     "stripe": { "color": "#f4f3ee", "roughness": 0.35, "metalness": 0.05 },

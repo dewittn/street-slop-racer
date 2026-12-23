@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { CarDamage } from "./car-damage";
+import { uploadFirst } from "./upload";
 
 export type CarMaterials = { surface: THREE.Material; shadow: THREE.Material };
 export type Harm = Pick<CarDamage, "gone" | "glass" | "dent">;
@@ -43,10 +44,7 @@ export class CarBatch {
   commit(): void {
     this.mesh.visible = this.mesh.count > 0;
     if (!this.mesh.visible) return;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.#paints.needsUpdate = true;
-    this.#states.needsUpdate = true;
-    this.#dents.needsUpdate = true;
+    for (const attribute of [this.mesh.instanceMatrix, this.#paints, this.#states, this.#dents]) uploadFirst(attribute, this.mesh.count);
   }
 
   dispose(): void {

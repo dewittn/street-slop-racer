@@ -6,6 +6,7 @@ import { blend, clamp } from "../easing";
 import { BodyMotion, type MotionSample } from "./body-motion";
 import { CarDamage, type Outline } from "./car-damage";
 
+export type CarPose = { readonly body: THREE.Matrix4; readonly chassis: THREE.Matrix4; brake: number };
 export type CarSample = MotionSample & { x: number; y: number; z: number; steer: number; isBraking: boolean; size: number; isTumbling: boolean };
 
 const JUMP_M = 12;
@@ -14,6 +15,7 @@ const FULL_CHROMA = 0.5;
 const FULL_CIRCLE = 360;
 const FULL_TURN = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
+const paints = new Map<string, THREE.Color>();
 const { maxSteer, maxSpin, steerSmoothing, brakeSmoothing, paintSaturation, maxPaintSaturation, warmReds, paintDepth, neutralDepth } = look.cars;
 
 export class CarRig {
@@ -39,9 +41,9 @@ export class CarRig {
   readonly #local = new THREE.Matrix4();
 
   constructor(spec: BodySpec, paint: string, id: number) {
-    this.seed = (id * GOLDEN_SHARE) % 1;
+    this.seed = carSeed(id);
     this.spec = spec;
-    this.paint = deepen(new THREE.Color(paint));
+    this.paint = carPaint(paint);
     this.outline = { halfWidth: Math.max(...spec.hull.map((row) => widthOf(row))), front: spec.hull[0][0], rear: spec.hull[spec.hull.length - 1][0] };
     this.height = Math.max(...spec.cabin.map((row) => row[row.length - 1]));
   }
@@ -95,6 +97,16 @@ export class CarRig {
     const { trackX, rearZ } = this.spec.wheel;
     return out.set(side * trackX, 0, rearZ).applyMatrix4(this.chassis);
   }
+}
+
+export function carSeed(id: number): number {
+  return (id * GOLDEN_SHARE) % 1;
+}
+
+export function carPaint(paint: string): THREE.Color {
+  const known = paints.get(paint) ?? deepen(new THREE.Color(paint));
+  paints.set(paint, known);
+  return known;
 }
 
 function widthOf(row: readonly number[]): number {

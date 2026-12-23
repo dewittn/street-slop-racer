@@ -4,6 +4,7 @@ import physics from "../../config/physics.json";
 import type { TrafficLevel } from "../../src/course/types";
 import { CAR_LENGTH_M, type TrafficDriver } from "../../src/sim/traffic-driver";
 import { TrafficFlow } from "../../src/sim/traffic-flow";
+import { LaneMap } from "../../src/sim/traffic-lanes";
 import { Traffic } from "../../src/sim/traffic";
 import type { City } from "../../src/world/city";
 import type { RoadEdge } from "../../src/world/road-network";
@@ -115,6 +116,16 @@ describe("rush hour on a highway", () => {
     }, viewer);
     expect(open / sections).toBeGreaterThan(0.97);
   });
+});
+
+test("a one-way road too narrow for its lanes keeps the inner one free", () => {
+  const lanesWith = (halfWidth: number, drivingSide: City["drivingSide"]) => {
+    const edge = { ...highway.network.edges[0], halfWidth };
+    return new LaneMap({ ...highway, drivingSide }, NO_CLOSURES, () => 1).lanesOf(edge).map(({ index }) => index);
+  };
+  expect(lanesWith(6.8, "right")).toEqual([0, 1, 2, 3]);
+  expect(lanesWith(5.6, "right")).toEqual([1, 2, 3]);
+  expect(lanesWith(5.6, "left")).toEqual([0, 1, 2]);
 });
 
 describe("rush hour in the streets", () => {

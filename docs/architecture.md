@@ -123,7 +123,8 @@ often there's a gap after changing any of this.
 - To ask which cars are near a point, use `traffic.near` or `forEachNear`. Looping over `traffic.cars` for each racer is slow.
 - Cars far from the player think half as often. Everything still depends only on the seed and the steps, or replays break.
 - `CarFleet` draws cars within `upCloseWithinM` in full, and others with `buildFarCar`, which has a tenth of the triangles. Cars
-  outside the picture aren't drawn. The limits are under `cars.traffic` in `config/race-look.json`.
+  outside the picture aren't drawn. The nearest cars are drawn first, and before the street, so little is painted twice. The limits
+  are under `cars.traffic` in `config/race-look.json`.
 - The film of a replay stores all traffic at a quarter of the frame rate, and the cars near the player at the full rate.
 
 ## Sound

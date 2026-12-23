@@ -138,11 +138,9 @@ export class CarFleet {
 
   #drawTraffic({ traffic, worldTime }: RaceView, camera: THREE.PerspectiveCamera, dt: number): void {
     this.#sight.aim(camera);
-    const count = Math.min(traffic.length, limits.most);
+    const nearestFirst = traffic.filter((car) => this.#sight.covers(car)).sort((a, b) => this.#sight.rangeTo(a) - this.#sight.rangeTo(b));
     let upClose = 0;
-    for (let i = 0; i < count; i++) {
-      const car = traffic[i];
-      if (!this.#sight.covers(car)) continue;
+    for (const car of nearestFirst.slice(0, limits.most)) {
       if (upClose < limits.mostUpClose && this.#needsDetail(car)) {
         this.#drawUpClose(car, worldTime, dt);
         upClose++;

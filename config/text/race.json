@@ -68,7 +68,6 @@
     "label": "SLIPSTREAM",
     "building": "{percent}%",
     "ready": "PULL OUT!",
-    "slingshot": "SLINGSHOT",
     "showFrom": 0.4
   },
   "takedowns": {

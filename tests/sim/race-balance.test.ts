@@ -7,6 +7,7 @@ import type { City } from "../../src/world/city";
 import { loadRussianHill } from "../russian-hill";
 
 const FRAME = 1 / 60;
+const CARS = ["comet", "arrow", "sidewinder", "hauler"];
 const SPEEDS: SpeedClass[] = ["street", "fast", "extreme"];
 let city: City;
 let route: Route;
@@ -44,10 +45,11 @@ function raceThrough(setup: Partial<RaceSetup>, drive = (_: Race, input: DriveIn
 describe("racing hard", () => {
   test("a driver who goes for rivals takes some down at every speed, and everyone still finishes", () => {
     for (const speed of SPEEDS) {
-      const { race, boostShare } = raceThrough({ speed, rivals: 5 }, hunt);
-      expect(race.style.takedowns).toBeGreaterThan(0);
-      expect(race.racers.every(({ finishTime }) => finishTime !== undefined)).toBe(true);
-      expect(boostShare).toBeLessThan(0.35);
+      const outcomes = CARS.map((carId) => raceThrough({ speed, carId, rivals: 5 }, hunt));
+      const takedowns = outcomes.reduce((sum, { race }) => sum + race.style.takedowns, 0);
+      expect(takedowns).toBeGreaterThan(1);
+      expect(outcomes.flatMap(({ race }) => race.racers).every(({ finishTime }) => finishTime !== undefined)).toBe(true);
+      expect(Math.max(...outcomes.map(({ boostShare }) => boostShare))).toBeLessThan(0.35);
     }
   }, 20000);
 

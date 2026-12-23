@@ -20,8 +20,7 @@ export class StuntReadout {
 }
 
 export function draftReadout(slipstream: number): string | undefined {
-  const { showFrom, building, ready, slingshot } = text.slipstream;
-  if (slipstream < showFrom) return undefined;
-  if (slipstream > 1) return slingshot;
+  const { showFrom, building, ready } = text.slipstream;
+  if (slipstream < showFrom || slipstream > 1) return undefined;
   return slipstream >= duels.slipstream.slingFrom ? ready : fill(building, { percent: Math.round(slipstream * 100) });
 }

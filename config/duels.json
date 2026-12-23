@@ -13,7 +13,7 @@
     "safeSeconds": 1.5
   },
   "slipstream": {
-    "minSpeed": 18,
+    "minSpeed": 22,
     "nearestM": 3,
     "reachM": 12,
     "reachSeconds": 0.35,

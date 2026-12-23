@@ -93,7 +93,7 @@ describe("callouts", () => {
   });
 
   test("the slipstream readout says when to pull out", () => {
-    expect([0.05, 0.5, 1, 1.6].map(draftReadout)).toEqual([undefined, "50%", "PULL OUT!", "SLINGSHOT"]);
+    expect([0.05, 0.5, 1, 1.6].map(draftReadout)).toEqual([undefined, "50%", "PULL OUT!", undefined]);
   });
 
   test("results are ordered by place", () => {

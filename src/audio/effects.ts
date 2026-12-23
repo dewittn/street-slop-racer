@@ -35,6 +35,11 @@ export class Effects {
         return this.#chime([523, 392], 0.16);
       case "near-miss":
         return this.#burst({ hz: 500, slideTo: 2600, seconds: 0.32, level: 0.5, type: "bandpass", q: 2.5 });
+      case "style-move":
+        return this.#tone({ hz: 560 * 2 ** (event.multiplier / 8), seconds: 0.12, level: 0.16, type: "triangle" });
+      case "chain-end":
+        if (event.moves < 2) return;
+        return event.isBanked ? this.#chime([784, 988, 1175, 1568], 0.055) : this.#chime([392, 330, 262], 0.1);
       case "takedown":
         if (event.isByPlayer) this.#takedown();
         return;

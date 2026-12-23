@@ -7,6 +7,7 @@ import type { City } from "../../world/city";
 import { el, fill } from "../dom";
 import { SettingsPanel } from "../settings-panel";
 import { CalloutBanner, calloutFor } from "./callouts";
+import { ChainPanel } from "./chain-panel";
 import { field } from "./fields";
 import { CoursePointer, headingFor } from "./course-pointer";
 import { Minimap } from "./minimap";
@@ -33,6 +34,7 @@ export class RaceHud {
   readonly #drift = new StuntReadout(text.callouts.drift);
   readonly #air = new StuntReadout(text.callouts.flying);
   readonly #draft = new StuntReadout(text.slipstream.label);
+  readonly #chain = new ChainPanel();
   #overlay: HTMLElement | undefined;
   #hasResults = false;
 
@@ -53,6 +55,7 @@ export class RaceHud {
       this.#drift.element,
       this.#air.element,
       this.#draft.element,
+      this.#chain.element,
       this.#hints.element,
     ]);
     root.append(this.#element);
@@ -67,6 +70,7 @@ export class RaceHud {
     this.#hints.update(this.usesGamepad, view.phase === "racing", dt);
     this.#banner.tick(dt);
     this.#updateStunts(view);
+    this.#chain.update(view.style, events, dt);
     for (const event of events) this.#handle(event);
     this.#count.show(view.phase === "countdown");
     const { isGoingWrongWay, courseAlert } = view.player;

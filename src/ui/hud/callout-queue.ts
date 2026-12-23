@@ -1,4 +1,4 @@
-export type CalloutTone = "go" | "bonus" | "info" | "warning" | "takedown";
+export type CalloutTone = "go" | "info" | "warning" | "takedown";
 export type Callout = { title: string; detail?: string; tone: CalloutTone; seconds: number; holdSeconds?: number };
 
 export class CalloutQueue {

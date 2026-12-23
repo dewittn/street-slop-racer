@@ -21,6 +21,7 @@ import { OpenCourse, type Place } from "./open-course";
 import { FreeProgress, OpenProgress } from "./open-progress";
 import { Progress, type CourseProgress } from "./progress";
 import { RoadLocator } from "./road-locator";
+import { StyleChain } from "./style-chain";
 import { TakedownWatch } from "./takedowns";
 import { Traffic } from "./traffic";
 import type { TrafficDriver } from "./traffic-driver";
@@ -54,6 +55,7 @@ export class Race implements RaceView {
   canWreck = true;
   readonly racers: Driver[];
   readonly brokenProps = new Set<number>();
+  readonly style = new StyleChain();
   readonly #options: RaceOptions;
   readonly #plans = new Map<Route, SpeedPlan>();
   readonly #locator: RoadLocator;
@@ -64,6 +66,7 @@ export class Race implements RaceView {
   readonly #nearMisses = new NearMissWatch();
   readonly #takedowns = new TakedownWatch();
   #events: RaceEvent[] = [];
+  #heard = 0;
   #countdown = race.countdownSeconds;
   #leftover = 0;
   #steps = 0;
@@ -97,6 +100,7 @@ export class Race implements RaceView {
     this.#rankRacers();
     const events = this.#events;
     this.#events = [];
+    this.#heard = 0;
     return events;
   }
 
@@ -125,7 +129,17 @@ export class Race implements RaceView {
     this.#collideCars();
     this.#draft(dt);
     if (this.#steps++ % ROOF_CHECK_STEPS === 0) this.#removeFromBuildings();
-    this.#watchNearMisses(dt);
+    this.#watchNearMisses();
+    this.#keepStyle(dt);
+  }
+
+  #keepStyle(dt: number): void {
+    const { slipstream, airTime } = this.player.vehicle;
+    const isBusy = this.player.driftScore > rules.minDriftScore || airTime > rules.minAirSeconds || slipstream > 0;
+    const news = [...this.style.hear(this.#events.slice(this.#heard)), ...this.style.tick(dt, isBusy)];
+    for (const event of news) if (event.type === "chain-end") this.player.car.addBoost(event.boost);
+    this.#events.push(...news);
+    this.#heard = this.#events.length;
   }
 
   #draft(dt: number): void {
@@ -366,8 +380,8 @@ export class Race implements RaceView {
     });
   }
 
-  #watchNearMisses(dt: number): void {
-    const count = this.#nearMisses.update(this.player.car, this.#traffic.cars, dt);
+  #watchNearMisses(): void {
+    const count = this.#nearMisses.update(this.player.car, this.#traffic.cars);
     if (count > 0 && this.phase === "racing") this.#events.push({ type: "near-miss", count });
   }
 

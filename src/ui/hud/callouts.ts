@@ -1,5 +1,4 @@
 import duels from "../../../config/duels.json";
-import rules from "../../../config/scoring.json";
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
 import type { CourseAlert, RaceEvent, TakedownEvent } from "../../sim/types";
@@ -22,12 +21,8 @@ export function calloutFor(event: RaceEvent, route: Route): Callout | undefined 
   switch (event.type) {
     case "go":
       return { title: callouts.go, tone: "go", seconds: 1 };
-    case "near-miss":
-      return { title: nearMissTitle(event.count), tone: "bonus", seconds: 1.1 };
     case "lap":
       return lapCallout(event.lap, event.seconds, laps);
-    case "landing":
-      return event.isPlayer ? airCallout(event.airTime) : undefined;
     case "crash":
       return event.isPlayer && event.isWreck ? wreckCallout : undefined;
     case "takedown":
@@ -36,9 +31,6 @@ export function calloutFor(event: RaceEvent, route: Route): Callout | undefined 
       return isOpen ? checkpointCallout(event.index, event.total - 1) : undefined;
     case "course-alert":
       return alertCallout(event.alert, event.nextGate, route);
-    case "drift-end":
-      if (event.score < 1) return undefined;
-      return { title: callouts.driftBanked, detail: `+${Math.round(event.score)}`, tone: "bonus", seconds: 1.3 };
     case "finish":
       return event.isPlayer ? { title: callouts.finish, tone: "go", seconds: 2.5 } : undefined;
     default:
@@ -68,22 +60,11 @@ function alertCallout(alert: CourseAlert, nextGate: number, { gates, isOpen }: R
   return { title, detail, tone: "warning", seconds };
 }
 
-function nearMissTitle(count: number): string {
-  return count > 1 ? fill(callouts.nearMissChain, { count }) : callouts.nearMiss;
-}
-
 function lapCallout(completed: number, seconds: number, laps: number): Callout | undefined {
   const next = completed + 1;
   if (next > laps) return undefined;
   const title = next === laps ? callouts.finalLap : fill(callouts.lap, { n: next });
   return { title, detail: fill(callouts.lapDetail, { time: formatTime(seconds) }), tone: "info", seconds: 2 };
-}
-
-function airCallout(airTime: number): Callout | undefined {
-  if (airTime < callouts.minAirSeconds) return undefined;
-  const title = airTime >= callouts.bigAirSeconds ? callouts.bigAir : callouts.air;
-  const boost = Math.round(airTime * rules.boostPerAirSecond * PERCENT);
-  return { title, detail: fill(callouts.airDetail, { seconds: airTime.toFixed(1), boost }), tone: "bonus", seconds: 1.4 };
 }
 
 export class CalloutBanner {

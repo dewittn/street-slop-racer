@@ -2,6 +2,7 @@ import text from "../../../config/text/race.json";
 import type { Racer, RaceView } from "../../sim/types";
 import { el, fill } from "../dom";
 import { formatTime, ordinal } from "./format";
+import { styleSummary } from "./style-summary";
 
 export type MenuCallbacks = { onResume: () => void; onRestart: () => void; onQuit: () => void };
 export type Best = { seconds: number; isNew: boolean };
@@ -34,6 +35,7 @@ export function resultsScreen(view: RaceView, callbacks: MenuCallbacks, best?: B
     el("div", { class: "hud-result-time" }, [el("span", { text: time }), ...bestBadge(best)]),
     ...(racers.length > 1 ? [placings(racers, hasLaps)] : []),
     ...(hasLaps ? [lapList(player.lapTimes)] : []),
+    styleSummary(view.style, racers.length > 1),
     el("div", { class: "hud-actions" }, [
       button(results.restart, callbacks.onRestart, { class: "is-primary" }),
       button(results.quit, callbacks.onQuit, { "data-menu-back": "" }),

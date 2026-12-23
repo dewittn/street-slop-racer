@@ -75,16 +75,13 @@ describe("callouts", () => {
     expect(calloutFor({ type: "lap", lap: 3, seconds: 61 }, route(true, 4, 3))).toBeUndefined();
   });
 
-  test("near miss chains, air time and other racers", () => {
-    expect(calloutFor({ type: "near-miss", count: 3 }, route(false, 2))?.title).toBe("NEAR MISS x3");
-    expect(calloutFor({ type: "landing", racerId: 0, airTime: 1.4, isPlayer: true }, route(false, 2))?.title).toBe("BIG AIR");
-    expect(calloutFor({ type: "landing", racerId: 0, airTime: 0.2, isPlayer: true }, route(false, 2))).toBeUndefined();
-    expect(calloutFor({ type: "landing", racerId: 0, airTime: 1, isPlayer: true }, route(false, 2))?.detail).toBe("1.0 s, +12% boost");
+  test("only the player's own wreck, and no banners for small moves", () => {
     const crash = { type: "crash", racerId: 0, at: { x: 0, y: 0, z: 0 }, velocity: { x: 0, z: 0 }, severity: 1, isPlayer: true } as const;
     expect(calloutFor({ ...crash, isWreck: true }, route(false, 2))?.title).toBe("WRECKED");
     expect(calloutFor({ ...crash, isWreck: false }, route(false, 2))).toBeUndefined();
-    expect(calloutFor({ type: "landing", racerId: 2, airTime: 2, isPlayer: false }, route(false, 2))).toBeUndefined();
-    expect(calloutFor({ type: "drift-end", score: 0, seconds: 1 }, route(false, 2))).toBeUndefined();
+    expect(calloutFor({ ...crash, isWreck: true, isPlayer: false }, route(false, 2))).toBeUndefined();
+    expect(calloutFor({ type: "landing", racerId: 0, airTime: 2, isPlayer: true }, route(false, 2))).toBeUndefined();
+    expect(calloutFor({ type: "near-miss", count: 1 }, route(false, 2))).toBeUndefined();
   });
 
   test("takedowns name the other driver, whoever won the fight", () => {

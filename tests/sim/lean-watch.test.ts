@@ -56,6 +56,10 @@ describe("a pushy rival", () => {
 describe("nobody leans", () => {
   const honksWith = (player: Leaner, rival: Leaner) => run(new LeanWatch(), firstAfterSeconds * 2, player, [rival]);
 
+  test("when the cars are already touching, so the honk always comes first", () => {
+    expect(honksWith(car(0, 0), car(1, duels.lean.start.nearestM - 0.2))).toEqual([]);
+  });
+
   test("when the rival is clean, too far away or wrecked", () => {
     expect(honksWith(car(0, 0), car(1, 3, { leans: false }))).toEqual([]);
     expect(honksWith(car(0, 0), car(1, 9))).toEqual([]);

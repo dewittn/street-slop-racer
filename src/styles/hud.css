@@ -310,90 +310,6 @@
   animation: hud-blink 0.8s steps(2, jump-none) infinite;
 }
 
-.hud-stunt {
-  position: absolute;
-  left: 63%;
-  top: 56%;
-  transform: rotate(-5deg);
-  color: var(--color-lane-yellow);
-  font-weight: 900;
-  font-style: italic;
-  line-height: 0.95;
-  -webkit-text-stroke: 5px var(--color-asphalt);
-  paint-order: stroke fill;
-}
-
-.hud-stunt-label {
-  color: var(--color-sign-white);
-  font-size: 1.4rem;
-  letter-spacing: 0.14em;
-}
-
-.hud-stunt-value {
-  font-size: clamp(2.8rem, 5vw, 4.6rem);
-}
-
-.hud-chain {
-  position: absolute;
-  left: 63%;
-  top: calc(56% + clamp(5rem, 7.6vw, 7rem));
-  transform: rotate(-5deg);
-  color: var(--color-sign-white);
-  font-weight: 900;
-  font-style: italic;
-  line-height: 1;
-  -webkit-text-stroke: 5px var(--color-asphalt);
-  paint-order: stroke fill;
-}
-
-.hud-chain-move {
-  font-size: clamp(1rem, 1.45vw, 1.35rem);
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-
-.hud-chain-row {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-s);
-  margin-top: 0.2rem;
-}
-
-.hud-chain-multiplier {
-  color: var(--color-lane-yellow);
-  font-size: clamp(1.8rem, 3vw, 2.8rem);
-}
-
-.hud-chain-worth {
-  font-size: clamp(1.3rem, 2vw, 1.9rem);
-}
-
-.hud-chain-bar {
-  --left: 0;
-  width: 9rem;
-  height: 7px;
-  margin-top: 0.25rem;
-  background: linear-gradient(90deg, var(--color-lane-yellow) calc(var(--left) * 100%), rgb(23 25 28 / 0.6) 0);
-  box-shadow: 0 0 0 1.5px rgb(247 246 241 / 0.7);
-}
-
-.hud-chain:not([data-state="running"]) .hud-chain-bar {
-  visibility: hidden;
-}
-
-.hud-chain[data-state="banked"] :is(.hud-chain-move, .hud-chain-multiplier) {
-  color: #3ee6a8;
-}
-
-.hud-chain[data-state="lost"] {
-  color: var(--color-detour-orange);
-}
-
-.hud-chain[data-state="lost"] .hud-chain-row {
-  text-decoration: line-through;
-  text-decoration-thickness: 4px;
-}
-
 .hud-hints {
   position: absolute;
   left: 50%;
@@ -540,31 +456,6 @@
 
 .hud-lap-list .is-fastest b {
   color: var(--color-lane-yellow);
-}
-
-.hud-style-facts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-s) var(--space-l);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  text-align: center;
-}
-
-.hud-style-facts b {
-  display: block;
-  font-size: 1.5rem;
-  font-weight: 900;
-  line-height: 1.1;
-}
-
-.hud-style-facts span {
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .hud-actions {

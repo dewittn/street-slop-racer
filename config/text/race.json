@@ -69,7 +69,7 @@
     "building": "{percent}%",
     "ready": "PULL OUT!",
     "slingshot": "SLINGSHOT",
-    "showFrom": 0.15
+    "showFrom": 0.4
   },
   "takedowns": {
     "title": "TAKEDOWN",

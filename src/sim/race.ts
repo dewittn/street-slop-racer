@@ -323,7 +323,7 @@ export class Race implements RaceView {
   }
 
   #collideRacers(first: Driver, second: Driver): void {
-    if (first.isWrecked !== second.isWrecked) {
+    if (first.isWrecked || second.isWrecked) {
       if (first.isWrecked) this.#clipWreck(second, first);
       else this.#clipWreck(first, second);
       return;

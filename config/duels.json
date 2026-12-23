@@ -36,7 +36,7 @@
     "restSeconds": 6,
     "freshSeconds": 3,
     "minSpeed": 15,
-    "startWithinM": 5.5,
+    "start": { "nearestM": 2.9, "withinM": 5.5 },
     "keepWithinM": 7.5,
     "lengthM": 4.5,
     "warnSeconds": 0.7,

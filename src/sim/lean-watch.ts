@@ -13,12 +13,15 @@ export class LeanWatch {
 
   update(player: Leaner, rivals: readonly Leaner[], dt: number): number | undefined {
     this.#rest = Math.max(0, this.#rest - dt);
-    if (this.#current) {
-      this.#keepLeaning(player, rivals, dt);
+    const current = this.#current;
+    if (current) {
+      current.seconds += dt;
+      const leaner = rivals.find(({ id }) => id === current.id);
+      if (!leaner || !canGoOn(leaner, player, current.seconds)) this.#stop();
       return undefined;
     }
     if (this.#rest > 0 || !canBeLeanedOn(player)) return undefined;
-    const next = rivals.find((rival) => rival.leans && isReady(rival) && isBeside(rival, player, tuning.startWithinM));
+    const next = rivals.find((rival) => rival.leans && isReady(rival) && isBeside(rival, player, tuning.start));
     if (!next) return undefined;
     this.#current = { id: next.id, seconds: 0 };
     return next.id;
@@ -30,30 +33,30 @@ export class LeanWatch {
     return { target: player.vehicle, gapM: isWarning ? tuning.warnGapM : -tuning.pushM };
   }
 
-  #keepLeaning(player: Leaner, rivals: readonly Leaner[], dt: number): void {
-    const current = this.#current as { id: number; seconds: number };
-    const rival = rivals.find(({ id }) => id === current.id);
-    current.seconds += dt;
-    const isTired = current.seconds > tuning.warnSeconds + tuning.leanSeconds;
-    if (!isTired && rival && isReady(rival) && canBeLeanedOn(player) && isBeside(rival, player, tuning.keepWithinM)) return;
+  #stop(): void {
     this.#current = undefined;
     this.#rest = tuning.restSeconds;
   }
 }
 
-function canBeLeanedOn({ isWrecked, sinceRespawn, finishTime, vehicle }: Leaner): boolean {
-  const isMoving = Math.hypot(vehicle.vx, vehicle.vz) > tuning.minSpeed;
-  return !isWrecked && isMoving && finishTime === undefined && sinceRespawn > tuning.freshSeconds;
+function canGoOn(leaner: Leaner, player: Leaner, seconds: number): boolean {
+  if (seconds > tuning.warnSeconds + tuning.leanSeconds) return false;
+  return isReady(leaner) && canBeLeanedOn(player) && isBeside(leaner, player, { withinM: tuning.keepWithinM });
+}
+
+function canBeLeanedOn(player: Leaner): boolean {
+  return isReady(player) && Math.hypot(player.vehicle.vx, player.vehicle.vz) > tuning.minSpeed;
 }
 
 function isReady({ isWrecked, sinceRespawn, finishTime }: Leaner): boolean {
   return !isWrecked && finishTime === undefined && sinceRespawn > tuning.freshSeconds;
 }
 
-function isBeside({ vehicle }: Leaner, player: Leaner, withinM: number): boolean {
+function isBeside({ vehicle }: Leaner, player: Leaner, { nearestM = 0, withinM }: { nearestM?: number; withinM: number }): boolean {
   const { x, y, z, heading } = player.vehicle;
   const [dx, dz] = [vehicle.x - x, vehicle.z - z];
   const ahead = dx * Math.sin(heading) - dz * Math.cos(heading);
-  const side = dx * Math.cos(heading) + dz * Math.sin(heading);
-  return Math.abs(vehicle.y - y) < MAX_HEIGHT_GAP_M && Math.abs(ahead) < tuning.lengthM && Math.abs(side) < withinM;
+  const side = Math.abs(dx * Math.cos(heading) + dz * Math.sin(heading));
+  const isLevel = Math.abs(vehicle.y - y) < MAX_HEIGHT_GAP_M && Math.abs(ahead) < tuning.lengthM;
+  return isLevel && side >= nearestM && side < withinM;
 }

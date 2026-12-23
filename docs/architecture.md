@@ -100,12 +100,25 @@ squares use the same path.
   the right side is lower.
 - `city.ground.heightAt(x, z, currentY)` is the only source of ground height. Pass `Infinity` for the topmost surface.
   Bridges are separate decks above the terrain, in `city.ground.decks`.
-- A bridge that crosses a street needs 5.2 m of clearance. When it's too short to climb that far, the roads leading to it
-  become ramps (`RoadEdge.isRamp`, drawn and driven like a bridge). If a junction leaves no room for ramps, the bridge
-  turns into a level crossing. Buildings that cut through a deck are removed, such as a bridge's own towers.
+- `buildDecks` works out all deck heights together, because decks cross, stack and share junctions. A deck leaves 7.5 m above
+  whatever passes below. The roads leading to a bridge become ramps (`RoadEdge.isRamp`, drawn and driven like a bridge) and
+  grow long enough for a gentle slope and a rounded crest. Where junctions leave no room to climb, the bridge turns into a
+  level crossing. The limits are in `config/bridges.json`.
+- Terrain that would poke through a deck is cut away. Buildings that cut through a deck are removed, such as a bridge's own towers.
 - Tunnels are left out.
 - Terrain vertices under roads have `terrain.roadBed[i] > 0`. Draw those vertices lower by that amount so the road
   surface, which follows `heightAt`, covers them.
+
+## Highways and barriers
+
+- `RoadEdge.isHighway` marks motorways, their ramps, and trunk roads that run a long way without crossings or traffic
+  lights. Van Ness Avenue is a trunk road too, but it has crossings, so it stays a street.
+- `planBarriers` makes one plan, `city.barriers`, from the outline of all highway and bridge surfaces at the same level.
+  Collision walls and the drawing both read it, so they can't drift apart. It opens only where roads really join or cross,
+  at tunnel mouths, and next to the edge of the map.
+- Highway carriageways that overlap in the map data are drawn narrower, with a median between them.
+- A car in the air stays below any bridge over its road. `stayUnderDecks` bends its climb before it gets there, unless it's
+  high enough to clear the whole bridge. The chase camera sinks below the deck in the same way (`highestEye`).
 
 ## Course types
 

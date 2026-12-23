@@ -158,6 +158,7 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | `config/duels.json` | Takedowns, the slipstream, and how pushy rivals lean on you |
 | `config/scoring.json` | Points and boost for drifts, near misses, jumps and chains |
 | `config/traffic.json` | How other drivers behave, and how struck cars tumble |
+| `config/bridges.json` | Room under bridges, how steep they get, and highway barriers |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
 | `config/replay.json` | Replay speeds, which moments count as highlights, how long shots last and where the cameras stand |
 | `config/ghost.json` | How the ghost looks, how long runs may be and how often the gap shows |

@@ -38,6 +38,14 @@ describe("Projection", () => {
 describe("Polyline", () => {
   const line = new Polyline([{ x: 0, z: 0 }, { x: 10, z: 0 }, { x: 10, z: 20 }]);
 
+  test("turns gradually around a corner when asked for a smooth direction", () => {
+    const { x, z, dirX, dirZ } = line.smoothAt(10, 4);
+    expect([x, z]).toEqual([10, 0]);
+    expect(dirX).toBeCloseTo(Math.SQRT1_2);
+    expect(dirZ).toBeCloseTo(Math.SQRT1_2);
+    expect(line.smoothAt(20, 4).dirZ).toBeCloseTo(1);
+  });
+
   test("measures length and finds positions along itself", () => {
     expect(line.length).toBe(30);
     expect(line.at(15)).toMatchObject({ x: 10, z: 5, dirX: 0, dirZ: 1 });

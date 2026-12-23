@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { isInsidePolygon } from "../../src/geo/polygon";
+import { Polyline } from "../../src/geo/polyline";
 import { buildRoadNetwork } from "../../src/world/road-network";
 import { Terrain } from "../../src/world/terrain";
 import { AREA, crossroads, flatTerrain } from "../flat-world";
@@ -25,6 +26,14 @@ describe("Terrain", () => {
     dry.flattenRoads(buildRoadNetwork(crossroads(), AREA), true);
     expect(dry.at(250, 0)).toBeGreaterThan(dry.seaLevel + 0.5);
     expect(dry.at(250, 60)).toBeLessThan(dry.seaLevel);
+  });
+
+  test("cuts away ground that would poke through a bridge", () => {
+    const terrain = flatTerrain((x) => (Math.abs(x - 60) < 20 ? 9 : 0));
+    terrain.cutBelow(new Polyline([{ x: -100, z: 0 }, { x: 100, z: 0 }]), 5, () => 6);
+    expect(terrain.at(60, 0)).toBeLessThan(6);
+    expect(terrain.at(-60, 0)).toBeCloseTo(0, 3);
+    expect(terrain.at(60, 60)).toBeCloseTo(9, 0);
   });
 
   test("sinks water below its banks", () => {

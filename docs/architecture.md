@@ -202,6 +202,34 @@ to at least half of the area (`freeDrive` in `config/race.json`).
 - It's saved as an open course without a finish, which no other type can be. Copies of the game from before free drives can read
   that, and if one of them saves the list again and drops `isFree`, `CourseStore` still knows what it was.
 
+## The large map
+
+`BigMap` in `src/ui/big-map/` pauses the race and shows the whole square. `RaceSession` opens it from driving or from the pause menu, and
+closing goes back to whichever it was. It's drawn on a canvas, not with MapLibre: it shows exactly the streets, closures and water of
+the race, needs no tiles, and doesn't add a second WebGL context to the race's own.
+
+- Nothing exists until it's opened. The first opening prepares the streets, ground and names (about 70 ms for all of San Francisco, about
+  3 ms after that). Closing removes the element and frees the canvas. While it's open it only draws when something changed.
+- `StreetSheet` keeps the streets as `Path2D` tiles per class, so zooming and dragging only draw what's in view.
+- The sea is mostly missing from the map data as a shape, so on squares with a coastline `MapGround`
+  colours all terrain below sea level, fading in over the first `shoreM`.
+- `joinNamedStreets` turns the pieces of a street into long lines, and `layOutNames` puts names along them, biggest streets first.
+  `FreeSpace` keeps names, marks and panels off each other: whatever claims a place first keeps it.
+- `collectMarks` decides what the player may see. In Street Rush that's only the current corner.
+- Sticks, triggers and keys still held from driving do nothing until they're let go.
+- Tab also moves the focus in menus. An action listener that returns `true` has used the key, and only then does `Controls` stop the browser
+  from handling it.
+
+`src/navigation/` finds the best way, and stays out of `src/sim` because replays must not depend on it.
+
+- `WayFinder` runs `findPath` from the car's street and heading, with costs for turns, side streets and driving up a highway the wrong way
+  (`way` in `config/big-map.json`). `isAimed` makes the search head for its target, which finds an equally short way several times faster.
+  Courses are planned without these options, so they stay as they were.
+- A click means the nearest open street that the car can get to, so there's nearly always a way.
+- `Trip` holds the destination of a free drive and the way to it. The minimap draws it. `follow` looks for a new way when the car has left
+  the old one or turned back, at most every `retrySeconds`, and ends the trip on arrival. In a race the way is only worked out when the map
+  opens.
+
 ## Areas
 
 An area is a square that holds any number of courses. `AreaBook` in `src/course/area-book.ts` groups the saved courses by square

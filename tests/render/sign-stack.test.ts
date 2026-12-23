@@ -14,7 +14,7 @@ function sign(metres: number, changes: Partial<SignShape> = {}): SignShape {
 
 function onScreen(shapes: SignShape[]) {
   return stackSigns(shapes, driver).map(({ x, y, z, width, height }) => {
-    const scale = 1 / (Math.hypot(x, z) * 2 * driver.tanHalfFov);
+    const scale = 1 / (Math.abs(z) * 2 * driver.tanHalfFov);
     return { middle: (y - driver.y) * scale, across: x * scale, width: width * scale, height: height * scale, away: Math.hypot(x, z) };
   });
 }
@@ -47,6 +47,19 @@ describe("street signs over the road", () => {
     expect(left.across + left.width / 2).toBeLessThan(0);
     expect(right.across - right.width / 2).toBeGreaterThan(0);
     expect(onScreen([sign(200, { side: "left" })])[0].across).toBeCloseTo(0, 5);
+  });
+
+  test("no signs overlap where three or more streets meet", () => {
+    const [right, wide, both, left] = onScreen([
+      sign(200, { side: "right" }),
+      sign(200, { aspect: 6, leastShare: next }),
+      sign(200),
+      sign(200, { side: "left" }),
+    ]);
+    [left, wide, both, right].reduce((a, b) => {
+      expect(a.across + a.width / 2).toBeLessThan(b.across - b.width / 2);
+      return b;
+    });
   });
 
   test("are drawn close by, so buildings farther off can't cut into them", () => {

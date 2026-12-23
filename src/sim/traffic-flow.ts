@@ -9,7 +9,7 @@ import { phaseFor, signalColour, type SignalColour } from "../world/signals";
 import { CAR_LENGTH_M } from "./traffic-driver";
 import { laneWidth, type Lane } from "./traffic-lanes";
 
-type Level = { maxCars: number; carsPerLaneKm: Partial<Record<RoadClass, number>>; jam: { kinds: readonly string[]; slowest: number; fastest: number } };
+type Level = { maxCars: number; carsPerLaneKm: Partial<Record<RoadClass, number>>; jam: { onHighways: boolean; slowest: number; fastest: number } };
 
 const LANES_APART = 17.3;
 const HASH_STRIDE = 2654435761;
@@ -33,8 +33,8 @@ export class TrafficFlow {
 
   readonly carsPerLaneKm = ({ kind }: RoadEdge): number => this.#level.carsPerLaneKm[kind] ?? 0;
 
-  isJammed({ kind }: RoadEdge): boolean {
-    return this.#level.jam.kinds.includes(kind);
+  isJammed({ isHighway }: RoadEdge): boolean {
+    return this.#level.jam.onHighways && isHighway;
   }
 
   paceAt(lane: Lane, { x, z }: Point, time: number): number {

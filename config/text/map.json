@@ -151,7 +151,7 @@
     },
     "trafficLabel": "Traffic",
     "traffic": {
-      "none": { "label": "None", "detail": "Empty streets. It's you and your rivals." },
+      "none": { "label": "None", "detail": "Empty streets. No other traffic." },
       "light": { "label": "Light", "detail": "Highways and main streets are busiest. Everyone else stops at red lights. You don't have to." },
       "heavy": { "label": "Heavy", "detail": "Rush hour. Highways crawl, and main streets back up at red lights. Find the gaps." }
     },

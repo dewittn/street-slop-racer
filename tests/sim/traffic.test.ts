@@ -4,6 +4,7 @@ import physics from "../../config/physics.json";
 import type { TrafficLevel } from "../../src/course/types";
 import { CAR_LENGTH_M, type TrafficDriver } from "../../src/sim/traffic-driver";
 import { TrafficFlow } from "../../src/sim/traffic-flow";
+import { RoadLocator } from "../../src/sim/road-locator";
 import { LaneMap } from "../../src/sim/traffic-lanes";
 import { Traffic } from "../../src/sim/traffic";
 import type { City } from "../../src/world/city";
@@ -116,6 +117,48 @@ describe("rush hour on a highway", () => {
     }, viewer);
     expect(open / sections).toBeGreaterThan(0.97);
   });
+});
+
+test("a trunk road without crossings crawls like a motorway, and one with crossings does not", () => {
+  const flow = new TrafficFlow("heavy", hill);
+  const trunk = { kind: "trunk", isHighway: false } as RoadEdge;
+  expect(flow.isJammed({ ...trunk, isHighway: true })).toBe(true);
+  expect(flow.isJammed(trunk)).toBe(false);
+  expect(new TrafficFlow("light", hill).isJammed({ ...trunk, isHighway: true })).toBe(false);
+});
+
+test("cars under a bridge stay on their street, and cars on it stay on the deck", () => {
+  const freeway = { highway: "motorway", oneway: "yes", lanes: "3" };
+  const [south, north] = [{ x: 0, z: 60, node: 3 }, { x: 0, z: -60, node: 4 }];
+  const [start, end] = [{ x: 0, z: 440, node: 1 }, { x: 0, z: -440, node: 2 }];
+  const back = [end, { x: -60, z: -460, node: 7 }, { x: -120, z: -440, node: 8 }, { x: -120, z: 440, node: 10 }, { x: -60, z: 460, node: 11 }, start];
+  const city = flatCity(
+    [
+      way(1, freeway, [start, south]),
+      way(2, { ...freeway, bridge: "yes", layer: "1" }, [south, { x: 0, z: 0, node: 9 }, north]),
+      way(3, freeway, [north, end]),
+      way(4, freeway, back),
+      way(5, { highway: "primary", lanes: "4" }, [{ x: -80, z: 0, node: 5 }, { x: 400, z: 0, node: 6 }]),
+    ],
+    [],
+  );
+  const locator = new RoadLocator(city);
+  const viewer = { x: 60, z: 0, heading: -Math.PI / 2 };
+  const traffic = new Traffic(city, "heavy", NO_CLOSURES, viewer);
+  const under = new Set<number>();
+  const above = new Set<number>();
+  let farthestOff = 0;
+  drive(traffic, 20, () => {
+    for (const car of traffic.cars) {
+      if (!car.isInLane || Math.abs(car.x) > 6 || Math.abs(car.z) > 12) continue;
+      const { edge } = car.leg.lane;
+      farthestOff = Math.max(farthestOff, Math.abs(car.y - locator.heightOn(edge, edge.line.nearest(car).s)));
+      (edge.isBridge ? above : under).add(car.id);
+    }
+  }, viewer);
+  expect(under.size).toBeGreaterThan(3);
+  expect(above.size).toBeGreaterThan(3);
+  expect(farthestOff).toBeLessThan(0.3);
 });
 
 test("a one-way road too narrow for its lanes keeps the inner one free", () => {

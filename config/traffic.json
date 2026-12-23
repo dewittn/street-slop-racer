@@ -1,13 +1,13 @@
 {
   "levels": {
-    "none": { "maxCars": 0, "carsPerLaneKm": {}, "jam": { "kinds": [], "slowest": 1, "fastest": 1 } },
+    "none": { "maxCars": 0, "carsPerLaneKm": {}, "jam": { "onHighways": false, "slowest": 1, "fastest": 1 } },
     "light": {
       "maxCars": 260,
       "carsPerLaneKm": {
         "motorway": 11, "motorway_link": 8, "trunk": 10, "trunk_link": 6, "primary": 9, "primary_link": 6, "secondary": 7, "secondary_link": 5,
         "tertiary": 4, "tertiary_link": 3, "unclassified": 2.5, "residential": 2, "living_street": 1.5
       },
-      "jam": { "kinds": [], "slowest": 1, "fastest": 1 }
+      "jam": { "onHighways": false, "slowest": 1, "fastest": 1 }
     },
     "heavy": {
       "maxCars": 900,
@@ -15,7 +15,7 @@
         "motorway": 52, "motorway_link": 40, "trunk": 54, "trunk_link": 38, "primary": 52, "primary_link": 36, "secondary": 40, "secondary_link": 30,
         "tertiary": 24, "tertiary_link": 18, "unclassified": 13, "residential": 11, "living_street": 7
       },
-      "jam": { "kinds": ["motorway", "motorway_link"], "slowest": 0.8, "fastest": 12 }
+      "jam": { "onHighways": true, "slowest": 0.8, "fastest": 12 }
     }
   },
   "jam": { "patchM": 120, "changeSeconds": 28, "from": 0.34, "to": 0.62 },

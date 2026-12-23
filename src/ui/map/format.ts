@@ -1,3 +1,6 @@
+import text from "../../../config/text/map.json";
+import { fill } from "../dom";
+
 const TENTHS_PER_SECOND = 10;
 
 export function formatTime(seconds: number): string {
@@ -9,4 +12,11 @@ export function formatTime(seconds: number): string {
 
 export function countOf(count: number, forms: { one: string; other: string }): string {
   return (count === 1 ? forms.one : forms.other).replace("{count}", String(count));
+}
+
+export function unusedName(name: string, taken: readonly string[]): string {
+  const numbered = (n: number) => (n === 1 ? name : fill(text.names.numbered, { name, n }));
+  let n = 1;
+  while (taken.includes(numbered(n))) n++;
+  return numbered(n);
 }

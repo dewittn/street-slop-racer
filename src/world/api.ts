@@ -32,6 +32,13 @@ export class WorldApi {
     });
   }
 
+  loadAreaName(area: Area): Promise<string | undefined> {
+    return this.#once(`/api/area-name?${areaQuery(area)}`, async (response) => {
+      const { name } = (await response.json()) as { name?: string };
+      return name;
+    });
+  }
+
   searchPlaces(text: string): Promise<Place[]> {
     return this.#once(`/api/places?${new URLSearchParams({ q: text })}`, (response) => response.json() as Promise<Place[]>);
   }

@@ -112,7 +112,7 @@ function closed(ring: TilePoint[]): TilePoint[] {
   return first.x === last.x && first.y === last.y ? ring : [...ring, first];
 }
 
-function toLatLon(column: number, row: number, scale: number): LatLon {
+export function toLatLon(column: number, row: number, scale: number): LatLon {
   const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * row) / scale))) * 180) / Math.PI;
   return { lat: roundCoordinate(lat), lon: roundCoordinate((column / scale) * 360 - 180) };
 }

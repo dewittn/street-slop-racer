@@ -2,17 +2,21 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "../../styles/map.css";
 import text from "../../../config/text/map.json";
 import type { RushChoice } from "../../app/rush-request";
+import type { AreaBook, AreaGroup } from "../../course/area-book";
 import type { CourseStore, SavedCourse } from "../../course/course-store";
 import type { RushBest, RushScores } from "../../course/rush-scores";
-import type { RaceRequest, RaceSetup, SpeedClass, TrafficLevel } from "../../course/types";
+import { isSameArea } from "../../course/same-area";
+import type { RaceRequest } from "../../course/types";
 import type { Area, Point } from "../../geo/projection";
 import type { SettingsStore } from "../../settings/settings-store";
-import type { WorldApi } from "../../world/api";
+import type { Place, WorldApi } from "../../world/api";
 import { buildRoadNetwork, type RoadNetwork } from "../../world/road-network";
 import { el, fill } from "../dom";
+import { AreaNamer } from "./area-namer";
 import { BuildStep } from "./build-step";
 import type { MarkerRef, Tool } from "./course-editor";
-import { CourseSession } from "./course-session";
+import { CourseDesk } from "./course-desk";
+import type { CourseSession } from "./course-session";
 import { FindStep } from "./find-step";
 import { GuidePanel, type SignMessage, type StepName } from "./guide-panel";
 import { readLastArea, rememberArea } from "./last-area";
@@ -25,20 +29,15 @@ import { StreetMap } from "./street-map";
 export type MapScreenOptions = {
   api: WorldApi;
   store: CourseStore;
+  areas: AreaBook;
   rushScores: RushScores;
   settings: SettingsStore;
   onRace: (request: RaceRequest) => void;
   onRush: (choice: RushChoice) => void;
 };
 
-type AreaRequest = { area: Area; course?: SavedCourse };
+type AreaRequest = { area: Area; name?: string; course?: SavedCourse; step?: StepName };
 
-const DEFAULT_SETUP: RaceSetup = {
-  traffic: settings.defaults.traffic as TrafficLevel,
-  speed: settings.defaults.speed as SpeedClass,
-  rivals: settings.defaults.rivals,
-  carId: settings.defaults.carId,
-};
 const TOOL_KEYS = new Map(Object.entries(text.build.keys).map(([tool, key]) => [key.toLowerCase(), tool as Tool]));
 const TYPING_TARGETS = "input[type=text], input[type=search], textarea, select";
 
@@ -54,7 +53,10 @@ export class MapScreen {
   readonly #setup: SetupStep;
   readonly #startArea = readLastArea(localStorage);
   #step: StepName = "find";
-  #session?: CourseSession;
+  readonly #desk: CourseDesk;
+  readonly #namer: AreaNamer;
+  #group?: AreaGroup;
+  #searched?: Place;
   #world: WorldStatus = "loading";
   #loading?: AreaRequest;
   #hoverPoint?: Point;
@@ -62,6 +64,8 @@ export class MapScreen {
 
   constructor(root: HTMLElement, options: MapScreenOptions) {
     this.#options = options;
+    this.#desk = new CourseDesk(options.settings, () => this.#refresh());
+    this.#namer = new AreaNamer({ ...options, onNamed: () => this.#showAreas(), onProblem: (message) => this.#notice.show(message) });
     this.#panel = new GuidePanel((step) => this.#goTo(step));
     this.#progress = new LoadProgress({ onCancel: () => this.#cancelLoading(), onRetry: () => this.#retryLoading() });
     this.#find = this.#createFindStep();
@@ -75,8 +79,12 @@ export class MapScreen {
     this.#find.size = this.#startArea.size;
     options.settings.onChange(() => {
       this.#refresh();
-      this.#showSavedCourses();
+      this.#showAreas();
     });
+  }
+
+  get #session(): CourseSession | undefined {
+    return this.#desk.current;
   }
 
   show(): void {
@@ -85,7 +93,7 @@ export class MapScreen {
     if (!this.#hasBeenShown) this.#map.lookAt(this.#startArea, { isAnimated: false });
     this.#hasBeenShown = true;
     window.addEventListener("keydown", this.#onKey);
-    this.#showSavedCourses();
+    this.#showAreas();
     if (!this.#loading) this.#goTo(this.#step);
   }
 
@@ -102,6 +110,7 @@ export class MapScreen {
     return new StreetMap(view, this.#startArea, this.#options.settings, {
       onPoint: (point) => this.#useTool(point),
       onHover: (point) => this.#hover(point),
+      onFrameMoved: () => this.#showFramed(),
       onProblem: (message) => this.#notice.show(message),
       onPick: (ref) => this.#pickMarker(ref),
       onRemove: (ref) => this.#session?.editor.remove(ref),
@@ -114,27 +123,33 @@ export class MapScreen {
   #createFindStep(): FindStep {
     return new FindStep({
       onSearch: (query) => this.#options.api.searchPlaces(query),
-      onPlace: (place) => this.#map.flyToPlace(place),
+      onPlace: (place) => {
+        this.#searched = place;
+        this.#map.flyToPlace(place);
+      },
       onSize: (size) => {
         this.#map.frame.size = size;
+        this.#showFramed();
       },
       onUseArea: () => this.#useArea(this.#map.frame.area),
+      onOpenArea: ({ area, name }) => this.#openArea(area, name),
+      onRenameArea: ({ area }, name) => this.#showAreas(({ areas }) => areas.name(area, name)),
+      onRemoveArea: ({ area }) => this.#showAreas(({ areas }) => areas.forget(area)),
       onOpen: (course) => void this.#load({ area: course.area, course }),
-      onRename: ({ id }, name) =>
-        this.#changeCourses((store) => {
-          const renamed = store.rename(id, name);
-          this.#session?.noteRenamed(renamed);
-        }),
+      onRename: ({ id }, name) => this.#showAreas(({ store }) => this.#desk.noteRenamed(store.rename(id, name))),
       onDelete: ({ id }) =>
-        this.#changeCourses((store) => {
+        this.#showAreas(({ store }) => {
           store.remove(id);
-          this.#session?.noteRemoved(id);
+          this.#desk.noteRemoved(id);
         }),
     }, this.#options.settings);
   }
 
   #createBuildStep(): BuildStep {
     return new BuildStep({
+      onPickCourse: (course) => void this.#load({ area: course.area, course, step: "build" }),
+      onPickUnsaved: (session) => this.#work(this.#desk.resume(session), "build"),
+      onNewCourse: () => this.#session && this.#work(this.#desk.start(this.#session), "build"),
       onShape: (shape) => this.#session?.editor.setShape(shape),
       onLaps: (laps) => this.#session?.editor.setLaps(laps),
       onTool: (tool) => this.#session?.editor.pickTool(tool),
@@ -143,6 +158,7 @@ export class MapScreen {
       onRemove: (ref) => this.#session?.editor.remove(ref),
       onReopen: (edgeId) => this.#session?.editor.toggleClosure(edgeId),
       onNext: () => this.#goTo("setup"),
+      onDrive: () => this.#race(),
       onRush: () => this.#rush(),
       onRushSetup: () => this.#goTo("setup"),
     });
@@ -169,15 +185,23 @@ export class MapScreen {
   }
 
   #useArea(area: Area): void {
-    const current = this.#session?.area;
-    const isSameArea = current && current.lat === area.lat && current.lon === area.lon && current.size === area.size;
-    if (isSameArea) this.#goTo("build");
-    else void this.#load({ area });
+    const known = this.#options.areas.find(area);
+    this.#openArea(known?.area ?? area, known?.name);
+  }
+
+  #openArea(area: Area, name?: string): void {
+    const current = this.#session;
+    const [begun] = this.#desk.unsavedIn(area);
+    if (current && isSameArea(current.area, area)) this.#goTo("build");
+    else if (begun) this.#work(this.#desk.resume(begun), "build");
+    else void this.#load({ area, name });
   }
 
   async #load(request: AreaRequest): Promise<void> {
-    this.#loading = request;
     this.#notice.hide();
+    const loaded = this.#desk.networkOf(request.area);
+    if (loaded) return this.#open(request, loaded);
+    this.#loading = request;
     this.#find.size = request.area.size;
     this.#map.showFrame();
     this.#map.frame.pin(request.area);
@@ -203,16 +227,23 @@ export class MapScreen {
     this.#panel.setSign({ title: text.loading.failedTitle, detail: "", isAlarm: true });
   }
 
-  #open({ area, course }: AreaRequest, network: RoadNetwork): void {
-    const setup = this.#session?.setup ?? DEFAULT_SETUP;
-    this.#endLoading();
-    this.#session = new CourseSession({ area, network, setup, settings: this.#options.settings, course, onChange: () => this.#refresh() });
-    this.#map.frame.size = area.size;
-    void this.#loadWorld(this.#session);
-    const { lostPoints, editor } = this.#session;
-    this.#goTo(course && editor.plan.route ? "setup" : "build");
-    rememberArea(localStorage, area);
+  #open({ area, course, step }: AreaRequest, network: RoadNetwork): void {
+    const session = course ? this.#desk.open(course, network) : this.#desk.start({ area, network });
+    const { lostPoints, editor } = session;
+    this.#work(session, step ?? (course && editor.plan.route ? "setup" : "build"));
     if (lostPoints > 0) this.#notice.show(fill(text.saved.lostPoints, { count: lostPoints }));
+  }
+
+  #work(session: CourseSession, step: StepName): void {
+    const { area } = session;
+    this.#endLoading();
+    this.#map.frame.size = area.size;
+    this.#find.size = area.size;
+    void this.#loadWorld(session);
+    rememberArea(localStorage, area);
+    this.#goTo(step);
+    this.#showAreas(({ areas }) => areas.remember(area));
+    void this.#namer.nameOpened(session, this.#searched);
   }
 
   async #loadWorld(session: CourseSession): Promise<void> {
@@ -249,7 +280,7 @@ export class MapScreen {
     this.#element.dataset.step = step;
     this.#panel.showStep(step, { find: this.#find, build: this.#build, setup: this.#setup }[step]);
     if (step === "find") {
-      this.#showSavedCourses();
+      this.#showAreas();
       this.#map.showFrame();
       if (this.#session && cameFrom !== "find") this.#map.lookAt(this.#session.area);
     } else if (this.#session) this.#map.showStreets(this.#session.area, this.#session.network);
@@ -260,12 +291,18 @@ export class MapScreen {
     const session = this.#session;
     this.#panel.setSign(this.#signMessage());
     this.#panel.setReachable(session !== undefined);
-    this.#find.willReplaceCourse = session !== undefined && !session.editor.isEmpty;
     if (!session) return;
     const { editor, setup, typedName, defaultName, problem, isSaved } = session;
     const { draft, plan, markers } = editor;
-    this.#map.drawCourse(markers, draft.closedEdges, plan.route);
+    this.#map.drawCourse(markers, draft.closedEdges, draft.isFree ? undefined : plan.route);
     this.#build.update(editor, session.doublesBackOn);
+    this.#build.courses.update({
+      areaName: this.#group?.name,
+      current: session,
+      saved: this.#group?.courses ?? [],
+      unsaved: this.#desk.unsavedIn(session.area),
+      units: this.#options.settings.units,
+    });
     this.#build.rush.update(setup, this.#rushBest(session));
     this.#setup.update({ setup, draft, typedName, defaultName, problem, world: this.#world, isSaved });
     this.#hover(this.#hoverPoint);
@@ -273,8 +310,8 @@ export class MapScreen {
 
   #signMessage(): SignMessage {
     if (this.#loading) {
-      const { course } = this.#loading;
-      const title = course ? fill(text.loading.openingTitle, { name: course.name }) : text.loading.title;
+      const name = this.#loading.course?.name ?? this.#loading.name;
+      const title = name ? fill(text.loading.openingTitle, { name }) : text.loading.title;
       return { title, detail: "" };
     }
     if (this.#step === "find" || !this.#session) return { title: text.find.title, detail: text.find.subtitle };
@@ -326,7 +363,9 @@ export class MapScreen {
 
   #saveCourse(): SavedCourse | undefined {
     try {
-      return this.#session?.save(this.#options.store);
+      const saved = this.#session?.save(this.#options.store);
+      this.#showAreas();
+      return saved;
     } catch (error) {
       this.#notice.show(fill(text.notice.notSaved, { reason: messageOf(error) }));
       return undefined;
@@ -364,17 +403,30 @@ export class MapScreen {
     }
   }
 
-  #showSavedCourses(): void {
-    this.#changeCourses(() => undefined);
+  #showAreas(change: (options: MapScreenOptions) => unknown = () => undefined): void {
+    try {
+      change(this.#options);
+    } catch (error) {
+      this.#notice.show(messageOf(error));
+    }
+    this.#group = this.#session && this.#options.areas.find(this.#session.area);
+    this.#listAreas();
+    this.#showFramed();
+    this.#refresh();
   }
 
-  #changeCourses(change: (store: CourseStore) => unknown): void {
+  #listAreas(): void {
     try {
-      change(this.#options.store);
-      this.#find.courses.show(this.#options.store.list());
+      const groups = this.#options.areas.groups();
+      this.#find.areas.show(groups.map((group) => ({ ...group, unsaved: this.#desk.unsavedIn(group.area).length })));
+      if (this.#step === "find") void this.#namer.nameListed(groups);
     } catch (error) {
-      this.#find.courses.showProblem(messageOf(error));
+      this.#find.areas.showProblem(messageOf(error));
     }
+  }
+
+  #showFramed(): void {
+    if (this.#step === "find") this.#find.framed = this.#options.areas.find(this.#map.frame.area);
   }
 
   readonly #onKey = (event: KeyboardEvent): void => {

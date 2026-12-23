@@ -28,6 +28,7 @@ import { StreetBlade } from "./street-blade";
 export type StreetMapHandlers = MarkerHandlers & {
   onPoint: (point: Point) => void;
   onHover: (point: Point | undefined) => void;
+  onFrameMoved: () => void;
   onProblem: (message: string) => void;
 };
 
@@ -96,12 +97,12 @@ export class StreetMap {
 
   lookAt(area: Area, { isAnimated = true } = {}): void {
     const view = { center: [area.lon, area.lat] as [number, number], zoom: this.frame.zoomToFit(area) };
-    if (isAnimated) this.#map.flyTo(view);
+    if (isAnimated) this.#map.flyTo({ ...view, maxDuration: settings.longestFlightMs });
     else this.#map.jumpTo(view);
   }
 
   flyToPlace({ lat, lon }: LatLon): void {
-    this.lookAt({ ...this.frame.area, lat, lon });
+    this.#map.flyTo({ center: [lon, lat], zoom: this.frame.zoomToFit({ ...this.frame.area, lat, lon }) });
   }
 
   showFrame(): void {
@@ -121,7 +122,7 @@ export class StreetMap {
     this.#map.doubleClickZoom.disable();
     this.#applyMode();
     const { west, south, east, north } = boundsOf(area);
-    this.#map.fitBounds([west, south, east, north], { padding: settings.courseFitPaddingPx });
+    this.#map.fitBounds([west, south, east, north], { padding: settings.courseFitPaddingPx, maxDuration: settings.longestFlightMs });
   }
 
   drawCourse(markers: PlacedMarker[], closedEdges: Set<number>, route: Route | undefined): void {
@@ -149,6 +150,7 @@ export class StreetMap {
     this.#map.on("mousemove", (event) => this.#withGround(event, this.#handlers.onHover));
     this.#map.on("mouseout", () => this.#handlers.onHover(undefined));
     this.#map.on("movestart", () => this.#handlers.onHover(undefined));
+    this.#map.on("moveend", () => this.#handlers.onFrameMoved());
     this.#map.on("error", () => this.#reportTiles());
     this.#map.on("style.load", () => this.#addLayers());
   }

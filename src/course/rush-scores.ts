@@ -1,14 +1,14 @@
 import tuning from "../../config/rush.json";
 import text from "../../config/text/rush.json";
 import type { Area } from "../geo/projection";
-import { Projection } from "../geo/projection";
 import { fill } from "../ui/dom";
 import { timeKey, type RaceStyle, type TimeKey } from "./course-store";
+import { isSameArea } from "./same-area";
 
 export type RushBest = { points: number; corners: number };
 type AreaScores = { area: Area; bests: Partial<Record<TimeKey, RushBest>> };
 
-const { storageKey, sameAreaShare, most } = tuning.scores;
+const { storageKey, most } = tuning.scores;
 const FORMAT_VERSION = 1;
 
 export class RushScores {
@@ -16,6 +16,10 @@ export class RushScores {
 
   constructor(storage: Storage) {
     this.#storage = storage;
+  }
+
+  get areas(): Area[] {
+    return this.#read().map(({ area }) => area);
   }
 
   best(area: Area, style: RaceStyle): RushBest | undefined {
@@ -60,9 +64,4 @@ function readScores(value: unknown): AreaScores[] {
     if (!numbers.every(Number.isFinite)) throw new Error("a score is incomplete");
   }
   return areas as AreaScores[];
-}
-
-function isSameArea(a: Area, b: Area): boolean {
-  const { x, z } = new Projection(a).toLocal(b);
-  return a.size === b.size && Math.hypot(x, z) < a.size * sameAreaShare;
 }

@@ -6,6 +6,7 @@
   "sizeStepM": 100,
   "frame": { "comfortable": 0.56, "largest": 0.86, "smallest": 0.24 },
   "courseFitPaddingPx": 56,
+  "longestFlightMs": 3000,
   "snapPx": 34,
   "maxSnapM": 60,
   "insertOnRoutePx": 12,

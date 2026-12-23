@@ -20,6 +20,7 @@ import { pauseMenu, resultsScreen, type MenuCallbacks, type Outcome } from "./ov
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
 import { RushHud, rushCallout } from "./rush-hud";
 import { rushResults, type RushRecord } from "./rush-results";
+import { styleSummary } from "./style-summary";
 import { StreetBlade } from "./street-blade";
 import { draftReadout, StuntReadout } from "./stunt-readout";
 
@@ -68,7 +69,7 @@ export class RaceHud {
     this.#wrongWay.show(false);
     this.#settingsPanel = new SettingsPanel(options.settings);
     this.#element = el("div", { class: "hud" }, [
-      ...(this.#rush?.elements ?? [this.#standing.element, this.#timing.element]),
+      ...(this.#rush?.elements ?? (options.route.isFree ? [] : [this.#standing.element, this.#timing.element])),
       this.#blade.element,
       this.#pointer.element,
       this.#minimap.element,
@@ -106,11 +107,11 @@ export class RaceHud {
     this.#wrongWay.show(view.phase === "racing" && isGoingWrongWay && !courseAlert);
   }
 
-  setPaused(isPaused: boolean): void {
+  setPaused(isPaused: boolean, { style }: Pick<ScoredRaceView, "style">): void {
     if (this.#hasResults) return;
     this.#element.classList.toggle("is-paused", isPaused);
     if (!isPaused) this.#closeOverlay();
-    else if (!this.#overlay) this.#openOverlay(pauseMenu(this.#options, this.#settingsPanel.element));
+    else if (!this.#overlay) this.#openOverlay(pauseMenu(this.#options, this.#settingsPanel.element, this.#options.route.isFree && style.score > 0 && styleSummary(style, false)));
   }
 
   showResults(view: ScoredRaceView, outcome?: Outcome): void {

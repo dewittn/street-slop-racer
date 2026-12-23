@@ -14,6 +14,8 @@ export type CourseDetails = {
   area: Area;
   isCircuit: boolean;
   isOpen: boolean;
+  isFree?: boolean;
+  isStartAutomatic?: boolean;
   usesStops: boolean;
   laps: number;
   start: Point;
@@ -155,6 +157,7 @@ function readCourse(value: unknown, path: string): SavedCourse {
   const isCircuit = readFlag(fields.isCircuit, `${path}.isCircuit`);
   const isOpen = fields.isOpen !== undefined && readFlag(fields.isOpen, `${path}.isOpen`);
   if (isCircuit && isOpen) throw new Error(`${path} is both open and a circuit`);
+  const isFree = isOpen && fields.finish === undefined;
   return {
     id: readText(fields.id, `${path}.id`),
     name: readText(fields.name, `${path}.name`),
@@ -162,6 +165,7 @@ function readCourse(value: unknown, path: string): SavedCourse {
     area: readArea(fields.area, `${path}.area`),
     isCircuit,
     isOpen,
+    ...(isFree ? { isFree, isStartAutomatic: fields.isStartAutomatic === true } : {}),
     usesStops: fields.usesStops === undefined || readFlag(fields.usesStops, `${path}.usesStops`),
     laps: readPositive(fields.laps, `${path}.laps`),
     start: readPoint(fields.start, `${path}.start`),

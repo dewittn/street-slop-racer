@@ -21,9 +21,11 @@ export class RaceTape {
   #respawns = false;
   #stops = false;
   #finishedFor = 0;
+  readonly #longestSeconds: number;
 
-  constructor(isDemo = false) {
+  constructor(isDemo = false, mostSeconds = longestSeconds) {
     this.isDemo = isDemo;
+    this.#longestSeconds = mostSeconds;
   }
 
   get seconds(): number {
@@ -62,7 +64,7 @@ export class RaceTape {
   #record(dt: number, steps: number, input: DriveInput, { canWreck, phase }: Race): void {
     if (this.#finishedFor > afterFinishSeconds || this.isCutShort) return;
     if (phase === "finished") this.#finishedFor += dt;
-    if (this.seconds > longestSeconds) this.isCutShort = true;
+    if (this.seconds > this.#longestSeconds) this.isCutShort = true;
     if (this.length === this.#reels.steps.length) this.#reels = grown(this.#reels);
     const { dts, steps: counts, flags, pedals } = this.#reels;
     const index = this.length++;

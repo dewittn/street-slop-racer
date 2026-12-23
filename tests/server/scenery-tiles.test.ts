@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PbfWriter } from "pbf";
+import { pickAreaName, readPlaceLabels } from "../../server/area-name";
 import { clipRing } from "../../server/clip-ring";
 import { config } from "../../server/config";
 import { loadDetailedScenery } from "../../server/detailed-scenery";
@@ -141,6 +142,42 @@ describe("scenery for small squares", () => {
   });
 });
 
+describe("naming an area", () => {
+  const at = (kind: string, name: string, north: number) => ({ kind, name, ...new Projection(AREA).toLatLon({ x: 0, z: -north }) });
+  const small = { ...AREA, size: 1200 };
+  const large = { ...AREA, size: 10_000 };
+
+  test("reads the labels of a tile, in letters most players can read", () => {
+    const label = (tags: Record<string, string>) => ({ tags, rings: [[{ x: EXTENT / 2, y: EXTENT / 2 }]] });
+    const data = encodeTile({
+      place: [label({ class: "quarter", name: "銀座", "name:en": "Ginza" }), label({ class: "suburb", name: "Mönchengladbach-Süd", "name:en": "South" })],
+    });
+    const labels = readPlaceLabels(data, PLACE);
+    expect(labels.map(({ name, kind }) => [kind, name])).toEqual([["quarter", "Ginza"], ["suburb", "Mönchengladbach-Süd"]]);
+    const { x, y } = toTilePosition(labels[0], PLACE.zoom);
+    expect([x, y]).toEqual([expect.closeTo(PLACE.x + 0.5, 3), expect.closeTo(PLACE.y + 0.5, 3)]);
+  });
+
+  test("a tile without places has no labels", () => {
+    expect(readPlaceLabels(encodeTile({ water: [] }), PLACE)).toEqual([]);
+  });
+
+  test("a small square is called after the part of town in its middle", () => {
+    const labels = [at("city", "San Francisco", 0), at("neighbourhood", "Russian Hill", 200), at("neighbourhood", "Nob Hill", 700)];
+    expect(pickAreaName(labels, small)).toBe("Russian Hill");
+  });
+
+  test("a large square is called after the city", () => {
+    const labels = [at("neighbourhood", "Russian Hill", 0), at("suburb", "Mission", 500), at("city", "San Francisco", 4000)];
+    expect(pickAreaName(labels, large)).toBe("San Francisco");
+  });
+
+  test("places far outside the square, countries and blank names don't count", () => {
+    const labels = [at("quarter", "Far Away", 1500), at("country", "Monaco", 0), at("quarter", "", 0)];
+    expect(pickAreaName(labels, small)).toBeUndefined();
+  });
+});
+
 type Feature = { tags: Record<string, string | number | boolean>; rings: { x: number; y: number }[][] };
 
 function encodeTile(layers: Record<string, Feature[]>): Uint8Array {
@@ -184,5 +221,6 @@ function toCommands(rings: { x: number; y: number }[][]): number[] {
     Object.assign(at, point);
     return step;
   };
-  return rings.flatMap(([first, ...rest]) => [(1 << 3) | 1, ...move(first), (rest.length << 3) | 2, ...rest.flatMap(move), (1 << 3) | 7]);
+  const outline = (rest: { x: number; y: number }[]) => (rest.length ? [(rest.length << 3) | 2, ...rest.flatMap(move), (1 << 3) | 7] : []);
+  return rings.flatMap(([first, ...rest]) => [(1 << 3) | 1, ...move(first), ...outline(rest)]);
 }

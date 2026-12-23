@@ -1,0 +1,47 @@
+{
+  "takedown": {
+    "creditSeconds": 2.2,
+    "touchSpeed": 1.5,
+    "knockSpeed": 4.5,
+    "knockedFor": 1.4,
+    "knockedWall": { "minSpeed": 5, "minDirectness": 0.06 },
+    "knockedTrafficSpeed": 9,
+    "shove": { "extra": 0.8, "turnPerSpeed": 0.16, "mostTurn": 1.4 },
+    "daze": { "secondsPerSpeed": 0.12, "longestSeconds": 1.2, "grip": 1.0, "steering": 0.12, "helm": 0.1 },
+    "freshSeconds": 2,
+    "boost": 0.5,
+    "safeSeconds": 1.5
+  },
+  "slipstream": {
+    "minSpeed": 22,
+    "nearestM": 3,
+    "reachM": 12,
+    "reachSeconds": 0.35,
+    "halfWidthM": 1.7,
+    "leaderPace": 0.7,
+    "fadeWithDistance": 0.5,
+    "buildSeconds": 1.1,
+    "fadeSeconds": 0.7,
+    "graceSeconds": 0.2,
+    "pullOutWithinM": 5,
+    "topSpeed": 0.12,
+    "acceleration": 0.35,
+    "slingFrom": 0.8,
+    "slingSeconds": 1,
+    "slingPull": 1.6,
+    "rivalShare": 0.5
+  },
+  "lean": {
+    "firstAfterSeconds": 6,
+    "restSeconds": 6,
+    "freshSeconds": 3,
+    "minSpeed": 15,
+    "start": { "nearestM": 2.9, "withinM": 5.5 },
+    "keepWithinM": 7.5,
+    "lengthM": 4.5,
+    "warnSeconds": 0.7,
+    "warnGapM": 2.7,
+    "leanSeconds": 1.3,
+    "pushM": 1.2
+  }
+}

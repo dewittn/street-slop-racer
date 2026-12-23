@@ -1,4 +1,6 @@
+import duels from "../../config/duels.json";
 import physics from "../../config/physics.json";
+import type { Point } from "../geo/projection";
 import type { Ground } from "../world/ground";
 import type { CarSpec } from "./cars";
 import { leavesGround } from "./take-off";
@@ -6,6 +8,8 @@ import type { DriveInput, VehicleState } from "./types";
 
 export type Footing = { ground: Ground; isOnRoad: boolean };
 export type StepReport = { landedAfter: number };
+export type Daze = typeof physics.collision.shaken;
+export type Shove = { extra: number; turnPerSpeed: number; mostTurn: number };
 
 const KMH_PER_MS = 3.6;
 const WHEEL_REACH_M = 1.35;
@@ -14,8 +18,10 @@ const TILT_RESPONSE = 14;
 const AIR_PITCH_RESPONSE = 1.8;
 const CLIMB_PROBE_S = 0.02;
 const STANDSTILL = 0.4;
+const IN_CONTROL = { steering: 1, helm: 1 };
 const { drift, boost, offRoad, air, wreck, highSpeed } = physics;
 const { shaken } = physics.collision;
+const { slipstream } = duels;
 
 export const NO_INPUT: DriveInput = { throttle: 0, brake: 0, steer: 0, eBrake: false, boost: false };
 
@@ -25,6 +31,7 @@ export class Vehicle {
   #straightSeconds = 0;
   #driftSide = 0;
   #shakenFor = 0;
+  #daze: Daze = shaken;
 
   constructor(spec: CarSpec, place: { x: number; z: number; heading: number; y?: number }, ground: Ground) {
     this.spec = spec;
@@ -45,6 +52,7 @@ export class Vehicle {
       isBraking: false,
       isBoosting: false,
       boostCharge: boost.initial,
+      slipstream: 0,
       airTime: 0,
     };
     this.settle(ground);
@@ -72,7 +80,7 @@ export class Vehicle {
     state.vy = Math.min(wreck.maxHop, impactSpeed * wreck.hopShare);
     state.isGrounded = false;
     state.airTime = 0;
-    Object.assign(state, { steer: 0, isDrifting: false, isBraking: false, isBoosting: false });
+    Object.assign(state, { steer: 0, isDrifting: false, isBraking: false, isBoosting: false, slipstream: 0 });
   }
 
   tumble(ground: Ground, dt: number): void {
@@ -86,8 +94,20 @@ export class Vehicle {
     this.#move(ground, dt);
   }
 
-  shake(impactSpeed: number): void {
-    this.#shakenFor = Math.max(this.#shakenFor, Math.min(shaken.longestSeconds, impactSpeed * shaken.secondsPerSpeed));
+  shake(impactSpeed: number, daze: Daze = shaken): void {
+    const seconds = Math.min(daze.longestSeconds, impactSpeed * daze.secondsPerSpeed);
+    if (seconds < this.#shakenFor) return;
+    this.#shakenFor = seconds;
+    this.#daze = daze;
+  }
+
+  shoveAside(before: Point, { extra, turnPerSpeed, mostTurn }: Shove): void {
+    const { state } = this;
+    const [sin, cos] = [Math.sin(state.heading), Math.cos(state.heading)];
+    const pushed = (state.vx - before.x) * cos + (state.vz - before.z) * sin;
+    state.vx += cos * pushed * extra;
+    state.vz += sin * pushed * extra;
+    state.yawRate = Math.sign(pushed) * Math.min(mostTurn, Math.abs(pushed) * turnPerSpeed);
   }
 
   addBoost(amount: number): void {
@@ -129,16 +149,16 @@ export class Vehicle {
     const lost = before - Math.hypot(forward, sideways);
     if (forward > 0) forward += lost * physics.speedKeptInSlide;
 
-    const control = this.#shakenFor > 0 ? shaken.steering : 1;
+    const { steering, helm } = this.#shakenFor > 0 ? this.#daze : IN_CONTROL;
     this.#shakenFor = Math.max(0, this.#shakenFor - dt);
-    const response = physics.yawResponse * this.#sharpness(this.speed) * control;
-    state.yawRate += (this.#targetYaw(input, forward, sideways) - state.yawRate) * blend(response, dt);
+    const response = physics.yawResponse * this.#sharpness(this.speed) * steering;
+    state.yawRate += (this.#targetYaw(input, forward, sideways) * helm - state.yawRate) * blend(response, dt);
     state.vx = sin * forward + cos * sideways;
     state.vz = -cos * forward + sin * sideways;
   }
 
   #sidewaysGrip(isOnRoad: boolean): number {
-    if (this.#shakenFor > 0) return shaken.grip;
+    if (this.#shakenFor > 0) return this.#daze.grip;
     if (this.state.isDrifting) return this.spec.driftGrip;
     return physics.gripRecovery * (isOnRoad ? 1 : offRoad.gripFactor);
   }
@@ -146,9 +166,11 @@ export class Vehicle {
   #pull(input: DriveInput, forward: number, { ground, isOnRoad }: Footing, dt: number): number {
     const { state, spec } = this;
     const surface = isOnRoad ? 1 : offRoad.topSpeedFactor;
-    const top = (spec.topSpeedKmh / KMH_PER_MS) * surface * (state.isBoosting ? boost.topSpeedFactor * spec.boost : 1);
+    const open = (spec.topSpeedKmh / KMH_PER_MS) * surface * (state.isBoosting ? boost.topSpeedFactor * spec.boost : 1);
+    const top = open * (1 + state.slipstream * slipstream.topSpeed);
     const slide = state.isDrifting ? drift.enginePush : 1;
-    const push = spec.acceleration * slide * (state.isBoosting ? boost.accelerationFactor : 1);
+    const draft = 1 + state.slipstream * slipstream.acceleration;
+    const push = spec.acceleration * slide * draft * (state.isBoosting ? boost.accelerationFactor : 1);
     const throttle = state.isBoosting ? 1 : input.throttle;
     let change = -forward * (physics.rollingDrag * 0.05 + (isOnRoad ? 0 : offRoad.drag)) * dt;
     if (forward < top) change += throttle * push * (1 - (Math.max(0, forward) / top) ** 2) * dt;

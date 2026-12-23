@@ -3,7 +3,16 @@
   "driftFullSpeed": 24,
   "minAirSeconds": 0.3,
   "boostPerAirSecond": 0.12,
-  "nearMiss": { "maxGapM": 3.4, "minSpeed": 16, "boost": 0.11, "comboSeconds": 4 },
+  "nearMiss": { "maxGapM": 3.4, "minSpeed": 16, "boost": 0.11 },
+  "chain": {
+    "windowSeconds": 4,
+    "mostMultiplier": 10,
+    "minAirSeconds": 0.45,
+    "bigAirSeconds": 1.1,
+    "points": { "nearMiss": 150, "slingshot": 300, "takedown": 1000, "airPerSecond": 400 },
+    "boostPerExtraMove": 0.05,
+    "mostBoost": 0.3
+  },
   "rivalBoostPerSecond": 0.035,
   "crashQuietSeconds": 0.35,
   "crashFullSpeed": 26,

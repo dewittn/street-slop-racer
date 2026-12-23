@@ -9,15 +9,17 @@ import type { City } from "../../world/city";
 import { el, fill } from "../dom";
 import { SettingsPanel } from "../settings-panel";
 import { CalloutBanner, calloutFor } from "./callouts";
+import { ChainPanel } from "./chain-panel";
 import { field } from "./fields";
 import { CoursePointer, headingFor } from "./course-pointer";
+import { LeanCue } from "./lean-cue";
 import { Minimap } from "./minimap";
 import { pauseMenu, resultsScreen, type Best, type MenuCallbacks } from "./overlays";
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
 import { RushHud, rushCallout } from "./rush-hud";
 import { rushResults, type RushRecord } from "./rush-results";
 import { StreetBlade } from "./street-blade";
-import { StuntReadout } from "./stunt-readout";
+import { draftReadout, StuntReadout } from "./stunt-readout";
 
 type Options = {
   city: City;
@@ -46,6 +48,9 @@ export class RaceHud {
   readonly #wrongWay = field("hud-wrong-way", text.callouts.wrongWay);
   readonly #drift = new StuntReadout(text.callouts.drift);
   readonly #air = new StuntReadout(text.callouts.flying);
+  readonly #draft = new StuntReadout(text.slipstream.label);
+  readonly #chain = new ChainPanel();
+  readonly #lean = new LeanCue();
   #overlay: HTMLElement | undefined;
   #hasResults = false;
 
@@ -66,6 +71,9 @@ export class RaceHud {
       el("div", { class: "hud-centre" }, [this.#count.element, this.#banner.element, this.#wrongWay.element]),
       this.#drift.element,
       this.#air.element,
+      this.#draft.element,
+      this.#chain.element,
+      this.#lean.element,
       this.#hints.element,
     ]);
     root.append(this.#element);
@@ -82,6 +90,8 @@ export class RaceHud {
     this.#banner.tick(dt);
     this.#updateStunts(view);
     this.#rush?.update(events);
+    this.#chain.update(view.style, events, dt);
+    this.#lean.update(view, events, dt);
     for (const event of events) this.#handle(event);
     this.#count.show(view.phase === "countdown");
     const { isGoingWrongWay, courseAlert } = view.player;
@@ -146,7 +156,10 @@ export class RaceHud {
     const isFlying = isRacing && airTime >= rules.minAirSeconds;
     const score = Math.round(player.driftScore);
     this.#air.show(isFlying ? fill(text.callouts.flyingSeconds, { seconds: airTime.toFixed(1) }) : undefined);
-    this.#drift.show(isRacing && !isFlying && score > 0 ? String(score) : undefined);
+    const isSliding = isRacing && !isFlying && score > 0;
+    this.#drift.show(isSliding ? String(score) : undefined);
+    const hasRoom = isRacing && !isFlying && !isSliding && !this.#banner.isHolding;
+    this.#draft.show(hasRoom ? draftReadout(player.vehicle.slipstream) : undefined);
   }
 
   #openOverlay(overlay: HTMLElement): void {

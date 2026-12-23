@@ -77,7 +77,7 @@ come from **Race**, and there are no rivals. Each area keeps a best score for ev
 | Mute | M | |
 
 To drift, turn in and pull the e-brake above about 15 mph (25 km/h). A tap loosens the tail and a hold swings it out. Steer
-the other way to catch it. Drifts, near misses and jumps fill the boost meter.
+the other way to catch it. Drifts, near misses, jumps, takedowns and chains fill the boost meter.
 
 Cars fly when they crest a hill faster than the road falls away, so jumps come from steep blocks that level out or drop, not
 from bumps. You can steer in the air, and the longer you fly, the more boost you land with.
@@ -89,20 +89,44 @@ Wrecked cars come apart: wheels, doors, hoods and bumpers fly off, and the car i
 Traffic you hit loses parts too, and stays damaged.
 
 Hitting other cars doesn't wreck you. You plough through and lose some speed, while the other car is thrown and can take more
-traffic with it. Ram a rival and it loses its grip for a moment, which is a good time to do it next to a wall.
+traffic with it.
 
 The steering gets sharper as you go faster. Steering sensitivity, miles or kilometers, and whether walls wreck cars are under **Settings**, in the pause menu and in the
 Race step.
+
+## Racing hard
+
+### Takedowns
+
+Swerve into a rival next to a wall. A solid hit throws it sideways and leaves it without grip for a moment, and while it slides,
+a wall or a car in traffic wrecks it. That's a takedown: half a boost meter and a short slow-motion beat. A light touch does
+nothing. You can't wreck in the second and a half after a takedown. Takedowns also work when walls only bounce your own car.
+
+Most rivals drive clean. Dot and Big Lou lean on you when you're beside them. They honk first, and their name shows on the
+side they're coming from. Only one does it at a time, and they leave you alone when you're slow or just back on the course.
+
+### Slipstream
+
+Stay close behind another car at speed and you're pulled along, with a higher top speed. When the readout says **Pull out!**,
+swerve out beside it for a slingshot. Rivals can do this too, at half the strength.
+
+### Style chain
+
+Drifts, near misses, jumps, slingshots and takedowns within 4 seconds of each other form a chain. Each one raises the
+multiplier, and the readout beside your car shows what the chain is worth and how long is left. It pays score and some boost when
+it runs out, or when you finish. A wreck loses it. The results show your takedowns, best chain and style score.
 
 ## Change things
 
 | File | What it controls |
 |---|---|
-| `config/cars.json` | Cars, rivals and their stats |
+| `config/cars.json` | Cars, rivals, their stats and which rivals are pushy |
 | `config/physics.json` | Gravity, grip, drifting, boost, jumps and wrecks |
 | `config/race.json` | Speeds, traffic levels, laps and rivals |
 | `config/rush.json` | Street Rush: how far apart corners are, the clock, points and bonuses |
 | `config/rivals.json` | How rivals drive, and how far their routes spread out in open races |
+| `config/duels.json` | Takedowns, the slipstream, and how pushy rivals lean on you |
+| `config/scoring.json` | Points and boost for drifts, near misses, jumps and chains |
 | `config/traffic.json` | How other drivers behave, and how struck cars tumble |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
 | `config/minimap.json` | Size and reach of the minimap, and its street signs |

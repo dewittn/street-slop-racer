@@ -1,3 +1,4 @@
+import duels from "../../config/duels.json";
 import physics from "../../config/physics.json";
 import race from "../../config/race.json";
 import pace from "../../config/rivals.json";
@@ -15,11 +16,14 @@ import { findCar, rivals, tuneCar } from "./cars";
 import { closureWalls } from "./closures";
 import { collideBodies, collideWithWalls, type Heft, type Impact, type WallImpact } from "./collision";
 import { Driver } from "./driver";
+import { LeanWatch } from "./lean-watch";
 import { NearMissWatch } from "./near-miss";
 import { OpenCourse, type Place } from "./open-course";
 import { FreeProgress, OpenProgress } from "./open-progress";
 import { Progress, type CourseProgress } from "./progress";
 import { RoadLocator } from "./road-locator";
+import { StyleChain } from "./style-chain";
+import { TakedownWatch } from "./takedowns";
 import { Traffic } from "./traffic";
 import type { TrafficDriver } from "./traffic-driver";
 import type { DriveInput, RaceEvent, RacePhase, RaceView, TrafficCar, VehicleState } from "./types";
@@ -41,6 +45,7 @@ const CAR_REACH_M = 2.3;
 const WRECK_SPEED = 3.5;
 const PLAYER_SKILL = 0.95;
 const { ram } = physics.collision;
+const { takedown } = duels;
 const ROOF_CHECK_STEPS = 12;
 const CAR_HEIGHT_M = 1.3;
 
@@ -51,6 +56,7 @@ export class Race implements RaceView {
   canWreck = true;
   readonly racers: Driver[];
   readonly brokenProps = new Set<number>();
+  readonly style = new StyleChain();
   readonly #options: RaceOptions;
   readonly #plans = new Map<Route, SpeedPlan>();
   readonly #locator: RoadLocator;
@@ -59,7 +65,10 @@ export class Race implements RaceView {
   readonly #closures: SpatialGrid<Wall>;
   readonly #buildings: BuildingIndex<PlacedBuilding>;
   readonly #nearMisses = new NearMissWatch();
+  readonly #takedowns = new TakedownWatch();
+  readonly #leaning = new LeanWatch();
   #events: RaceEvent[] = [];
+  #heard = 0;
   #countdown = race.countdownSeconds;
   #leftover = 0;
   #steps = 0;
@@ -93,6 +102,7 @@ export class Race implements RaceView {
     this.#rankRacers();
     const events = this.#events;
     this.#events = [];
+    this.#heard = 0;
     return events;
   }
 
@@ -119,13 +129,35 @@ export class Race implements RaceView {
       return;
     }
     this.time += dt;
+    this.#takedowns.tick(dt);
+    const leaner = this.#leaning.update(this.player, this.racers.slice(1), dt);
+    if (leaner !== undefined) this.#events.push({ type: "horn", racerId: leaner });
     for (const racer of this.racers) {
       const parts = Math.max(1, Math.ceil((racer.car.speed * dt) / physics.collision.maxTravelM));
       for (let i = 0; i < parts; i++) this.#stepRacer(racer, racer.isPlayer ? input : undefined, dt / parts);
     }
     this.#collideCars();
+    this.#draft(dt);
     if (this.#steps++ % ROOF_CHECK_STEPS === 0) this.#removeFromBuildings();
-    this.#watchNearMisses(dt);
+    this.#watchNearMisses();
+    this.#keepStyle(dt);
+  }
+
+  #keepStyle(dt: number): void {
+    const { slipstream, airTime } = this.player.vehicle;
+    const isBusy = this.player.driftScore > rules.minDriftScore || airTime > rules.minAirSeconds || slipstream > 0;
+    const news = [...this.style.hear(this.#events.slice(this.#heard)), ...this.style.tick(dt, isBusy)];
+    for (const event of news) if (event.type === "chain-end") this.player.car.addBoost(event.boost);
+    this.#events.push(...news);
+    this.#heard = this.#events.length;
+  }
+
+  #draft(dt: number): void {
+    for (const racer of this.racers) {
+      if (racer.isWrecked) continue;
+      const rivals = this.racers.filter((other) => other !== racer && !other.isWrecked).map((other) => other.vehicle);
+      racer.draft(racer.isPlayer ? [...rivals, ...this.#traffic.cars] : rivals, dt, this.#events);
+    }
   }
 
   #countDown(dt: number): void {
@@ -152,7 +184,7 @@ export class Race implements RaceView {
     this.#breakProps(racer);
     this.#followCourse(racer, dt);
     const { x, z, y } = racer.vehicle;
-    if (city.ground.isWater(x, z, y, city.landscape.hasCoastline)) this.#respawn(racer);
+    if (city.ground.isWater(x, z, y, city.landscape.hasCoastline)) this.#sink(racer);
     if (racer.isPlayer || racer.finishTime !== undefined) return;
     racer.car.addBoost(rules.rivalBoostPerSecond * dt);
     this.#rescueWhenStuck(racer, dt);
@@ -161,7 +193,7 @@ export class Race implements RaceView {
   #removeFromBuildings(): void {
     for (const racer of this.racers) {
       if (racer.isWrecked || racer.finishTime !== undefined || !this.#isInBuilding(racer.vehicle)) continue;
-      if (this.canWreck) this.#wreck(racer, { ...racer.vehicle, speed: racer.car.speed }, velocityOf(racer.vehicle));
+      if (this.#canWreck(racer)) this.#wreck(racer, { ...racer.vehicle, speed: racer.car.speed }, velocityOf(racer.vehicle));
       else this.#respawn(racer);
     }
   }
@@ -175,6 +207,25 @@ export class Race implements RaceView {
   #wreck(racer: Driver, impact: Impact, velocity: Point): void {
     racer.wreck(impact.speed);
     this.#events.push({ type: "crash", severity: 1, isWreck: true, velocity, ...describeImpact(racer, impact) });
+    this.#creditTakedown(racer);
+  }
+
+  #creditTakedown(victim: Driver): void {
+    const credit = this.#takedowns.claim(victim);
+    if (!credit) return;
+    this.#events.push(credit);
+    if (credit.isByPlayer) this.player.car.addBoost(takedown.boost);
+  }
+
+  #canWreck(racer: Driver): boolean {
+    if (racer.isWrecked || racer.finishTime !== undefined) return false;
+    if (racer.isPlayer) return this.canWreck && !this.#takedowns.isPlayerSafe;
+    return this.canWreck || this.#takedowns.isKnocked(racer);
+  }
+
+  #sink(racer: Driver): void {
+    if (racer.finishTime === undefined) this.#creditTakedown(racer);
+    this.#respawn(racer);
   }
 
   #tumble(racer: Driver, dt: number): void {
@@ -202,7 +253,8 @@ export class Race implements RaceView {
   #autopilotInput(racer: Driver, paceFactor: number, dt: number): DriveInput {
     const others = this.racers.filter((other) => other !== racer).map((other) => other.vehicle);
     const obstacles = [...others, ...this.#traffic.cars];
-    const around = { routeS: racer.progress.routeS, halfWidth: racer.roadHalfWidth, obstacles, paceFactor };
+    const lean = racer.isPlayer ? undefined : this.#leaning.leanOf(racer, this.player);
+    const around = { routeS: racer.progress.routeS, halfWidth: racer.roadHalfWidth, obstacles, paceFactor, lean };
     return racer.autopilot.decide(racer.car, around, dt);
   }
 
@@ -233,10 +285,9 @@ export class Race implements RaceView {
 
   #hitWall(racer: Driver, impact: WallImpact | undefined, velocity: Point): void {
     if (!impact || impact.speed < rules.scrapeMinSpeed) return;
-    const { minSpeed, minDirectness } = physics.wreck;
+    const { minSpeed, minDirectness } = this.#takedowns.isKnocked(racer) ? takedown.knockedWall : physics.wreck;
     const isHardHit = impact.speed >= minSpeed && impact.directness >= minDirectness;
-    const isWreck = this.canWreck && isHardHit && !racer.isWrecked && racer.finishTime === undefined;
-    if (isWreck) this.#wreck(racer, impact, velocity);
+    if (isHardHit && this.#canWreck(racer)) this.#wreck(racer, impact, velocity);
     else this.#reportImpact(racer, impact, velocity);
   }
 
@@ -278,13 +329,34 @@ export class Race implements RaceView {
   }
 
   #collideRacers(first: Driver, second: Driver): void {
+    if (first.isWrecked || second.isWrecked) {
+      if (first.isWrecked) this.#clipWreck(second, first);
+      else this.#clipWreck(first, second);
+      return;
+    }
     const velocities = [velocityOf(first.vehicle), velocityOf(second.vehicle)];
     const [rammer, rammed] = whoRams(first.vehicle, second.vehicle) ? [first, second] : [second, first];
     const impact = collideBodies(rammer.vehicle, ramHeft(rammer, ram.rival), rammed.vehicle, { mass: rammed.car.spec.massKg, steadiness: 0 });
     if (!impact || impact.speed < rules.scrapeMinSpeed) return;
-    rammed.car.shake(impact.speed);
+    this.#knock(rammer, rammed, impact.speed, rammed === first ? velocities[0] : velocities[1]);
     this.#reportImpact(first, impact, velocities[0]);
     if (second.isPlayer) this.#reportImpact(second, impact, velocities[1]);
+  }
+
+  #knock(rammer: Driver, rammed: Driver, impactSpeed: number, before: Point): void {
+    this.#takedowns.touch(rammer, rammed, impactSpeed);
+    if (!rammer.isPlayer || impactSpeed < takedown.knockSpeed) {
+      rammed.car.shake(impactSpeed);
+      return;
+    }
+    rammed.car.shake(impactSpeed, takedown.daze);
+    rammed.car.shoveAside(before, takedown.shove);
+  }
+
+  #clipWreck(racer: Driver, wreck: Driver): void {
+    const velocity = velocityOf(racer.vehicle);
+    const impact = collideBodies(racer.vehicle, ramHeft(racer, ram.traffic), wreck.vehicle, { mass: wreck.car.spec.massKg, steadiness: 0 });
+    if (impact && impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact, velocity);
   }
 
   #collideWithTraffic(racer: Driver, car: TrafficDriver): void {
@@ -293,7 +365,9 @@ export class Race implements RaceView {
     if (!impact) return;
     if (racer.isPlayer) this.#nearMisses.touch(car.id);
     this.#throwTraffic(car, impact, racer);
-    if (impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact, velocity);
+    const isKnockedIn = impact.speed >= takedown.knockedTrafficSpeed && this.#takedowns.isKnocked(racer);
+    if (isKnockedIn && this.#canWreck(racer)) this.#wreck(racer, impact, velocity);
+    else if (impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact, velocity);
   }
 
   #pileUp(wreck: TrafficDriver): void {
@@ -317,8 +391,8 @@ export class Race implements RaceView {
     });
   }
 
-  #watchNearMisses(dt: number): void {
-    const count = this.#nearMisses.update(this.player.car, this.#traffic.cars, dt);
+  #watchNearMisses(): void {
+    const count = this.#nearMisses.update(this.player.car, this.#traffic.cars);
     if (count > 0 && this.phase === "racing") this.#events.push({ type: "near-miss", count });
   }
 
@@ -361,11 +435,11 @@ export class Race implements RaceView {
     const { setup, playerName, route: main, rivalRoutes = [] } = this.#options;
     const player = findCar(setup.carId);
     const field = [
-      { name: playerName, carId: player.id, paint: player.paint, skill: PLAYER_SKILL },
+      { name: playerName, carId: player.id, paint: player.paint, skill: PLAYER_SKILL, leans: false },
       ...rivals.slice(0, setup.rivals),
     ];
     const laneOffset = Math.min(2.4, Math.max(1.2, main.gates[0].halfWidth / 2 - 0.6));
-    return field.map(({ name, carId, paint, skill }, id) => {
+    return field.map(({ name, carId, paint, skill, leans }, id) => {
       const slot = id === 0 ? field.length - 1 : id - 1;
       const side = field.length === 1 ? 0 : slot % 2 === 0 ? -laneOffset : laneOffset;
       const route = (id > 0 && rivalRoutes[id - 1]) || main;
@@ -374,7 +448,7 @@ export class Race implements RaceView {
       const place = this.#startPlace(route, s, side);
       const autopilot = new Autopilot(route, this.#planFor(route), skill, side * 0.6);
       const trackProgress = (start: VehicleState) => this.#trackProgress(route, s, isPlayer, start);
-      return new Driver({ id, name, isPlayer, spec: tuneCar(findCar(carId), setup.speed), paint, place, route, autopilot, trackProgress }, this.#options.city);
+      return new Driver({ id, name, isPlayer, leans, spec: tuneCar(findCar(carId), setup.speed), paint, place, route, autopilot, trackProgress }, this.#options.city);
     });
   }
 

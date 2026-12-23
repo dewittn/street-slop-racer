@@ -37,25 +37,47 @@
   },
   "callouts": {
     "go": "GO!",
-    "nearMiss": "NEAR MISS",
-    "nearMissChain": "NEAR MISS x{count}",
     "lap": "LAP {n}",
     "finalLap": "FINAL LAP",
     "lapDetail": "Last lap {time}",
-    "air": "AIR TIME",
-    "bigAir": "BIG AIR",
-    "airDetail": "{seconds} s, +{boost}% boost",
     "flying": "AIR",
     "flyingSeconds": "{seconds} s",
     "wrecked": "WRECKED",
     "wreckedDetail": "Back on the course in a moment",
     "wreckedSeconds": 1.5,
     "drift": "DRIFT",
-    "driftBanked": "DRIFT BANKED",
     "wrongWay": "WRONG WAY",
-    "finish": "FINISH!",
-    "bigAirSeconds": 1.1,
-    "minAirSeconds": 0.45
+    "finish": "FINISH!"
+  },
+  "style": {
+    "moves": {
+      "drift": "DRIFT",
+      "nearMiss": "NEAR MISS",
+      "air": "AIR TIME",
+      "bigAir": "BIG AIR",
+      "slingshot": "SLINGSHOT",
+      "takedown": "TAKEDOWN"
+    },
+    "move": "{name} +{points}",
+    "multiplier": "x{n}",
+    "banked": "CHAIN BANKED, +{boost}% BOOST",
+    "lost": "CHAIN LOST",
+    "endedSeconds": 1.6
+  },
+  "lean": { "left": "← {name}", "right": "{name} →" },
+  "slipstream": {
+    "label": "SLIPSTREAM",
+    "building": "{percent}%",
+    "ready": "PULL OUT!",
+    "showFrom": 0.4
+  },
+  "takedowns": {
+    "title": "TAKEDOWN",
+    "detail": "{name} wrecked, +{boost}% boost",
+    "sufferedTitle": "TAKEN DOWN",
+    "sufferedDetail": "by {name}",
+    "seconds": 1.8,
+    "holdSeconds": 1.2
   },
   "hints": {
     "keyboard": [
@@ -93,6 +115,10 @@
     "yourLaps": "Your laps",
     "newBest": "New best",
     "best": "Best {time}",
+    "takedowns": "Takedowns",
+    "bestChain": "Best chain",
+    "chainValue": "{multiplier}, {points}",
+    "styleScore": "Style score",
     "restart": "Race again",
     "quit": "Back to map"
   }

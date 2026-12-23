@@ -125,6 +125,25 @@ work as they do in open races. The same seed always gives the same corners.
 After changing `clock` in `config/rush.json`, let the autopilot play several seeds at each speed. With the current values it lasts 4 to
 7.5 minutes, and people last less.
 
+## Duels and style
+
+The rules live in `src/sim/`, tuned by `config/duels.json` and `chain` in `config/scoring.json`:
+
+- `takedowns.ts` remembers who touched whom. Only contact with the player counts. A solid hit marks a rival as knocked, and
+  `Race` then uses the easier limits in `takedown.knockedWall`. The player's own limits never change.
+- A knocked rival loses its helm as well as its grip (`takedown.daze`). Without that, its autopilot steers it back within a
+  metre or two and it never reaches the wall.
+- `slipstream.ts` fills `VehicleState.slipstream`: up to 1 while drafting, above 1 during a slingshot.
+- `lean-watch.ts` decides which pushy rival leans on the player, and `Autopilot` does the driving. The `horn` event starts both
+  warnings: the honk, and the rival's name in `src/ui/hud/lean-cue.ts`.
+- `style-chain.ts` only listens to the race's own events. To let something new count towards a chain, emit an event for it and
+  add it to `moveFrom`.
+
+Small moves appear only in the chain readout beside the car. The banner in the middle is for the start, laps, checkpoints,
+warnings and wrecks. Your own takedowns appear on the left, because the street signs over the road can reach almost up to the
+street name at the top. A callout with `holdSeconds` stays that long. Smaller ones wait for it, and the slipstream readout
+stays hidden.
+
 ## Rules for the code
 
 - No comments. ESLint enforces this. Name things so they aren't needed, and put quirks in `docs/`.

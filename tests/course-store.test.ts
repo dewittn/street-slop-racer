@@ -49,6 +49,15 @@ describe("saving", () => {
     expect(loaded.directTimes).toEqual({});
   });
 
+  test("the stored form keeps every field and the version that earlier copies of the game check", () => {
+    const { id } = store.save(HYDE_TO_LOMBARD);
+    store.recordResult(id, { seconds: 71.5, traffic: "light", speed: "street", rules: "route" });
+    const { version, courses } = JSON.parse(storage.getItem(KEY) as string);
+    const added = { id, savedAt: expect.any(String), bestTimes: { light: 71.5 }, openTimes: {}, directTimes: {} };
+    expect(version).toBe(1);
+    expect(courses).toEqual([{ ...HYDE_TO_LOMBARD, ...added }]);
+  });
+
   test("a circuit is saved without a finish", () => {
     store.save({ ...HYDE_TO_LOMBARD, isCircuit: true, finish: undefined });
     expect(store.list()[0].finish).toBeUndefined();

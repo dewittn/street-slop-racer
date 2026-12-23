@@ -27,6 +27,7 @@ export type VehicleState = {
   isBraking: boolean;
   isBoosting: boolean;
   boostCharge: number;
+  slipstream: number;
   airTime: number;
 };
 
@@ -89,15 +90,43 @@ export type TrafficHitEvent = {
 };
 
 export type CornerEvent = { type: "corner"; number: number; seconds: number; points: number; multiplier: number; isFlatOut: boolean };
+export type TakedownEvent = {
+  type: "takedown";
+  byId: number;
+  by: string;
+  victimId: number;
+  victim: string;
+  isByPlayer: boolean;
+  isOfPlayer: boolean;
+};
+
+export type StyleMove = "drift" | "nearMiss" | "air" | "bigAir" | "slingshot" | "takedown";
+export type StyleView = {
+  readonly score: number;
+  readonly bestChain: number;
+  readonly bestChainScore: number;
+  readonly takedowns: number;
+  readonly moves: number;
+  readonly multiplier: number;
+  readonly points: number;
+  readonly timeLeft: number;
+  readonly lastMove?: { move: StyleMove; points: number };
+};
+export type ChainEndEvent = { type: "chain-end"; isBanked: boolean; moves: number; multiplier: number; score: number; boost: number };
 
 export type RaceEvent =
   | { type: "count"; secondsLeft: number }
   | { type: "go" }
   | CrashEvent
   | TrafficHitEvent
+  | TakedownEvent
   | { type: "scrape"; racerId: number; at: Point & { y: number }; isPlayer: boolean }
   | { type: "landing"; racerId: number; airTime: number; isPlayer: boolean }
   | { type: "near-miss"; count: number }
+  | { type: "horn"; racerId: number }
+  | { type: "style-move"; move: StyleMove; points: number; multiplier: number }
+  | ChainEndEvent
+  | { type: "slingshot"; racerId: number; seconds: number; isPlayer: boolean }
   | { type: "drift-end"; score: number; seconds: number }
   | { type: "prop"; propId: number; at: Point & { y: number }; speed: number }
   | { type: "gate"; index: number; total: number }
@@ -117,6 +146,7 @@ export type RaceView = {
   readonly worldTime: number;
   readonly racers: readonly Racer[];
   readonly player: Racer;
+  readonly style: StyleView;
   readonly traffic: readonly TrafficCar[];
   readonly brokenProps: ReadonlySet<number>;
 };

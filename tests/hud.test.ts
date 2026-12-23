@@ -7,6 +7,7 @@ import { checkpointsPassed, easeAngle, pinToRim, relativeBearing, targetOf, wrap
 import { headingFor } from "../src/ui/hud/course-pointer";
 import { onMap } from "../src/ui/hud/map-gates";
 import { standings } from "../src/ui/hud/overlays";
+import { draftReadout } from "../src/ui/hud/stunt-readout";
 import { currentLap, currentLapSeconds, gateProgress } from "../src/ui/hud/race-state";
 
 function racer(values: Partial<Racer> = {}): Racer {
@@ -74,16 +75,25 @@ describe("callouts", () => {
     expect(calloutFor({ type: "lap", lap: 3, seconds: 61 }, route(true, 4, 3))).toBeUndefined();
   });
 
-  test("near miss chains, air time and other racers", () => {
-    expect(calloutFor({ type: "near-miss", count: 3 }, route(false, 2))?.title).toBe("NEAR MISS x3");
-    expect(calloutFor({ type: "landing", racerId: 0, airTime: 1.4, isPlayer: true }, route(false, 2))?.title).toBe("BIG AIR");
-    expect(calloutFor({ type: "landing", racerId: 0, airTime: 0.2, isPlayer: true }, route(false, 2))).toBeUndefined();
-    expect(calloutFor({ type: "landing", racerId: 0, airTime: 1, isPlayer: true }, route(false, 2))?.detail).toBe("1.0 s, +12% boost");
+  test("only the player's own wreck, and no banners for small moves", () => {
     const crash = { type: "crash", racerId: 0, at: { x: 0, y: 0, z: 0 }, velocity: { x: 0, z: 0 }, severity: 1, isPlayer: true } as const;
     expect(calloutFor({ ...crash, isWreck: true }, route(false, 2))?.title).toBe("WRECKED");
     expect(calloutFor({ ...crash, isWreck: false }, route(false, 2))).toBeUndefined();
-    expect(calloutFor({ type: "landing", racerId: 2, airTime: 2, isPlayer: false }, route(false, 2))).toBeUndefined();
-    expect(calloutFor({ type: "drift-end", score: 0, seconds: 1 }, route(false, 2))).toBeUndefined();
+    expect(calloutFor({ ...crash, isWreck: true, isPlayer: false }, route(false, 2))).toBeUndefined();
+    expect(calloutFor({ type: "landing", racerId: 0, airTime: 2, isPlayer: true }, route(false, 2))).toBeUndefined();
+    expect(calloutFor({ type: "near-miss", count: 1 }, route(false, 2))).toBeUndefined();
+  });
+
+  test("takedowns name the other driver, whoever won the fight", () => {
+    const takedown = { type: "takedown", byId: 0, by: "You", victimId: 1, victim: "Big Lou", isByPlayer: true, isOfPlayer: false } as const;
+    expect(calloutFor(takedown, route(false, 2))).toMatchObject({ title: "TAKEDOWN", detail: "Big Lou wrecked, +50% boost", tone: "takedown" });
+    const suffered = { ...takedown, by: "Big Lou", victim: "You", isByPlayer: false, isOfPlayer: true };
+    expect(calloutFor(suffered, route(false, 2))).toMatchObject({ title: "TAKEN DOWN", detail: "by Big Lou" });
+    expect(calloutFor({ ...suffered, isOfPlayer: false }, route(false, 2))).toBeUndefined();
+  });
+
+  test("the slipstream readout says when to pull out", () => {
+    expect([0.05, 0.5, 1, 1.6].map(draftReadout)).toEqual([undefined, "50%", "PULL OUT!", undefined]);
   });
 
   test("results are ordered by place", () => {

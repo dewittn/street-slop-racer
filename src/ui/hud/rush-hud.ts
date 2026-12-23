@@ -3,7 +3,7 @@ import text from "../../../config/text/rush.json";
 import type { RaceEvent } from "../../sim/types";
 import type { RushRun } from "../../sim/rush-run";
 import { el, fill } from "../dom";
-import type { Callout } from "./callouts";
+import type { Callout } from "./callout-queue";
 import { field } from "./fields";
 
 const { look, clock } = tuning;

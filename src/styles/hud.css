@@ -283,10 +283,6 @@
   font-size: clamp(5rem, 11vw, 9rem);
 }
 
-.hud-callout[data-tone="bonus"] {
-  color: var(--color-lane-yellow);
-}
-
 .hud-callout[data-tone="warning"] {
   color: var(--color-detour-orange);
 }
@@ -300,29 +296,6 @@
   font-weight: 900;
   text-shadow: none;
   animation: hud-blink 0.8s steps(2, jump-none) infinite;
-}
-
-.hud-stunt {
-  position: absolute;
-  left: 63%;
-  top: 56%;
-  transform: rotate(-5deg);
-  color: var(--color-lane-yellow);
-  font-weight: 900;
-  font-style: italic;
-  line-height: 0.95;
-  -webkit-text-stroke: 5px var(--color-asphalt);
-  paint-order: stroke fill;
-}
-
-.hud-stunt-label {
-  color: var(--color-sign-white);
-  font-size: 1.4rem;
-  letter-spacing: 0.14em;
-}
-
-.hud-stunt-value {
-  font-size: clamp(2.8rem, 5vw, 4.6rem);
 }
 
 .hud-hints {
@@ -356,7 +329,7 @@
   text-shadow: none;
 }
 
-.hud.is-paused :is(.hud-centre, .hud-stunt, .hud-hints),
+.hud.is-paused :is(.hud-centre, .hud-stunt, .hud-chain, .hud-lean, .hud-hints),
 .hud.is-finished > :not(.hud-overlay) {
   visibility: hidden;
 }

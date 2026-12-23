@@ -14,6 +14,7 @@ import { Debris, type Spot } from "./debris";
 import { SMOKE_FRAGMENT, SPARK_FRAGMENT } from "./particle-shaders";
 import { ParticlePool, type ParticleStyle } from "./particle-pool";
 import { SkidMarks, type SkidTrail } from "./skid-marks";
+import { WindStreaks } from "./wind-streaks";
 
 type PropEvent = Extract<RaceEvent, { type: "prop" }>;
 type Wake = { trails: SkidTrail[]; smokeDebt: number; wreckDebt: number; boost: number; flameDebt: number };
@@ -33,6 +34,7 @@ export class RaceEffects {
   readonly #skids = new SkidMarks();
   readonly #flames: BoostFlames;
   readonly #debris = new Debris(this.#random);
+  readonly #wind = new WindStreaks();
   readonly #wakes = new Map<number, Wake>();
   readonly #props: City["props"];
   readonly #sunInView = new THREE.Vector3();
@@ -53,7 +55,7 @@ export class RaceEffects {
     this.#flames = new BoostFlames(race.racers.length * FLAMES_PER_CAR);
     this.#smoke.mesh.renderOrder = 5;
     this.#sparks.mesh.renderOrder = 7;
-    this.group.add(this.#skids.mesh, this.#smoke.mesh, this.#sparks.mesh, this.#flames.mesh, this.#debris.mesh);
+    this.group.add(this.#skids.mesh, this.#smoke.mesh, this.#sparks.mesh, this.#flames.mesh, this.#debris.mesh, this.#wind.mesh);
   }
 
   update(race: RaceView, events: readonly RaceEvent[], fleet: CarFleet, camera: THREE.Camera, dt: number): void {
@@ -64,13 +66,14 @@ export class RaceEffects {
     for (const event of events) this.#react(event, race, fleet);
     this.#sparkScrapes(fleet);
     this.#flames.commit();
+    this.#wind.update(race.player.vehicle.slipstream, fleet.rigFor(race.player).body, dt);
     this.#smoke.update(dt);
     this.#sparks.update(dt);
     this.#debris.update(camera.position, dt);
   }
 
   dispose(): void {
-    for (const part of [this.#smoke, this.#sparks, this.#skids, this.#flames, this.#debris]) part.dispose();
+    for (const part of [this.#smoke, this.#sparks, this.#skids, this.#flames, this.#debris, this.#wind]) part.dispose();
   }
 
   #trackRacer(racer: Racer, rig: CarRig, dt: number): void {

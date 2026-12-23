@@ -4,6 +4,7 @@ import { wrapRouteS } from "../course/planner";
 import type { Route } from "../course/types";
 import type { Point } from "../geo/projection";
 import type { Tuning } from "./cars";
+import type { Lean } from "./lean-watch";
 import type { Obstacle } from "./traffic";
 import type { DriveInput } from "./types";
 import type { Vehicle } from "./vehicle";
@@ -11,7 +12,7 @@ import type { Vehicle } from "./vehicle";
 export type SpeedPlan = { limits: Float32Array; step: number };
 export type HeightAt = (point: Point) => number;
 
-type Surroundings = { routeS: number; halfWidth: number; obstacles: readonly Obstacle[]; paceFactor: number };
+type Surroundings = { routeS: number; halfWidth: number; obstacles: readonly Obstacle[]; paceFactor: number; lean?: Lean };
 
 const PLAN_STEP_M = 4;
 const CURVE_REACH_M = 8;
@@ -19,6 +20,8 @@ const MIN_CURVATURE = 0.0005;
 const PLAN_PASSES = 2;
 const KERB_MARGIN_M = 1.5;
 const CAR_WIDTH_M = 1.9;
+const LEAN_LOOK_AHEAD_S = 1;
+const LEAN_EXTRA_SPEED = 1;
 
 export function planSpeeds(route: Route, heightAt: HeightAt, { grip, braking }: Pick<Tuning, "grip" | "braking">): SpeedPlan {
   const count = Math.ceil(route.line.length / PLAN_STEP_M) + 1;
@@ -109,7 +112,7 @@ export class Autopilot {
     const reach = Math.max(0.5, around.halfWidth - KERB_MARGIN_M);
     const home = Math.min(reach, Math.max(-reach, this.#homeOffset));
     const blockers = this.#blockersAhead(vehicle, around);
-    if (blockers.length === 0) return { offset: home, speed: Infinity };
+    if (blockers.length === 0) return this.#leanOn(vehicle, around, reach) ?? { offset: home, speed: Infinity };
 
     let best = { offset: this.#offset, room: -Infinity, score: -Infinity };
     for (let offset = -reach; offset <= reach; offset += settings.dodgeStepM / 2) {
@@ -120,6 +123,20 @@ export class Autopilot {
     if (best.room > CAR_WIDTH_M) return { offset: best.offset, speed: Infinity };
     const nearest = blockers.reduce((a, b) => (a.ahead < b.ahead ? a : b));
     return { offset: best.offset, speed: Math.max(4, nearest.speed + Math.max(0, nearest.ahead - 9) * 0.8) };
+  }
+
+  #leanOn({ state, speed }: Vehicle, { lean, routeS }: Surroundings, reach: number): { offset: number; speed: number } | undefined {
+    if (!lean || this.#limitAt(routeS + speed * LEAN_LOOK_AHEAD_S) < speed) return undefined;
+    const { target, gapM } = lean;
+    const theirs = this.#sideOf(target, routeS);
+    const side = Math.sign(this.#sideOf(state, routeS) - theirs) || 1;
+    const offset = Math.min(reach, Math.max(-reach, theirs + side * gapM));
+    return { offset, speed: Math.hypot(target.vx, target.vz) + LEAN_EXTRA_SPEED };
+  }
+
+  #sideOf({ x, z }: Point, s: number): number {
+    const { x: lineX, z: lineZ, dirX, dirZ } = this.#route.line.at(wrapRouteS(this.#route, s));
+    return (x - lineX) * -dirZ + (z - lineZ) * dirX;
   }
 
   #blockersAhead(vehicle: Vehicle, around: Surroundings): { side: number; ahead: number; speed: number }[] {

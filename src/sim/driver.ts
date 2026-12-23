@@ -1,3 +1,4 @@
+import duels from "../../config/duels.json";
 import physics from "../../config/physics.json";
 import pace from "../../config/rivals.json";
 import rules from "../../config/scoring.json";
@@ -7,6 +8,8 @@ import type { CarSpec } from "./cars";
 import type { Route } from "../course/types";
 import type { Place } from "./open-course";
 import type { CourseProgress } from "./progress";
+import { Slipstream } from "./slipstream";
+import type { Obstacle } from "./traffic";
 import type { CourseAlert, DriveInput, Racer, RaceEvent, VehicleState } from "./types";
 import { Vehicle } from "./vehicle";
 
@@ -14,6 +17,7 @@ type DriverOptions = {
   id: number;
   name: string;
   isPlayer: boolean;
+  leans: boolean;
   spec: CarSpec;
   paint: string;
   place: Place;
@@ -32,6 +36,7 @@ export class Driver implements Racer {
   readonly id: number;
   readonly name: string;
   readonly isPlayer: boolean;
+  readonly leans: boolean;
   readonly carId: string;
   readonly paint: string;
   readonly car: Vehicle;
@@ -47,6 +52,7 @@ export class Driver implements Racer {
   sinceCrash = Infinity;
   sinceRespawn = Infinity;
   roadHalfWidth: number;
+  readonly #slipstream = new Slipstream();
   #wreckLeft = 0;
   #rescuedAt = -Infinity;
   #rescues = 0;
@@ -59,6 +65,7 @@ export class Driver implements Racer {
     this.id = options.id;
     this.name = options.name;
     this.isPlayer = options.isPlayer;
+    this.leans = options.leans;
     this.carId = options.spec.id;
     this.paint = options.paint;
     this.autopilot = options.autopilot;
@@ -112,7 +119,14 @@ export class Driver implements Racer {
     this.#scoreDrift(dt, events);
   }
 
+  draft(leaders: readonly Obstacle[], dt: number, events: RaceEvent[]): void {
+    const seconds = this.#slipstream.update(this.vehicle, leaders, dt);
+    this.vehicle.slipstream = this.#slipstream.pull * (this.isPlayer ? 1 : duels.slipstream.rivalShare);
+    if (seconds !== undefined) events.push({ type: "slingshot", racerId: this.id, seconds, isPlayer: this.isPlayer });
+  }
+
   wreck(impactSpeed: number): void {
+    this.#slipstream.clear();
     this.loseDrift();
     this.car.wreck(impactSpeed);
     this.#wreckLeft = physics.wreck.seconds;
@@ -149,6 +163,7 @@ export class Driver implements Racer {
     Object.assign(this.vehicle, { vx: 0, vy: 0, vz: 0, yawRate: 0, steer: 0, isGrounded: true, airTime: 0 });
     this.car.settle(city.ground);
     this.loseDrift();
+    this.#slipstream.clear();
     this.stuckFor = 0;
     this.sinceRespawn = 0;
     this.#wreckLeft = 0;

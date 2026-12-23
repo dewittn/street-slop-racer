@@ -34,8 +34,9 @@ export class RoadNoise {
     glide(this.#screech.gain, slide * screech.volume * 3, 0.06);
     glide(this.#screechTone.frequency, screech.hz * (0.85 + slide * 0.3 + Math.random() * 0.05));
     const pace = Math.min(1, Math.abs(vehicle.forwardSpeed) / wind.fullSpeed);
-    glide(this.#wind.gain, pace * pace * wind.volume, 0.2);
-    glide(this.#windTone.frequency, wind.hz * (0.5 + pace), 0.2);
+    const draft = Math.min(1, vehicle.slipstream);
+    glide(this.#wind.gain, pace * pace * wind.volume * (1 + draft * wind.draftVolume), 0.2);
+    glide(this.#windTone.frequency, wind.hz * (0.5 + pace) * (1 + draft * wind.draftPitch), 0.2);
     glide(this.#boost.gain, vehicle.isBoosting ? boost.volume * 2 : 0, 0.08);
     glide(this.#boostTone.frequency, boost.hz * (vehicle.isBoosting ? 2.4 : 1), 0.5);
   }

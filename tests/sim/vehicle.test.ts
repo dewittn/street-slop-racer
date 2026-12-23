@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { cars, findCar, tuneCar } from "../../src/sim/cars";
 import type { DriveInput } from "../../src/sim/types";
 import { NO_INPUT, Vehicle } from "../../src/sim/vehicle";
-import { flatGround } from "../flat-world";
+import { Polyline } from "../../src/geo/polyline";
+import { Ground } from "../../src/world/ground";
+import { flatCity, flatGround, flatTerrain, way } from "../flat-world";
 
 const DT = 1 / 120;
 const EAST = Math.PI / 2;
@@ -133,6 +135,32 @@ test("a car that climbs a sheer step is not thrown into the air", () => {
   }
   expect(car.state.x).toBeGreaterThan(-690);
   expect(highest).toBeLessThan(13);
+});
+
+describe("a car that shouldn't take off", () => {
+  test.each([25, 80, 115])("rolls over a kerb of 14 cm at %d m/s", (speed) => {
+    const [road] = flatCity([way(1, { highway: "primary" }, [{ x: 0, z: 0, node: 1 }, { x: 400, z: 0, node: 2 }])], []).network.edges;
+    const kerb = { edge: road, line: new Polyline(road.line.points), heights: [0.14, 0.14], step: 400, isSolid: [true, true] };
+    const ground = new Ground(flatTerrain(), [kerb]);
+    const car = newCar("arrow", ground, -100);
+    Object.assign(car.state, { vx: speed, forwardSpeed: speed });
+    while (car.state.x < 100) {
+      for (let part = 0; part < 2; part++) car.step({ ...NO_INPUT, throttle: 1 }, { ground, isOnRoad: true }, DT / 2);
+      expect(car.state.isGrounded).toBe(true);
+    }
+    expect(car.state.y).toBeCloseTo(0.14, 3);
+  });
+
+  test("stays on a hill when a crash takes most of its speed", () => {
+    const hill = flatGround((x) => (x + 900) * 0.2);
+    const car = newCar("arrow", hill);
+    Object.assign(car.state, { vx: 70, forwardSpeed: 70 });
+    drive(car, 0.5, { throttle: 1 }, hill);
+    expect(car.state.vy).toBeGreaterThan(10);
+    car.state.vx *= 0.25;
+    drive(car, DT * 3, { throttle: 1 }, hill);
+    expect(car.state.isGrounded).toBe(true);
+  });
 });
 
 describe("in the air", () => {

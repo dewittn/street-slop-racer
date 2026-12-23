@@ -35,6 +35,7 @@ export class Vehicle {
   #shakenFor = 0;
   #daze: Daze = shaken;
   #floor = 0;
+  #slopeFelt = 0;
 
   constructor(spec: CarSpec, place: { x: number; z: number; heading: number; y?: number }, ground: Ground) {
     this.spec = spec;
@@ -63,6 +64,7 @@ export class Vehicle {
 
   settle(ground: Ground): void {
     this.#floor = this.state.y;
+    this.#slopeFelt = 0;
     this.#tiltTo(ground, 1);
   }
 
@@ -261,12 +263,13 @@ export class Vehicle {
     const height = ground.heightAt(state.x, state.z, state.isGrounded ? state.y : Math.max(this.#floor, state.y - LANDING_REACH_M));
     this.#floor = height;
     if (state.isGrounded) {
+      state.vy = this.#slopeFelt * this.speed;
       if (leavesGround(state, ground, height, dt)) {
         state.isGrounded = false;
         state.airTime = 0;
       } else {
-        const climb = (height - state.y) / dt;
-        if (!this.#isStep(climb)) state.vy = climb;
+        this.#feelSlope(height - state.y, dt);
+        state.vy = this.#slopeFelt * this.speed;
         state.y = height;
         this.#tiltTo(ground, blend(TILT_RESPONSE, dt));
         return { landedAfter: 0 };
@@ -285,7 +288,8 @@ export class Vehicle {
     const { state } = this;
     const { airTime } = state;
     state.y = height;
-    state.vy = this.#climbRate(ground, height);
+    this.#slopeFelt = this.#slopeAhead(ground, height);
+    state.vy = this.#slopeFelt * this.speed;
     state.isGrounded = true;
     state.airTime = 0;
     if (airTime > 0.25) {
@@ -295,14 +299,20 @@ export class Vehicle {
     return airTime;
   }
 
-  #climbRate(ground: Ground, height: number): number {
-    const { x, y, z, vx, vz } = this.state;
-    const climb = (ground.heightAt(x + vx * CLIMB_PROBE_S, z + vz * CLIMB_PROBE_S, y) - height) / CLIMB_PROBE_S;
-    return this.#isStep(climb) ? 0 : climb;
+  #feelSlope(rise: number, dt: number): void {
+    const metres = this.speed * dt;
+    if (metres === 0 || rise > metres * physics.steepestClimb) return;
+    const most = physics.sharpestBend * metres;
+    this.#slopeFelt += clamp(rise / metres - this.#slopeFelt, -most, most);
   }
 
-  #isStep(climb: number): boolean {
-    return climb > this.speed * physics.steepestClimb;
+  #slopeAhead(ground: Ground, height: number): number {
+    const { x, y, z, vx, vz } = this.state;
+    const [near, far] = [1, 2].map((probes) => ground.heightAt(x + vx * CLIMB_PROBE_S * probes, z + vz * CLIMB_PROBE_S * probes, y));
+    const metres = Math.max(this.speed, STANDSTILL) * CLIMB_PROBE_S;
+    const [first, second] = [(near - height) / metres, (far - near) / metres];
+    const gentler = Math.abs(first) < Math.abs(second) ? first : second;
+    return gentler > physics.steepestClimb ? 0 : gentler;
   }
 
   #tiltTo(ground: Ground, amount: number): void {

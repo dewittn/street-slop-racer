@@ -1,4 +1,6 @@
 import { boxOf } from "../geo/polygon";
+import type { Nearest } from "../geo/polyline";
+import type { Point } from "../geo/projection";
 import { SpatialGrid } from "../geo/spatial-grid";
 import { deckHeightAt, type Deck } from "./bridges";
 import type { Terrain } from "./terrain";
@@ -7,6 +9,8 @@ const GRID_CELL_M = 25;
 const STEP_UP_M = 1.4;
 const DECK_EDGE_M = 0.4;
 const ROOF_EDGE_M = 1.4;
+const PAST_END_M = 0.01;
+const LEAST_DROP_M = 0.25;
 
 export type Roof = { height: number; dirX: number; dirZ: number };
 
@@ -24,13 +28,17 @@ export class Ground {
   heightAt(x: number, z: number, currentY: number): number {
     let best = this.terrain.at(x, z);
     if (this.decks.length === 0) return best;
+    let pastEnd = -Infinity;
     this.#deckGrid.forEachNear(x, z, 0, (deck) => {
-      const { s, distance } = deck.line.nearest({ x, z });
-      if (distance > deck.edge.halfWidth + DECK_EDGE_M) return;
-      const height = deckHeightAt(deck, s);
-      if (height > best && height <= currentY + STEP_UP_M) best = height;
+      const nearest = deck.line.nearest({ x, z });
+      if (nearest.distance > deck.edge.halfWidth + DECK_EDGE_M) return;
+      const past = metresPastEnd(deck, nearest, { x, z });
+      const height = deckHeightAt(deck, nearest.s) + past * endSlope(deck, nearest.s);
+      if (height > currentY + STEP_UP_M) return;
+      if (past === 0) best = Math.max(best, height);
+      else pastEnd = Math.max(pastEnd, height);
     });
-    return best;
+    return pastEnd > best + LEAST_DROP_M ? pastEnd : best;
   }
 
   roofAt(x: number, z: number, above: number): Roof | undefined {
@@ -59,4 +67,15 @@ export class Ground {
       maxZ: box.maxZ + reach,
     });
   }
+}
+
+function metresPastEnd({ line }: Deck, { s, point }: Nearest, { x, z }: Point): number {
+  if (s > 0 && s < line.length) return 0;
+  const along = (x - point.x) * point.dirX + (z - point.z) * point.dirZ;
+  return Math.abs(along) > PAST_END_M ? along : 0;
+}
+
+function endSlope({ heights, step }: Deck, s: number): number {
+  const first = s > 0 ? heights.length - 2 : 0;
+  return (heights[first + 1] - heights[first]) / step;
 }

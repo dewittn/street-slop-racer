@@ -3,6 +3,7 @@ import race from "../../../config/race.json";
 import text from "../../../config/text/map.json";
 import rush from "../../../config/text/rush.json";
 import { SPEED_CLASSES, TRAFFIC_LEVELS } from "../../course/course-store";
+import { readTimeOfDay, TIMES_OF_DAY, type TimeOfDay } from "../../course/time-of-day";
 import type { CourseDraft, RaceSetup, SpeedClass, TrafficLevel } from "../../course/types";
 import type { SettingsStore } from "../../settings/settings-store";
 import { speedIn } from "../../settings/units";
@@ -49,6 +50,7 @@ export class SetupStep implements Step {
   readonly footer: HTMLElement;
   readonly #name: HTMLInputElement;
   readonly #preferences: SettingsStore;
+  readonly #time: ChoiceGroup<TimeOfDay>;
   readonly #traffic: ChoiceGroup<TrafficLevel>;
   readonly #speed: ChoiceGroup<SpeedClass>;
   readonly #speedDetails = new Map(SPEED_CLASSES.map((speed) => [speed, el("span", { class: "choice__detail" })]));
@@ -65,6 +67,7 @@ export class SetupStep implements Step {
     this.#preferences = preferences;
     this.#name = el("input", { class: "text-field", attributes: { type: "text", id: "course-name", maxlength: "60", autocomplete: "off" } });
     this.#name.addEventListener("input", () => handlers.onName(this.#name.value.trim()));
+    this.#time = timeChoice((timeOfDay) => handlers.onSetup({ timeOfDay }));
     this.#traffic = trafficChoice((traffic) => handlers.onSetup({ traffic }));
     this.#speed = speedChoice(this.#speedDetails, (speed) => handlers.onSetup({ speed }));
     this.#rivals = rivalsChoice((rivals) => handlers.onSetup({ rivals }));
@@ -80,6 +83,7 @@ export class SetupStep implements Step {
     });
     this.body = el("div", { class: "step" }, [
       this.#checkpoints.element,
+      this.#time.element,
       this.#traffic.element,
       el("div", { class: "race-counts" }, [this.#rivals.element, this.#laps.element]),
       this.#cars.element,
@@ -96,6 +100,7 @@ export class SetupStep implements Step {
   }
 
   update({ setup, draft, typedName, defaultName, problem, world, isSaved }: SetupView): void {
+    this.#time.value = readTimeOfDay(setup.timeOfDay);
     this.#traffic.value = setup.traffic;
     this.#speed.value = setup.speed;
     this.#describeSpeeds(setup.carId);
@@ -124,6 +129,14 @@ export class SetupStep implements Step {
       element.textContent = fill(text.setup.speed[speed].detail, { speed: `${rounded} ${label.toLowerCase()}` });
     }
   }
+}
+
+function timeChoice(onPick: (timeOfDay: TimeOfDay) => void): ChoiceGroup<TimeOfDay> {
+  const choices = TIMES_OF_DAY.map((value) => {
+    const { label, detail } = text.setup.timeOfDay[value];
+    return { value, label, details: [el("span", { class: "choice__detail", text: detail })] };
+  });
+  return new ChoiceGroup({ legend: text.setup.timeOfDayLabel, name: "time-of-day", choices, onPick, class: "choices--stack choices--time" });
 }
 
 function trafficChoice(onPick: (traffic: TrafficLevel) => void): ChoiceGroup<TrafficLevel> {

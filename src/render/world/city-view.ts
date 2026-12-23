@@ -1,6 +1,8 @@
 import { Group } from "three";
 import type { Point } from "../../geo/projection";
 import type { City } from "../../world/city";
+import { CityLights } from "../lights/city-lights";
+import type { LightsLook } from "../mood";
 import { BackdropMaker } from "./backdrop";
 import { buildBoundary } from "./boundary";
 import { BridgeMaker } from "./bridge-mesh";
@@ -27,6 +29,8 @@ export { loadCityTextures } from "./surface/photo-store";
 export type CityMoment = { worldTime: number; brokenProps: ReadonlySet<number>; player: { vehicle: Point } };
 export type CityView = {
   group: Group;
+  lights: CityLights;
+  light(look: LightsLook | undefined): void;
   update(moment: CityMoment, dt: number): void;
   moveTo(point: Point): void;
   setClosedEdges(closedEdges: ReadonlySet<number>): void;
@@ -35,12 +39,13 @@ export type CityView = {
 
 export function buildCityView(city: City, closedEdges: ReadonlySet<number>, start: Point): CityView {
   const bin = new ResourceBin();
+  const lights = new CityLights();
   const layout = new ChunkLayout(city.ground.terrain.shape.half);
   const plan = new StreetPlan(city, layout);
-  const { makers, terrain, props, plants, bushes } = createMakers(city, layout, plan, bin);
-  const water = buildWater(city, bin);
+  const { makers, terrain, props, plants, bushes } = createMakers(city, layout, plan, lights, bin);
+  const water = buildWater(city, lights, bin);
   const boundary = buildBoundary(city, bin);
-  const closures = buildClosures(city, plan, bin);
+  const closures = buildClosures(city, plan, lights, bin);
 
   const group = new Group();
   group.name = "city";
@@ -54,6 +59,12 @@ export function buildCityView(city: City, closedEdges: ReadonlySet<number>, star
 
   return {
     group,
+    lights,
+    light(look) {
+      lights.use(look);
+      props.light(look);
+      boundary.shine(look?.barrier ?? 1);
+    },
     update({ worldTime, brokenProps, player }, dt) {
       stream.advance(player.vehicle, look.stream.budgetMs);
       water.flow(dt);
@@ -70,19 +81,20 @@ export function buildCityView(city: City, closedEdges: ReadonlySet<number>, star
       group.clear();
       closures.dispose();
       bin.dispose();
+      lights.dispose();
     },
   };
 }
 
-function createMakers(city: City, layout: ChunkLayout, plan: StreetPlan, bin: ResourceBin) {
+function createMakers(city: City, layout: ChunkLayout, plan: StreetPlan, lights: CityLights, bin: ResourceBin) {
   const paintings = createPaintings();
   const photos = createCityPhotos();
   for (const texture of [paintings.texture, photos.colours, photos.reliefs]) bin.keep(texture);
-  const surfaces = new SurfaceMaterials(photos, paintings);
+  const surfaces = new SurfaceMaterials(photos, paintings, lights);
   const facade = bin.keep(surfaces.create("facade"));
   const terrain = new TerrainMaker(city, layout, bin.keep(surfaces.create("ground")));
-  const props = new PropsMaker(city, layout, bin);
-  const plants = new PlantsMaker(city, layout, surfaces, bin);
+  const props = new PropsMaker(city, layout, lights, bin);
+  const plants = new PlantsMaker(city, layout, surfaces, lights, bin);
   const bushes = new BushMaker(city, layout, plants.leaves, bin);
   const makers: ChunkMaker[] = [
     terrain,

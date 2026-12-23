@@ -1,4 +1,5 @@
 import { WALL_INPUTS } from "./wall-shader";
+import { WINDOW_LIGHT_GLOW, WINDOW_LIGHT_INPUTS } from "./window-lights";
 
 export const FACADE_INPUTS = `${WALL_INPUTS}
 uniform vec4 windowOpenings[ WINDOW_COUNT ];
@@ -20,8 +21,7 @@ vec2 slant( vec3 direction, Frame frame, float side, float least ) {
 	return vec2( dot( direction, frame.right ), dot( direction, frame.up ) ) / max( side * dot( direction, frame.front ), least );
 }
 
-vec3 roomColour( vec2 p, vec2 reach, vec4 luck, float share ) {
-	vec3 room = ROOM_COLOUR * ( 0.6 + 1.6 * smoothstep( - reach.y, reach.y, p.y ) );
+vec3 roomColour( vec2 p, vec2 reach, vec4 luck, float share, vec3 room ) {
 	vec3 cloth = curtainColours[ int( luck.w * float( CURTAIN_COUNT ) * 0.999 ) ];
 	if ( fract( luck.w * 7.3 ) > share ) return room;
 	float blind = step( reach.y - p.y, reach.y * 2.0 * ( 0.15 + 0.75 * luck.y ) );
@@ -33,6 +33,7 @@ vec3 roomColour( vec2 p, vec2 reach, vec4 luck, float share ) {
 	if ( luck.x < 0.72 ) return mix( room, cloth, 0.55 ) * folds;
 	return room;
 }
+${WINDOW_LIGHT_INPUTS}
 
 Surface windowPane( vec2 p, vec2 reach, vec4 opening, vec4 trims, vec4 extras, vec3 paint, Frame frame, Sight sight, vec4 luck, float seed ) {
 	float depth = extras.z;
@@ -49,8 +50,12 @@ Surface windowPane( vec2 p, vec2 reach, vec4 opening, vec4 trims, vec4 extras, v
 	float sunlit = boxed( g + sight.sunward * depth, reach, max( sight.px, vec2( 0.03 ) ) );
 	vec4 tilt = scatter( vec3( floor( grid ) + luck.zw * 91.0, seed ) );
 	vec3 glassNormal = normalize( frame.front + ( frame.right * ( tilt.x - 0.5 ) + frame.up * ( tilt.y - 0.5 ) ) * GLASS_TILT );
-	Surface glass = Surface( roomColour( g + sight.lean * CURTAIN_GAP, reach, luck, extras.w ) * edgeShade, glassNormal, 0.05, 0.7, 1.0, sunlit );
+	vec3 room = ROOM_COLOUR * ( 0.6 + 1.6 * smoothstep( - reach.y, reach.y, g.y + sight.lean.y * CURTAIN_GAP ) );
+	Surface glass = Surface( roomColour( g + sight.lean * CURTAIN_GAP, reach, luck, extras.w, room ) * edgeShade, glassNormal, 0.05, 0.7, 1.0, sunlit );
 	Surface sash = Surface( paint * edgeShade, frame.front, 0.5, 0.8, 0.0, sunlit );
+	#ifdef CITY_LIT
+		surfaceGlow = vec3( edgeShade * pane * ( 1.0 - bars ) );
+	#endif
 	return blendSurfaces( reveal, blendSurfaces( glass, sash, bars ), pane );
 }
 
@@ -95,6 +100,11 @@ Surface paintWindows( Surface wall, Frame frame, Sight sight, int index, float s
 	if ( hole <= 0.0 ) return outer;
 	Surface inset = windowPane( p, reach, opening, trims, extras, paint, frame, sight, luck, seed );
 	inset.sun *= smoothstep( 0.0, 0.08, sight.facing );
+	#ifdef CITY_LIT
+		float blur = smoothstep( 0.35, 1.3, max( sight.px.x / pitch, sight.px.y / STOREY_M ) );
+		vec2 seen = p + sight.lean * ( extras.z + CURTAIN_GAP );
+		surfaceGlow *= hole * litRoom( seen, reach, luck, windowLights[ index ], extras.w, cell.y, seed, blur );
+	#endif
 	return blendSurfaces( outer, inset, hole );
 }
 
@@ -107,12 +117,17 @@ Surface paintGroundFloor( Surface wall, Frame frame, Sight sight, Spot uv, int c
 	float glass = 1.0 - smoothstep( 0.06, 0.16, texel.a );
 	vec3 accentColour = accentColours[ int( mod( seed * 7.0 + float( painting ) * 3.0, float( ACCENT_COUNT ) ) ) ];
 	vec3 made = texel.rgb * mix( vec3( 1.0 ), accentColour, accent );
+	vec3 inside = vec3( 0.0 );
 	if ( hasInterior && glass > 0.0 ) {
 		vec2 inner = clamp( uv.at + sight.lean * INTERIOR_DEPTH_M / vec2( BAY_M, STOREY_M ), 0.01, 0.99 );
 		float room = float( INTERIOR_PAINTING ) + mod( seed + float( painting ), float( INTERIOR_COUNT ) );
-		made = mix( made, textureGrad( paintings, vec3( inner, room ), uv.dx, uv.dy ).rgb, glass * 0.92 );
+		inside = textureGrad( paintings, vec3( inner, room ), uv.dx, uv.dy ).rgb;
+		made = mix( made, inside, glass * 0.92 );
 	}
 	Surface joinery = Surface( made, frame.front, mix( 0.6, 0.05, glass ), mix( 0.9, 0.65, glass ), glass, 1.0 );
+	#ifdef CITY_LIT
+		lightGroundFloor( painting, uv.at, texel.rgb, inside, glass, seed, hasInterior );
+	#endif
 	wall.colour *= texel.rgb;
 	return blendSurfaces( joinery, wall, masonry );
 }`;
@@ -132,4 +147,5 @@ if ( surfacePattern > 0 ) {
 	} else {
 		painted = paintGroundFloor( painted, surfaceFrame, sight, facadeSpot, surfacePattern, surfaceSeed );
 	}
+	${WINDOW_LIGHT_GLOW}
 }`;

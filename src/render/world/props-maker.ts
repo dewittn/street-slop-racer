@@ -1,8 +1,14 @@
 import { Color, MeshBasicMaterial, MeshStandardMaterial, type InstancedMesh } from "three";
 import type { City, Prop } from "../../world/city";
 import { signalColour, type SignalColour } from "../../world/signals";
+import settings from "../../../config/city-lights.json";
+import type { CityLights } from "../lights/city-lights";
+import { createGlowMaterial, createGlowQuad, setGlow } from "../lights/glow-sprite";
+import type { LampSpot } from "../lights/lamp-grid";
+import type { LightsLook } from "../mood";
 import type { ChunkLayout } from "./chunk-layout";
 import type { ChunkMaker, Show, Step } from "./chunk-mesh";
+import { LAMP_HEAD, lampSpotOf } from "./lamp-spots";
 import { look } from "./look";
 import { PropField, type PropLook } from "./prop-field";
 import type { ResourceBin } from "./resource-bin";
@@ -13,6 +19,9 @@ type SignalHead = { prop: Prop; lenses: InstancedMesh; first: number; shown: Glo
 
 const { props: style } = look;
 const SOLID = { castShadow: true, receiveShadow: true };
+const DARK_GLOW = { sizeM: 0, leastAngle: 0, power: 0 };
+const GLOW_ORDER = 3;
+const LENS_GLOW_AHEAD_M = 0.06;
 const GHOST: Prop = { id: -1, kind: "lamp", x: 0, y: 0, z: 0, heading: 0, scale: 0, radius: 0 };
 
 export class PropsMaker implements ChunkMaker {
@@ -24,19 +33,32 @@ export class PropsMaker implements ChunkMaker {
   readonly #lamp: PropLook;
   readonly #signal: PropLook;
   readonly #lens: PropLook;
+  readonly #lampGlow: PropLook;
+  readonly #lensGlow: PropLook;
+  readonly #glows = {
+    lamp: createGlowMaterial(DARK_GLOW, { place: LAMP_HEAD }),
+    lens: createGlowMaterial(DARK_GLOW, { place: [0, 0, LENS_GLOW_AHEAD_M], isOneSided: true }),
+  };
+  readonly #lights: CityLights;
+  readonly #spots = new Map<number, Map<number, LampSpot>>();
+  #dark: ReadonlySet<number> = new Set();
+  readonly #lampTones = settings.lampTones.map((hex) => new Color(hex));
   readonly #lensColours: readonly SignalColour[];
   readonly #lit = toColours(style.signal.colours, style.signal.glow);
   readonly #unlit = toColours(style.signal.off);
 
-  constructor(city: City, layout: ChunkLayout, bin: ResourceBin) {
+  constructor(city: City, layout: ChunkLayout, lights: CityLights, bin: ResourceBin) {
     this.#city = city;
+    this.#lights = lights;
     this.#layout = layout;
-    const metal = { ...SOLID, material: bin.keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })) };
+    const metal = { ...SOLID, material: bin.keep(lights.illuminate(new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }))) };
     this.#lamp = { ...metal, name: "lamps", geometry: createLampModel() };
     this.#signal = { ...metal, name: "signals", geometry: createSignalModel(city.drivingSide) };
     const places = lensPlaces(city.drivingSide);
     const locals = places.map(({ matrix }) => matrix);
     this.#lens = { name: "signal-lenses", geometry: createLensModel(), material: bin.keep(new MeshBasicMaterial()), locals };
+    this.#lampGlow = { name: "lamp-glows", geometry: createGlowQuad(LAMP_HEAD), material: bin.keep(this.#glows.lamp), renderOrder: GLOW_ORDER };
+    this.#lensGlow = { name: "signal-glows", geometry: createGlowQuad(), material: bin.keep(this.#glows.lens), renderOrder: GLOW_ORDER, locals };
     this.#lensColours = places.map(({ colour }) => colour);
     this.primers = this.#prime(bin);
   }
@@ -46,10 +68,10 @@ export class PropsMaker implements ChunkMaker {
     const lamps = props.filter(({ kind }) => kind === "lamp");
     const signals = props.filter(({ kind }) => kind === "signal");
     const steps: Step[] = [];
-    if (lamps.length > 0) steps.push(() => this.#field.plant(key, [this.#lamp], lamps).forEach(show));
+    if (lamps.length > 0) steps.push(() => this.#plantLamps(key, lamps).forEach(show));
     if (signals.length > 0) {
       steps.push(() => this.#field.plant(key, [this.#signal], signals).forEach(show));
-      steps.push(() => show(this.#plantLenses(key, signals)));
+      steps.push(() => this.#plantLenses(key, signals).forEach(show));
     }
     return steps;
   }
@@ -57,10 +79,19 @@ export class PropsMaker implements ChunkMaker {
   drop(key: number): void {
     this.#field.uproot(key);
     this.#heads.delete(key);
+    this.#lights.grid.remove([...(this.#spots.get(key)?.values() ?? [])]);
+    this.#spots.delete(key);
+  }
+
+  light(look: LightsLook | undefined): void {
+    setGlow(this.#glows.lamp, look?.lamps.glow);
+    setGlow(this.#glows.lens, look?.signals);
+    for (const material of Object.values(this.#glows)) material.visible = look !== undefined;
   }
 
   update(worldTime: number, broken: ReadonlySet<number>, dt: number): void {
     this.#field.update(broken, dt);
+    this.#switchLamps(broken);
     for (const heads of this.#heads.values()) {
       for (const head of heads) {
         const wanted = broken.has(head.prop.id) ? "dark" : this.#glowOf(head.prop, worldTime);
@@ -71,9 +102,9 @@ export class PropsMaker implements ChunkMaker {
 
   #prime(bin: ResourceBin): InstancedMesh[] {
     const solid = [this.#lamp, this.#signal].flatMap((part) => this.#field.plant(GHOST.id, [part], [GHOST]));
-    const primers = [...solid, this.#plantLenses(GHOST.id, [GHOST])];
-    this.#field.uproot(GHOST.id);
-    this.#heads.delete(GHOST.id);
+    solid.push(...this.#plantLamps(GHOST.id, [GHOST]));
+    const primers = [...solid, ...this.#plantLenses(GHOST.id, [GHOST])];
+    this.drop(GHOST.id);
     for (const primer of primers) {
       primer.frustumCulled = false;
       bin.keepTree(primer);
@@ -81,12 +112,34 @@ export class PropsMaker implements ChunkMaker {
     return primers;
   }
 
-  #plantLenses(key: number, signals: readonly Prop[]): InstancedMesh {
-    const [lenses] = this.#field.plant(key, [this.#lens], signals);
+  #plantLamps(key: number, lamps: readonly Prop[]): InstancedMesh[] {
+    const [poles, glows] = this.#field.plant(key, [this.#lamp, this.#lampGlow], lamps);
+    const spots = new Map(lamps.map((prop) => [prop.id, lampSpotOf(prop)]));
+    [...spots.values()].forEach(({ tone }, i) => glows.setColorAt(i, this.#lampTones[tone]));
+    this.#spots.set(key, spots);
+    if (key !== GHOST.id) this.#lights.grid.add([...spots].filter(([id]) => !this.#dark.has(id)).map(([, spot]) => spot));
+    return [poles, glows];
+  }
+
+  #switchLamps(broken: ReadonlySet<number>): void {
+    if (broken.size === this.#dark.size && [...broken].every((id) => this.#dark.has(id))) return;
+    for (const spots of this.#spots.values()) {
+      for (const [id, spot] of spots) {
+        if (broken.has(id) === this.#dark.has(id)) continue;
+        if (broken.has(id)) this.#lights.grid.remove([spot]);
+        else this.#lights.grid.add([spot]);
+      }
+    }
+    this.#dark = new Set(broken);
+  }
+
+  #plantLenses(key: number, signals: readonly Prop[]): InstancedMesh[] {
+    const [lenses, glows] = this.#field.plant(key, [this.#lens, this.#lensGlow], signals);
     const heads = signals.map((prop, i): SignalHead => ({ prop, lenses, first: i * this.#lensColours.length, shown: "dark" }));
     for (const head of heads) this.#light(head, "dark");
+    glows.instanceColor = lenses.instanceColor;
     this.#heads.set(key, heads);
-    return lenses;
+    return [lenses, glows];
   }
 
   #glowOf({ signal }: Prop, worldTime: number): Glow {

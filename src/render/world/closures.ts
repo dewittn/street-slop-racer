@@ -4,6 +4,7 @@ import type { Point } from "../../geo/projection";
 import { junctionRadius } from "../../world/road-network";
 import { linear, look, type Rgb } from "./look";
 import { MeshBuilder } from "./mesh-builder";
+import type { CityLights } from "../lights/city-lights";
 import type { ResourceBin } from "./resource-bin";
 import type { StreetFrame } from "./street-frame";
 import type { StreetPlan } from "./street-plan";
@@ -25,9 +26,9 @@ const WHITE: Rgb = [1, 1, 1];
 
 export type Closures = { mesh: Mesh; block(closed: ReadonlySet<number>): void; dispose(): void };
 
-export function buildClosures(city: City, plan: StreetPlan, bin: ResourceBin): Closures {
+export function buildClosures(city: City, plan: StreetPlan, lights: CityLights, bin: ResourceBin): Closures {
   const map = bin.keep(createSheet());
-  const material = bin.keep(new MeshStandardMaterial({ map, vertexColors: true, roughness: 0.7 }));
+  const material = bin.keep(lights.illuminate(new MeshStandardMaterial({ map, vertexColors: true, roughness: 0.7 })));
   const mesh = new Mesh(new BufferGeometry(), material);
   mesh.name = "closures";
   mesh.castShadow = true;

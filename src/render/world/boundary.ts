@@ -4,7 +4,7 @@ import { look } from "./look";
 import { MeshBuilder } from "./mesh-builder";
 import type { ResourceBin } from "./resource-bin";
 
-export type Boundary = { mesh: Mesh; scroll(dt: number): void };
+export type Boundary = { mesh: Mesh; scroll(dt: number): void; shine(strength: number): void };
 
 const { barrier: style } = look;
 const TILE_PX = 256;
@@ -23,7 +23,10 @@ export function buildBoundary(city: City, bin: ResourceBin): Boundary {
   const scroll = (dt: number) => {
     texture.offset.x = (texture.offset.x + style.scrollPerSecond * dt) % 1;
   };
-  return { mesh, scroll };
+  const shine = (strength: number) => {
+    material.color.setScalar(strength);
+  };
+  return { mesh, scroll, shine };
 }
 
 function createCurtain({ half, ground }: City) {

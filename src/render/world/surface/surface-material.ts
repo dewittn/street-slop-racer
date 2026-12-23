@@ -1,4 +1,5 @@
 import { Color, MeshStandardMaterial, Vector4, type MeshStandardMaterialParameters } from "three";
+import type { CityLights } from "../../lights/city-lights";
 import { look } from "../look";
 import type { Paintings } from "../ground-floor-tiles";
 import { FACADE_INPUTS, FACADE_SURFACE } from "./facade-shader";
@@ -18,20 +19,23 @@ import {
 import type { CityPhotos } from "./photo-store";
 import { GROUND_INPUTS, GROUND_SURFACE, MARKING_SURFACE, ROAD_SURFACE, SIDEWALK_SURFACE, STREET_INPUTS } from "./street-shader";
 import { BARK_SURFACE, PLAIN_SURFACE, SOLID_SURFACE, WALL_INPUTS } from "./wall-shader";
+import { RAIN_ON_STREET, RAIN_SHARE } from "./rain";
+import { FASCIA_FROM, windowLightDefines, windowLightUniforms } from "./window-lights";
 
 type PhotoLook = { tileM: number; relief: number; roughness: number; contrast: number };
 type Uniforms = Record<string, { value: unknown }>;
 type WindowName = keyof typeof look.windowStyles;
 
+const DRY = "#include <dithering_fragment>";
 const KINDS = {
-  solid: { inputs: WALL_INPUTS, surface: SOLID_SURFACE },
-  facade: { inputs: FACADE_INPUTS, surface: FACADE_SURFACE },
-  bark: { inputs: "", surface: BARK_SURFACE },
-  plain: { inputs: "", surface: PLAIN_SURFACE },
-  road: { inputs: STREET_INPUTS, surface: ROAD_SURFACE },
-  markings: { inputs: STREET_INPUTS, surface: MARKING_SURFACE },
-  sidewalk: { inputs: STREET_INPUTS, surface: SIDEWALK_SURFACE },
-  ground: { inputs: STREET_INPUTS + GROUND_INPUTS, surface: GROUND_SURFACE },
+  solid: { inputs: WALL_INPUTS, surface: SOLID_SURFACE, finish: DRY },
+  facade: { inputs: FACADE_INPUTS, surface: FACADE_SURFACE, finish: DRY },
+  bark: { inputs: "", surface: BARK_SURFACE, finish: DRY },
+  plain: { inputs: "", surface: PLAIN_SURFACE, finish: DRY },
+  road: { inputs: STREET_INPUTS, surface: ROAD_SURFACE + RAIN_ON_STREET, finish: RAIN_SHARE },
+  markings: { inputs: STREET_INPUTS, surface: MARKING_SURFACE + RAIN_ON_STREET, finish: RAIN_SHARE },
+  sidewalk: { inputs: STREET_INPUTS, surface: SIDEWALK_SURFACE + RAIN_ON_STREET, finish: RAIN_SHARE },
+  ground: { inputs: STREET_INPUTS + GROUND_INPUTS, surface: GROUND_SURFACE, finish: DRY },
 };
 
 export type SurfaceKind = keyof typeof KINDS;
@@ -67,8 +71,10 @@ export function paintingPattern(layer: number, hasInterior = false): number {
 export class SurfaceMaterials {
   readonly #photos: CityPhotos;
   readonly #paintings: Paintings;
+  readonly #lights: CityLights;
 
-  constructor(photos: CityPhotos, paintings: Paintings) {
+  constructor(photos: CityPhotos, paintings: Paintings, lights: CityLights) {
+    this.#lights = lights;
     this.#photos = photos;
     this.#paintings = paintings;
   }
@@ -77,7 +83,7 @@ export class SurfaceMaterials {
     const material = new MeshStandardMaterial({ roughness: 1, metalness: 0, vertexColors: true, ...parameters });
     Object.assign(material.defines ?? {}, this.#defines());
     const uniforms = this.#uniforms(kind);
-    const { inputs, surface } = KINDS[kind];
+    const { inputs, surface, finish } = KINDS[kind];
     material.customProgramCacheKey = () => `city-${kind}`;
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
@@ -92,9 +98,10 @@ export class SurfaceMaterials {
         .replace("#include <normal_fragment_maps>", SURFACE_NORMAL)
         .replace("#include <lights_physical_fragment>", SURFACE_GLASS)
         .replace("#include <lights_fragment_begin>", SURFACE_SUN)
-        .replace("#include <aomap_fragment>", SURFACE_CAVITY);
+        .replace("#include <aomap_fragment>", SURFACE_CAVITY)
+        .replace("#include <dithering_fragment>", finish);
     };
-    return material;
+    return this.#lights.illuminate(material);
   }
 
   #defines(): Record<string, string> {
@@ -115,6 +122,7 @@ export class SurfaceMaterials {
       INTERIOR_CODE,
       INTERIOR_PAINTING: layerOf(interiors[0]),
       INTERIOR_COUNT: interiors.length,
+      ...windowLightDefines(this.#paintings),
     };
     const real = {
       PHOTO_GAIN: 1 / look.photoMean,
@@ -130,6 +138,7 @@ export class SurfaceMaterials {
       INTERIOR_DEPTH_M: groundFloors.interiorDepthM,
       STOREY_M: look.buildings.storeyUnitM,
       BAY_M: look.buildings.bayWidthM,
+      FASCIA_FROM,
     };
     return {
       ...mapValues(whole, String),
@@ -161,6 +170,7 @@ export class SurfaceMaterials {
       curtainColours: { value: look.glass.curtains.map((hex) => new Color(hex)) },
       accentColours: { value: look.groundFloors.doorColours.map((hex) => new Color(hex)) },
       paintings: { value: this.#paintings.texture },
+      ...windowLightUniforms(this.#paintings),
     };
   }
 }

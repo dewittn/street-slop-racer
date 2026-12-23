@@ -8,7 +8,9 @@ import type { CarFleet } from "../cars/car-fleet";
 import type { CarRig } from "../cars/car-rig";
 import { blend, clamp } from "../easing";
 import { prefersCalm } from "../prefers-calm";
-import { sunDirection } from "../stage/haze";
+import type { CityLights } from "../../lights/city-lights";
+import type { RaceLook } from "../../mood";
+import { toSunDirection } from "../stage/haze";
 import { BoostFlames } from "./boost-flames";
 import { Debris, type Spot } from "./debris";
 import { SMOKE_FRAGMENT, SPARK_FRAGMENT } from "./particle-shaders";
@@ -33,22 +35,25 @@ export class RaceEffects {
   readonly #sparks: ParticlePool;
   readonly #skids = new SkidMarks();
   readonly #flames: BoostFlames;
-  readonly #debris = new Debris(this.#random);
   readonly #wind = new WindStreaks();
+  readonly #debris: Debris;
   readonly #wakes = new Map<number, Wake>();
   readonly #props: City["props"];
+  readonly #sun: THREE.Vector3;
   readonly #sunInView = new THREE.Vector3();
   readonly #point = new THREE.Vector3();
   readonly #prefersCalm = prefersCalm();
   readonly #spot: Spot = { x: 0, y: 0, z: 0, floorY: 0 };
 
-  constructor(city: City, race: RaceView) {
+  constructor(city: City, race: RaceView, { sun, tyreSmoke: smoke }: Pick<RaceLook, "sun" | "tyreSmoke">, lights: CityLights) {
+    this.#debris = new Debris(this.#random, lights);
+    this.#sun = toSunDirection(sun);
     this.#ground = city.ground;
     this.#props = city.props;
     const smokeUniforms = {
       sunInView: { value: this.#sunInView },
-      shade: { value: new THREE.Color(tyreSmoke.shade) },
-      brightness: { value: tyreSmoke.brightness },
+      shade: { value: new THREE.Color(smoke.shade) },
+      brightness: { value: smoke.brightness },
     };
     this.#smoke = new ParticlePool(tyreSmoke.capacity, SMOKE_FRAGMENT, smokeUniforms, this.#random);
     this.#sparks = new ParticlePool(sparks.capacity, SPARK_FRAGMENT, {}, this.#random);
@@ -59,7 +64,7 @@ export class RaceEffects {
   }
 
   update(race: RaceView, events: readonly RaceEvent[], fleet: CarFleet, camera: THREE.Camera, dt: number): void {
-    this.#sunInView.copy(sunDirection).transformDirection(camera.matrixWorldInverse);
+    this.#sunInView.copy(this.#sun).transformDirection(camera.matrixWorldInverse);
     this.#skids.tick(dt);
     this.#flames.begin(dt);
     for (const racer of race.racers) this.#trackRacer(racer, fleet.rigFor(racer), dt);

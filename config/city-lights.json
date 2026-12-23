@@ -1,0 +1,36 @@
+{
+  "lampGrid": { "cellM": 16, "cellsPerSide": 320, "reachM": 27, "toneBlockM": 260 },
+  "lampTones": ["#ffa64d", "#ffb469", "#ffd9ae", "#dfe9ff"],
+  "lampToneShares": [0.5, 0.25, 0.17, 0.08],
+  "roomTones": ["#ff9d4a", "#ffb261", "#ffc684", "#ffdcae", "#fff0d8", "#e3ecff", "#7ea6ff"],
+  "windows": {
+    "victorian": { "share": 0.34, "together": 0, "tones": [0, 4] },
+    "edwardian": { "share": 0.36, "together": 0, "tones": [0, 4] },
+    "marina": { "share": 0.36, "together": 0, "tones": [0, 5] },
+    "apartment": { "share": 0.42, "together": 0, "tones": [0, 5] },
+    "warehouse": { "share": 0.24, "together": 0.45, "tones": [1, 5] },
+    "tenement": { "share": 0.4, "together": 0, "tones": [0, 5] },
+    "shuttered": { "share": 0.32, "together": 0, "tones": [0, 4] },
+    "ribbon": { "share": 0.34, "together": 0.72, "tones": [3, 6] },
+    "grid": { "share": 0.36, "together": 0.55, "tones": [3, 6] },
+    "curtain": { "share": 0.4, "together": 0.6, "tones": [3, 6] },
+    "curtain-fins": { "share": 0.4, "together": 0.6, "tones": [3, 6] },
+    "bay-ornate": { "share": 0.4, "together": 0, "tones": [0, 4] },
+    "bay-plain": { "share": 0.4, "together": 0, "tones": [0, 5] }
+  },
+  "groundFloors": {
+    "shop": { "share": 0.76, "power": 1 },
+    "lobby": { "share": 0.95, "power": 0.75 },
+    "office-window": { "share": 0.3, "power": 0.5 },
+    "parlour": { "share": 0.5, "power": 0.55 },
+    "entry": { "share": 0.6, "power": 0.6 },
+    "garage-entry": { "share": 0.35, "power": 0.4 },
+    "garage": { "share": 0.12, "power": 0.25 }
+  },
+  "rain": {
+    "damp": 0.5, "puddles": [0.98, 1.16], "puddleScale": [0.037, 0.031], "darkens": 0.3,
+    "mirror": { "steps": 20, "firstM": 0.35, "growth": 1.36, "thicknessM": 0.8, "leastShare": 0.08, "mostShare": 0.72, "brightest": 8, "taps": 7, "smearTall": 0.05, "smearWide": 0.007 }
+  },
+  "beam": { "halfGapM": 0.6, "nearM": 1.2, "halfPowerM": 48, "reachM": 240, "spread": 0.42, "focus": 0.14, "cutoff": [0.045, -0.015], "spill": 0.07, "wrap": 0.6 },
+  "beamPool": { "aheadM": 15, "halfWidthM": 3.4, "behindM": 4.2, "liftM": 0.07 }
+}

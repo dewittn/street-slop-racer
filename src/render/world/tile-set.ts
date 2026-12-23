@@ -2,7 +2,7 @@ import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrappin
 import { TILE_PX, TilePainter } from "./tile-painter";
 
 export type TileRecipe = { name: string; grain: number; paint: (painter: TilePainter) => void };
-export type TileSet = { texture: DataArrayTexture; layerOf(name: string): number };
+export type TileSet = { texture: DataArrayTexture; count: number; layerOf(name: string): number };
 
 const ANISOTROPY = 8;
 
@@ -26,7 +26,7 @@ export function createTileSet(recipes: readonly TileRecipe[]): TileSet {
   texture.generateMipmaps = true;
   texture.anisotropy = ANISOTROPY;
   texture.needsUpdate = true;
-  return { texture, layerOf: (name) => layerNamed(layers, name) };
+  return { texture, count: recipes.length, layerOf: (name) => layerNamed(layers, name) };
 }
 
 function layerNamed(layers: ReadonlyMap<string, number>, name: string): number {

@@ -297,6 +297,10 @@
     align-items: baseline;
   }
 
+  .choices--time .choice {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+
   .choices--cars .choice {
     grid-template-columns: 5rem minmax(0, 1fr);
     column-gap: 0.9rem;

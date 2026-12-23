@@ -24,11 +24,11 @@ export class StreetSigns {
   readonly #boards: Board[];
   readonly #forward = new THREE.Vector3();
 
-  constructor(city: City, guide: StreetGuide) {
+  constructor(city: City, guide: StreetGuide, dimming = 1) {
     this.#city = city;
     this.#guide = guide;
     this.#boards = Array.from({ length: shown.most + SPARE_BOARDS }, () => ({
-      plate: new SignPlate(this.#geometry),
+      plate: new SignPlate(this.#geometry, tuning.brightness * dimming),
       key: "",
       y: 0,
       opacity: 0,

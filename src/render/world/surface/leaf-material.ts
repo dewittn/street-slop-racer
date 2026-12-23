@@ -1,5 +1,6 @@
 import { Color, DoubleSide, MeshStandardMaterial, ShaderChunk } from "three";
 import { createRandom, pick } from "../../../geo/random";
+import type { CityLights } from "../../lights/city-lights";
 import { look } from "../look";
 import type { LeafPhotos } from "./photo-store";
 
@@ -38,6 +39,7 @@ diffuseColor.a = clamp( leafTexel.a * ( 1.0 + leafLevel * DISTANT_FILL ), 0.0, 1
 
 const LEAF_NORMAL = ShaderChunk.normal_fragment_begin.replace("gl_FrontFacing ? 1.0 : - 1.0", "1.0");
 
+const LAMPS_ON_LEAVES = 2;
 const LEAF_GLOW = `#include <lights_fragment_begin>
 #if NUM_SUN_LIGHTS > 0 || NUM_DIR_LIGHTS > 0
 	float leafBehind = saturate( dot( - geometryNormal, directLight.direction ) );
@@ -57,7 +59,7 @@ const LEAF_GLOW = `#include <lights_fragment_begin>
 const LEAF_CAVITY = `reflectedLight.indirectDiffuse *= LEAF_SKY;
 reflectedLight.indirectSpecular *= 0.35 * dot( vColor.rgb, vec3( 0.333 ) );`;
 
-export function createLeafMaterial({ colours, relief }: LeafPhotos): LeafMaterial {
+export function createLeafMaterial({ colours, relief }: LeafPhotos, lights: CityLights): LeafMaterial {
   const material = new MeshStandardMaterial({
     map: colours,
     normalMap: relief,
@@ -91,7 +93,7 @@ export function createLeafMaterial({ colours, relief }: LeafPhotos): LeafMateria
       .replace("#include <lights_fragment_begin>", LEAF_GLOW)
       .replace("#include <aomap_fragment>", LEAF_CAVITY);
   };
-  return { material, sway: (dt) => (time.value = (time.value + dt) % 1000) };
+  return { material: lights.illuminate(material, LAMPS_ON_LEAVES), sway: (dt) => (time.value = (time.value + dt) % 1000) };
 }
 
 export function leafTint(tints: readonly string[], seed: number): Color {

@@ -5,6 +5,8 @@ import type { GhostPose } from "../../ghost/ghost-run";
 import type { StreetGuide } from "../../sim/street-guide";
 import type { RaceEvent, RaceView } from "../../sim/types";
 import type { City } from "../../world/city";
+import type { CityLights } from "../lights/city-lights";
+import type { LightsLook, Mood } from "../mood";
 import { CameraRig } from "./camera-rig";
 import { CarFleet } from "./cars/car-fleet";
 import { GhostCar } from "./cars/ghost-car";
@@ -20,10 +22,13 @@ import { Surroundings } from "./stage/surroundings";
 
 export type SceneryView = {
   group: THREE.Group;
+  lights: CityLights;
+  light(look: LightsLook | undefined): void;
   update(view: Pick<RaceView, "worldTime" | "brokenProps" | "player">, dt: number): void;
 };
 
-type Subject = { city: City; route: Route; scenery: SceneryView; race: RaceView; guide: StreetGuide; sharpness: Sharpness; ghostCarId?: string };
+type Stage = { city: City; route: Route; scenery: SceneryView; race: RaceView; guide: StreetGuide; mood: Mood };
+type Options = Stage & { sharpness: Sharpness; ghostCarId?: string };
 
 export class RaceRenderer {
   readonly #canvas: HTMLCanvasElement;
@@ -32,9 +37,9 @@ export class RaceRenderer {
   readonly #scenery: SceneryView;
   readonly #renderer: THREE.WebGLRenderer;
   readonly #scene = new THREE.Scene();
-  readonly #sky = new Sky();
-  readonly #sunlight = new Sunlight();
-  readonly #picture = new Picture();
+  readonly #sky: Sky;
+  readonly #sunlight: Sunlight;
+  readonly #picture: Picture;
   readonly #surroundings: Surroundings;
   readonly #fleet: CarFleet;
   readonly #effects: RaceEffects;
@@ -44,17 +49,21 @@ export class RaceRenderer {
   readonly #sharpness: Sharpness;
   readonly #ghost?: GhostCar;
 
-  constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, guide, sharpness, ghostCarId }: Subject) {
+  constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, guide, mood, sharpness, ghostCarId }: Options) {
     this.#canvas = canvas;
     this.#sharpness = sharpness;
     this.#race = race;
     this.#scenery = scenery;
     this.#renderer = createRenderer(canvas);
-    this.#scene.fog = installHaze();
+    scenery.light(mood.lights);
+    this.#scene.fog = installHaze(mood.look);
+    this.#sky = new Sky(mood);
+    this.#sunlight = new Sunlight(mood.look);
+    this.#picture = new Picture(mood.look, (mood.lights?.rain ?? 0) > 0);
     this.#sky.light(this.#scene, this.#renderer);
-    this.#fleet = new CarFleet(race, city);
-    this.#effects = new RaceEffects(city, race);
-    this.#furniture = new CourseFurniture(route, city, guide);
+    this.#fleet = new CarFleet(race, city, mood.look, scenery.lights);
+    this.#effects = new RaceEffects(city, race, mood.look, scenery.lights);
+    this.#furniture = new CourseFurniture(route, city, guide, scenery.lights);
     this.#cameraRig = new CameraRig(city, 1);
     this.#scene.add(
       this.#sunlight.group,

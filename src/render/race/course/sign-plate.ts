@@ -23,9 +23,9 @@ export class SignPlate {
   #colours: PlateColours = paint;
   readonly #texture = paintedTexture(paint.width, paint.height, () => undefined);
 
-  constructor(geometry: THREE.PlaneGeometry) {
+  constructor(geometry: THREE.PlaneGeometry, brightness: number) {
     const material = new THREE.MeshBasicMaterial({ map: this.#texture, fog: false, ...VEIL });
-    material.color.setScalar(tuning.brightness);
+    material.color.setScalar(brightness);
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = RENDER_ORDER;

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import look from "../../../../config/race-look.json";
+import type { RaceLook } from "../../mood";
 import { SOUND_COLOR, type Fullscreen } from "./fullscreen";
 
 const SHRINK = `
@@ -44,15 +44,15 @@ export class Bloom {
   readonly #shrink: THREE.ShaderMaterial;
   readonly #grow: THREE.ShaderMaterial;
 
-  constructor(screen: Fullscreen) {
+  constructor(screen: Fullscreen, { levels, spread }: RaceLook["bloom"]) {
     this.#screen = screen;
     this.#levels = Array.from(
-      { length: look.bloom.levels },
+      { length: levels },
       () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }),
     );
     const uniforms = () => ({ source: { value: null }, texel: { value: new THREE.Vector2() } });
     this.#shrink = screen.material(SHRINK, { ...uniforms(), isFirst: { value: 0 } });
-    this.#grow = screen.material(GROW, { ...uniforms(), share: { value: look.bloom.spread } }, { transparent: true });
+    this.#grow = screen.material(GROW, { ...uniforms(), share: { value: spread } }, { transparent: true });
   }
 
   get texture(): THREE.Texture {

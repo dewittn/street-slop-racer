@@ -4,6 +4,7 @@ import type { StreetGuide } from "../../../sim/street-guide";
 import type { RaceView } from "../../../sim/types";
 import type { City } from "../../../world/city";
 import { CornerRing } from "./corner-ring";
+import type { CityLights } from "../../lights/city-lights";
 import { Gantry } from "./gantry";
 import { GateArches } from "./gate-arches";
 import { RoadGuide } from "./road-guide";
@@ -22,14 +23,14 @@ export class CourseFurniture {
   readonly #signs: StreetSigns;
   #hasHints = true;
 
-  constructor(route: Route, city: City, guide: StreetGuide) {
+  constructor(route: Route, city: City, guide: StreetGuide, lights: CityLights) {
     const profile = new RouteProfile(route, city.ground);
     const lines = route.gates.filter(({ kind }) => kind === "finish" || (kind === "start" && !route.isCircuit));
-    this.#gantries = lines.map((gate) => new Gantry(gate, profile, city.walls));
+    this.#gantries = lines.map((gate) => new Gantry(gate, profile, city.walls, lights));
     this.#arches = route.isRush ? new CornerRing(route, city.ground) : new GateArches(profile);
-    this.#boards = new TurnBoards(profile, city);
+    this.#boards = new TurnBoards(profile, city, lights);
     this.#beacon = new TargetBeacon(profile);
-    this.#signs = new StreetSigns(city, guide);
+    this.#signs = new StreetSigns(city, guide, lights.look?.signs);
     const gantries = this.#gantries.map(({ group }) => group);
     this.group.add(...gantries, this.#arches.group, this.#boards.group, this.#beacon.mesh, this.#signs.group);
     if (route.isOpen) return;

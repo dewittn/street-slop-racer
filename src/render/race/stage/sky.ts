@@ -1,11 +1,12 @@
 import * as THREE from "three";
-import look from "../../../../config/race-look.json";
-import { HAZE_COLOR, sunDirection } from "./haze";
+import type { Mood } from "../../mood";
+import { hazeColor, toSunDirection } from "./haze";
+import { PAINTED_SKY, paintedUniforms } from "./painted-sky";
 import { createSkyPhoto } from "./sky-photo";
 
 const DOME_SEGMENTS = 48;
 const ENVIRONMENT_FAR_M = 100;
-const { sky, sun } = look;
+const SUN_DISC = [0.99985, 0.99995];
 
 const VERTEX = `
 varying vec3 vDirection;
@@ -15,7 +16,7 @@ void main() {
   gl_Position = clip.xyww;
 }`;
 
-const FRAGMENT = `
+const fragmentFor = ({ look, paintedSky }: Mood): string => `
 varying vec3 vDirection;
 uniform sampler2D photo;
 uniform float hasPhoto;
@@ -31,8 +32,10 @@ uniform vec2 roofline;
 uniform vec2 hazeBand;
 uniform float isEnvironment;
 uniform float skyColorfulness;
+uniform vec2 disc;
 #include <common>
-${HAZE_COLOR}
+${hazeColor(look)}
+${paintedSky ? PAINTED_SKY : ""}
 
 float grain( vec2 p ) {
   return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5;
@@ -59,29 +62,34 @@ void main() {
   vec3 direction = normalize( vDirection );
   vec3 haze = hazeColor( direction );
   vec3 color = hasPhoto > 0.5 ? photographed( direction ) : haze;
+  ${paintedSky ? "color = paintedSky( direction, color );" : ""}
   color = mix( haze, color, smoothstep( hazeBand.x, hazeBand.y, direction.y ) );
   if ( isEnvironment > 0.5 ) color = addStreets( mix( vec3( luminance( color ) ), color, skyColorfulness ), direction );
-  else color += sunColor * sunGlare * smoothstep( 0.99985, 0.99995, dot( direction, sunDirection ) );
+  else color += sunColor * sunGlare * smoothstep( disc.x, disc.y, dot( direction, sunDirection ) );
   gl_FragColor = vec4( color, 1.0 );
 }`;
 
-function turnTowardsSun(): number {
-  return sky.photo.sunAt - Math.atan2(sunDirection.z, sunDirection.x) / (Math.PI * 2);
+function turnTowardsSun(sunAt: number, { x, z }: THREE.Vector3): number {
+  return sunAt - Math.atan2(z, x) / (Math.PI * 2);
 }
 
 export class Sky {
   readonly dome: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
+  readonly #look: Mood["look"]["sky"];
   #photo?: THREE.Texture;
   #environment?: THREE.WebGLRenderTarget;
 
-  constructor() {
+  constructor(mood: Mood) {
+    const { sky, sun } = mood.look;
+    const sunDirection = toSunDirection(sun);
+    this.#look = sky;
     const material = new THREE.ShaderMaterial({
       vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
+      fragmentShader: fragmentFor(mood),
       uniforms: {
         photo: { value: null },
         hasPhoto: { value: 0 },
-        turn: { value: turnTowardsSun() },
+        turn: { value: turnTowardsSun(sky.photo.sunAt, sunDirection) },
         photoRange: { value: new THREE.Vector2().fromArray(sky.photo.range) },
         tint: { value: new THREE.Vector3().fromArray(sky.photo.tint) },
         sunColor: { value: new THREE.Color(sun.color) },
@@ -93,6 +101,8 @@ export class Sky {
         hazeBand: { value: new THREE.Vector2().fromArray(sky.hazeBand) },
         skyColorfulness: { value: sky.environmentColorfulness },
         isEnvironment: { value: 0 },
+        disc: { value: new THREE.Vector2().fromArray(mood.paintedSky?.disc ?? SUN_DISC) },
+        ...(mood.paintedSky && paintedUniforms(mood.paintedSky)),
       },
       side: THREE.BackSide,
       depthWrite: false,
@@ -113,7 +123,7 @@ export class Sky {
     this.#environment?.dispose();
     this.#environment = this.#bake(renderer);
     scene.environment = this.#environment.texture;
-    scene.environmentIntensity = sky.environmentIntensity;
+    scene.environmentIntensity = this.#look.environmentIntensity;
     scene.add(this.dome);
   }
 
@@ -130,7 +140,7 @@ export class Sky {
     const stage = new THREE.Scene();
     stage.add(this.dome);
     isEnvironment.value = 1;
-    const target = generator.fromScene(stage, 0, 0.1, ENVIRONMENT_FAR_M, { size: sky.environmentSize });
+    const target = generator.fromScene(stage, 0, 0.1, ENVIRONMENT_FAR_M, { size: this.#look.environmentSize });
     isEnvironment.value = 0;
     generator.dispose();
     stage.remove(this.dome);

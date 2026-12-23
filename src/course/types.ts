@@ -2,6 +2,7 @@ import type { Polyline } from "../geo/polyline";
 import type { LegShape } from "./rush-clock";
 import type { Area, Point } from "../geo/projection";
 import type { RoadNetwork } from "../world/road-network";
+import type { TimeOfDay } from "./time-of-day";
 
 export type Anchor = Point & { edgeId: number; s: number };
 
@@ -41,7 +42,7 @@ export type RoutePlan = { route: Route; problem?: undefined } | { route?: undefi
 export type TrafficLevel = "none" | "light" | "heavy";
 export type SpeedClass = "street" | "fast" | "extreme";
 export type RaceRules = "route" | "open" | "direct";
-export type RaceSetup = { traffic: TrafficLevel; speed: SpeedClass; rivals: number; carId: string };
+export type RaceSetup = { traffic: TrafficLevel; speed: SpeedClass; rivals: number; carId: string; timeOfDay?: TimeOfDay };
 
 export type RushLeg = LegShape & { seconds: number };
 export type RushPlan = { seed: number; legs: RushLeg[] };

@@ -8,6 +8,7 @@ import { blend } from "../easing";
 import { SignPlate, signWords } from "./sign-plate";
 import { stackSigns } from "./sign-stack";
 
+type Driver = Pick<Racer, "isWrecked" | "finishTime"> & { vehicle: Pick<Racer["vehicle"], "vx" | "vz"> };
 type Board = { plate: SignPlate; key: string; street?: CrossStreet; y: number; opacity: number; share: number };
 
 const { shown, leastShare, response, paint } = tuning;
@@ -39,9 +40,8 @@ export class StreetSigns {
     }, reportError);
   }
 
-  update({ vehicle, isWrecked, finishTime }: Racer, camera: THREE.PerspectiveCamera, dt: number): void {
-    const isOut = isWrecked || finishTime !== undefined;
-    const wanted = isOut ? [] : streetsToShow(this.#guide.ahead, Math.hypot(vehicle.vx, vehicle.vz));
+  update(driver: Racer, camera: THREE.PerspectiveCamera, dt: number): void {
+    const wanted = streetsToShow(this.#guide.ahead, driver);
     const byKey = new Map(wanted.map((street) => [keyOf(street), street]));
     for (const board of this.#boards) board.street = byKey.get(board.key) ?? board.street;
     for (const [key, street] of byKey) if (!this.#boards.some((board) => board.key === key)) this.#putUp(key, street);
@@ -91,8 +91,9 @@ export class StreetSigns {
   }
 }
 
-export function streetsToShow(ahead: readonly CrossStreet[], speed: number): CrossStreet[] {
-  const reach = Math.max(shown.leastM, speed * shown.seconds);
+export function streetsToShow(ahead: readonly CrossStreet[], { vehicle, isWrecked, finishTime }: Driver): CrossStreet[] {
+  if (isWrecked || finishTime !== undefined) return [];
+  const reach = Math.max(shown.leastM, Math.hypot(vehicle.vx, vehicle.vz) * shown.seconds);
   return ahead.filter(({ metres }) => metres > shown.passedM && metres < reach).slice(0, shown.most);
 }
 

@@ -61,10 +61,19 @@ test("an arrow says which way a street goes, unless it goes both ways", () => {
   expect(signWords({ name: "Columbus Avenue", side: "ahead" })).toBe("↑ Columbus Ave");
 });
 
-test("the faster you go, the farther ahead the signs go up", () => {
+describe("which streets get a sign", () => {
   const streets = [5, 90, 160, 260, 400, 500].map((metres) => ({ name: `Street ${metres}`, metres, side: "both", isRaised: false, at: { x: 0, z: -metres } }) as CrossStreet);
-  const shown = (speed: number) => streetsToShow(streets, speed).map(({ metres }) => metres);
-  expect(shown(0)).toEqual([90, 160]);
-  expect(shown(70)).toEqual([90, 160, 260]);
-  expect(shown(112)).toEqual([90, 160, 260, 400]);
+  const shown = (speed: number, state = {}) =>
+    streetsToShow(streets, { vehicle: { vx: speed, vz: 0 }, isWrecked: false, finishTime: undefined, ...state }).map(({ metres }) => metres);
+
+  test("the faster you go, the farther ahead they go up", () => {
+    expect(shown(0)).toEqual([90, 160]);
+    expect(shown(70)).toEqual([90, 160, 260]);
+    expect(shown(112)).toEqual([90, 160, 260, 400]);
+  });
+
+  test("none after a wreck or the finish", () => {
+    expect(shown(70, { isWrecked: true })).toEqual([]);
+    expect(shown(0, { finishTime: 61 })).toEqual([]);
+  });
 });

@@ -1,15 +1,17 @@
 import services from "../../../config/services.json";
 import text from "../../../config/text/map.json";
+import type { AreaGroup } from "../../course/area-book";
+import { isSameSquare } from "../../course/same-area";
 import type { SettingsStore } from "../../settings/settings-store";
 import { formatDistance } from "../../settings/units";
 import type { Place } from "../../world/api";
-import { el } from "../dom";
+import { el, fill } from "../dom";
 import type { Step } from "./guide-panel";
 import settings from "../../../config/map.json";
 import { PlaceSearch } from "./place-search";
-import { SavedCourses, type SavedCourseHandlers } from "./saved-courses";
+import { SavedAreas, type SavedAreaHandlers } from "./saved-areas";
 
-export type FindHandlers = SavedCourseHandlers & {
+export type FindHandlers = SavedAreaHandlers & {
   onSearch: (query: string) => Promise<Place[]>;
   onPlace: (place: Place) => void;
   onSize: (size: number) => void;
@@ -19,17 +21,17 @@ export type FindHandlers = SavedCourseHandlers & {
 export class FindStep implements Step {
   readonly body: HTMLElement;
   readonly footer: HTMLElement;
-  readonly courses: SavedCourses;
+  readonly areas: SavedAreas;
   readonly #size: HTMLInputElement;
   readonly #settings: SettingsStore;
   readonly #sizeValue = el("output", { class: "size-field__value", attributes: { for: "area-size" } });
-  readonly #replaceHint = el("p", { class: "hint", text: text.find.replaceHint, attributes: { hidden: "" } });
+  readonly #useArea: HTMLButtonElement;
 
   constructor(handlers: FindHandlers, preferences: SettingsStore) {
     this.#settings = preferences;
     preferences.onChange(() => this.#showSize());
     const { minSizeM, maxSizeM } = services.area;
-    this.courses = new SavedCourses(handlers, preferences);
+    this.areas = new SavedAreas(handlers, preferences);
     this.#size = el("input", {
       class: "slider",
       attributes: { type: "range", id: "area-size", min: String(minSizeM), max: String(maxSizeM), step: String(settings.sizeStepM) },
@@ -46,16 +48,14 @@ export class FindStep implements Step {
       this.#size,
       el("p", { class: "hint", text: text.find.sizeHint }),
     ]);
-    this.body = el("div", { class: "step" }, [new PlaceSearch(handlers).element, sizeField, this.courses.element]);
-    this.footer = el("div", { class: "actions" }, [
-      this.#replaceHint,
-      el("button", {
-        class: "button button--primary",
-        text: text.find.useArea,
-        attributes: { type: "button" },
-        on: { click: handlers.onUseArea },
-      }),
-    ]);
+    this.body = el("div", { class: "step" }, [new PlaceSearch(handlers).element, sizeField, this.areas.element]);
+    this.#useArea = el("button", {
+      class: "button button--primary button--one-line",
+      text: text.find.useArea,
+      attributes: { type: "button" },
+      on: { click: handlers.onUseArea },
+    });
+    this.footer = el("div", { class: "actions" }, [el("p", { class: "hint", text: text.find.manyCourses }), this.#useArea]);
   }
 
   set size(size: number) {
@@ -63,8 +63,9 @@ export class FindStep implements Step {
     this.#showSize();
   }
 
-  set willReplaceCourse(willReplace: boolean) {
-    this.#replaceHint.hidden = !willReplace;
+  set framed(known: AreaGroup | undefined) {
+    this.#useArea.textContent = known ? fill(text.find.returnTo, { name: known.name ?? text.areas.unnamed }) : text.find.useArea;
+    this.areas.mark(({ area }) => known !== undefined && isSameSquare(area, known.area));
   }
 
   #showSize(): void {

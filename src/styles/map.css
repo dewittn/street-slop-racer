@@ -1,5 +1,6 @@
 @import "../ui/map/styles/steps.css";
 @import "../ui/map/styles/map-view.css";
+@import "../ui/map/styles/areas.css";
 
 .map-screen {
   --panel-width: 25rem;
@@ -224,6 +225,12 @@
     min-height: 2.4rem;
     padding: 0.25rem 0.8rem 0.1rem;
     font-size: 0.95rem;
+  }
+
+  .button--one-line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .button--quiet {

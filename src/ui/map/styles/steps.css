@@ -154,43 +154,6 @@
     display: block;
   }
 
-  .saved__list {
-    display: grid;
-    gap: var(--space-m);
-  }
-
-  .saved-course {
-    padding-top: 0.8rem;
-    border-top: 2px solid var(--color-kerb);
-  }
-
-  .saved-course__name {
-    font-size: 1.12rem;
-    font-weight: 800;
-    line-height: 1.2;
-  }
-
-  .saved-course__detail {
-    color: var(--color-muted);
-    font-size: 0.92rem;
-  }
-
-  .saved-course__time {
-    font-size: 0.92rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .saved-course__actions {
-    display: flex;
-    gap: 0.3rem;
-    margin-top: 0.5rem;
-  }
-
-  .saved-course__rename {
-    display: grid;
-  }
-
   .course-shape {
     display: grid;
     gap: var(--space-m);
@@ -202,13 +165,15 @@
   }
 
   .choices--shape .choices__options {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(4, auto);
+    gap: 0.25rem;
   }
 
   .choices--shape .choice {
     min-height: 2.75rem;
     place-items: center;
-    padding: 0.35rem 0.4rem 0.2rem;
+    padding: 0.35rem 0.2rem 0.2rem;
+    font-size: 0.88rem;
     text-align: center;
   }
 
@@ -365,6 +330,10 @@
 }
 
 @media (max-width: 1180px) {
+  .map-screen .choices--shape .choices__options {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .map-screen .choices--tools .choice__label {
     font-size: 0.74rem;
   }

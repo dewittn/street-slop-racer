@@ -38,6 +38,7 @@ export class GuidePanel {
       if (tabName === name) tab.setAttribute("aria-current", "step");
       else tab.removeAttribute("aria-current");
     }
+    if (body.parentElement === this.#body) return;
     this.#body.replaceChildren(body);
     this.#body.scrollTop = 0;
     this.#footer.replaceChildren(footer);

@@ -65,6 +65,14 @@ export class CourseSession {
     return traffic === this.setup.traffic && rivals === this.setup.rivals && carId === this.setup.carId;
   }
 
+  get savedId(): string | undefined {
+    return this.#unchangedCourse?.id;
+  }
+
+  get hasUnsavedWork(): boolean {
+    return this.#saved ? !this.isSaved : !this.editor.isEmpty || this.typedName !== "";
+  }
+
   get problem(): string | undefined {
     const { problem } = this.editor.plan;
     return problem && fill(text.problems[problem], { min: formatDistance(race.minRouteM, this.#settings.units) });

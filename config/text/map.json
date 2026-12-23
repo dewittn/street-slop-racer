@@ -12,7 +12,8 @@
     "sizeLabel": "Size of the square",
     "sizeHint": "Bigger squares take longer to load.",
     "useArea": "Use this area",
-    "replaceHint": "Using a new area starts a new course. Go to Build to keep working on this one."
+    "returnTo": "Go back to {name}",
+    "manyCourses": "Pick an area once, then make as many courses there as you like."
   },
   "loading": {
     "title": "Loading streets",
@@ -29,17 +30,20 @@
     "noStreets": "There are no streets to drive on in this square. Pick another spot."
   },
   "saved": {
-    "heading": "Your courses",
-    "empty": "Courses you race are kept here.",
-    "places": {
-      "route": "{length} in a {size} square",
-      "open": "Open route, at least {length} in a {size} square",
-      "direct": "Open route, checkpoints off, at least {length} in a {size} square"
+    "heading": "Your areas",
+    "empty": "Areas you use are kept here, with the courses you make in them.",
+    "types": {
+      "route": "Point to point, {length}",
+      "circuit": "Circuit, {laps}, {length}",
+      "open": "Open route, at least {length}",
+      "direct": "Open route, checkpoints off, at least {length}",
+      "free": "Free drive"
     },
     "bestTime": "Best {time}, {traffic}",
     "bestFastTime": "Best {time}, {traffic}, {speed} speed",
     "noTime": "Not finished yet",
-    "load": "Load",
+    "open": "Open {name}",
+    "manage": "Rename or delete {name}",
     "rename": "Rename",
     "saveName": "Save name",
     "nameLabel": "New name for {name}",
@@ -50,8 +54,30 @@
     "lostPoints": "{count} of this course's markers no longer sit on a street, so they were left out.",
     "traffic": { "none": "no traffic", "light": "light traffic", "heavy": "heavy traffic" }
   },
+  "areas": {
+    "unnamed": "Unnamed area",
+    "twoStreets": "{first} and {second}",
+    "numbered": "{name} {n}",
+    "square": "{size} square",
+    "unsaved": "{count} not saved",
+    "noCourses": "no courses yet",
+    "courses": { "one": "1 course", "other": "{count} courses" },
+    "open": "Open",
+    "openLabel": "Open {name}",
+    "manage": "Rename or remove {name}",
+    "remove": "Remove from list",
+    "confirmRemove": "Remove it",
+    "notSaved": "The area's name wasn't saved. {reason}",
+    "damaged": "Your area names can't be read ({detail}). Nothing was deleted.",
+    "blocked": "The browser refused to store the area's name ({detail})."
+  },
   "build": {
     "title": "Build your course",
+    "coursesIn": "Courses in {area}",
+    "coursesHere": "Courses here",
+    "newCourse": "New course",
+    "addCourse": "+ New course",
+    "notSaved": "Not saved",
     "shapes": {
       "sprint": { "label": "Point to point", "detail": "Follow the marked route to the finish." },
       "open": { "label": "Open route", "detail": "Take any streets you like to the finish." },

@@ -54,6 +54,7 @@ const server = Bun.serve({
         headers: { "Content-Type": "application/octet-stream", "X-Grid": JSON.stringify(header) },
       });
     }),
+    "/api/area-name": route(async (query) => Response.json({ name: await sceneryTiles.nameOf(parseArea(query)) })),
     "/api/places": route(async (query) => Response.json(await geocoder.search(query.get("q")))),
     "/api/driving-side": route(async (query) => Response.json({ side: await geocoder.drivingSide(parseArea(query)) })),
     "/vendor/maplibre-gl-worker.mjs": new Response(await MAPLIBRE_WORKER.bytes(), {

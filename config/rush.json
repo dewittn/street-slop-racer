@@ -33,5 +33,5 @@
     "alarmFrom": 6,
     "ring": { "segments": 72, "heightM": 5.5, "sunkM": 0.6, "opacity": 0.75, "brightness": 1.6, "pulseRate": 3.2, "response": 5, "seenWithinM": 700 }
   },
-  "scores": { "storageKey": "streetview-racer.rush", "sameAreaShare": 0.1, "most": 300 }
+  "scores": { "storageKey": "streetview-racer.rush", "most": 300 }
 }

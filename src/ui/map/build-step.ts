@@ -1,6 +1,7 @@
 import race from "../../../config/race.json";
 import text from "../../../config/text/map.json";
 import { el, fill } from "../dom";
+import { AreaCourses, type AreaCoursesHandlers } from "./area-courses";
 import { ChoiceGroup } from "./choice-group";
 import type { CourseEditor, CourseShape, MarkerRef, Tool } from "./course-editor";
 import { markerIcon, markerName } from "./course-markers";
@@ -19,7 +20,8 @@ export type BuildHandlers = {
   onReopen: (edgeId: number) => void;
   onNext: () => void;
   onDrive: () => void;
-} & RushHandlers;
+} & AreaCoursesHandlers &
+  RushHandlers;
 
 const SHAPES: readonly CourseShape[] = ["sprint", "open", "circuit", "free"];
 const TOOLS: readonly Tool[] = ["start", "checkpoint", "finish", "erase"];
@@ -32,6 +34,7 @@ export function lapsChoice(name: string, onLaps: (laps: number) => void): Choice
 
 export class BuildStep implements Step {
   readonly rush: RushCard;
+  readonly courses: AreaCourses;
   readonly body: HTMLElement;
   readonly footer: HTMLElement;
   readonly #handlers: BuildHandlers;
@@ -64,7 +67,9 @@ export class BuildStep implements Step {
     this.#clear = button(text.build.clear, handlers.onClear);
     this.#itinerarySection = el("section", {}, [el("h2", { class: "field-label", text: text.build.itinerary }), this.#stopsOff, this.#itinerary]);
     this.rush = new RushCard(handlers);
+    this.courses = new AreaCourses(handlers);
     this.body = el("div", { class: "step" }, [
+      this.courses.element,
       el("div", { class: "course-shape" }, [
         el("div", { class: "course-shape__type" }, [this.#shape.element, this.#shapeHint]),
         this.#laps.element,

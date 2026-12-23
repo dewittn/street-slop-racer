@@ -1,18 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import settings from "../../config/buildings.json";
-import type { Point } from "../../src/geo/projection";
 import { buildBuildings } from "../../src/world/buildings";
 import type { OsmWay, Tags } from "../../src/world/osm";
-import { AREA, way } from "../flat-world";
+import { AREA, square } from "../flat-world";
 
 const SAMPLES = 30;
 const BIG_M = 22;
 const SMALL_M = 10;
-
-function square(id: number, tags: Tags, { x, z }: Point, size: number): OsmWay {
-  const corners = [{ x, z }, { x: x + size, z }, { x: x + size, z: z + size }, { x, z: z + size }, { x, z }];
-  return way(id, tags, corners.map((corner, i) => ({ ...corner, node: id * 10 + (i % 4) })));
-}
 
 function spread(tags: Tags, size: number, spacing: number, firstId = 1): OsmWay[] {
   return Array.from({ length: SAMPLES }, (_, i) =>

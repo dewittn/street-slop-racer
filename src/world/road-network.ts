@@ -32,6 +32,7 @@ export type RoadNetwork = { nodes: RoadNode[]; edges: RoadEdge[]; signals: Point
 type TrackPoint = Point & { osmId?: number };
 
 const MIN_EDGE_M = 1;
+const JUNCTION_CLEARANCE_M = 5;
 const KMH_PER_MS = 3.6;
 
 export function buildRoadNetwork(data: OsmData, area: Area): RoadNetwork {
@@ -187,6 +188,12 @@ function along(a: Point, b: Point, t: number): Point {
 
 function trackLength(track: TrackPoint[]): number {
   return track.slice(1).reduce((total, point, i) => total + distance(track[i], point), 0);
+}
+
+export function alongSidewalk(network: RoadNetwork, edge: RoadEdge, spacing: number, visit: (s: number) => void): void {
+  const start = junctionRadius(network, edge.from) + JUNCTION_CLEARANCE_M;
+  const end = edge.line.length - junctionRadius(network, edge.to) - JUNCTION_CLEARANCE_M;
+  for (let s = start + spacing * 0.3; s < end; s += spacing) visit(s);
 }
 
 export function junctionRadius(network: RoadNetwork, nodeId: number): number {

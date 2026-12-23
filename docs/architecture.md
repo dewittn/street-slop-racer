@@ -33,6 +33,20 @@ Most buildings on the map are only labelled "building", so `src/world/buildings.
 
 The result is a `District`, and `districts` in `config/buildings.json` lists which kinds each one may use for each size.
 
+## Trees and green ground
+
+The map data holds parks, lawns, gardens and woods, but few single trees, and none at all in the vector tiles. So the game
+plants its own:
+
+- `src/world/land-cover.ts` decides what the ground is. Mapped parks and woods come first. The rest of each block gets lawns,
+  and how much depends on what stands there: a lot around homes, little in dense or industrial blocks.
+- `src/world/planting.ts` places street trees, garden trees and bushes. It works in 100 m cells and plants a cell when
+  something first asks for it. A cell always grows the same trees with the same ids, whichever cell is planted first.
+- `CityProps` is the way to ask for lamps, signals and trees near a point. Trees break when hit. Bushes are only drawn, and
+  stay 4 m from the road.
+
+`ground` and `blocks` in `config/scenery.json` set how green each kind of place is.
+
 ## Drawing large cities
 
 The whole city model is built while loading, but its meshes are built in 300 m chunks around the car. `ChunkStream` opens the

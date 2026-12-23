@@ -2,7 +2,7 @@ import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import { createRandom } from "../../../geo/random";
 import type { CrashEvent, RaceEvent, RaceView, Racer, TrafficHitEvent, VehicleState } from "../../../sim/types";
-import type { City, PropKind } from "../../../world/city";
+import type { City } from "../../../world/city";
 import type { Ground } from "../../../world/ground";
 import type { CarFleet } from "../cars/car-fleet";
 import type { CarRig } from "../cars/car-rig";
@@ -34,7 +34,7 @@ export class RaceEffects {
   readonly #flames: BoostFlames;
   readonly #debris = new Debris(this.#random);
   readonly #wakes = new Map<number, Wake>();
-  readonly #propKinds: Map<number, PropKind>;
+  readonly #props: City["props"];
   readonly #sunInView = new THREE.Vector3();
   readonly #point = new THREE.Vector3();
   readonly #prefersCalm = prefersCalm();
@@ -42,7 +42,7 @@ export class RaceEffects {
 
   constructor(city: City, race: RaceView) {
     this.#ground = city.ground;
-    this.#propKinds = new Map(city.props.map(({ id, kind }) => [id, kind]));
+    this.#props = city.props;
     const smokeUniforms = {
       sunInView: { value: this.#sunInView },
       shade: { value: new THREE.Color(tyreSmoke.shade) },
@@ -206,7 +206,7 @@ export class RaceEffects {
   }
 
   #shatterProp({ propId, at, speed }: PropEvent, { vx, vz }: VehicleState): void {
-    const kind = this.#propKinds.get(propId) ?? "lamp";
+    const kind = this.#props.kindOf(propId);
     const spot = this.#spotAt(at);
     spot.y = spot.floorY;
     const share = Math.min(0.5, (speed * 0.5) / Math.max(1, Math.hypot(vx, vz)));

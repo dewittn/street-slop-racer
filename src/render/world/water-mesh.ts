@@ -4,7 +4,7 @@ import type { Terrain } from "../../world/terrain";
 import { meshFrom } from "./chunk-mesh";
 import { look } from "./look";
 import { MeshBuilder } from "./mesh-builder";
-import { layeredNoise } from "./noise";
+import { layeredNoise } from "../../geo/noise";
 import type { ResourceBin } from "./resource-bin";
 
 export type Water = { meshes: Mesh[]; flow(dt: number): void };

@@ -1,7 +1,9 @@
 import type { Area, Point } from "../geo/projection";
 import type { SpatialGrid } from "../geo/spatial-grid";
 import type { Building } from "./buildings";
+import type { CityProps } from "./city-props";
 import type { Ground } from "./ground";
+import type { LandCover } from "./land-cover";
 import type { Landscape, Surface } from "./landscape";
 import type { RoadNetwork } from "./road-network";
 import type { RoadIndex } from "./road-index";
@@ -14,6 +16,7 @@ export type Wall = { a: Point; b: Point; minY: number; maxY: number; kind: WallK
 
 export type PlacedBuilding = Building & { floorY: number; baseY: number; topY: number };
 
+export type Habitat = "street" | "yard" | "park" | "wood";
 export type PropKind = "tree" | "lamp" | "signal";
 export type Prop = Point & {
   id: number;
@@ -22,6 +25,7 @@ export type Prop = Point & {
   heading: number;
   scale: number;
   radius: number;
+  habitat?: Habitat;
   signal?: { nodeId: number; phase: SignalPhase };
 };
 
@@ -35,7 +39,8 @@ export type City = {
   landscape: Landscape;
   waterLevels: Map<Surface, number>;
   walls: SpatialGrid<Wall>;
-  props: Prop[];
+  cover: LandCover;
+  props: CityProps;
   signals: SignalPlan;
   drivingSide: DrivingSide;
 };

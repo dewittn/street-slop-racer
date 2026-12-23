@@ -67,6 +67,13 @@ describe("readTile", () => {
     landuse: [
       { tags: { class: "industrial" }, rings: [square(1500, 1500, 300)] },
       { tags: { class: "suburb" }, rings: [square(0, 0, EXTENT)] },
+      { tags: { class: "cemetery" }, rings: [square(200, 2500, 300)] },
+    ],
+    landcover: [
+      { tags: { class: "grass", subclass: "park" }, rings: [square(600, 2500, 300)] },
+      { tags: { class: "grass", subclass: "scrub" }, rings: [square(1000, 2500, 300)] },
+      { tags: { class: "wetland", subclass: "saltmarsh" }, rings: [square(1400, 2500, 300)] },
+      { tags: { class: "ice", subclass: "glacier" }, rings: [square(1800, 2500, 300)] },
     ],
   };
   const { x, y, zoom } = PLACE;
@@ -86,7 +93,7 @@ describe("readTile", () => {
 
   test("reads zones, alone or with the rest", () => {
     const landuses = (elements: typeof data.elements) => elements.flatMap(({ tags }) => tags?.landuse ?? []);
-    expect(landuses(data.elements)).toEqual(["industrial"]);
+    expect(landuses(data.elements)).toEqual(["industrial", "cemetery"]);
     expect(readZones(encodeTile(layers), PLACE)).toHaveLength(1);
     expect(readZones(encodeTile({ building: layers.building }), PLACE)).toHaveLength(0);
   });
@@ -94,7 +101,12 @@ describe("readTile", () => {
   test("knows lakes from the sea", () => {
     const { surfaces, hasCoastline } = buildLandscape(data, area);
     expect(hasCoastline).toBe(true);
-    expect(surfaces.map(({ kind }) => kind)).toEqual(["water"]);
+    expect(surfaces.filter(({ kind }) => kind === "water")).toHaveLength(1);
+  });
+
+  test("keeps each kind of green apart", () => {
+    const greens = buildLandscape(data, area).surfaces.map(({ kind }) => kind).filter((kind) => kind !== "water");
+    expect(greens).toEqual(["park", "scrub", "meadow", "park"]);
   });
 });
 

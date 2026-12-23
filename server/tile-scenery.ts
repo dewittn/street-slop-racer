@@ -2,10 +2,12 @@ import buildings from "../config/buildings.json";
 import { classifyRings, VectorTile, type VectorTileFeature } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
 import type { LatLon } from "../src/geo/projection";
+import { surfaceTags } from "../src/world/landscape";
 import type { OsmElement, Tags } from "../src/world/osm";
 import { clipRing, type TilePoint } from "./clip-ring";
 
 export type TilePlace = { x: number; y: number; zoom: number };
+type TagReader = (feature: VectorTileFeature) => Tags | undefined;
 
 const BUFFER_SHARE = 64 / 4096;
 const UNKNOWN_HEIGHT_M = 5;
@@ -13,33 +15,35 @@ const COORDINATE_SCALE = 1e6;
 const ID_SPAN = 2 ** 26;
 
 const ZONE_LAYER = "landuse";
-const AREA_TAGS: Record<string, Record<string, Tags>> = {
-  [ZONE_LAYER]: Object.fromEntries(Object.keys(buildings.zoneDistricts).map((landuse) => [landuse, { landuse }])),
-  water: {
-    lake: { natural: "water" },
-    pond: { natural: "water" },
-    river: { natural: "water" },
-    dock: { natural: "water" },
-    ocean: { natural: "coastline" },
-  },
-  landcover: { grass: { landuse: "grass" }, wood: { natural: "wood" }, sand: { natural: "beach" } },
+const WATER_TAGS: Record<string, Tags> = {
+  lake: { natural: "water" },
+  pond: { natural: "water" },
+  river: { natural: "water" },
+  dock: { natural: "water" },
+  ocean: { natural: "coastline" },
+};
+const TAGS_BY_LAYER: Record<string, TagReader> = {
+  building: buildingTags,
+  water: ({ properties }) => WATER_TAGS[String(properties.class)],
+  landcover: ({ properties }) => surfaceTags(String(properties.subclass)) ?? surfaceTags(String(properties.class)),
+  [ZONE_LAYER]: (feature) => zoneTags(feature) ?? surfaceTags(String(feature.properties.class)),
 };
 
 export function readTile(data: Uint8Array, place: TilePlace): OsmElement[] {
-  return readLayers(new VectorTile(new PbfReader(data)).layers, place);
+  return readLayers(new VectorTile(new PbfReader(data)).layers, place, TAGS_BY_LAYER);
 }
 
 export function readZones(data: Uint8Array, place: TilePlace): OsmElement[] {
-  const { [ZONE_LAYER]: zones } = new VectorTile(new PbfReader(data)).layers;
-  return zones ? readLayers({ [ZONE_LAYER]: zones }, place) : [];
+  return readLayers(new VectorTile(new PbfReader(data)).layers, place, { [ZONE_LAYER]: zoneTags });
 }
 
-function readLayers(layers: VectorTile["layers"], place: TilePlace): OsmElement[] {
+function readLayers(layers: VectorTile["layers"], place: TilePlace, readers: Record<string, TagReader>): OsmElement[] {
   const elements: OsmElement[] = [];
-  for (const [name, layer] of Object.entries(layers)) {
-    for (let i = 0; i < layer.length; i++) {
+  for (const [name, readTags] of Object.entries(readers)) {
+    const layer = layers[name];
+    for (let i = 0; i < (layer?.length ?? 0); i++) {
       const feature = layer.feature(i);
-      const tags = name === "building" ? buildingTags(feature) : AREA_TAGS[name]?.[String(feature.properties.class)];
+      const tags = readTags(feature);
       if (!tags) continue;
       const fit = name === "building" ? fitBuilding : clipToTile;
       const shapes = classifyRings(feature.loadGeometry()).flatMap((rings) => fit(rings, layer.extent));
@@ -47,6 +51,11 @@ function readLayers(layers: VectorTile["layers"], place: TilePlace): OsmElement[
     }
   }
   return elements;
+}
+
+function zoneTags({ properties }: VectorTileFeature): Tags | undefined {
+  const landuse = String(properties.class);
+  return landuse in buildings.zoneDistricts ? { landuse } : undefined;
 }
 
 function buildingTags({ properties }: VectorTileFeature): Tags | undefined {

@@ -1,13 +1,18 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { isInsidePolygon } from "../../src/geo/polygon";
-import type { City } from "../../src/world/city";
+import type { City, Prop } from "../../src/world/city";
 import { phaseFor, signalColour } from "../../src/world/signals";
 import { loadRussianHill } from "../russian-hill";
 
 describe("Russian Hill", () => {
   let city: City;
+  let trees: Prop[];
+  let fixtures: Prop[];
   beforeAll(async () => {
     city = await loadRussianHill();
+    const whole = { minX: -city.half, maxX: city.half, minZ: -city.half, maxZ: city.half };
+    trees = city.props.treesWithin(whole);
+    fixtures = city.props.fixturesWithin(whole);
   });
 
   test("has the real streets, buildings and hills", () => {
@@ -19,16 +24,15 @@ describe("Russian Hill", () => {
   });
 
   test("keeps trees, lamps and signal poles off the streets", () => {
-    const countOf = (kind: string) => city.props.filter((prop) => prop.kind === kind).length;
-    expect(countOf("tree")).toBeGreaterThan(500);
-    expect(countOf("signal")).toBeGreaterThan(100);
-    expect(city.props.filter((prop) => city.roads.surfaceAt(prop) !== undefined)).toEqual([]);
+    expect(trees.length).toBeGreaterThan(2000);
+    expect(fixtures.filter(({ kind }) => kind === "signal").length).toBeGreaterThan(100);
+    expect([...trees, ...fixtures].filter((prop) => city.roads.surfaceAt(prop) !== undefined)).toEqual([]);
   });
 
   test("plants no trees in ponds", () => {
     const ponds = city.landscape.surfaces.filter((surface) => surface.kind === "water");
     expect(ponds.length).toBeGreaterThan(0);
-    expect(city.props.filter((prop) => ponds.some((pond) => isInsidePolygon(prop, pond)))).toEqual([]);
+    expect(trees.filter((tree) => ponds.some((pond) => isInsidePolygon(tree, pond)))).toEqual([]);
   });
 
   test("never gives crossing streets a green light together", () => {

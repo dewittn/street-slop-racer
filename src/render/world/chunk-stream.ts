@@ -1,7 +1,8 @@
 import type { Point } from "../../geo/projection";
 import type { ChunkLayout } from "./chunk-layout";
 
-export type StreamedChunk = { steps: (() => void)[]; dispose(): void };
+export type ChunkLayer = { reachM: number; steps: (() => void)[] };
+export type StreamedChunk = { layers: readonly ChunkLayer[]; dispose(): void };
 export type StreamReach = { loadM: number; keepM: number };
 
 export class ChunkStream {
@@ -25,9 +26,9 @@ export class ChunkStream {
   advance(viewer: Point, budgetMs: number): void {
     const endsAt = this.#now() + budgetMs;
     this.#dropFar(viewer);
-    for (const chunk of this.#wanted(viewer)) {
-      while (chunk.steps.length > 0) {
-        chunk.steps.shift()?.();
+    for (const steps of this.#wanted(viewer)) {
+      while (steps.length > 0) {
+        steps.shift()?.();
         if (this.#now() >= endsAt) return;
       }
     }
@@ -42,11 +43,12 @@ export class ChunkStream {
     this.#chunks.clear();
   }
 
-  *#wanted(viewer: Point): Generator<StreamedChunk> {
+  *#wanted(viewer: Point): Generator<(() => void)[]> {
     for (const key of this.#layout.keysWithin(viewer, this.#reach.loadM)) {
       const chunk = this.#chunks.get(key) ?? this.#open(key);
       this.#chunks.set(key, chunk);
-      yield chunk;
+      const gap = this.#layout.gapTo(key, viewer);
+      for (const { reachM, steps } of chunk.layers) if (gap <= reachM) yield steps;
     }
   }
 

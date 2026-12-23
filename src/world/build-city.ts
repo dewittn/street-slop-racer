@@ -1,13 +1,18 @@
-import type { Area } from "../geo/projection";
+import { Projection, type Area } from "../geo/projection";
 import type { TerrainData } from "./api";
+import { BlockMap } from "./blocks";
 import { buildDecks, rampUpToBridges } from "./bridges";
 import { buildBuildings, type Building } from "./buildings";
 import type { City, DrivingSide, PlacedBuilding } from "./city";
+import { CityProps } from "./city-props";
+import { ZoneMap } from "./districts";
 import { clearDecks, narrowRoads, openPassages } from "./fit-streets";
 import { Ground } from "./ground";
+import { LandCover } from "./land-cover";
 import { buildLandscape } from "./landscape";
 import type { OsmData } from "./osm";
-import { placeProps } from "./props";
+import { Planting } from "./planting";
+import { placeFixtures } from "./props";
 import { RoadIndex } from "./road-index";
 import type { RoadNetwork } from "./road-network";
 import { planSignals } from "./signals";
@@ -36,6 +41,9 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
   const buildings = clearDecks(placed, ground.decks);
   const roads = new RoadIndex(network);
   const signals = planSignals(network);
+  const blocks = new BlockMap(network.half, buildings, new ZoneMap(scenery, new Projection(area)));
+  const cover = new LandCover({ ground, landscape, buildings, blocks });
+  const fixtures = placeFixtures({ network, roads, ground, signals, drivingSide });
   return {
     area,
     half: network.half,
@@ -46,7 +54,8 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
     landscape,
     waterLevels,
     walls: buildWalls(buildings, ground, network),
-    props: placeProps({ network, roads, buildings, ground, landscape, signals, drivingSide }),
+    cover,
+    props: new CityProps(fixtures, new Planting({ network, roads, buildings, ground, landscape, cover })),
     signals,
     drivingSide,
   };

@@ -5,12 +5,14 @@ import { BackdropMaker } from "./backdrop";
 import { buildBoundary } from "./boundary";
 import { BridgeMaker } from "./bridge-mesh";
 import { BuildingMaker } from "./building-mesh";
+import { BushMaker } from "./bush-maker";
 import { ChunkLayout } from "./chunk-layout";
 import { freeMeshes, type ChunkMaker } from "./chunk-mesh";
 import { ChunkStream, type StreamedChunk } from "./chunk-stream";
 import { buildClosures } from "./closures";
 import { createPaintings } from "./ground-floor-tiles";
 import { look } from "./look";
+import { PlantsMaker } from "./plants-maker";
 import { PropsMaker } from "./props-maker";
 import { ResourceBin } from "./resource-bin";
 import { StreetMaker } from "./street-maker";
@@ -35,7 +37,7 @@ export function buildCityView(city: City, closedEdges: ReadonlySet<number>, star
   const bin = new ResourceBin();
   const layout = new ChunkLayout(city.ground.terrain.shape.half);
   const plan = new StreetPlan(city, layout);
-  const { makers, terrain, props } = createMakers(city, layout, plan, bin);
+  const { makers, terrain, props, plants, bushes } = createMakers(city, layout, plan, bin);
   const water = buildWater(city, bin);
   const boundary = buildBoundary(city, bin);
   const closures = buildClosures(city, plan, bin);
@@ -57,6 +59,8 @@ export function buildCityView(city: City, closedEdges: ReadonlySet<number>, star
       water.flow(dt);
       boundary.scroll(dt);
       props.update(worldTime, brokenProps, dt);
+      plants.update(player.vehicle, brokenProps, dt);
+      bushes.update(player.vehicle);
     },
     moveTo: (point) => stream.fill(point),
     setClosedEdges: closures.block,
@@ -77,7 +81,9 @@ function createMakers(city: City, layout: ChunkLayout, plan: StreetPlan, bin: Re
   const surfaces = new SurfaceMaterials(photos, paintings);
   const facade = bin.keep(surfaces.create("facade"));
   const terrain = new TerrainMaker(city, layout, bin.keep(surfaces.create("ground")));
-  const props = new PropsMaker(city, layout, surfaces, bin);
+  const props = new PropsMaker(city, layout, bin);
+  const plants = new PlantsMaker(city, layout, surfaces, bin);
+  const bushes = new BushMaker(city, layout, plants.leaves, bin);
   const makers: ChunkMaker[] = [
     terrain,
     new StreetMaker(city, plan, surfaces, bin),
@@ -85,8 +91,10 @@ function createMakers(city: City, layout: ChunkLayout, plan: StreetPlan, bin: Re
     new BuildingMaker(city, layout, facade, paintings),
     new BackdropMaker(city, layout, facade),
     props,
+    plants,
+    bushes,
   ];
-  return { makers, terrain, props };
+  return { makers, terrain, props, plants, bushes };
 }
 
 function openChunk(city: Group, makers: readonly ChunkMaker[], key: number): StreamedChunk {
@@ -94,7 +102,7 @@ function openChunk(city: Group, makers: readonly ChunkMaker[], key: number): Str
   group.matrixAutoUpdate = false;
   city.add(group);
   return {
-    steps: makers.flatMap((maker) => maker.stepsFor(key, (part) => group.add(part))),
+    layers: makers.map((maker) => ({ reachM: maker.reachM ?? Infinity, steps: maker.stepsFor(key, (part) => group.add(part)) })),
     dispose() {
       group.removeFromParent();
       freeMeshes(group);

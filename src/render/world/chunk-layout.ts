@@ -31,16 +31,17 @@ export class ChunkLayout {
     const found: { key: number; gap: number }[] = [];
     for (let row = this.#slot(z - reach); row <= this.#slot(z + reach); row++) {
       for (let column = this.#slot(x - reach); column <= this.#slot(x + reach); column++) {
-        const gap = Math.hypot(this.#gapTo(column, x), this.#gapTo(row, z));
-        if (gap <= reach) found.push({ key: row * this.#perSide + column, gap });
+        const key = row * this.#perSide + column;
+        const gap = this.gapTo(key, { x, z });
+        if (gap <= reach) found.push({ key, gap });
       }
     }
     return found.sort((a, b) => a.gap - b.gap).map(({ key }) => key);
   }
 
-  #gapTo(slot: number, value: number): number {
-    const start = slot * this.#size - this.#half;
-    return Math.max(0, start - value, value - start - this.#size);
+  gapTo(key: number, { x, z }: Point): number {
+    const { minX, maxX, minZ, maxZ } = this.boxOf(key);
+    return Math.hypot(Math.max(0, minX - x, x - maxX), Math.max(0, minZ - z, z - maxZ));
   }
 
   #slot(value: number): number {

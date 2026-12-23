@@ -1,4 +1,5 @@
-import { DoubleSide, MeshStandardMaterial, ShaderChunk } from "three";
+import { Color, DoubleSide, MeshStandardMaterial, ShaderChunk } from "three";
+import { createRandom, pick } from "../../../geo/random";
 import { look } from "../look";
 import type { LeafPhotos } from "./photo-store";
 
@@ -6,11 +7,21 @@ export type LeafMaterial = { material: MeshStandardMaterial; sway(dt: number): v
 
 const { foliage: style } = look.props;
 
+const COLOUR_JITTER = 0.12;
+
 const SWAY_INPUTS = `#include <common>
-uniform float swayTime;`;
+uniform float swayTime;
+attribute vec4 card;`;
 
 const SWAY = `#include <begin_vertex>
 #ifdef USE_INSTANCING
+	float plantGap = distance( cameraPosition, instanceMatrix[ 3 ].xyz );
+	transformed *= 1.0 - smoothstep( HIDDEN_FROM_M, HIDDEN_TO_M, plantGap );
+	if ( card.w >= 0.0 ) {
+		float cardFar = smoothstep( FAR_FROM_M, FAR_TO_M, plantGap );
+		float cardSize = card.w >= 1.0 ? mix( 1.0, card.w - 1.0, cardFar ) : 1.0 - smoothstep( card.w * 0.6, card.w * 0.6 + 0.4, cardFar );
+		transformed = card.xyz + ( transformed - card.xyz ) * cardSize;
+	}
 	vec2 swayRoot = instanceMatrix[ 3 ].xz;
 	float swayReach = SWAY_M * smoothstep( 1.5, 7.0, position.y );
 	transformed.x += swayReach * sin( swayTime * 1.3 + swayRoot.x * 0.37 + position.y * 0.9 );
@@ -58,6 +69,10 @@ export function createLeafMaterial({ colours, relief }: LeafPhotos): LeafMateria
   });
   const time = { value: 0 };
   Object.assign(material.defines ?? {}, {
+    HIDDEN_FROM_M: style.hiddenFromM.toFixed(1),
+    HIDDEN_TO_M: style.hiddenToM.toFixed(1),
+    FAR_FROM_M: style.farFromM.toFixed(1),
+    FAR_TO_M: style.farToM.toFixed(1),
     SWAY_M: style.swayM.toFixed(4),
     DISTANT_FILL: style.distantFill.toFixed(4),
     LEAF_WRAP: style.wrap.toFixed(4),
@@ -77,4 +92,9 @@ export function createLeafMaterial({ colours, relief }: LeafPhotos): LeafMateria
       .replace("#include <aomap_fragment>", LEAF_CAVITY);
   };
   return { material, sway: (dt) => (time.value = (time.value + dt) % 1000) };
+}
+
+export function leafTint(tints: readonly string[], seed: number): Color {
+  const random = createRandom(seed + look.seed);
+  return new Color(pick(tints, random)).multiplyScalar(1 - COLOUR_JITTER + random() * COLOUR_JITTER * 2);
 }

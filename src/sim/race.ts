@@ -8,7 +8,7 @@ import type { RaceSetup, Route } from "../course/types";
 import type { Point } from "../geo/projection";
 import { SpatialGrid } from "../geo/spatial-grid";
 import { BuildingIndex } from "../world/building-index";
-import type { City, PlacedBuilding, Prop, Wall } from "../world/city";
+import type { City, PlacedBuilding, Wall } from "../world/city";
 import { canDriveUnder } from "../world/walls";
 import { Autopilot, planSpeeds, type SpeedPlan } from "./autopilot";
 import { findCar, rivals, tuneCar } from "./cars";
@@ -34,7 +34,6 @@ export type RaceOptions = {
   playerName: string;
 };
 
-const PROP_CELL_M = 10;
 const GRID_ROW_M = 7.5;
 const GRID_FRONT_M = 5;
 const RESPAWN_BACK_M = 4;
@@ -59,7 +58,6 @@ export class Race implements RaceView {
   readonly #traffic: Traffic;
   readonly #closures: SpatialGrid<Wall>;
   readonly #buildings: BuildingIndex<PlacedBuilding>;
-  readonly #props = new SpatialGrid<Prop>(PROP_CELL_M);
   readonly #nearMisses = new NearMissWatch();
   #events: RaceEvent[] = [];
   #countdown = race.countdownSeconds;
@@ -72,9 +70,6 @@ export class Race implements RaceView {
     if (options.route.isOpen) this.#openCourse = new OpenCourse(options.city, options.route, options.closedEdges);
     this.#closures = closureWalls(options.city, options.closedEdges);
     this.#buildings = new BuildingIndex(options.city.buildings);
-    for (const prop of options.city.props) {
-      this.#props.insert(prop, { minX: prop.x, maxX: prop.x, minZ: prop.z, maxZ: prop.z });
-    }
     this.racers = this.#lineUp();
     this.#traffic = new Traffic(options.city, options.setup.traffic, options.closedEdges, this.player.vehicle);
     this.#events.push({ type: "count", secondsLeft: this.#countdown });
@@ -254,7 +249,7 @@ export class Race implements RaceView {
 
   #breakProps(racer: Driver): void {
     const { state } = racer.car;
-    this.#props.forEachNear(state.x, state.z, CAR_REACH_M, (prop) => {
+    this.#options.city.props.forEachNear(state.x, state.z, CAR_REACH_M, (prop) => {
       if (this.brokenProps.has(prop.id) || state.y > prop.y + 2.5) return;
       const dx = prop.x - state.x;
       const dz = prop.z - state.z;

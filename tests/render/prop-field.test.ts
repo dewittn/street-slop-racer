@@ -6,6 +6,7 @@ import type { Prop } from "../../src/world/city";
 
 const LOOK = { name: "lamps", geometry: new BoxGeometry(), material: new MeshBasicMaterial() };
 const lamp: Prop = { id: 7, kind: "lamp", x: 10, y: 2, z: -4, heading: 0.4, scale: 1, radius: 0.2 };
+const CHUNK = 3;
 const intact = new Set<number>();
 const broken = new Set([lamp.id]);
 
@@ -23,7 +24,7 @@ beforeEach(() => {
 
 describe("PropField", () => {
   test("topples a broken prop over time and stands it up for the next race", () => {
-    const mesh = field.plant(LOOK, [lamp]);
+    const [mesh] = field.plant(CHUNK, [LOOK], [lamp]);
     field.update(broken, look.props.toppleSeconds / 4);
     expect(lean(mesh)).toBeGreaterThan(0);
     expect(lean(mesh)).toBeLessThan(look.props.toppleAngle / 2);
@@ -34,15 +35,15 @@ describe("PropField", () => {
   });
 
   test("shows a prop that broke earlier lying down when its chunk loads again", () => {
-    field.plant(LOOK, [lamp]);
+    field.plant(CHUNK, [LOOK], [lamp]);
     field.update(broken, look.props.toppleSeconds);
-    field.uproot([lamp]);
+    field.uproot(CHUNK);
     field.update(broken, 0.01);
-    expect(lean(field.plant(LOOK, [lamp]))).toBeCloseTo(look.props.toppleAngle, 3);
+    expect(lean(field.plant(CHUNK, [LOOK], [lamp])[0])).toBeCloseTo(look.props.toppleAngle, 3);
   });
 
   test("shows a prop that broke while its chunk was away lying down", () => {
     field.update(broken, 0.01);
-    expect(lean(field.plant(LOOK, [lamp]))).toBeCloseTo(look.props.toppleAngle, 3);
+    expect(lean(field.plant(CHUNK, [LOOK], [lamp])[0])).toBeCloseTo(look.props.toppleAngle, 3);
   });
 });

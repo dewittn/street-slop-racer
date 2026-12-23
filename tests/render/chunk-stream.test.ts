@@ -6,24 +6,31 @@ import { ChunkStream } from "../../src/render/world/chunk-stream";
 
 const REACH = { loadM: 600, keepM: 900 };
 const STEP_MS = 3;
+const NEAR_M = 200;
 const layout = new ChunkLayout(5000);
 const centre = { x: 0, z: 0 };
 
 let clock: number;
 let built: number[];
 let dropped: number[];
+let planted: number[];
 let stream: ChunkStream;
 
 beforeEach(() => {
   clock = 0;
   built = [];
   dropped = [];
+  planted = [];
   const open = (key: number) => {
     const work = () => {
       clock += STEP_MS;
       built.push(key);
     };
-    return { steps: [work, work], dispose: () => dropped.push(key) };
+    const layers = [
+      { reachM: Infinity, steps: [work, work] },
+      { reachM: NEAR_M, steps: [() => void planted.push(key)] },
+    ];
+    return { layers, dispose: () => dropped.push(key) };
   };
   stream = new ChunkStream(layout, REACH, open, () => clock);
 });
@@ -59,6 +66,16 @@ describe("ChunkStream", () => {
     stream.fill(centre);
     const wanted = layout.keysWithin(centre, REACH.loadM);
     expect(built).toEqual(wanted.flatMap((key) => [key, key]));
+  });
+
+  test("builds a layer only in the chunks within its reach, and once", () => {
+    stream.fill(centre);
+    expect(planted).toEqual(layout.keysWithin(centre, NEAR_M));
+    const ahead = { x: 400, z: 0 };
+    stream.fill(ahead);
+    stream.fill(ahead);
+    expect(planted).toEqual(expect.arrayContaining(layout.keysWithin(ahead, NEAR_M)));
+    expect(new Set(planted).size).toBe(planted.length);
   });
 
   test("stops when the frame's time is used up and continues next frame", () => {

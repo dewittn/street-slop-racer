@@ -26,6 +26,14 @@ export function boxOf(points: readonly Point[]): Box {
   return box;
 }
 
+export function pointBox({ x, z }: Point): Box {
+  return { minX: x, maxX: x, minZ: z, maxZ: z };
+}
+
+export function isInsideBox({ x, z }: Point, { minX, maxX, minZ, maxZ }: Box): boolean {
+  return x >= minX && x < maxX && z >= minZ && z < maxZ;
+}
+
 export function centerOf(points: readonly Point[]): Point {
   const box = boxOf(points);
   return { x: (box.minX + box.maxX) / 2, z: (box.minZ + box.maxZ) / 2 };

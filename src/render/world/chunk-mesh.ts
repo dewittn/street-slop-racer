@@ -8,6 +8,7 @@ export type MeshLook = MeshTraits & { name: string; material: Material };
 
 export interface ChunkMaker {
   readonly primers: readonly Object3D[];
+  readonly reachM?: number;
   stepsFor(key: number, show: Show): Step[];
   drop?(key: number): void;
 }

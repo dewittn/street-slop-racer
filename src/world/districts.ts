@@ -1,5 +1,5 @@
 import settings from "../../config/buildings.json";
-import { boxOf, isInsidePolygon, signedArea, type Polygon } from "../geo/polygon";
+import { boxOf, isInsidePolygon, pointBox, signedArea, type Polygon } from "../geo/polygon";
 import type { Point, Projection } from "../geo/projection";
 import { SpatialGrid } from "../geo/spatial-grid";
 import { polygonsOf, type OsmData } from "./osm";
@@ -41,7 +41,7 @@ export class Neighbours {
   readonly #lots = new SpatialGrid<Lot>(reachM);
 
   constructor(lots: readonly Lot[]) {
-    for (const lot of lots) this.#lots.insert(lot, boxOf([lot.center]));
+    for (const lot of lots) this.#lots.insert(lot, pointBox(lot.center));
   }
 
   around({ x, z }: Point): District | undefined {

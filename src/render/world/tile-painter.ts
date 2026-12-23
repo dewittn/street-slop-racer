@@ -1,4 +1,4 @@
-import { valueNoise } from "./noise";
+import { valueNoise } from "../../geo/noise";
 
 export type Finish = "tinted" | "accent" | "plain" | "glass";
 export type Cell = { x: number; y: number; width: number; height: number };

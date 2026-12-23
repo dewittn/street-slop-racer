@@ -1,7 +1,10 @@
 import { Projection, type Area, type Point } from "../src/geo/projection";
 import type { OsmData, OsmWay, Tags } from "../src/world/osm";
-import { Terrain } from "../src/world/terrain";
+import { buildCity } from "../src/world/build-city";
+import type { City } from "../src/world/city";
 import { Ground } from "../src/world/ground";
+import { buildRoadNetwork } from "../src/world/road-network";
+import { Terrain } from "../src/world/terrain";
 
 export const AREA: Area = { lat: 40, lon: -100, size: 1000 };
 const projection = new Projection(AREA);
@@ -28,6 +31,17 @@ export function way(id: number, tags: Tags, points: (Point & { node: number })[]
     nodes: points.map((point) => point.node),
     geometry: points.map((point) => projection.toLatLon(point)),
   };
+}
+
+export function square(id: number, tags: Tags, { x, z }: Point, size: number): OsmWay {
+  const corners = [{ x, z }, { x: x + size, z }, { x: x + size, z: z + size }, { x, z: z + size }, { x, z }];
+  return way(id, tags, corners.map((corner, i) => ({ ...corner, node: id * 10 + (i % 4) })));
+}
+
+export function flatCity(streets: OsmWay[], scenery: OsmData["elements"]): City {
+  const { shape, heights } = flatTerrain();
+  const network = buildRoadNetwork({ elements: streets }, AREA);
+  return buildCity({ area: AREA, network, scenery: { elements: scenery }, terrain: { shape, elevations: heights }, drivingSide: "right" });
 }
 
 export function crossroads(extra: OsmWay[] = []): OsmData {

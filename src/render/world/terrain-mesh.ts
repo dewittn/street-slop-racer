@@ -1,21 +1,18 @@
 import type { Material, Mesh } from "three";
 import type { City } from "../../world/city";
+import type { LandCover } from "../../world/land-cover";
 import type { Terrain } from "../../world/terrain";
 import type { ChunkLayout } from "./chunk-layout";
 import { inBatches, meshFrom, primerOf, showing, type ChunkMaker, type MeshLook, type Show, type Step } from "./chunk-mesh";
-import { GroundCover } from "./ground-cover";
 import { look, type Rgb } from "./look";
 import { MeshBuilder } from "./mesh-builder";
-import { layeredNoise } from "./noise";
+import { layeredNoise } from "../../geo/noise";
 
 type Share = readonly number[];
 
 const { terrain: style } = look;
 const SHORE_RISE_M = 1.4;
-const YARD_NOISE_M = 21;
 const TONE_NOISE_M = 60;
-const YARD_EDGE = 0.16;
-const KERB_CELLS = 2;
 const AFTER_STREETS = 4;
 
 export class TerrainMaker implements ChunkMaker {
@@ -23,7 +20,7 @@ export class TerrainMaker implements ChunkMaker {
   readonly #terrain: Terrain;
   readonly #half: number;
   readonly #layout: ChunkLayout;
-  readonly #cover: GroundCover;
+  readonly #cover: LandCover;
   readonly #slots: readonly number[];
   readonly #look: MeshLook;
 
@@ -31,7 +28,7 @@ export class TerrainMaker implements ChunkMaker {
     this.#terrain = city.ground.terrain;
     this.#half = city.half;
     this.#layout = layout;
-    this.#cover = new GroundCover(city);
+    this.#cover = city.cover;
     this.#slots = this.#chooseSlots();
     this.#look = { name: "terrain", material, receiveShadow: true, renderOrder: AFTER_STREETS };
     this.primers = [primerOf(this.#look)];
@@ -116,11 +113,7 @@ export class TerrainMaker implements ChunkMaker {
     if (heights[index] < seaLevel + SHORE_RISE_M) return { share: land.shore, tone: [tone * 0.8, tone * 0.8, tone * 0.8] };
     const kind = this.#cover.kindAt(index);
     if (kind) return { share: land[kind], tone: kind === "wood" ? [tone * 0.7, tone * 0.76, tone * 0.7] : [tone, tone, tone] };
-    const isOpen = !this.#cover.isBuiltAt(index) && Math.max(Math.abs(x), Math.abs(z)) < this.#half;
-    const yardShare = isOpen ? style.openYardShare : style.yardShare;
-    const isPaved = !isOpen && this.#isNearRoad(index, KERB_CELLS);
-    const wildness = (yardShare - layeredNoise(x / YARD_NOISE_M + 90, z / YARD_NOISE_M + 90, 2)) / YARD_EDGE;
-    const yard = isPaved ? 0 : Math.min(1, Math.max(0, wildness + 0.5));
+    const yard = this.#cover.greenShareAt({ x, z });
     const steepness = Math.min(1, Math.max(0, (slope - style.steepSlope * 0.6) / (style.steepSlope * 0.4)));
     const base = land.urban.map((part, i) => part + (land.yard[i] - part) * yard);
     return { share: base.map((part, i) => part + (land.hillside[i] - part) * steepness), tone: [tone, tone, tone] };
@@ -128,7 +121,7 @@ export class TerrainMaker implements ChunkMaker {
 
   #roadDrop(index: number): number {
     const bed = this.#terrain.roadBed[index];
-    if (bed === 0 && !this.#isNearRoad(index, 1)) return 0;
+    if (bed === 0 && !this.#terrain.isByRoad(index)) return 0;
     const bend = Math.max(0, this.#bendAt(index) - style.freeBendM) * style.bendDropShare;
     return (bed > 0 ? bed : style.vergeDropM) + Math.min(style.maxBendDropM, bend);
   }
@@ -139,16 +132,6 @@ export class TerrainMaker implements ChunkMaker {
     const across = Math.abs(heights[index - 1] + heights[index + 1] - centre);
     const down = Math.abs(heights[index - shape.cells] + heights[index + shape.cells] - centre);
     return Math.max(across, down) || 0;
-  }
-
-  #isNearRoad(index: number, reach: number): boolean {
-    const { roadBed, shape } = this.#terrain;
-    for (let row = -reach; row <= reach; row++) {
-      for (let column = -reach; column <= reach; column++) {
-        if (roadBed[index + row * shape.cells + column] > 0) return true;
-      }
-    }
-    return false;
   }
 
   #addApronSide(builder: MeshBuilder, side: [column: number, row: number][]): void {

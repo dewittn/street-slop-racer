@@ -1,12 +1,13 @@
 import { InstancedMesh, Matrix4, Quaternion, Vector3, type BufferGeometry } from "three";
-import { createRandom } from "../../geo/random";
+import { createRandom, rangeOf } from "../../geo/random";
 import type { Prop } from "../../world/city";
 import type { MeshLook } from "./chunk-mesh";
 import { look } from "./look";
 
-export type PropPart = { mesh: InstancedMesh; index: number; local?: Matrix4 };
 export type PropLook = MeshLook & { geometry: BufferGeometry; locals?: readonly Matrix4[] };
-type Fall = { axis: Vector3; elapsed: number };
+type Bed = { props: readonly Prop[]; meshes: readonly InstancedMesh[]; locals: readonly (Matrix4 | undefined)[] };
+type Spot = { bed: Bed; slot: number };
+type Fall = { prop: Prop; axis: Vector3; elapsed: number; spots: Spot[] };
 
 const { props: style } = look;
 const UP = new Vector3(0, 1, 0);
@@ -14,71 +15,91 @@ const BOUNCE = 0.09;
 const SEED_STRIDE = 7919;
 
 export class PropField {
-  readonly #planted = new Map<number, { prop: Prop; parts: PropPart[] }>();
+  readonly #beds = new Map<number, Bed[]>();
   readonly #falls = new Map<number, Fall>();
-  #broken: ReadonlySet<number> = new Set();
+  readonly #broken = new Set<number>();
   readonly #matrix = new Matrix4();
   readonly #turn = new Quaternion();
   readonly #tilt = new Quaternion();
   readonly #position = new Vector3();
   readonly #scale = new Vector3();
 
-  plant({ name, geometry, material, castShadow = false, receiveShadow = false, locals = [] }: PropLook, props: readonly Prop[]): InstancedMesh {
-    const copies = Math.max(1, locals.length);
-    const mesh = new InstancedMesh(geometry, material, props.length * copies);
-    Object.assign(mesh, { name, castShadow, receiveShadow, matrixAutoUpdate: false });
-    props.forEach((prop, i) => {
-      const parts = Array.from({ length: copies }, (_, copy) => ({ mesh, index: i * copies + copy, local: locals[copy] }));
-      this.#register(prop, parts);
+  plant(key: number, looks: readonly PropLook[], props: readonly Prop[]): InstancedMesh[] {
+    const locals = looks[0].locals ?? [undefined];
+    const meshes = looks.map(({ name, geometry, material, castShadow = false, receiveShadow = false }) => {
+      const mesh = new InstancedMesh(geometry, material, props.length * locals.length);
+      return Object.assign(mesh, { name, castShadow, receiveShadow, matrixAutoUpdate: false });
     });
-    mesh.computeBoundingSphere();
-    return mesh;
+    for (const mesh of meshes) mesh.instanceMatrix = meshes[0].instanceMatrix;
+    const bed = { props, meshes, locals };
+    this.#bedsAt(key).push(bed);
+    props.forEach((prop, slot) => {
+      if (this.#broken.has(prop.id)) this.#fell(prop, style.toppleSeconds).spots.push({ bed, slot });
+      this.#place(prop, { bed, slot });
+    });
+    for (const mesh of meshes) mesh.computeBoundingSphere();
+    return meshes;
   }
 
-  uproot(props: readonly Prop[]): void {
-    for (const { id } of props) {
-      this.#planted.delete(id);
-      this.#falls.delete(id);
+  uproot(key: number): void {
+    const gone = new Set(this.#beds.get(key));
+    this.#beds.delete(key);
+    for (const [id, { spots }] of this.#falls) {
+      if (spots.some(({ bed }) => gone.has(bed))) this.#falls.delete(id);
     }
   }
 
   update(broken: ReadonlySet<number>, dt: number): void {
-    this.#broken = broken;
     for (const id of broken) {
-      if (this.#planted.has(id) && !this.#falls.has(id)) this.#falls.set(id, { axis: fallAxis(id), elapsed: 0 });
+      if (!this.#broken.has(id)) this.#topple(id);
     }
-    for (const [id, fall] of this.#falls) {
-      if (!broken.has(id)) this.#falls.delete(id);
-      else if (fall.elapsed >= style.toppleSeconds) continue;
+    for (const id of this.#broken) {
+      if (!broken.has(id)) this.#raise(id);
+    }
+    for (const fall of this.#falls.values()) {
+      if (fall.elapsed >= style.toppleSeconds) continue;
       fall.elapsed = Math.min(style.toppleSeconds, fall.elapsed + dt);
-      this.#place(id);
+      this.#move(fall);
     }
   }
 
-  #register(prop: Prop, parts: readonly PropPart[]): void {
-    const known = this.#planted.get(prop.id);
-    if (known) known.parts.push(...parts);
-    else this.#planted.set(prop.id, { prop, parts: [...parts] });
-    if (this.#broken.has(prop.id) && !this.#falls.has(prop.id)) {
-      this.#falls.set(prop.id, { axis: fallAxis(prop.id), elapsed: style.toppleSeconds });
-    }
-    for (const part of parts) this.#write(prop, part);
-  }
-
-  #place(id: number): void {
-    const known = this.#planted.get(id);
-    if (!known) return;
-    for (const part of known.parts) {
-      this.#write(known.prop, part);
-      part.mesh.instanceMatrix.needsUpdate = true;
+  #topple(id: number): void {
+    this.#broken.add(id);
+    for (const bed of [...this.#beds.values()].flat()) {
+      const slot = bed.props.findIndex((prop) => prop.id === id);
+      if (slot >= 0) this.#fell(bed.props[slot], 0).spots.push({ bed, slot });
     }
   }
 
-  #write(prop: Prop, { mesh, index, local }: PropPart): void {
+  #raise(id: number): void {
+    this.#broken.delete(id);
+    const fall = this.#falls.get(id);
+    this.#falls.delete(id);
+    if (fall) this.#move(fall);
+  }
+
+  #fell(prop: Prop, elapsed: number): Fall {
+    const fall = this.#falls.get(prop.id) ?? { prop, axis: fallAxis(prop.id), elapsed, spots: [] };
+    this.#falls.set(prop.id, fall);
+    return fall;
+  }
+
+  #move({ prop, spots }: Fall): void {
+    for (const spot of spots) {
+      this.#place(prop, spot);
+      spot.bed.meshes[0].instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  #place(prop: Prop, { bed: { meshes, locals }, slot }: Spot): void {
     this.#turn.setFromAxisAngle(UP, -prop.heading).premultiply(this.#tiltOf(prop.id));
-    this.#matrix.compose(this.#position.set(prop.x, prop.y, prop.z), this.#turn, this.#scale.setScalar(prop.scale));
-    if (local) this.#matrix.multiply(local);
-    mesh.setMatrixAt(index, this.#matrix);
+    this.#scale.set(prop.scale, prop.scale * stretchOf(prop), prop.scale);
+    this.#position.set(prop.x, prop.y, prop.z);
+    locals.forEach((local, copy) => {
+      this.#matrix.compose(this.#position, this.#turn, this.#scale);
+      if (local) this.#matrix.multiply(local);
+      meshes[0].setMatrixAt(slot * locals.length + copy, this.#matrix);
+    });
   }
 
   #tiltOf(id: number): Quaternion {
@@ -86,6 +107,16 @@ export class PropField {
     if (!fall) return this.#tilt.identity();
     return this.#tilt.setFromAxisAngle(fall.axis, style.toppleAngle * fallCurve(fall.elapsed / style.toppleSeconds));
   }
+
+  #bedsAt(key: number): Bed[] {
+    const beds = this.#beds.get(key) ?? [];
+    this.#beds.set(key, beds);
+    return beds;
+  }
+}
+
+function stretchOf({ id, kind }: Prop): number {
+  return kind === "tree" ? rangeOf(style.treeStretch, createRandom(id * SEED_STRIDE)) : 1;
 }
 
 function fallAxis(id: number): Vector3 {

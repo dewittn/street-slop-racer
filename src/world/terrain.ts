@@ -49,6 +49,24 @@ export class Terrain {
     return catmullRom(rows[0], rows[1], rows[2], rows[3], row - top);
   }
 
+  slotAt(coordinate: number): number {
+    const { cells, cellSize, half } = this.shape;
+    return clamp(Math.round((coordinate + half) / cellSize), 0, cells - 1);
+  }
+
+  indexAt(x: number, z: number): number {
+    return this.slotAt(z) * this.shape.cells + this.slotAt(x);
+  }
+
+  isByRoad(index: number): boolean {
+    for (let row = -1; row <= 1; row++) {
+      for (let column = -1; column <= 1; column++) {
+        if (this.roadBed[index + row * this.shape.cells + column] > 0) return true;
+      }
+    }
+    return false;
+  }
+
   flattenRoads(network: RoadNetwork, isCoastal = false): void {
     const lowest = isCoastal ? this.seaLevel + QUAY_HEIGHT_M : -Infinity;
     const weighted = new Float64Array(this.heights.length);

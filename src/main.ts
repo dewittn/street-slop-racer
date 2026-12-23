@@ -7,6 +7,7 @@ import { newSeed, requestRush, type RushChoice } from "./app/rush-request";
 import { CourseStore } from "./course/course-store";
 import { RushScores } from "./course/rush-scores";
 import type { RaceRequest } from "./course/types";
+import { Sharpness } from "./render/race/picture/sharpness";
 import { SettingsStore } from "./settings/settings-store";
 import type { RushScore } from "./sim/rush-run";
 import { fill } from "./ui/dom";
@@ -23,6 +24,7 @@ class Game {
   readonly #store = new CourseStore(localStorage);
   readonly #rushScores = new RushScores(localStorage);
   readonly #settings = new SettingsStore(localStorage, navigator.language);
+  readonly #sharpness = new Sharpness();
   readonly #api = new WorldApi();
   readonly #cities = new CityLoader(this.#api);
   readonly #loading = new LoadingScreen(findRoot("loading-screen"), () => this.#backToMap());
@@ -72,6 +74,7 @@ class Game {
         request,
         loaded,
         settings: this.#settings,
+        sharpness: this.#sharpness,
         isDemo: IS_DEMO,
         onFinish: (seconds) => this.#recordResult(request, seconds),
         onRestart,

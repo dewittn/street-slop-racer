@@ -10,6 +10,7 @@ import { CourseFurniture } from "./course/course-furniture";
 import { RaceEffects } from "./effects/race-effects";
 import { SpeedLines } from "./effects/speed-lines";
 import { Picture } from "./picture/picture";
+import type { Sharpness } from "./picture/sharpness";
 import { installHaze } from "./stage/haze";
 import { Sky } from "./stage/sky";
 import { Sunlight } from "./stage/sunlight";
@@ -19,6 +20,8 @@ export type SceneryView = {
   group: THREE.Group;
   update(view: Pick<RaceView, "worldTime" | "brokenProps" | "player">, dt: number): void;
 };
+
+type Options = { city: City; route: Route; scenery: SceneryView; race: RaceView; guide: StreetGuide; sharpness: Sharpness };
 
 export class RaceRenderer {
   readonly #canvas: HTMLCanvasElement;
@@ -35,9 +38,11 @@ export class RaceRenderer {
   readonly #speedLines = new SpeedLines();
   readonly #furniture: CourseFurniture;
   readonly #cameraRig: CameraRig;
+  readonly #sharpness: Sharpness;
 
-  constructor(canvas: HTMLCanvasElement, city: City, route: Route, scenery: SceneryView, race: RaceView, guide: StreetGuide) {
+  constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, guide, sharpness }: Options) {
     this.#canvas = canvas;
+    this.#sharpness = sharpness;
     this.#race = race;
     this.#scenery = scenery;
     this.#renderer = createRenderer(canvas);
@@ -82,6 +87,10 @@ export class RaceRenderer {
     this.#surroundings.look(vehicle.x, vehicle.y, vehicle.z);
   }
 
+  keepPace(frameSeconds: number): void {
+    if (this.#sharpness.watch(frameSeconds)) this.#fitPicture();
+  }
+
   cycleCamera(): void {
     this.#cameraRig.cycle();
   }
@@ -91,9 +100,15 @@ export class RaceRenderer {
     if (clientWidth === 0 || clientHeight === 0) return;
     this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, look.renderer.maxPixelRatio));
     this.#renderer.setSize(clientWidth, clientHeight, false);
-    this.#picture.resize(this.#canvas.width, this.#canvas.height);
+    this.#fitPicture();
     this.#cameraRig.camera.aspect = clientWidth / clientHeight;
     this.#cameraRig.camera.updateProjectionMatrix();
+  }
+
+  #fitPicture(): void {
+    const { width, height } = this.#canvas;
+    const { share } = this.#sharpness;
+    this.#picture.resize(Math.round(width * share), Math.round(height * share));
   }
 
   dispose(): void {

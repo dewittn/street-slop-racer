@@ -5,6 +5,7 @@ import { planRivalRoutes } from "../course/rival-routes";
 import type { RaceRequest } from "../course/types";
 import { Controls, type MenuAction } from "../input/controls";
 import { MenuNavigation } from "../input/menu-navigation";
+import type { Sharpness } from "../render/race/picture/sharpness";
 import { RaceRenderer } from "../render/race/race-renderer";
 import { Race } from "../sim/race";
 import { RushRun, type RushScore } from "../sim/rush-run";
@@ -24,6 +25,7 @@ export type RaceSessionOptions = {
   request: RaceRequest;
   loaded: LoadedCity;
   settings: SettingsStore;
+  sharpness: Sharpness;
   isDemo: boolean;
   onFinish: (seconds: number) => BestResult | undefined;
   onRestart: () => void;
@@ -59,7 +61,7 @@ export class RaceSession {
 
   constructor(options: RaceSessionOptions) {
     this.#options = options;
-    const { root, request, loaded, settings, onRestart, onQuit } = options;
+    const { root, request, loaded, settings, sharpness, onRestart, onQuit } = options;
     const { route, setup, draft, network } = request;
     const canvas = el("canvas");
     const hudRoot = el("div");
@@ -70,7 +72,7 @@ export class RaceSession {
     const guide = new StreetGuide(loaded.city, draft.closedEdges);
     guide.update(this.race.player.vehicle);
     this.#guide = guide;
-    this.#renderer = new RaceRenderer(canvas, loaded.city, route, loaded.view, this.race, guide);
+    this.#renderer = new RaceRenderer(canvas, { city: loaded.city, route, scenery: loaded.view, race: this.race, guide, sharpness });
     this.#rush = request.rush && new RushRun(request.rush, setup.speed);
     const menu = { onResume: () => this.#setPaused(false), onRestart, onQuit, restartLabel: this.#rush && rushText.results.restart };
     this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, closedEdges: draft.closedEdges, guide, settings, rush: this.#rush, ...menu });
@@ -96,13 +98,15 @@ export class RaceSession {
 
   readonly #frame = (now: number): void => {
     this.#frameRequest = requestAnimationFrame(this.#frame);
-    const dt = Math.min(MAX_FRAME_SECONDS, (now - this.#lastFrameAt) / 1000);
+    const sinceLastFrame = (now - this.#lastFrameAt) / 1000;
+    const dt = Math.min(MAX_FRAME_SECONDS, sinceLastFrame);
     this.#lastFrameAt = now;
     const input = this.#controls.read(dt, this.#options.settings.steering);
     this.#hud.usesGamepad = this.#controls.usesGamepad;
     if (this.#isPaused || this.#hasResults) this.#menus.update();
     if (this.#isPaused) return;
 
+    this.#renderer.keepPace(sinceLastFrame);
     this.race.canWreck = this.#options.settings.wallCrashes;
     const raceDt = this.#slowMotion.scale(dt);
     const events = this.#followRush(this.race.update(raceDt, this.#options.isDemo ? this.race.demoInput(raceDt) : input));

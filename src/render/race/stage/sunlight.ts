@@ -1,17 +1,15 @@
 import * as THREE from "three";
 import { SunLight } from "three/addons/lights/SunLight.js";
-import look from "../../../../config/race-look.json";
-import { sunDirection } from "./haze";
-
-const { sun } = look;
+import type { RaceLook } from "../../mood";
+import { toSunDirection } from "./haze";
 
 export class Sunlight {
   readonly group = new THREE.Group();
   readonly #sun: SunLight;
 
-  constructor() {
+  constructor({ sun }: Pick<RaceLook, "sun">) {
     this.#sun = new SunLight(sun.color, sun.intensity);
-    this.#sun.position.copy(sunDirection);
+    this.#sun.position.copy(toSunDirection(sun));
     this.#sun.castShadow = true;
     const { shadow } = this.#sun;
     shadow.mapSize.set(sun.shadowMapSize, sun.shadowMapSize);

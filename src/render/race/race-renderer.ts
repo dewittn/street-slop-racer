@@ -3,6 +3,7 @@ import look from "../../../config/race-look.json";
 import type { Route } from "../../course/types";
 import type { RaceEvent, RaceView } from "../../sim/types";
 import type { City } from "../../world/city";
+import type { Mood } from "../mood";
 import { CameraRig } from "./camera-rig";
 import { CarFleet } from "./cars/car-fleet";
 import { CourseFurniture } from "./course/course-furniture";
@@ -19,15 +20,17 @@ export type SceneryView = {
   update(view: Pick<RaceView, "worldTime" | "brokenProps" | "player">, dt: number): void;
 };
 
+export type RaceStage = { city: City; route: Route; scenery: SceneryView; race: RaceView; mood: Mood };
+
 export class RaceRenderer {
   readonly #canvas: HTMLCanvasElement;
   readonly #race: RaceView;
   readonly #scenery: SceneryView;
   readonly #renderer: THREE.WebGLRenderer;
   readonly #scene = new THREE.Scene();
-  readonly #sky = new Sky();
-  readonly #sunlight = new Sunlight();
-  readonly #picture = new Picture();
+  readonly #sky: Sky;
+  readonly #sunlight: Sunlight;
+  readonly #picture: Picture;
   readonly #surroundings: Surroundings;
   readonly #fleet: CarFleet;
   readonly #effects: RaceEffects;
@@ -35,15 +38,18 @@ export class RaceRenderer {
   readonly #furniture: CourseFurniture;
   readonly #cameraRig: CameraRig;
 
-  constructor(canvas: HTMLCanvasElement, city: City, route: Route, scenery: SceneryView, race: RaceView) {
+  constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, mood }: RaceStage) {
     this.#canvas = canvas;
     this.#race = race;
     this.#scenery = scenery;
     this.#renderer = createRenderer(canvas);
-    this.#scene.fog = installHaze();
+    this.#scene.fog = installHaze(mood.look);
+    this.#sky = new Sky(mood);
+    this.#sunlight = new Sunlight(mood.look);
+    this.#picture = new Picture(mood.look);
     this.#sky.light(this.#scene, this.#renderer);
     this.#fleet = new CarFleet(race, city);
-    this.#effects = new RaceEffects(city, race);
+    this.#effects = new RaceEffects(city, race, mood.look);
     this.#furniture = new CourseFurniture(route, city);
     this.#cameraRig = new CameraRig(city, 1);
     this.#scene.add(

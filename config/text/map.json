@@ -112,6 +112,12 @@
   "setup": {
     "notReady": { "title": "Not ready to race yet", "detail": "Go back to Build to finish the course." },
     "nameLabel": "Course name",
+    "timeOfDayLabel": "Time of day",
+    "timeOfDay": {
+      "afternoon": { "label": "Afternoon", "detail": "Clear sun. You can see every corner coming." },
+      "sunset": { "label": "Sunset", "detail": "Low sun, long shadows, and the first lights coming on." },
+      "night": { "label": "Night", "detail": "Street lamps, lit windows and your own headlights." }
+    },
     "trafficLabel": "Traffic",
     "traffic": {
       "none": { "label": "None", "detail": "Empty streets. It's you and your rivals." },

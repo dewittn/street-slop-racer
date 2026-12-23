@@ -1,10 +1,8 @@
 import * as THREE from "three";
-import look from "../../../../config/race-look.json";
+import type { RaceLook } from "../../mood";
 import { Bloom } from "./bloom";
 import { Fullscreen, SOUND_COLOR } from "./fullscreen";
 import { Occlusion } from "./occlusion";
-
-const { grade, bloom, occlusion } = look;
 
 const DEVELOP = `
 varying vec2 vUv;
@@ -67,17 +65,17 @@ export class Picture {
   readonly #bloom: Bloom;
   readonly #develop: THREE.ShaderMaterial;
 
-  constructor() {
+  constructor({ renderer, grade, bloom, occlusion }: RaceLook) {
     const depthTexture = new THREE.DepthTexture(1, 1, THREE.FloatType);
-    this.#exposed = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: look.renderer.samples, depthTexture });
+    this.#exposed = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: renderer.samples, depthTexture });
     this.#occlusion = new Occlusion(this.#screen, depthTexture);
-    this.#bloom = new Bloom(this.#screen);
+    this.#bloom = new Bloom(this.#screen, bloom);
     this.#develop = this.#screen.material(DEVELOP, {
       exposed: { value: this.#exposed.texture },
       glow: { value: this.#bloom.texture },
       shade: { value: this.#occlusion.texture },
       shadeTexel: { value: new THREE.Vector2() },
-      toneMappingExposure: { value: look.renderer.exposure },
+      toneMappingExposure: { value: renderer.exposure },
       glowShare: { value: bloom.share },
       sunlit: { value: new THREE.Vector2().fromArray(occlusion.sunlit) },
       punch: { value: grade.punch },

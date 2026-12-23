@@ -1,6 +1,7 @@
 import text from "../../config/text/map.json";
 import type { Area, Point } from "../geo/projection";
 import { fill } from "../ui/dom";
+import { readTimeOfDay, USUAL_TIME } from "./time-of-day";
 import type { RaceRules, RaceSetup, SpeedClass, TrafficLevel } from "./types";
 
 export type RaceStyle = Pick<RaceSetup, "traffic" | "speed">;
@@ -182,14 +183,21 @@ function readPoint(value: unknown, path: string): Point {
 }
 
 function readSetup(value: unknown, path: string): RaceSetup {
-  const { traffic, speed = "street", rivals, carId } = readFields(value, path);
+  const { traffic, speed = "street", rivals, carId, timeOfDay } = readFields(value, path);
   const level = TRAFFIC_LEVELS.find((known) => known === traffic);
   if (!level) throw new Error(`${path}.traffic is not a traffic level`);
   const speedClass = SPEED_CLASSES.find((known) => known === speed);
   if (!speedClass) throw new Error(`${path}.speed is not a speed class`);
   const count = readNumber(rivals, `${path}.rivals`);
   if (count < 0) throw new Error(`${path}.rivals is negative`);
-  return { traffic: level, speed: speedClass, rivals: count, carId: readText(carId, `${path}.carId`) };
+  const time = readTimeOfDay(timeOfDay);
+  return {
+    traffic: level,
+    speed: speedClass,
+    rivals: count,
+    carId: readText(carId, `${path}.carId`),
+    ...(time === USUAL_TIME ? {} : { timeOfDay: time }),
+  };
 }
 
 function readBestTimes(value: unknown, path: string): BestTimes {

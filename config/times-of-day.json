@@ -1,0 +1,65 @@
+{
+  "afternoon": { "look": {} },
+  "sunset": {
+    "look": {
+      "renderer": { "exposure": 2.1 },
+      "sun": { "heading": 258, "elevation": 10.5, "color": "#ffa25e", "intensity": 7.2 },
+      "sky": {
+        "sunGlare": 26,
+        "environmentIntensity": 1.5,
+        "environmentColorfulness": 0.9,
+        "surroundings": { "facades": [0.3, 0.215, 0.19], "street": [0.11, 0.092, 0.095] }
+      },
+      "haze": { "color": [0.44, 0.33, 0.37], "sunward": [1.35, 0.66, 0.3], "sunwardFocus": 3.2, "distance": 1150 },
+      "bloom": { "share": 0.075 },
+      "grade": { "punch": 1.4, "saturation": 1.1, "vignette": 0.36 },
+      "tyreSmoke": { "shade": "#8f7f8c", "brightness": 0.95 }
+    },
+    "paintedSky": {
+      "zenith": [0.075, 0.135, 0.32],
+      "middle": [0.3, 0.29, 0.43],
+      "horizon": [0.92, 0.47, 0.3],
+      "bands": [0.24, 0.8],
+      "glow": [1.9, 0.78, 0.22],
+      "glowFocus": 7,
+      "glowHeight": 5.5,
+      "cloudLit": [1.45, 0.62, 0.36],
+      "cloudDark": [0.24, 0.19, 0.29],
+      "cloudCover": [0.62, 1.02],
+      "disc": [0.99978, 0.9999],
+      "stars": 0
+    }
+  },
+  "night": {
+    "look": {
+      "renderer": { "exposure": 2.4 },
+      "sun": { "heading": 205, "elevation": 42, "color": "#93b0ff", "intensity": 0.5 },
+      "sky": {
+        "sunGlare": 5,
+        "environmentIntensity": 1.7,
+        "environmentColorfulness": 0.9,
+        "surroundings": { "facades": [0.04, 0.033, 0.033], "street": [0.03, 0.026, 0.024] }
+      },
+      "haze": { "color": [0.03, 0.032, 0.056], "sunward": [0.06, 0.046, 0.06], "sunwardFocus": 2, "distance": 1500 },
+      "reflections": { "fill": 2.3, "gloss": 1.35 },
+      "occlusion": { "sunlit": [0.05, 0.3] },
+      "bloom": { "spread": 0.62, "share": 0.12 },
+      "grade": { "punch": 1.25, "saturation": 1.12, "vignette": 0.4 },
+      "tyreSmoke": { "shade": "#59606f", "brightness": 0.2 }
+    },
+    "paintedSky": {
+      "zenith": [0.0045, 0.008, 0.024],
+      "middle": [0.014, 0.019, 0.046],
+      "horizon": [0.062, 0.05, 0.075],
+      "bands": [0.3, 0.9],
+      "glow": [0.05, 0.028, 0.03],
+      "glowFocus": 3,
+      "glowHeight": 5,
+      "cloudLit": [0.085, 0.062, 0.078],
+      "cloudDark": [0.02, 0.021, 0.036],
+      "cloudCover": [0.62, 1.02],
+      "disc": [0.99965, 0.99975],
+      "stars": 0.55
+    }
+  }
+}

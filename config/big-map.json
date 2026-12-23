@@ -1,0 +1,72 @@
+{
+  "view": {
+    "openM": { "usual": 3000, "most": 8000 },
+    "paddingPx": 28,
+    "closest": 1.8,
+    "buttonStep": 1.6,
+    "keyPanPx": 900,
+    "keyZoomPerSecond": 1.4,
+    "wheelZoom": 0.0022,
+    "pinchZoom": 0.012,
+    "tapSlackPx": 5,
+    "mostPixelRatio": 2
+  },
+  "ground": { "simplifyM": 2, "leastAreaM2": 900, "seaPx": 1100, "shoreM": 0.8 },
+  "streets": {
+    "tileM": 1500,
+    "simplifyM": 0.8,
+    "casing": 1.4,
+    "classes": {
+      "lane": { "widthM": 4, "leastPx": 0.7, "fromScale": 0.4 },
+      "side": { "widthM": 8, "leastPx": 1, "fromScale": 0 },
+      "middle": { "widthM": 11, "leastPx": 1.7, "fromScale": 0 },
+      "main": { "widthM": 15, "leastPx": 2.8, "fromScale": 0 },
+      "highway": { "widthM": 14, "leastPx": 4, "fromScale": 0 }
+    },
+    "closed": { "widthPx": 2.4, "dash": [4, 5] }
+  },
+  "names": {
+    "simplifyM": 2,
+    "straightOn": 0.5,
+    "spacingPx": 70,
+    "repeatPx": 420,
+    "straightness": 0.985,
+    "gapPx": 5,
+    "wantedFontPx": 17,
+    "plate": { "paddingPx": 6, "heightEm": 1.42, "corner": 3, "rimPx": 1.2, "haloPx": 3.5, "baselineShift": 0.07 },
+    "tiers": {
+      "highway": [{ "fromScale": 0, "fontPx": 14, "look": "highway" }],
+      "main": [{ "fromScale": 0.3, "fontPx": 14, "look": "main" }, { "fromScale": 0, "fontPx": 12, "look": "main" }],
+      "middle": [{ "fromScale": 0.5, "fontPx": 13, "look": "main" }, { "fromScale": 0.2, "fontPx": 12, "look": "plain" }],
+      "side": [{ "fromScale": 0.9, "fontPx": 14, "look": "plain" }, { "fromScale": 0.45, "fontPx": 12, "look": "plain" }],
+      "lane": [{ "fromScale": 1.2, "fontPx": 12, "look": "plain" }]
+    }
+  },
+  "marks": {
+    "carPx": 15,
+    "haloPx": 27,
+    "targetPx": 15,
+    "gatePx": 11,
+    "passingPx": 5,
+    "rivalPx": 7.5,
+    "rimPx": 2,
+    "rim": { "side": 46, "top": 120, "bottom": 70 },
+    "tag": { "fontPx": 14, "paddingPx": 7, "heightEm": 1.55, "offsetPx": 17, "corner": 4 },
+    "way": { "widthPx": 6, "casingPx": 3, "arrowEveryPx": 64, "arrowPx": 4 },
+    "aimPx": 16
+  },
+  "way": {
+    "turnCostM": 70,
+    "wrongWayHighwayFactor": 8,
+    "sideStreetFactor": 1.2,
+    "mainStreetRank": 3,
+    "pickWithinM": [60, 250, 700],
+    "arriveM": 35,
+    "behindM": 80,
+    "aheadM": 500,
+    "strayM": 26,
+    "straySeconds": 0.7,
+    "turnedBackM": 60,
+    "retrySeconds": 2
+  }
+}

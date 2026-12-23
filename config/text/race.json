@@ -87,6 +87,7 @@
       ["Space", "drift"],
       ["Shift", "boost"],
       ["C", "camera"],
+      ["Tab", "map"],
       ["R", "respawn"],
       ["Esc", "pause"]
     ],
@@ -95,6 +96,7 @@
       ["A / RB", "drift"],
       ["X / B", "boost"],
       ["Y", "camera"],
+      ["D-pad up", "map"],
       ["Back", "respawn"],
       ["Start", "pause"]
     ]
@@ -102,6 +104,7 @@
   "pause": {
     "title": "Paused",
     "resume": "Resume",
+    "map": "Map",
     "restart": "Restart race",
     "quit": "Back to map"
   },

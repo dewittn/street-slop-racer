@@ -22,12 +22,20 @@ export function gateMarkers(gates: readonly Gate[], nextGate: number, player: Po
   const markers: GateMarker[] = [];
   for (let i = gates.length - 1; i >= Math.max(1, nextGate); i--) {
     const isTarget = i === nextGate;
-    const radius = (isTarget ? TARGET_PX : MARKER_PX) * frame.ratio;
-    const spot = onMap(gates[i], player, frame);
-    const { x, z, isPinned } = pinToRim(spot, frame.centre, frame.radius - radius - 3 * frame.ratio);
-    if (!isPinned || isTarget) markers.push({ x, z, radius, isTarget, number: gates[i].kind === "finish" ? undefined : i });
+    const { isPinned, ...marker } = placeMarker(gates[i], isTarget, player, frame);
+    if (!isPinned || isTarget) markers.push({ ...marker, number: gates[i].kind === "finish" ? undefined : i });
   }
   return markers;
+}
+
+export function targetMarker(place: Point, player: Point & { heading: number }, frame: MapFrame): GateMarker {
+  const { x, z, radius } = placeMarker(place, true, player, frame);
+  return { x, z, radius, isTarget: true };
+}
+
+function placeMarker(place: Point, isTarget: boolean, player: Point & { heading: number }, frame: MapFrame): GateMarker & { isPinned: boolean } {
+  const radius = (isTarget ? TARGET_PX : MARKER_PX) * frame.ratio;
+  return { ...pinToRim(onMap(place, player, frame), frame.centre, frame.radius - radius - 3 * frame.ratio), radius, isTarget };
 }
 
 export function drawMarkers(context: CanvasRenderingContext2D, markers: readonly GateMarker[], colours: MarkerColours): void {

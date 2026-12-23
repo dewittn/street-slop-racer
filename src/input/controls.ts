@@ -2,7 +2,7 @@ import controls from "../../config/controls.json";
 import type { DriveInput } from "../sim/types";
 import { gamepadDrive, keyboardDrive, padSignature, pressedButtons } from "./drive-mapping";
 
-export type MenuAction = "pause" | "camera" | "respawn" | "mute";
+export type MenuAction = "pause" | "camera" | "respawn" | "mute" | "map";
 
 type PadMemory = { pressed: Set<number>; signature: string };
 
@@ -15,14 +15,14 @@ const TEXT_ENTRY = new Set(["INPUT", "SELECT", "TEXTAREA"]);
 
 export class Controls {
   readonly #target: Window;
-  readonly #onAction: (action: MenuAction) => void;
+  readonly #onAction: (action: MenuAction) => unknown;
   readonly #keys = new Set<string>();
   readonly #memory = new Map<number, PadMemory>();
   #padIndex: number | undefined;
   #usesGamepad = false;
   #steer = 0;
 
-  constructor(target: Window, onAction: (action: MenuAction) => void) {
+  constructor(target: Window, onAction: (action: MenuAction) => unknown) {
     this.#target = target;
     this.#onAction = onAction;
     target.addEventListener("keydown", this.#onKeyDown);
@@ -96,7 +96,7 @@ export class Controls {
     const isDrive = DRIVE_CODES.has(event.code);
     if (!action && !isDrive) return;
     this.#usesGamepad = false;
-    if (action && !event.repeat) this.#onAction(action);
+    if (action && !event.repeat && this.#onAction(action) === true) event.preventDefault();
     if (!isDrive || tag === "BUTTON") return;
     event.preventDefault();
     this.#keys.add(event.code);

@@ -110,7 +110,7 @@ function extendTrunk(network: RoadNetwork, trunk: Span[], to: Anchor, limits: Pa
   return rest && [...trunk, ...rest.filter((span) => span.fromS !== span.toS)];
 }
 
-function pointsAlong(network: RoadNetwork, spans: Span[]): Point[] {
+export function pointsAlong(network: RoadNetwork, spans: readonly Span[]): Point[] {
   return spans.flatMap(({ edgeId, fromS, toS, heading }) => {
     const { line } = network.edges[edgeId];
     return heading === 1 ? line.slice(fromS, toS) : line.slice(toS, fromS).reverse();

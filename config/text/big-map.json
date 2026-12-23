@@ -1,0 +1,35 @@
+{
+  "title": "Map",
+  "close": { "driving": "Back to driving", "menu": "Back" },
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "centre": "Center on your car",
+  "north": "N",
+  "marks": { "start": "Start", "finish": "Finish", "line": "Start and finish", "checkpoint": "Checkpoint {number}", "and": " & " },
+  "goal": {
+    "next": "Next",
+    "destination": "Destination",
+    "unnamed": "Unnamed street",
+    "byRoad": "by road",
+    "toFinish": "to finish",
+    "noWay": "No open street leads there",
+    "noStreet": "No street near that spot",
+    "clear": "Clear"
+  },
+  "pick": { "keyboard": "Click a street to set a destination", "gamepad": "Move the map and press A to set a destination" },
+  "arrived": { "title": "YOU'RE THERE", "seconds": 2 },
+  "keys": { "keyboard": { "close": "Tab" }, "gamepad": { "close": "B" } },
+  "hints": {
+    "keyboard": [
+      ["Drag / Arrows", "move"],
+      ["Wheel / + −", "zoom"],
+      ["C", "your car"]
+    ],
+    "gamepad": [
+      ["Left stick", "move"],
+      ["RT / LT", "zoom"],
+      ["Y", "your car"]
+    ]
+  },
+  "clearHint": { "keyboard": ["Backspace", "clear destination"], "gamepad": ["X", "clear destination"] }
+}

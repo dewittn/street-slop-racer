@@ -6,6 +6,7 @@ import { formatDistance, type Units } from "../../settings/units";
 import type { Racer } from "../../sim/types";
 import { shortenStreet } from "../../world/shorten-street";
 import { el, fill } from "../dom";
+import { arrowIcon } from "./arrow-icon";
 import { field } from "./fields";
 import { easeAngle, relativeBearing, targetOf } from "./open-state";
 
@@ -52,7 +53,7 @@ export function headingFor(route: Route, player: Racer): Heading | undefined {
 }
 
 export class CoursePointer {
-  readonly #arrow = arrowIcon();
+  readonly #arrow = arrowIcon(ARROW_PATH);
   readonly #label = field("hud-label");
   readonly #name = field("hud-pointer-target");
   readonly #signs = el("div", { class: "hud-pointer-signs" });
@@ -110,15 +111,4 @@ export class CoursePointer {
     this.#degrees = degrees;
     this.#arrow.style.transform = `rotate(${degrees}deg)`;
   }
-}
-
-function arrowIcon(): SVGSVGElement {
-  const namespace = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(namespace, "svg");
-  svg.setAttribute("viewBox", "0 0 48 48");
-  svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(namespace, "path");
-  path.setAttribute("d", ARROW_PATH);
-  svg.append(path);
-  return svg;
 }

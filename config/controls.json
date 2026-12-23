@@ -7,13 +7,15 @@
       "left": ["ArrowLeft", "KeyA"],
       "right": ["ArrowRight", "KeyD"],
       "eBrake": ["Space"],
-      "boost": ["ShiftLeft", "ShiftRight"]
+      "boost": ["ShiftLeft", "ShiftRight"],
+      "horn": ["KeyH"]
     },
     "actions": {
       "camera": ["KeyC"],
       "respawn": ["KeyR"],
       "pause": ["KeyP", "Escape"],
-      "mute": ["KeyM"]
+      "mute": ["KeyM"],
+      "map": ["Tab"]
     },
     "steering": { "reach": 0.8, "attackPerSecond": 7, "releasePerSecond": 9, "reversePerSecond": 14 }
   },
@@ -26,14 +28,25 @@
       "throttle": [7],
       "brake": [6],
       "eBrake": [0, 5],
-      "boost": [2, 1]
+      "boost": [2, 1],
+      "horn": [4, 10]
     },
     "actions": {
       "camera": [3],
       "respawn": [8],
-      "pause": [9]
+      "pause": [9],
+      "map": [12]
     },
     "rumble": { "weakRatio": 0.6 }
+  },
+  "map": {
+    "keyboard": {
+      "move": { "up": ["ArrowUp", "KeyW"], "down": ["ArrowDown", "KeyS"], "left": ["ArrowLeft", "KeyA"], "right": ["ArrowRight", "KeyD"] },
+      "zoom": { "in": ["Equal", "NumpadAdd"], "out": ["Minus", "NumpadSubtract"] },
+      "centre": ["KeyC"],
+      "clear": ["Backspace", "Delete"]
+    },
+    "gamepad": { "moveAxes": [0, 1], "zoomIn": 7, "zoomOut": 6, "pick": [0], "centre": [3], "clear": [2], "close": [1] }
   },
   "replay": {
     "keyboard": {

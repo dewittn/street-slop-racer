@@ -6,7 +6,7 @@ import type { DriveInput, RaceEvent } from "../sim/types";
 const { stepSeconds } = physics;
 const { longestSeconds, afterFinishSeconds } = settings.tape;
 const FIRST_CAPACITY = 4096;
-const FLAG = { eBrake: 1, boost: 2, canWreck: 4, respawn: 8, stop: 16 } as const;
+const FLAG = { eBrake: 1, boost: 2, canWreck: 4, respawn: 8, stop: 16, horn: 32 } as const;
 
 type Reels = { dts: Float64Array; steps: Uint8Array; flags: Uint8Array; pedals: Float32Array };
 
@@ -33,7 +33,7 @@ export class RaceTape {
   }
 
   drive(race: Race, dt: number, wanted: DriveInput): RaceEvent[] {
-    const input = this.isDemo ? race.demoInput(dt) : wanted;
+    const input = this.isDemo ? { ...race.demoInput(dt), horn: wanted.horn } : wanted;
     const exact = { ...input, throttle: Math.fround(input.throttle), brake: Math.fround(input.brake), steer: Math.fround(input.steer) };
     const before = race.worldTime;
     const events = race.update(dt, exact);
@@ -56,7 +56,7 @@ export class RaceTape {
     const { dts, steps, flags, pedals } = this.#reels;
     const [throttle, brake, steer] = pedals.subarray(index * 3, index * 3 + 3);
     const has = (flag: number) => (flags[index] & flag) !== 0;
-    const input = { throttle, brake, steer, eBrake: has(FLAG.eBrake), boost: has(FLAG.boost) };
+    const input = { throttle, brake, steer, eBrake: has(FLAG.eBrake), boost: has(FLAG.boost), horn: has(FLAG.horn) };
     const marks = { canWreck: has(FLAG.canWreck), hasRespawned: has(FLAG.respawn), isStopped: has(FLAG.stop) };
     return { dt: dts[index], steps: steps[index], input, ...marks };
   }
@@ -72,7 +72,7 @@ export class RaceTape {
     counts[index] = steps;
     pedals.set([input.throttle, input.brake, input.steer], index * 3);
     flags[index] =
-      (input.eBrake ? FLAG.eBrake : 0) | (input.boost ? FLAG.boost : 0) | (canWreck ? FLAG.canWreck : 0) | (this.#respawns ? FLAG.respawn : 0) | (this.#stops ? FLAG.stop : 0);
+      (input.eBrake ? FLAG.eBrake : 0) | (input.boost ? FLAG.boost : 0) | (canWreck ? FLAG.canWreck : 0) | (this.#respawns ? FLAG.respawn : 0) | (this.#stops ? FLAG.stop : 0) | (input.horn ? FLAG.horn : 0);
     this.#respawns = false;
     this.#stops = false;
     this.steps += steps;

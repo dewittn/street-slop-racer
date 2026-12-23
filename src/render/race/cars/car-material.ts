@@ -16,9 +16,9 @@ import { CRUMPLED_NORMAL, DAMAGE_INPUTS, DAMAGED_POSITION } from "./damage-shade
 const { damage } = look;
 const crumpling = { value: new THREE.Vector4(damage.reach, damage.spread, damage.unevenness, damage.buckle) };
 
-type CarTextures = { glyphs: THREE.Texture; surroundings: THREE.IUniform };
+type CarInputs = { glyphs: THREE.Texture; surroundings: THREE.IUniform; beacon: THREE.IUniform<THREE.Vector2> };
 
-export function createCarMaterial({ glyphs, surroundings }: CarTextures, { cars, reflections }: RaceLook, lights: CityLights): THREE.MeshPhysicalMaterial {
+export function createCarMaterial({ glyphs, surroundings, beacon }: CarInputs, { cars, reflections }: RaceLook, lights: CityLights): THREE.MeshPhysicalMaterial {
   const material = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     clearcoat: cars.clearcoat,
@@ -35,6 +35,7 @@ export function createCarMaterial({ glyphs, surroundings }: CarTextures, { cars,
     glyphs: { value: glyphs },
     crumpling,
     surroundings,
+    beacon,
     blurriest: { value: Math.log2(reflections.size) - 1 },
     fill: { value: reflections.fill },
     gloss: { value: reflections.gloss },

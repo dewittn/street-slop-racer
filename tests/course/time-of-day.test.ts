@@ -54,6 +54,15 @@ describe("saving a time of day", () => {
     expect(new CourseStore(storage).list()[0].setup).toEqual({ ...SETUP, timeOfDay: "night" });
   });
 
+  test("so does the horn, and the usual one isn't written down", () => {
+    store.save(courseWith({ ...SETUP, horn: "train" }));
+    expect(new CourseStore(storage).list()[0].setup).toEqual({ ...SETUP, horn: "train" });
+    const file = storedFile();
+    file.courses[0].setup.horn = "classic";
+    storage.setItem(KEY, JSON.stringify(file));
+    expect(store.list()[0].setup).toEqual(SETUP);
+  });
+
   test("courses saved without one still load, in the afternoon", () => {
     store.save(courseWith(SETUP));
     expect(storedFile().courses[0].setup).toEqual(SETUP);

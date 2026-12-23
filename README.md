@@ -96,6 +96,20 @@ A race against the clock that needs no course. Pick an area, then press **Play S
 start, put down a start marker and press **Street Rush** under **Race**. Closed streets stay closed. The car, speed and traffic
 come from **Race**, and there are no rivals. Each area keeps a best score for every speed and traffic level.
 
+## The map
+
+Lost? Press Tab, or up on the D-pad, to stop and look at a map of the whole area. It opens around your car, with north at the top, and
+shows your rivals, the start, the finish and the checkpoints you still have to pass. The same button takes you back to driving. **Map** in
+the pause menu opens it too.
+
+- **Marked courses:** the yellow line is the route. If you've left it, white dashes show the way by road to the next checkpoint.
+- **Open routes and Street Rush:** the yellow line is the best way by road from where you are to the next checkpoint, corner or finish, and
+  the distance is at the top. In Street Rush you only see the corner you're after.
+- **Free drive:** click a street to set a destination. The way there also shows on the minimap, and changes when you go another way.
+
+The best way keeps to open streets, prefers main streets, and avoids turning around and going the wrong way. Where a detour would be long,
+it can still lead you the wrong way down a one-way street.
+
 ## Controls
 
 | | Keyboard | Gamepad |
@@ -104,10 +118,23 @@ come from **Race**, and there are no rivals. Each area keeps a best score for ev
 | Gas and brake | Up and down arrows, or W and S | RT and LT |
 | E-brake (drift) | Space | A or RB |
 | Boost | Shift | X or B |
+| Horn, or siren on and off in the police car | H | LB or left stick press |
 | Camera | C | Y |
 | Back to the course, or the nearest street in a free drive | R | Back |
+| Map | Tab | D-pad up |
 | Pause | Esc or P | Start |
 | Mute | M | |
+
+On the map:
+
+| | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Move | Drag, arrows, or W, A, S and D | Left stick |
+| Zoom | Wheel, pinch, or + and − | RT and LT |
+| Back to your car | C | Y |
+| Set a destination in a free drive | Click a street | A, for the street in the middle |
+| Clear the destination | Backspace or Delete | X |
+| Close | Tab, Esc or P | B, D-pad up or Start |
 
 In a replay:
 
@@ -137,6 +164,14 @@ traffic with it.
 
 The steering gets sharper as you go faster. Steering sensitivity, miles or kilometers, whether walls wreck cars and whether the ghost shows are under **Settings**, in the pause menu and in the
 Race step.
+
+### Horns and the police car
+
+Pick a horn under the cars in the Race step. The classic and musical horns make about half the drivers near you move over, and some
+honk back. The train horn reaches further, and some drivers panic: they swerve, brake hard or bolt, and often hit each other.
+
+**Patrol** is a police car. Its siren is on from the start, and nearly everyone ahead clears a way for you: they pull to both sides
+of the lanes in front of you, and cross traffic waits at the corner. Press the horn button to switch the siren off and on.
 
 ## Racing hard
 
@@ -175,11 +210,13 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | `config/duels.json` | Takedowns, the slipstream, and how pushy rivals lean on you |
 | `config/scoring.json` | Points and boost for drifts, near misses, jumps and chains |
 | `config/traffic.json` | How many cars each size of road holds in light and heavy traffic, how other drivers behave, and how struck cars tumble |
+| `config/horns.json` | How far each horn and the siren reach, how many drivers move over, and what panicking drivers do |
 | `config/bridges.json` | Room under bridges, how steep they get, and highway barriers |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
 | `config/replay.json` | Replay speeds, which moments count as highlights, how long shots last and where the cameras stand |
 | `config/ghost.json` | How the ghost looks, how long runs may be and how often the gap shows |
 | `config/minimap.json` | Size and reach of the minimap, and its street signs |
+| `config/big-map.json` | The large map: how far it zooms, which names show when, its marks, and how the best way is chosen |
 | `config/street-signs.json` | Size, reach and look of the street signs over the road |
 | `config/street-names.json` | How street names are shortened on the maps and signs |
 | `config/controls.json` | Key and gamepad bindings, and how steering responds |

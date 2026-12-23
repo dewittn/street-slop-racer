@@ -1,6 +1,7 @@
 import text from "../../config/text/map.json";
 import type { Area, Point } from "../geo/projection";
 import { fill } from "../ui/dom";
+import { readHorn, USUAL_HORN } from "./horns";
 import { readTimeOfDay, USUAL_TIME } from "./time-of-day";
 import type { RaceRules, RaceSetup, SpeedClass, TrafficLevel } from "./types";
 
@@ -195,7 +196,7 @@ function readPoint(value: unknown, path: string): Point {
 }
 
 function readSetup(value: unknown, path: string): RaceSetup {
-  const { traffic, speed = "street", rivals, carId, timeOfDay } = readFields(value, path);
+  const { traffic, speed = "street", rivals, carId, timeOfDay, horn } = readFields(value, path);
   const level = TRAFFIC_LEVELS.find((known) => known === traffic);
   if (!level) throw new Error(`${path}.traffic is not a traffic level`);
   const speedClass = SPEED_CLASSES.find((known) => known === speed);
@@ -203,12 +204,14 @@ function readSetup(value: unknown, path: string): RaceSetup {
   const count = readNumber(rivals, `${path}.rivals`);
   if (count < 0) throw new Error(`${path}.rivals is negative`);
   const time = readTimeOfDay(timeOfDay);
+  const hornId = readHorn(horn);
   return {
     traffic: level,
     speed: speedClass,
     rivals: count,
     carId: readText(carId, `${path}.carId`),
     ...(time === USUAL_TIME ? {} : { timeOfDay: time }),
+    ...(hornId === USUAL_HORN ? {} : { horn: hornId }),
   };
 }
 

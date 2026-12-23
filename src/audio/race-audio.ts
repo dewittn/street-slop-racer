@@ -1,4 +1,5 @@
 import audio from "../../config/audio.json";
+import type { Signal } from "../sim/horn";
 import type { RaceEvent, RaceView } from "../sim/types";
 import type { SoundCard } from "./sound-card";
 import { SoundDesk, type Levels } from "./sound-desk";
@@ -9,14 +10,16 @@ const MUTE_S = 0.02;
 
 export class RaceAudio {
   readonly #card: SoundCard;
+  readonly #signal: Signal;
   #desk: SoundDesk;
   #distance = 0;
   #isPaused = false;
   #isMuted = readMuted();
 
-  constructor(card: SoundCard) {
+  constructor(card: SoundCard, signal: Signal) {
     this.#card = card;
-    this.#desk = new SoundDesk(card.context, this.#levels);
+    this.#signal = signal;
+    this.#desk = new SoundDesk(card.context, this.#levels, signal);
   }
 
   resume(): void {
@@ -64,7 +67,7 @@ export class RaceAudio {
 
   #moveTo(context: AudioContext): void {
     this.#desk.dispose();
-    this.#desk = new SoundDesk(context, this.#levels);
+    this.#desk = new SoundDesk(context, this.#levels, this.#signal);
   }
 }
 

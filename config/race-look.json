@@ -127,6 +127,7 @@
     "steerSmoothing": 14,
     "brakeSmoothing": 22
   },
+  "lightBar": { "perSecond": 1.35, "flashShare": 0.13, "gapShare": 0.1, "idle": 0.1, "power": 3.2, "glow": 4 },
   "damage": {
     "reach": 1.5,
     "spread": 1.5,

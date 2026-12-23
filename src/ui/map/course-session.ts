@@ -5,6 +5,7 @@ import type { CourseDetails, CourseStore, SavedCourse } from "../../course/cours
 import { snapToRoad } from "../../course/planner";
 import { rulesOf } from "../../course/race-rules";
 import { isSameArea } from "../../course/same-area";
+import { readHorn } from "../../course/horns";
 import { readTimeOfDay } from "../../course/time-of-day";
 import type { Anchor, RaceSetup, Route, RouteProblem } from "../../course/types";
 import type { Area, Point } from "../../geo/projection";
@@ -61,8 +62,9 @@ export class CourseSession {
   get isSaved(): boolean {
     const saved = this.#unchangedCourse;
     if (!saved || saved.name !== this.name || rulesOf(saved) !== this.editor.rules) return false;
-    const { traffic, speed, rivals, carId, timeOfDay } = saved.setup;
+    const { traffic, speed, rivals, carId, timeOfDay, horn } = saved.setup;
     if (speed !== this.setup.speed || readTimeOfDay(timeOfDay) !== readTimeOfDay(this.setup.timeOfDay)) return false;
+    if (readHorn(horn) !== readHorn(this.setup.horn)) return false;
     return traffic === this.setup.traffic && rivals === this.setup.rivals && carId === this.setup.carId;
   }
 

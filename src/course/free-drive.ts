@@ -37,12 +37,16 @@ function worthOf({ line, rank }: RoadEdge, half: number): number {
   return rank - (Math.hypot(x, z) / half) * distanceWeight;
 }
 
-function reachShare({ nodes, edges }: RoadNetwork, from: RoadEdge, closedEdges: ReadonlySet<number>): number {
+function reachShare(network: RoadNetwork, from: RoadEdge, closedEdges: ReadonlySet<number>): number {
+  return nodesReachedFrom(network, from, closedEdges).size / network.nodes.length;
+}
+
+export function nodesReachedFrom({ nodes, edges }: RoadNetwork, from: RoadEdge, closedEdges: ReadonlySet<number>): Set<number> {
   const reached = new Set([from.from]);
   for (const nodeId of reached) {
     for (const id of nodes[nodeId].edges) if (!closedEdges.has(id)) reached.add(edges[id].from).add(edges[id].to);
   }
-  return reached.size / nodes.length;
+  return reached;
 }
 
 function hasMoreRoadForward({ nodes }: RoadNetwork, { from, to, line, isOneway }: RoadEdge, s: number): boolean {

@@ -85,7 +85,7 @@ export function disc(context: CanvasRenderingContext2D, { x, z }: Point, radius:
   context.fill();
 }
 
-function stroke(context: CanvasRenderingContext2D, points: readonly Point[], width: number): void {
+export function stroke(context: CanvasRenderingContext2D, points: readonly Point[], width: number): void {
   context.lineWidth = width;
   context.beginPath();
   points.forEach(({ x, z }, i) => (i === 0 ? context.moveTo(x, z) : context.lineTo(x, z)));

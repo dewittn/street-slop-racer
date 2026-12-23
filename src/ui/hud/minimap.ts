@@ -2,16 +2,20 @@ import look from "../../../config/minimap.json";
 import type { Route } from "../../course/types";
 import type { Point } from "../../geo/projection";
 import type { Racer, RaceView } from "../../sim/types";
+import type { Trip } from "../../navigation/trip";
 import type { StreetGuide } from "../../sim/street-guide";
 import type { City } from "../../world/city";
 import { el } from "../dom";
-import { drawMarkers, gateMarkers, type GateMarker, type MapFrame } from "./map-gates";
-import { disc, MapSheet } from "./map-sheet";
+import { drawArrow } from "./map-arrow";
+import { drawMarkers, gateMarkers, targetMarker, type GateMarker, type MapFrame } from "./map-gates";
+import { disc, MapSheet, stroke } from "./map-sheet";
+import { readPalette } from "./map-palette";
 import { drawSigns, layOutSigns, signFont } from "./map-signs";
 
 const { size: SIZE, overhang, playerY, range, marks } = look;
 const WIDTH = overhang.left + SIZE + overhang.right;
 const ARROW = 10;
+const WAY_REACH = 3;
 const NEXT_GATE = { radius: 12, width: 4 };
 
 export class Minimap {
@@ -21,13 +25,15 @@ export class Minimap {
   readonly #palette = readPalette();
   readonly #route: Route;
   readonly #guide: StreetGuide;
+  readonly #trip: Trip;
   readonly #sheet: MapSheet;
   readonly #ratio = Math.min(2, window.devicePixelRatio || 1);
   #rangeM = range.nearM;
 
-  constructor(city: City, route: Route, closedEdges: ReadonlySet<number>, guide: StreetGuide) {
+  constructor(city: City, route: Route, closedEdges: ReadonlySet<number>, guide: StreetGuide, trip: Trip) {
     this.#route = route;
     this.#guide = guide;
+    this.#trip = trip;
     this.#sheet = new MapSheet(city.roads, route, closedEdges, this.#palette, this.#ratio);
     this.#canvas.width = WIDTH * this.#ratio;
     this.#canvas.height = SIZE * this.#ratio;
@@ -49,14 +55,17 @@ export class Minimap {
     context.drawImage(image, left, top, sideM, sideM);
     const unit = frame.ratio / frame.scale;
     if (!this.#route.isOpen) this.#ringGate(nextGate, unit);
+    if (this.#route.isFree) this.#drawWay(reachM, unit);
     this.#drawTraffic(traffic, unit);
     if (ghost) this.#drawGhost(ghost, unit);
     for (const racer of racers) if (!racer.isPlayer) this.#drawRival(racer, unit);
     context.restore();
-    this.#drawArrow(frame.anchor);
+    drawArrow(context, { ...frame.anchor, heading: 0 }, { size: ARROW * frame.ratio, rimWidth: 2 * frame.ratio, fill: this.#palette.mark, rim: this.#palette.ground });
     const { gates, isOpen, isRush } = this.#route;
     const known = isRush ? gates.slice(0, nextGate + 1) : gates;
-    const markers = isOpen ? gateMarkers(known, nextGate, vehicle, frame) : [];
+    const { destination } = this.#trip;
+    const goal = destination ? [targetMarker(destination, vehicle, frame)] : [];
+    const markers = isOpen ? [...gateMarkers(known, nextGate, vehicle, frame), ...goal] : [];
     this.#drawSigns(vehicle, frame, markers);
     drawMarkers(context, markers, { plain: this.#palette.mark, target: this.#palette.route, ink: this.#palette.ground });
   }
@@ -110,6 +119,13 @@ export class Minimap {
     context.stroke();
   }
 
+  #drawWay(reachM: number, unit: number): void {
+    const context = this.#context;
+    context.strokeStyle = this.#palette.route;
+    context.lineJoin = "round";
+    stroke(context, this.#trip.wayAhead(reachM * WAY_REACH), marks.route * unit);
+  }
+
   #drawRival({ vehicle, paint }: Racer, unit: number): void {
     this.#dot(vehicle, (marks.rival + marks.rivalRim) * unit, this.#palette.mark);
     this.#dot(vehicle, marks.rival * unit, paint);
@@ -140,44 +156,9 @@ export class Minimap {
     this.#context.fillStyle = colour;
     disc(this.#context, at, radius);
   }
-
-  #drawArrow({ x, z }: Point): void {
-    const context = this.#context;
-    const unit = ARROW * this.#ratio;
-    context.save();
-    context.translate(x, z);
-    context.beginPath();
-    context.moveTo(0, -unit * 1.3);
-    context.lineTo(unit, unit);
-    context.lineTo(0, unit * 0.45);
-    context.lineTo(-unit, unit);
-    context.closePath();
-    context.fillStyle = this.#palette.mark;
-    context.strokeStyle = this.#palette.ground;
-    context.lineWidth = 2 * this.#ratio;
-    context.stroke();
-    context.fill();
-    context.restore();
-  }
 }
 
 export function easeRange(shown: number, speed: number, dt: number): number {
   const wanted = range.nearM + (range.farM - range.nearM) * Math.min(1, speed / range.farSpeed);
   return shown + (wanted - shown) * (1 - Math.exp(-range.easePerSecond * Math.max(0, dt)));
-}
-
-function readPalette() {
-  const styles = getComputedStyle(document.documentElement);
-  const read = (name: string) => styles.getPropertyValue(name).trim();
-  return {
-    ground: read("--color-asphalt"),
-    street: read("--color-muted"),
-    route: read("--color-lane-yellow"),
-    mark: read("--color-sign-white"),
-    sign: read("--color-sign-green"),
-    next: read("--color-sign-green-bright"),
-    traffic: read("--color-detour-orange"),
-    ghost: read("--color-ghost"),
-    closed: read("--color-detour-orange"),
-  };
 }

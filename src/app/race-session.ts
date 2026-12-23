@@ -1,4 +1,5 @@
 import text from "../../config/text/app.json";
+import mapText from "../../config/text/big-map.json";
 import raceText from "../../config/text/race.json";
 import rushText from "../../config/text/rush.json";
 import { RaceAudio } from "../audio/race-audio";
@@ -9,15 +10,18 @@ import type { RaceRequest } from "../course/types";
 import type { Ghost, GhostRun } from "../ghost/ghost-run";
 import { Controls, type MenuAction } from "../input/controls";
 import { MenuNavigation } from "../input/menu-navigation";
+import { Trip } from "../navigation/trip";
 import { moodFor } from "../render/mood";
 import type { Sharpness } from "../render/race/picture/sharpness";
 import { RaceRenderer } from "../render/race/race-renderer";
 import { RaceTape } from "../replay/race-tape";
+import { signalFor } from "../sim/horn";
 import { Race } from "../sim/race";
 import { RushRun, type RushScore } from "../sim/rush-run";
 import type { SettingsStore } from "../settings/settings-store";
 import { StreetGuide } from "../sim/street-guide";
 import type { RaceEvent } from "../sim/types";
+import { BigMap } from "../ui/big-map/big-map";
 import { el } from "../ui/dom";
 import { RaceHud } from "../ui/hud/race-hud";
 import type { RushRecord } from "../ui/hud/rush-results";
@@ -55,6 +59,8 @@ export class RaceSession {
   readonly #renderer: RaceRenderer;
   readonly #hud: RaceHud;
   readonly #guide: StreetGuide;
+  readonly #trip: Trip;
+  readonly #map: BigMap;
   readonly #audio: RaceAudio;
   readonly #controls: Controls;
   readonly #menus: MenuNavigation;
@@ -72,13 +78,14 @@ export class RaceSession {
   #frameRequest = 0;
   #lastFrameAt = 0;
   #isPaused = false;
+  #returnsToDriving = false;
   #sinceFinish = 0;
   #hasResults = false;
   #replay?: Replay;
 
   constructor(options: RaceSessionOptions) {
     this.#options = options;
-    this.#audio = new RaceAudio(options.soundCard);
+    this.#audio = new RaceAudio(options.soundCard, signalFor(options.request.setup));
     const { root, request, loaded, settings, sharpness, onRestart, onQuit } = options;
     const { route, setup, draft, network } = request;
     const canvas = el("canvas");
@@ -98,8 +105,11 @@ export class RaceSession {
     this.#renderer = new RaceRenderer(canvas, { ...stage, sharpness, ghostCarId: this.#bestRun.carId });
     this.#rush = request.rush && new RushRun(request.rush, setup.speed);
     const restartLabel = route.isFree ? raceText.freeDrive.restart : this.#rush && rushText.results.restart;
-    const menu = { onResume: () => this.#setPaused(false), onRestart, onQuit, restartLabel };
-    this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, closedEdges: draft.closedEdges, guide, settings, rush: this.#rush, ...menu });
+    this.#trip = new Trip(loaded.city, route, draft.closedEdges);
+    const menu = { onResume: () => this.#setPaused(false), onMap: () => this.#openMap(), onRestart, onQuit, restartLabel };
+    const streets = { city: loaded.city, route, closedEdges: draft.closedEdges, trip: this.#trip, settings };
+    this.#hud = new RaceHud(hudRoot, { ...streets, guide, rush: this.#rush, ...menu });
+    this.#map = new BigMap({ ...streets, root: hudRoot, race: this.race, onClose: () => this.#closeMap() });
     this.#controls = new Controls(window, (action) => this.#handleAction(action));
     this.#menus = new MenuNavigation(hudRoot);
     window.addEventListener("resize", this.#onResize);
@@ -117,6 +127,7 @@ export class RaceSession {
     window.removeEventListener("resize", this.#onResize);
     document.removeEventListener("visibilitychange", this.#onHide);
     this.#replay?.dispose();
+    this.#map.close();
     for (const part of [this.#controls, this.#menus, this.#audio, this.#hud, this.#renderer]) part.dispose();
     this.#options.root.replaceChildren();
   }
@@ -128,7 +139,8 @@ export class RaceSession {
     this.#lastFrameAt = now;
     const input = this.#controls.read(dt, this.#options.settings.steering);
     this.#hud.usesGamepad = this.#controls.usesGamepad;
-    if (!this.#replay && (this.#isPaused || this.#hasResults)) this.#menus.update();
+    if (this.#map.isOpen) this.#map.frame(dt);
+    else if (!this.#replay && (this.#isPaused || this.#hasResults)) this.#menus.update();
     if (this.#replay) {
       this.#renderer.keepPace(sinceLastFrame);
       this.#replay.frame(dt);
@@ -144,6 +156,7 @@ export class RaceSession {
     this.#rumble(events);
     this.#bestRun.update(this.race, events, this.#options.settings.ghost);
     if (!this.race.player.isWrecked) this.#guide.update(this.race.player.vehicle);
+    this.#followTrip(dt);
     this.#renderer.frame(raceDt, events, this.#bestRun.pose);
     this.#hud.update(this.race, events, dt, this.#bestRun);
     this.#audio.update(this.race, events, dt);
@@ -195,15 +208,49 @@ export class RaceSession {
     this.#hud.setHidden(false);
   }
 
-  #handleAction(action: MenuAction): void {
-    if (this.#replay && action !== "mute") return;
+  #followTrip(dt: number): void {
+    const reached = this.#trip.follow(this.race.player, dt);
+    if (reached) this.#hud.announce({ ...mapText.arrived, detail: reached.name, tone: "info" });
+  }
+
+  #openMap(): void {
+    if (this.#hasResults || this.#map.isOpen) return;
+    this.#returnsToDriving = !this.#isPaused;
+    this.#setPaused(true);
+    this.#hud.setHidden(true);
+    this.#map.open(this.#controls.usesGamepad ? "gamepad" : "keyboard", this.#returnsToDriving);
+  }
+
+  #closeMap(): void {
+    this.#map.close();
+    this.#hud.setHidden(false);
+    if (this.#returnsToDriving) this.#setPaused(false);
+    else this.#redraw();
+  }
+
+  #redraw(): void {
+    this.#renderer.frame(0, [], this.#bestRun.pose);
+    this.#hud.update(this.race, [], 0, this.#bestRun);
+  }
+
+  #handleAction(action: MenuAction): boolean {
+    if (this.#replay && action !== "mute") return false;
+    if (this.#map.isOpen && action !== "mute") return this.#closeMapWith(action);
+    if (action === "map" && (this.#isPaused || this.#hasResults)) return false;
     const actions: Record<MenuAction, () => void> = {
       pause: () => this.#setPaused(!this.#isPaused),
       camera: () => this.#renderer.cycleCamera(),
       respawn: () => this.#tape.respawn(this.race),
       mute: () => this.#audio.toggleMute(),
+      map: () => this.#openMap(),
     };
     actions[action]();
+    return true;
+  }
+
+  #closeMapWith(action: MenuAction): boolean {
+    if (action === "map" || action === "pause") this.#closeMap();
+    return action === "map";
   }
 
   #setPaused(isPaused: boolean): void {

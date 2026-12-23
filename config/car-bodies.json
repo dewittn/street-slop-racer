@@ -1,4 +1,5 @@
 {
+  "badge": "POLICE",
   "sliceM": { "racer": 0.11, "traffic": 0.22 },
   "far": {
     "surfaces": ["glass", "headlight", "taillight", "grille", "trim", "ink", "plate"],
@@ -22,6 +23,11 @@
     "amber": { "color": "#c25a0a", "roughness": 0.12, "metalness": 0 },
     "plate": { "color": "#eef0ea", "roughness": 0.5, "metalness": 0, "pattern": "plate" },
     "roofSign": { "color": "#fff2b0", "roughness": 0.4, "metalness": 0, "pattern": "glow" },
+    "livery": { "color": "#f1f2f0", "roughness": 0.36, "metalness": 0.05 },
+    "doorBadge": { "color": "#f1f2f0", "roughness": 0.36, "metalness": 0.05, "pattern": "badge" },
+    "bootBadge": { "color": "#ffffff", "roughness": 0.38, "metalness": 0.45, "isPainted": true, "pattern": "badge" },
+    "redBeacon": { "color": "#ff1420", "roughness": 0.15, "metalness": 0, "pattern": "beacon" },
+    "blueBeacon": { "color": "#1450ff", "roughness": 0.15, "metalness": 0, "pattern": "beacon" },
     "rubber": { "color": "#1a1a1b", "roughness": 0.88, "metalness": 0, "pattern": "tyre" },
     "alloy": { "color": "#c3c8cc", "roughness": 0.3, "metalness": 0.75 },
     "gunmetal": { "color": "#4a4f55", "roughness": 0.35, "metalness": 0.7 },
@@ -408,6 +414,28 @@
         { "surface": "ink", "at": [0, 1.465, 0.3], "panel": "roofSign", "size": [0.78, 0.03, 0.26] },
         { "surface": "roofSign", "at": [0, 1.555, 0.3], "panel": "roofSign", "size": [0.7, 0.16, 0.2], "topScale": [0.84, 0.45] }
       ]
+    },
+    "patrol": {
+      "base": "sedan",
+      "wheel": { "radius": 0.335, "width": 0.24, "frontZ": -1.36, "rearZ": 1.35, "trackX": 0.79, "style": "turbine" },
+      "livery": [
+        { "on": "hull", "from": "side", "surface": "livery", "shape": [[-0.716, 0.2], [0.943, 0.2], [0.943, 0.62], [1.024, 0.95], [-0.716, 0.9]] },
+        { "on": "cabin", "from": "top", "surface": "livery", "shape": [[-0.74, -0.24], [0.74, -0.24], [0.74, 1.06], [-0.74, 1.06]] }
+      ],
+      "decals": [
+        { "on": "hull", "from": "side", "surface": "doorBadge", "shape": [[-0.5, 0.5], [0.72, 0.5], [0.72, 0.72], [-0.5, 0.72]] },
+        { "on": "hull", "from": "top", "surface": "bootBadge", "shape": [[-0.56, 1.78], [0.56, 1.78], [0.56, 2.08], [-0.56, 2.08]] }
+      ],
+      "boxes": [
+        { "surface": "ink", "at": [0, 1.475, 0.3], "panel": "roofSign", "size": [1.16, 0.05, 0.28] },
+        { "surface": "redBeacon", "at": [-0.33, 1.55, 0.3], "panel": "roofSign", "size": [0.48, 0.11, 0.26], "topScale": [0.94, 0.8] },
+        { "surface": "blueBeacon", "at": [0.33, 1.55, 0.3], "panel": "roofSign", "size": [0.48, 0.11, 0.26], "topScale": [0.94, 0.8] },
+        { "surface": "chrome", "at": [0, 1.54, 0.3], "panel": "roofSign", "size": [0.16, 0.09, 0.22], "topScale": [0.94, 0.8] },
+        { "surface": "trim", "at": [0.3, 0.42, -2.34], "panel": "frontBumper", "size": [0.06, 0.4, 0.08], "mirror": true },
+        { "surface": "trim", "at": [0, 0.58, -2.34], "panel": "frontBumper", "size": [0.9, 0.06, 0.07] }
+      ],
+      "tubes": [{ "surface": "chrome", "from": [0.5, 0.33, 1.95], "to": [0.5, 0.33, 2.29], "radius": 0.045, "mirror": true }],
+      "exhausts": [[0.5, 0.33, 2.31], [-0.5, 0.33, 2.31]]
     },
     "suv": {
       "wheel": { "radius": 0.37, "width": 0.24, "frontZ": -1.36, "rearZ": 1.35, "trackX": 0.8, "style": "plain" },

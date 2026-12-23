@@ -170,6 +170,12 @@
     "rivals": { "0": "Alone" },
     "lapsLabel": "Laps",
     "carLabel": "Car",
+    "hornLabel": "Horn",
+    "horn": {
+      "classic": { "label": "Classic", "detail": "About half the drivers near you move over. A few honk back." },
+      "musical": { "label": "Musical", "detail": "Plays a tune. Drivers move over, and more of them honk back." },
+      "train": { "label": "Train", "detail": "Very loud. Some drivers panic, swerve and crash." }
+    },
     "stats": { "topSpeedKmh": "Top speed", "acceleration": "Acceleration", "grip": "Grip", "massKg": "Weight" },
     "world": {
       "loading": "Buildings and hills are loading. You can press {start} before they're done.",

@@ -3,12 +3,14 @@ import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
 import type { RushRun } from "../../sim/rush-run";
 import type { Point } from "../../geo/projection";
+import type { Trip } from "../../navigation/trip";
 import type { RaceEvent, RaceView, ScoredRaceView } from "../../sim/types";
 import type { SettingsStore } from "../../settings/settings-store";
 import type { StreetGuide } from "../../sim/street-guide";
 import type { City } from "../../world/city";
 import { el, fill } from "../dom";
 import { SettingsPanel } from "../settings-panel";
+import type { Callout } from "./callout-queue";
 import { CalloutBanner, calloutFor } from "./callouts";
 import { ChainPanel } from "./chain-panel";
 import { field } from "./fields";
@@ -30,6 +32,7 @@ type Options = {
   route: Route;
   closedEdges: ReadonlySet<number>;
   guide: StreetGuide;
+  trip: Trip;
   settings: SettingsStore;
   rush?: RushRun;
 } & MenuCallbacks;
@@ -63,7 +66,7 @@ export class RaceHud {
   constructor(root: HTMLElement, options: Options) {
     this.#options = options;
     this.#standing = new StandingPanel(options.route);
-    this.#minimap = new Minimap(options.city, options.route, options.closedEdges, options.guide);
+    this.#minimap = new Minimap(options.city, options.route, options.closedEdges, options.guide, options.trip);
     this.#rush = options.rush && new RushHud(options.rush);
     this.#count.show(false);
     this.#wrongWay.show(false);
@@ -93,7 +96,7 @@ export class RaceHud {
     this.#blade.update(this.#options.guide.street, dt);
     this.#minimap.draw(view, dt, pose);
     this.#updatePointer(view, dt);
-    this.#hints.update(this.usesGamepad, view.phase === "racing", dt);
+    this.#hints.update(view, this.usesGamepad, dt);
     this.#banner.tick(dt);
     this.#gap.tick(dt);
     if (gap !== undefined) this.#gap.show(gap);
@@ -105,6 +108,10 @@ export class RaceHud {
     this.#count.show(view.phase === "countdown");
     const { isGoingWrongWay, courseAlert } = view.player;
     this.#wrongWay.show(view.phase === "racing" && isGoingWrongWay && !courseAlert);
+  }
+
+  announce(callout: Callout): void {
+    this.#banner.show(callout);
   }
 
   setPaused(isPaused: boolean, { style }: Pick<ScoredRaceView, "style">): void {

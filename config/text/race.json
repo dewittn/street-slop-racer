@@ -81,12 +81,15 @@
     "seconds": 1.8,
     "holdSeconds": 1.2
   },
+  "sirenHint": "siren on or off",
   "hints": {
     "keyboard": [
       ["Arrows / WASD", "drive"],
       ["Space", "drift"],
       ["Shift", "boost"],
+      ["H", "horn"],
       ["C", "camera"],
+      ["Tab", "map"],
       ["R", "respawn"],
       ["Esc", "pause"]
     ],
@@ -94,7 +97,9 @@
       ["RT / LT", "gas and brake"],
       ["A / RB", "drift"],
       ["X / B", "boost"],
+      ["LB", "horn"],
       ["Y", "camera"],
+      ["D-pad up", "map"],
       ["Back", "respawn"],
       ["Start", "pause"]
     ]
@@ -102,8 +107,9 @@
   "pause": {
     "title": "Paused",
     "resume": "Resume",
+    "map": "Map",
     "restart": "Restart race",
-    "quit": "Back to map"
+    "quit": "Quit"
   },
   "freeDrive": {
     "restart": "Start over"

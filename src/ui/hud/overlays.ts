@@ -4,18 +4,19 @@ import { el, fill } from "../dom";
 import { formatTime, ordinal } from "./format";
 import { styleSummary } from "./style-summary";
 
-export type MenuCallbacks = { onResume: () => void; onRestart: () => void; onQuit: () => void; restartLabel?: string };
+export type MenuCallbacks = { onResume: () => void; onMap: () => void; onRestart: () => void; onQuit: () => void; restartLabel?: string };
 export type Best = { seconds: number; isNew: boolean };
 export type Outcome = { best?: Best; onReplay?: () => void };
 
 const { pause, results } = text;
 
-export function pauseMenu({ onResume, onRestart, onQuit, restartLabel = pause.restart }: MenuCallbacks, settings: HTMLElement, summary?: HTMLElement | false): HTMLElement {
+export function pauseMenu({ onResume, onMap, onRestart, onQuit, restartLabel = pause.restart }: MenuCallbacks, settings: HTMLElement, summary?: HTMLElement | false): HTMLElement {
   return dialog("hud-pause", pause.title, [
     el("h2", { class: "hud-dialog-title", text: pause.title }),
     ...(summary ? [summary] : []),
     el("div", { class: "hud-actions is-stacked" }, [
       button(pause.resume, onResume, { class: "is-primary", "data-menu-back": "" }),
+      button(pause.map, onMap),
       button(restartLabel, onRestart),
       button(pause.quit, onQuit),
     ]),

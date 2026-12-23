@@ -45,7 +45,9 @@ describe("shaping", () => {
 describe("mapping", () => {
   test("keys become a drive input", () => {
     const input = keyboardDrive(new Set(["KeyW", "ArrowRight", "Space", "ShiftRight"]), 0, 1);
-    expect(input).toEqual({ throttle: 1, brake: 0, steer: 0.8, eBrake: true, boost: true });
+    expect(input).toEqual({ throttle: 1, brake: 0, steer: 0.8, eBrake: true, boost: true, horn: false });
+    expect(keyboardDrive(new Set(["KeyH"]), 0, 1).horn).toBe(true);
+    expect(gamepadDrive(pad([0, 0], { 4: 1 })).horn).toBe(true);
   });
 
   test("pad triggers are analog and either button pulls the e-brake", () => {
@@ -91,6 +93,19 @@ describe("Controls", () => {
     press("KeyM", { repeat: true });
     press("KeyR", { metaKey: true });
     expect(actions).toEqual(["pause"]);
+  });
+
+  test("Tab asks for the map, and keeps its usual job unless the game takes it", () => {
+    const { actions, press, pads, controls } = setup();
+    expect(press("Tab").defaultPrevented).toBe(false);
+    pads.push(pad([0, 0], { 12: 1 }));
+    controls.read(0.1, 1);
+    expect(actions).toEqual(["map", "map"]);
+    const target = Object.assign(new EventTarget(), { navigator: { getGamepads: () => [] } });
+    new Controls(target as unknown as Window, () => true);
+    const event = Object.assign(new Event("keydown", { cancelable: true }), { code: "Tab" });
+    target.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
   });
 
   test("the last device used wins, and unplugging falls back to keys", () => {

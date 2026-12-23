@@ -5,12 +5,13 @@ import { SpatialGrid } from "../geo/spatial-grid";
 import { BarrierSide, type Stand, type Stretch } from "./barrier-side";
 import type { Deck } from "./bridges";
 import { Levels } from "./levels";
+import { railRise, RampWalls } from "./ramp-walls";
 import type { RoadIndex } from "./road-index";
 import { DIRECTION_REACH_M, type RoadEdge, type RoadNetwork } from "./road-network";
 import type { SurfaceContacts } from "./surface-contacts";
 import type { Terrain } from "./terrain";
 
-export type Post = Point & { y: number; foot: number; top: number; isRaised: boolean };
+export type Post = Point & { y: number; foot: number; top: number; rise: number; isRaised: boolean };
 export type Barrier = { posts: Post[]; side: 1 | -1 };
 export type EndWall = { a: Point; b: Point; foot: number; top: number; dirX: number; dirZ: number };
 export type Barriers = { runs: readonly Barrier[]; endWalls: readonly EndWall[] };
@@ -25,16 +26,18 @@ const RAIL_FOOT_M = 0.4;
 const BEND_M = 0.06;
 const MOST_RISE_M = 0.35;
 const SAME_HEIGHT_M = 1;
+const SAME_RISE = 0.08;
 const TOUCHING_M = 0.05;
 
 export function planBarriers({ network, roads, contacts, terrain, decks }: Plan): Barriers {
   const levels = new Levels(terrain, decks);
+  const surroundings = { network, levels, ramps: new RampWalls(network) };
   const runs: Barrier[] = [];
   for (const edge of network.edges) {
     const sampled = edge.isHighway || edge.isBridge ? contacts.of(edge.id) : undefined;
     if (!sampled) continue;
     for (const side of SIDES) {
-      for (const stretch of new BarrierSide(edge, side, sampled, network, levels).stretches()) {
+      for (const stretch of new BarrierSide(edge, side, sampled, surroundings).stretches()) {
         runs.push(barrierAlong(edge, side, stretch, levels));
       }
     }
@@ -50,7 +53,7 @@ function barrierAlong(edge: RoadEdge, side: 1 | -1, { stands }: Stretch, levels:
   return { side, posts: withoutSpares(stands.map((stand) => postAt(edge, side, stand, levels))) };
 }
 
-function postAt(edge: RoadEdge, side: 1 | -1, { s, offset, isUnderRoad }: Stand, levels: Levels): Post {
+function postAt(edge: RoadEdge, side: 1 | -1, { s, offset, rise, isUnderRoad }: Stand, levels: Levels): Post {
   const pose = edge.line.smoothAt(s, DIRECTION_REACH_M);
   const across = (right: number) => ({ x: pose.x - pose.dirZ * right * side, z: pose.z + pose.dirX * right * side });
   const point = across(offset);
@@ -59,8 +62,12 @@ function postAt(edge: RoadEdge, side: 1 | -1, { s, offset, isUnderRoad }: Stand,
   const y = levels.standingOn(edge, s, point);
   const foot = levels.isSolidUnder(edge, s) ? Math.min(y, land, outside[0]) - footingM : y - RAIL_FOOT_M;
   const overLand = Math.min(Math.max(...outside) + overLandM, y + (isUnderRoad ? tallestM : tallestInOpenM));
-  const top = edge.isHighway ? Math.max(y + highwayHeightM, overLand) : y + railHeightM;
-  return { ...point, y, foot, top, isRaised: y - land >= neededAboveM };
+  const isRaised = y - land >= neededAboveM;
+  if (rise < 1) {
+    const share = rise === 0 || isRaised ? Math.max(rise, railRise(edge, y - land)) : rise;
+    return { ...point, y, foot, top: y + (isRaised || rise === 0 ? railHeightM : highwayHeightM) * share, rise: share, isRaised };
+  }
+  return { ...point, y, foot, top: Math.max(y + highwayHeightM, overLand), rise, isRaised };
 }
 
 function withoutSpares(posts: readonly Post[]): Post[] {
@@ -80,7 +87,7 @@ function isStraight(posts: readonly Post[], from: number, to: number): boolean {
   return posts.slice(from + 1, to).every((post) => {
     const { t, distanceSquared } = projectOnSegment(post, a, b);
     const y = a.y + (b.y - a.y) * t;
-    const isAlike = Math.abs(post.foot - a.foot) < MOST_RISE_M && Math.abs(post.top - a.top) < SAME_HEIGHT_M && post.isRaised === a.isRaised;
+    const isAlike = Math.abs(post.rise - a.rise) < SAME_RISE && Math.abs(post.foot - a.foot) < MOST_RISE_M && Math.abs(post.top - a.top) < SAME_HEIGHT_M && post.isRaised === a.isRaised;
     return isAlike && distanceSquared < BEND_M ** 2 && Math.abs(post.y - y) < BEND_M;
   });
 }

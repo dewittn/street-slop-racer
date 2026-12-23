@@ -2,11 +2,13 @@ import settings from "../../config/bridges.json";
 import type { Point } from "../geo/projection";
 import { isApart } from "./carriageways";
 import type { Levels } from "./levels";
+import type { RampWalls } from "./ramp-walls";
 import { DIRECTION_REACH_M, type RoadEdge, type RoadNetwork } from "./road-network";
 import type { Contact, SampledEdge } from "./surface-contacts";
 
-export type Stand = { s: number; offset: number; isUnderRoad: boolean };
+export type Stand = { s: number; offset: number; rise: number; isUnderRoad: boolean };
 export type Stretch = { stands: Stand[]; startsAtNode: boolean; endsAtNode: boolean };
+export type Surroundings = { network: RoadNetwork; levels: Levels; ramps: RampWalls };
 type Side = 1 | -1;
 
 const { sampleM, neededAboveM, sameLevelM, narrowestShare, narrowestM, taper, streetMouthM, streetGapM, mapEdgeM, tallestM } = settings.barriers;
@@ -23,14 +25,16 @@ export class BarrierSide {
   readonly #sampled: SampledEdge;
   readonly #network: RoadNetwork;
   readonly #levels: Levels;
+  readonly #ramps: RampWalls;
   readonly #around: (readonly Contact[] | undefined)[] = [];
 
-  constructor(edge: RoadEdge, side: Side, sampled: SampledEdge, network: RoadNetwork, levels: Levels) {
+  constructor(edge: RoadEdge, side: Side, sampled: SampledEdge, { network, levels, ramps }: Surroundings) {
     this.#edge = edge;
     this.#side = side;
     this.#sampled = sampled;
     this.#network = network;
     this.#levels = levels;
+    this.#ramps = ramps;
   }
 
   stretches(): Stretch[] {
@@ -45,7 +49,7 @@ export class BarrierSide {
     };
     const standAt = (s: number): Stand | undefined => {
       const offset = this.#offsetAt(s) === undefined ? undefined : offsetAt(s);
-      return !offset || offset < narrowestOn(this.#edge) || this.#isOpen(s, offset) ? undefined : { s, offset, isUnderRoad: this.#isUnderRoad(s) };
+      return !offset || offset < narrowestOn(this.#edge) || this.#isOpen(s, offset) ? undefined : { s, offset, rise: this.#ramps.riseAt(this.#edge, s), isUnderRoad: this.#isUnderRoad(s) };
     };
     return this.#collect(count, step, standAt);
   }
@@ -132,7 +136,7 @@ export class BarrierSide {
     const point = { x: pose.x - pose.dirZ * right, z: pose.z + pose.dirX * right };
     const { half, edges } = this.#network;
     if (Math.max(Math.abs(point.x), Math.abs(point.z)) > half - mapEdgeM) return true;
-    if (!edge.isHighway && this.#levels.liftAt(edge, s, point) < neededAboveM) return true;
+    if (this.#ramps.riseAt(edge, s) === 0 && this.#levels.liftAt(edge, s, point) < neededAboveM) return true;
     const heights = [this.#levels.heightOn(edge, s), this.#levels.standingOn(edge, s, point)];
     return this.#contactsAt(s).some((contact) => {
       const other = edges[contact.edge.id];

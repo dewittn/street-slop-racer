@@ -79,6 +79,18 @@ squares use the same path.
 - Wet streets write how wet they are into the picture's alpha channel, as 1 plus the wetness. `WetStreets` then follows the
   mirrored view through the finished picture at half size and blurs it. Things outside the picture can't be mirrored.
 
+## Keeping up
+
+- A 5K screen has 11 times the pixels of a small laptop window. `src/render/race/picture/sharpness.ts` watches the time between
+  frames. When too many are late, the 3D scene is drawn with fewer pixels and stretched to fit. When things have been calm for a
+  while, it tries a sharper level again, and waits longer each time that turns out to be too slow.
+- Text and the minimap are page elements on top of the scene, so they always stay sharp.
+- `RaceRenderer` stretches the scene in the last step of `Picture`. Anything measured in screen pixels must use the size passed
+  to `Picture.resize`, not the size of the canvas.
+- The levels and limits are under `renderer.sharpness` in `config/race-look.json`. One `Sharpness` lives as long as the page, so
+  a restart keeps the level that worked.
+- Measure speed at 5K (2560x1440 at twice the pixels) with nothing else using the graphics chip. Small windows hide problems.
+
 ## Coordinates
 
 - Metres, relative to the centre of the chosen square. `x` is east, `z` is south, `y` is up. This matches Three.js.

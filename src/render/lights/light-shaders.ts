@@ -31,7 +31,7 @@ vec3 lampsAt( vec3 at, vec3 front ) {
 		float edge = 1.0 - gapSquared / ( LAMP_REACH_M * LAMP_REACH_M );
 		if ( edge <= 0.0 || towards.y <= 0.0 ) continue;
 		vec3 ray = towards * inversesqrt( gapSquared + 0.01 );
-		float wide = 1.0 / max( ray.y, 0.2 ) * smoothstep( 0.05, 0.34, ray.y );
+		float wide = 1.0 / max( ray.y, 0.2 ) * smoothstep( 0.0, 0.5, ray.y );
 		float facing = max( dot( front, ray ) * 0.86 + 0.14, 0.0 );
 		total += lampTones[ int( lamp.w ) - 1 ] * ( fract( lamp.w ) * 2.0 * edge * edge * wide * facing * 60.0 / ( gapSquared + 24.0 ) );
 	}

@@ -58,6 +58,25 @@ squares use the same path.
 - To draw something new per chunk, write a `ChunkMaker` (`src/render/world/chunk-mesh.ts`). Its `primers` are tiny meshes that
   make the graphics card prepare each material before the race starts.
 
+## Time of day and city lights
+
+`config/race-look.json` is the afternoon. Sunset and night in `config/times-of-day.json` only name what they change, and
+`moodFor` (`src/render/mood.ts`) merges the two. A misspelt setting name throws an error.
+
+- Every race creates a new `WebGLRenderer`, so all shaders are built again. That's why haze and lights can be written into the
+  shader text, and why `scenery.light()` must run before the renderer prepares the materials. The city itself is reused.
+- `CityLights.illuminate(material)` adds the light of street lamps and the player's headlights to a material. In the afternoon it
+  leaves the shader exactly as it was. It gives each material its own program key, because Three.js would otherwise share one
+  program between materials with different shader changes.
+- Street lamps aren't Three.js lights. `LampGrid` is a texture with one cell per 16 m of ground, and each cell lists the four
+  nearest lamps. The grid repeats every 5 km, which is further than the city is ever drawn. If `reachM` or the lamp spacing in
+  `config/scenery.json` changes so that more than four lamps reach a cell, the furthest ones are dropped and hard edges can show.
+- Lamps give no shadows, and light passes through bridges and walls.
+- Other cars light the road with two flat pools (`BeamPools`) that multiply what's already drawn. Only the player has real beams.
+- Glows (`glow-sprite.ts`) never get smaller than a set angle, so lamps and tail lights can still be seen from far away.
+- Wet streets write how wet they are into the picture's alpha channel, as 1 plus the wetness. `WetStreets` then follows the
+  mirrored view through the finished picture at half size and blurs it. Things outside the picture can't be mirrored.
+
 ## Coordinates
 
 - Metres, relative to the centre of the chosen square. `x` is east, `z` is south, `y` is up. This matches Three.js.
@@ -105,7 +124,7 @@ shortest way.
 
 ## Look
 
-- Late-afternoon sun on real materials. Surfaces have photographic texture and wear, colours stay close to what a camera
+- Late-afternoon sun on real materials, or a warm sunset or a city night if the player picks one. Surfaces have photographic texture and wear, colours stay close to what a camera
   would see, and light, shadow and reflections do the work. Handling and pace stay arcade.
 - The interface borrows from real road signs: Overpass typeface (based on Highway Gothic), guide-sign green, lane
   yellow, and construction orange for closed streets. The signature element is the green street-name blade that shows

@@ -20,7 +20,11 @@ best times are there too.
 
 1. **Find** a place and frame the area you want, up to 10 km (6.2 miles) across.
 2. **Build** a course: set a start, checkpoints and a finish. Erase streets to close them.
-3. **Race**: choose traffic, rivals, a car and a speed.
+3. **Race**: choose a time of day, traffic, rivals, a car and a speed.
+
+**Afternoon** is clear and sunny. At **Sunset** the shadows are long and the first lights come on. At **Night** the streets are
+wet, and you race by street lamps, shop windows and your own headlights. The time of day only changes how things look. Cars
+grip and drive the same.
 
 There are three course types:
 
@@ -86,6 +90,8 @@ Race step.
 | `config/cars.json` | Cars, rivals and their stats |
 | `config/physics.json` | Gravity, grip, drifting, boost, jumps and wrecks |
 | `config/race.json` | Speeds, traffic levels, laps and rivals |
+| `config/times-of-day.json` | Sun, sky, haze and strength of the lights at sunset and at night |
+| `config/city-lights.json` | Lamp colours, how many windows are lit in each kind of building, headlights and wet streets |
 | `config/rivals.json` | How rivals drive, and how far their routes spread out in open races |
 | `config/traffic.json` | How other drivers behave, and how struck cars tumble |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |

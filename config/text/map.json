@@ -116,7 +116,7 @@
     "timeOfDay": {
       "afternoon": { "label": "Afternoon", "detail": "Clear sun. You can see every corner coming." },
       "sunset": { "label": "Sunset", "detail": "Low sun, long shadows, and the first lights coming on." },
-      "night": { "label": "Night", "detail": "Street lamps, lit windows and your own headlights." }
+      "night": { "label": "Night", "detail": "Street lamps, lit windows and wet streets. Your headlights show the way." }
     },
     "trafficLabel": "Traffic",
     "traffic": {

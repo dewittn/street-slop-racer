@@ -8,6 +8,7 @@ export type Span = { edgeId: number; fromS: number; toS: number; heading: Headin
 const WRONG_WAY_FACTOR = 1.4;
 const SERVICE_FACTOR = 1.6;
 const TURN_BACK_COST_M = 600;
+const TURN_COSINE = 0.82;
 
 type Step = { edgeId: number; heading: Heading; cost: number; previous?: Step };
 
@@ -16,6 +17,7 @@ export type PathLimits = {
   leaveHeading?: Heading;
   arriveHeading?: Heading;
   dislike?: (edgeId: number) => number;
+  turnCostM?: number;
 };
 
 export function findPath(network: RoadNetwork, from: Anchor, to: Anchor, limits: PathLimits): Span[] | undefined {
@@ -64,11 +66,18 @@ function stepsAfter(network: RoadNetwork, step: Step, limits: PathLimits): Step[
       const startsHere = (heading === 1 ? candidate.from : candidate.to) === nodeId;
       if (!startsHere) continue;
       const isTurningBack = edgeId === step.edgeId && heading !== step.heading;
-      const cost = step.cost + candidate.line.length * costFactor(candidate, heading) + (isTurningBack ? TURN_BACK_COST_M : 0);
+      const turning = limits.turnCostM && isTurn(edge, step.heading, candidate, heading) ? limits.turnCostM : 0;
+      const cost = step.cost + candidate.line.length * costFactor(candidate, heading) + turning + (isTurningBack ? TURN_BACK_COST_M : 0);
       next.push({ edgeId, heading, cost, previous: step });
     }
   }
   return next;
+}
+
+function isTurn(edge: RoadEdge, heading: Heading, next: RoadEdge, nextHeading: Heading): boolean {
+  const from = edge.line.at(heading === 1 ? edge.line.length : 0);
+  const to = next.line.at(nextHeading === 1 ? 0 : next.line.length);
+  return (from.dirX * to.dirX + from.dirZ * to.dirZ) * heading * nextHeading < TURN_COSINE;
 }
 
 function arrivalStep(network: RoadNetwork, full: Step, previous: Step, to: Anchor, limits: PathLimits): Step {

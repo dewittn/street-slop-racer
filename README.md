@@ -35,8 +35,8 @@ There are three course types:
 
 Miss a checkpoint or leave the route and an orange arrow points the way back. Press R to jump back on course.
 
-The street you're on is at the top of the screen. Signs over the road name the streets you're about to cross, with an arrow if
-you can only turn one way. The faster you go, the further ahead they show. The minimap has the same names.
+The street you're on is at the top of the screen. The streets you're about to cross have their names
+hanging over them, with an arrow if you can only turn one way. The faster you go, the further ahead they show. The minimap has the same names.
 
 There are three speeds, and rivals get the same one as you. In the Comet, **Street** tops out near 125 mph (205 km/h),
 **Fast** near 185 mph (295 km/h) and **Extreme** near 250 mph (400 km/h). The faster ones also accelerate and brake harder,
@@ -71,6 +71,7 @@ A race against the clock that needs no course. Pick an area, then press **Play S
 - You get a real corner to reach, such as Hyde St and Lombard St. Its two streets are on yellow signs at the top of the screen,
   and they turn yellow over the road and on the minimap too. Take any streets you like.
 - Drive through the corner from any side, at any speed. You get more time, points, and the next corner.
+- The next corner is nearly always somewhere ahead of you, so you can keep your speed.
 - Corners get farther apart and the time gets tighter. The run ends when the clock hits zero.
 - Cross a corner flat out for 2 extra seconds and 200 points. Near misses and drifts multiply the points for the next corner, up to
   three times. A wreck loses the multiplier.

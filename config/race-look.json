@@ -75,6 +75,8 @@
     "boostResponse": 4,
     "boostPullBack": 0.14,
     "groundClearance": 0.7,
+    "deckClearance": 0.35,
+    "duckResponse": 12,
     "wallMargin": 0.45,
     "treeMargin": 0.6,
     "wallPullIn": 18,

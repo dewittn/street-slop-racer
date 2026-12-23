@@ -6,6 +6,7 @@ export type DriveInput = {
   steer: number;
   eBrake: boolean;
   boost: boolean;
+  horn: boolean;
 };
 
 export type VehicleState = {
@@ -26,6 +27,7 @@ export type VehicleState = {
   isDrifting: boolean;
   isBraking: boolean;
   isBoosting: boolean;
+  isSounding: boolean;
   boostCharge: number;
   slipstream: number;
   airTime: number;
@@ -124,6 +126,7 @@ export type RaceEvent =
   | { type: "landing"; racerId: number; airTime: number; isPlayer: boolean }
   | { type: "near-miss"; count: number }
   | { type: "horn"; racerId: number }
+  | { type: "honk-back"; carId: number; at: Point & { y: number } }
   | { type: "style-move"; move: StyleMove; points: number; multiplier: number }
   | ChainEndEvent
   | { type: "slingshot"; racerId: number; seconds: number; isPlayer: boolean }

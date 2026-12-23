@@ -1,13 +1,15 @@
+import horns from "../../config/horns.json";
 import settings from "../../config/traffic.json";
 import type { City } from "../world/city";
 import type { Ground } from "../world/ground";
 import type { Obstacle } from "./traffic";
 import type { Lane, Leg } from "./traffic-lanes";
+import type { Reaction } from "./traffic-manners";
 import { Tumble } from "./tumble";
 import type { TrafficCar, TrafficKind } from "./types";
 
 export type Lead = { gap: number; speed: number };
-export type Orders = { leads: readonly Lead[]; stopIn?: number; pace: number; lean: number };
+export type Orders = { leads: readonly Lead[]; stopIn?: number; pace: number; lean: number; sideways?: number; push?: number };
 type Start = { id: number; kind: TrafficKind; paint: string; leg: Leg; s: number; speed: number; lean: number; y: number };
 
 export const CAR_LENGTH_M = 4.6;
@@ -21,6 +23,8 @@ const TURN_SLOWDOWN = 2.6;
 const RESTING_SPEED = 0.5;
 const SETTLED_M = 1;
 const TILT_RESPONSE = 10;
+const SHUFFLE_AS_IF = 4;
+const STANDING_TURN = 0.8;
 const { acceleration, comfortBraking, hardBraking, headwaySeconds, standstillGapM, laneChange } = settings;
 
 export class TrafficDriver implements TrafficCar {
@@ -50,9 +54,14 @@ export class TrafficDriver implements TrafficCar {
   claims: readonly number[] = [];
   destination?: Lane;
   hazard?: Lead;
+  heard = 0;
+  heardAt = -Infinity;
+  isHeeding = false;
+  reaction?: Reaction;
   #acceleration = 0;
   #turnRate = 0;
   #slope = 0;
+  #sideways?: number;
   #shownX = 0;
   #shownZ = 0;
   #tumble?: Tumble;
@@ -97,14 +106,15 @@ export class TrafficDriver implements TrafficCar {
     return Math.abs(this.drift - this.driftTo) > SETTLED_M;
   }
 
-  decide({ leads, stopIn, pace, lean }: Orders, dt: number, ground: Ground): void {
+  decide({ leads, stopIn, pace, lean, sideways, push = acceleration }: Orders, dt: number, ground: Ground): void {
     this.driftTo = lean;
-    let change = this.#freeAcceleration(pace * settings.kinds[this.kind].speedFactor);
+    this.#sideways = sideways;
+    let change = this.#freeAcceleration(pace * settings.kinds[this.kind].speedFactor, push);
     for (const lead of leads) change = Math.min(change, this.#followAcceleration(lead));
     if (stopIn !== undefined) change = Math.min(change, this.#followAcceleration({ gap: stopIn, speed: 0 }));
     this.#acceleration = Math.max(-hardBraking, change);
     this.isBraking = this.#acceleration < -0.8 || (this.speed < RESTING_SPEED && this.#acceleration <= 0.1);
-    if (this.speed > 0 || this.#turnRate !== 0) this.#takePose(ground, dt);
+    if (this.speed > 0 || this.#turnRate !== 0 || this.#isShuffling) this.#takePose(ground, dt);
   }
 
   coast(dt: number, ground: Ground): void {
@@ -142,11 +152,15 @@ export class TrafficDriver implements TrafficCar {
     this.speed = Math.hypot(this.vx, this.vz);
   }
 
-  #freeAcceleration(pace: number): number {
+  get #isShuffling(): boolean {
+    return this.#sideways !== undefined && this.drift !== this.driftTo;
+  }
+
+  #freeAcceleration(pace: number, push: number): number {
     const toTurn = Math.max(0, this.leg.stopS - this.s);
     const target = Math.min(pace, Math.sqrt(this.leg.turnSpeed ** 2 + 2 * TURN_SLOWDOWN * toTurn));
     if (this.speed > target) return Math.max(-comfortBraking, (target - this.speed) * 2);
-    return acceleration * (1 - (this.speed / target) ** 4);
+    return push * (1 - (this.speed / target) ** 4);
   }
 
   #followAcceleration({ gap, speed }: Lead): number {
@@ -163,11 +177,11 @@ export class TrafficDriver implements TrafficCar {
     const slide = this.#slideFor(dt);
     this.drift += slide * dt;
     const along = Math.atan2(front.x - back.x, -(front.z - back.z));
-    const heading = along + Math.atan2(slide, Math.max(1, this.speed));
+    const heading = along + Math.atan2(slide, Math.max(this.#sideways === undefined ? 1 : SHUFFLE_AS_IF, this.speed));
     const isRolling = dt > 0 && this.speed > 0;
     const turn = heading - this.heading;
     this.#turnRate = isRolling ? Math.atan2(Math.sin(turn), Math.cos(turn)) / dt : 0;
-    if (!isRolling) this.heading = heading;
+    if (!isRolling) this.heading += dt > 0 ? limit(Math.atan2(Math.sin(turn), Math.cos(turn)), STANDING_TURN * dt) : turn;
     this.yawRate = 0;
     this.#setVelocity();
     this.#show(pose.x + Math.cos(along) * this.drift, pose.z + Math.sin(along) * this.drift);
@@ -177,7 +191,8 @@ export class TrafficDriver implements TrafficCar {
   #slideFor(dt: number): number {
     const missing = this.driftTo - this.drift;
     if (dt === 0 || missing === 0) return 0;
-    const quickest = Math.min(laneChange.sidewaysSpeed, this.speed * laneChange.sidewaysShare);
+    const { sidewaysSpeed, sidewaysShare } = laneChange;
+    const quickest = Math.min(this.#sideways ?? sidewaysSpeed, this.speed * sidewaysShare + (this.#sideways === undefined ? 0 : horns.makeWay.shuffleSpeed));
     return Math.sign(missing) * Math.min(quickest, Math.abs(missing) / dt);
   }
 
@@ -202,4 +217,8 @@ export class TrafficDriver implements TrafficCar {
     this.#shownX = x;
     this.#shownZ = z;
   }
+}
+
+function limit(value: number, most: number): number {
+  return Math.min(most, Math.max(-most, value));
 }

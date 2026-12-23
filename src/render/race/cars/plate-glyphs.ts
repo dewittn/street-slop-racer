@@ -2,6 +2,7 @@ import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 
 const GLYPHS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+export const GLYPH_COUNT = GLYPHS.length;
 const WIDTH_PX = 48;
 const HEIGHT_PX = 72;
 
@@ -22,4 +23,12 @@ export function createPlateGlyphs(): THREE.Texture {
   const texture = new THREE.CanvasTexture(canvas);
   texture.anisotropy = 4;
   return texture;
+}
+
+export function glyphNumbers(word: string): number[] {
+  return [...word].map((letter) => {
+    const index = GLYPHS.indexOf(letter);
+    if (index < 0) throw new Error(`"${letter}" isn't one of the letters painted on cars.`);
+    return index;
+  });
 }

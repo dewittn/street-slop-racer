@@ -1,5 +1,7 @@
+import bodies from "../../../../config/car-bodies.json";
 import { SOUND_COLOR } from "../picture/fullscreen";
 import { DAMAGE_INPUTS, HARM, HURT_DRESSING } from "./damage-shaders";
+import { GLYPH_COUNT, glyphNumbers } from "./plate-glyphs";
 
 export const VERTEX_INPUTS = `
 attribute vec4 finish;
@@ -59,6 +61,7 @@ uniform vec4 grime;
 uniform vec3 grimeColor;
 uniform float flake;
 uniform sampler2D glyphs;
+uniform vec2 beacon;
 
 struct Dressing { vec3 color; float roughness; float metalness; float coat; vec3 glow; };
 
@@ -163,6 +166,28 @@ void dressTyre( inout Dressing d ) {
   d.color = mix( d.color, grimeColor, 0.12 + 0.12 * tread );
 }`;
 
+const BADGE_GLYPHS = glyphNumbers(bodies.badge);
+const BADGE_LENGTH = BADGE_GLYPHS.length.toFixed(1);
+
+const BADGE = `
+const float BADGE[ ${BADGE_GLYPHS.length} ] = float[ ${BADGE_GLYPHS.length} ]( ${BADGE_GLYPHS.map((glyph) => glyph.toFixed(1)).join(", ")} );
+void dressBadge( inout Dressing d ) {
+  vec2 way = vBody.z > 1.2 ? vec2( 1.0, - 1.0 ) : vec2( vBody.x > 0.0 ? - 1.0 : 1.0, 1.0 );
+  vec2 place = ( vDetail.xy * way / vDetail.zw * 0.5 + 0.5 ) * vec2( ${BADGE_LENGTH}, 1.0 );
+  float index = clamp( floor( place.x ), 0.0, ${BADGE_LENGTH} - 1.0 );
+  vec2 toAtlas = vec2( 1.0 / ${GLYPH_COUNT.toFixed(1)}, 1.0 );
+  vec2 spot = vec2( BADGE[ int( index ) ] + place.x - index, place.y ) * toAtlas;
+  float ink = textureGrad( glyphs, spot, dFdx( place ) * toAtlas, dFdy( place ) * toAtlas ).r;
+  d.color = mix( d.color, vec3( d.color.g > 0.3 ? 0.02 : 0.85 ), ink );
+}
+
+void dressBeacon( inout Dressing d ) {
+  float power = vBody.x < 0.0 ? beacon.x : beacon.y;
+  d.glow = d.color * power;
+  d.color *= 0.35;
+  d.coat = 1.0;
+}`;
+
 const GLASS = `
 float seatAt( vec3 from, vec3 ray, float z, float reach ) {
   float along = ( z - from.z ) / ray.z;
@@ -207,10 +232,12 @@ Dressing dressSurface( vec3 color ) {
   else if ( isPattern( 5.0 ) ) dressGlass( d );
   else if ( isPattern( 6.0 ) ) dressTyre( d );
   else if ( isPattern( 7.0 ) ) d.glow = color * headGlow.x;
+  else if ( isPattern( 8.0 ) ) dressBadge( d );
+  else if ( isPattern( 9.0 ) ) dressBeacon( d );
   return d;
 }`;
 
-export const FRAGMENT_INPUTS = [HELPERS, PAINT, LAMPS, FITTINGS, GLASS, DRESS, HARM, HURT_DRESSING, "void main() {"].join("\n");
+export const FRAGMENT_INPUTS = [HELPERS, PAINT, LAMPS, FITTINGS, BADGE, GLASS, DRESS, HARM, HURT_DRESSING, "void main() {"].join("\n");
 
 export const FRAGMENT_COLOR = `
 #include <color_fragment>

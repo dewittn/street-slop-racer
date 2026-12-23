@@ -2,12 +2,12 @@ import * as THREE from "three";
 import bodies from "../../../../config/car-bodies.json";
 
 export type SurfaceName = keyof typeof bodies.surfaces;
-export type Pattern = "none" | "head" | "tail" | "plate" | "grille" | "glass" | "tyre" | "glow";
+export type Pattern = "none" | "head" | "tail" | "plate" | "grille" | "glass" | "tyre" | "glow" | "badge" | "beacon";
 export type Surface = { color: THREE.Color; isPainted: boolean; roughness: number; metalness: number; pattern: Pattern };
 
 type SurfaceSpec = { color: string; roughness: number; metalness: number; isPainted?: boolean; pattern?: string };
 
-const PATTERN_CODES: Record<Pattern, number> = { none: 0, head: 1, tail: 2, plate: 3, grille: 4, glass: 5, tyre: 6, glow: 7 };
+const PATTERN_CODES: Record<Pattern, number> = { none: 0, head: 1, tail: 2, plate: 3, grille: 4, glass: 5, tyre: 6, glow: 7, badge: 8, beacon: 9 };
 
 const surfaces = new Map<SurfaceName, Surface>(
   Object.entries(bodies.surfaces as Record<string, SurfaceSpec>).map(([name, spec]) => [

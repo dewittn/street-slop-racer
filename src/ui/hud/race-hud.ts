@@ -96,7 +96,7 @@ export class RaceHud {
     this.#blade.update(this.#options.guide.street, dt);
     this.#minimap.draw(view, dt, pose);
     this.#updatePointer(view, dt);
-    this.#hints.update(this.usesGamepad, view.phase === "racing", dt);
+    this.#hints.update(view, this.usesGamepad, dt);
     this.#banner.tick(dt);
     this.#gap.tick(dt);
     if (gap !== undefined) this.#gap.show(gap);

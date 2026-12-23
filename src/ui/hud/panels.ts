@@ -1,6 +1,7 @@
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
 import { speedIn, type Units } from "../../settings/units";
+import { findCar } from "../../sim/cars";
 import type { Racer, RaceView } from "../../sim/types";
 import { el, fill } from "../dom";
 import { field, type Field } from "./fields";
@@ -110,16 +111,17 @@ export class Hints {
   #device: "keyboard" | "gamepad" | undefined;
   #seconds = 0;
 
-  update(usesGamepad: boolean, isRacing: boolean, dt: number): void {
-    if (isRacing) this.#seconds += dt;
+  update({ phase, player }: RaceView, usesGamepad: boolean, dt: number): void {
+    if (phase === "racing") this.#seconds += dt;
     const isShown = this.#seconds < settings.hintSeconds;
     if (this.element.hidden === isShown) this.element.hidden = !isShown;
     const device = usesGamepad ? "gamepad" : "keyboard";
     if (!isShown || device === this.#device) return;
     this.#device = device;
+    const { hasSiren } = findCar(player.carId);
     this.element.replaceChildren(
       ...text.hints[device].map(([key, action]) =>
-        el("span", { class: "hud-hint" }, [el("kbd", { text: key }), el("span", { text: action })]),
+        el("span", { class: "hud-hint" }, [el("kbd", { text: key }), el("span", { text: hasSiren && action === "horn" ? text.sirenHint : action })]),
       ),
     );
   }

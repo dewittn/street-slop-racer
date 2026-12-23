@@ -45,7 +45,9 @@ describe("shaping", () => {
 describe("mapping", () => {
   test("keys become a drive input", () => {
     const input = keyboardDrive(new Set(["KeyW", "ArrowRight", "Space", "ShiftRight"]), 0, 1);
-    expect(input).toEqual({ throttle: 1, brake: 0, steer: 0.8, eBrake: true, boost: true });
+    expect(input).toEqual({ throttle: 1, brake: 0, steer: 0.8, eBrake: true, boost: true, horn: false });
+    expect(keyboardDrive(new Set(["KeyH"]), 0, 1).horn).toBe(true);
+    expect(gamepadDrive(pad([0, 0], { 4: 1 })).horn).toBe(true);
   });
 
   test("pad triggers are analog and either button pulls the e-brake", () => {

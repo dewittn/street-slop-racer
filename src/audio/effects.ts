@@ -1,11 +1,12 @@
 import audio from "../../config/audio.json";
-import type { RaceEvent } from "../sim/types";
+import type { RaceEvent, VehicleState } from "../sim/types";
 import { filterNode } from "./nodes";
 
 type Tone = { hz: number; seconds: number; delay?: number; level?: number; type?: OscillatorType; slideTo?: number };
 type Burst = { hz: number; seconds: number; level: number; type?: BiquadFilterType; slideTo?: number; q?: number };
 
-const { effects } = audio;
+const { effects, honkBack } = audio;
+const GOLDEN_SHARE = 0.618034;
 const ATTACK_S = 0.008;
 const SILENT = 0.0001;
 
@@ -21,7 +22,7 @@ export class Effects {
     this.#bus = bus;
   }
 
-  play(event: RaceEvent): void {
+  play(event: RaceEvent, listener: VehicleState): void {
     switch (event.type) {
       case "count":
         return this.#tone({ hz: 440, seconds: 0.18, type: "square", level: 0.25 });
@@ -43,6 +44,8 @@ export class Effects {
         return this.#burst({ hz: 500, slideTo: 2600, seconds: 0.32, level: 0.5, type: "bandpass", q: 2.5 });
       case "horn":
         return this.#horn();
+      case "honk-back":
+        return this.#honkBack(event.carId, Math.hypot(event.at.x - listener.x, event.at.z - listener.z));
       case "style-move":
         return this.#tone({ hz: 560 * 2 ** (event.multiplier / 8), seconds: 0.12, level: 0.16, type: "triangle" });
       case "chain-end":
@@ -81,6 +84,13 @@ export class Effects {
 
   #horn(): void {
     for (const delay of [0, 0.2]) for (const hz of [370, 466]) this.#tone({ hz, seconds: 0.15, delay, level: 0.22, type: "sawtooth" });
+  }
+
+  #honkBack(carId: number, metres: number): void {
+    const own = (carId * GOLDEN_SHARE) % 1;
+    const hz = honkBack.lowestHz + honkBack.spreadHz * own;
+    const level = honkBack.level / (1 + metres / honkBack.halfVolumeM);
+    for (const note of [hz, hz * honkBack.interval]) this.#tone({ hz: note, seconds: 0.2 + own * 0.35, delay: 0.25 + own * 0.5, level, type: "sawtooth" });
   }
 
   #takedown(): void {

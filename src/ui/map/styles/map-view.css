@@ -74,6 +74,18 @@
     fill: #fff6cf;
   }
 
+  .car-icon__doors {
+    fill: #f1f2f0;
+  }
+
+  .car-icon__red-beacon {
+    fill: #e0182a;
+  }
+
+  .car-icon__blue-beacon {
+    fill: #1f5cff;
+  }
+
   .area-frame {
     position: absolute;
     z-index: 1;

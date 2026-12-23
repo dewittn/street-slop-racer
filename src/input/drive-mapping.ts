@@ -37,6 +37,7 @@ export function keyboardDrive(keys: ReadonlySet<string>, steer: number, dt: numb
     steer: rampSteer(steer, target, dt, sensitivity),
     eBrake: isHeld("eBrake"),
     boost: isHeld("boost"),
+    horn: isHeld("horn"),
   };
 }
 
@@ -51,6 +52,7 @@ export function gamepadDrive(pad: PadState, sensitivity = 1): DriveInput {
     steer: Math.min(furthestLock, Math.max(-furthestLock, stick)),
     eBrake: isPressed(gamepad.drive.eBrake),
     boost: isPressed(gamepad.drive.boost),
+    horn: isPressed(gamepad.drive.horn),
   };
 }
 

@@ -64,6 +64,11 @@ export class LooseParts {
     return this.#pool.reduce((total, { batch }) => total + (batch ? 1 : 0), 0);
   }
 
+  clear(): void {
+    for (const item of this.#pool) item.batch = undefined;
+    this.scrapeCount = 0;
+  }
+
   throwPanel(launch: Launch, { center, half }: CarPart): void {
     const item = this.#take(launch);
     item.isWheel = false;

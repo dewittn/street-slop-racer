@@ -5,6 +5,7 @@ import { formatTime, ordinal } from "./format";
 
 export type MenuCallbacks = { onResume: () => void; onRestart: () => void; onQuit: () => void };
 export type Best = { seconds: number; isNew: boolean };
+export type Outcome = { best?: Best; onReplay?: () => void };
 
 const { pause, results } = text;
 
@@ -24,7 +25,7 @@ export function standings(racers: readonly Racer[]): Racer[] {
   return [...racers].sort((a, b) => a.place - b.place);
 }
 
-export function resultsScreen(view: RaceView, callbacks: MenuCallbacks, best?: Best): HTMLElement {
+export function resultsScreen(view: RaceView, callbacks: MenuCallbacks, { best, onReplay }: Outcome = {}): HTMLElement {
   const { player, racers } = view;
   const title = racers.length > 1 ? fill(results.placed, { place: ordinal(player.place) }) : results.solo;
   const time = formatTime(player.finishTime ?? view.time);
@@ -36,6 +37,7 @@ export function resultsScreen(view: RaceView, callbacks: MenuCallbacks, best?: B
     ...(hasLaps ? [lapList(player.lapTimes)] : []),
     el("div", { class: "hud-actions" }, [
       button(results.restart, callbacks.onRestart, { class: "is-primary" }),
+      ...(onReplay ? [button(results.replay, onReplay)] : []),
       button(results.quit, callbacks.onQuit, { "data-menu-back": "" }),
     ]),
   ]);

@@ -25,7 +25,8 @@ type Subject = { city: City; route: Route; scenery: SceneryView; race: RaceView;
 
 export class RaceRenderer {
   readonly #canvas: HTMLCanvasElement;
-  readonly #race: RaceView;
+  #race: RaceView;
+  #guestCamera?: THREE.PerspectiveCamera;
   readonly #scenery: SceneryView;
   readonly #renderer: THREE.WebGLRenderer;
   readonly #scene = new THREE.Scene();
@@ -76,18 +77,42 @@ export class RaceRenderer {
   frame(dt: number, events: readonly RaceEvent[], ghost?: GhostPose): void {
     const { player } = this.#race;
     const { vehicle } = player;
-    const { camera } = this.#cameraRig;
+    const camera = this.#camera;
     this.#fleet.update(this.#race, events, camera.position, dt);
-    this.#cameraRig.react(events, vehicle);
-    this.#cameraRig.update(player, this.#fleet.rigFor(player), dt);
+    if (!this.#guestCamera) {
+      this.#cameraRig.react(events, vehicle);
+      this.#cameraRig.update(player, this.#fleet.rigFor(player), dt);
+    }
     this.#ghost?.update(ghost, vehicle, camera.position, dt);
     this.#effects.update(this.#race, events, this.#fleet, camera, dt);
-    this.#speedLines.update(vehicle.isBoosting, camera.aspect, dt);
+    this.#speedLines.update(vehicle.isBoosting && !this.#guestCamera, camera.aspect, dt);
     this.#furniture.update(this.#race, dt);
     this.#scenery.update(this.#race, dt);
     this.#sky.light(this.#scene, this.#renderer);
     this.#picture.draw(this.#renderer, this.#scene, camera);
     this.#surroundings.look(vehicle.x, vehicle.y, vehicle.z);
+  }
+
+  perform(race: RaceView, guestCamera?: THREE.PerspectiveCamera): void {
+    this.#race = race;
+    this.#guestCamera = guestCamera;
+    this.#furniture.showHints(!guestCamera);
+    this.clear();
+    this.resize();
+  }
+
+  clear(): void {
+    this.#fleet.clear();
+    this.#effects.clear();
+  }
+
+  settle(seconds: number): void {
+    this.#scenery.update(this.#race, seconds);
+  }
+
+  rehearse(dt: number, events: readonly RaceEvent[]): void {
+    this.#fleet.update(this.#race, events, this.#camera.position, dt);
+    this.#effects.update(this.#race, events, this.#fleet, this.#camera, dt);
   }
 
   cycleCamera(): void {
@@ -100,8 +125,12 @@ export class RaceRenderer {
     this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, look.renderer.maxPixelRatio));
     this.#renderer.setSize(clientWidth, clientHeight, false);
     this.#picture.resize(this.#canvas.width, this.#canvas.height);
-    this.#cameraRig.camera.aspect = clientWidth / clientHeight;
-    this.#cameraRig.camera.updateProjectionMatrix();
+    this.#camera.aspect = clientWidth / clientHeight;
+    this.#camera.updateProjectionMatrix();
+  }
+
+  get #camera(): THREE.PerspectiveCamera {
+    return this.#guestCamera ?? this.#cameraRig.camera;
   }
 
   dispose(): void {

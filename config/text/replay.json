@@ -1,0 +1,30 @@
+{
+  "title": "Replay",
+  "filming": "Rolling the tape",
+  "failed": "This replay couldn't be made.",
+  "controls": "Replay controls",
+  "timeline": "Position in the replay",
+  "speed": "{speed}x",
+  "actions": {
+    "back": "Back {seconds} s",
+    "pause": "Pause",
+    "play": "Play",
+    "ahead": "Ahead {seconds} s",
+    "slower": "Slower",
+    "faster": "Faster",
+    "camera": "Next camera",
+    "leave": "Leave"
+  },
+  "keys": {
+    "keyboard": { "back": "←", "pause": "Space", "ahead": "→", "slower": "↓", "faster": "↑", "camera": "C", "leave": "Esc" },
+    "gamepad": { "back": "LB", "pause": "A", "ahead": "RB", "slower": "LT", "faster": "RT", "camera": "Y", "leave": "B" }
+  },
+  "cameras": {
+    "tv": "TV",
+    "trackside": "Trackside",
+    "chase": "Low chase",
+    "lead": "Lead car",
+    "helicopter": "Helicopter",
+    "closeup": "Close-up"
+  }
+}

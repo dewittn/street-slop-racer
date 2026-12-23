@@ -49,6 +49,10 @@ that run drives with you. At every checkpoint, or every few blocks in an open ra
 behind (orange) you are. You can hide the ghost under **Settings**. A best time from before there were ghosts has none, so your next
 finished run becomes the ghost until you beat it.
 
+After the finish, **Watch replay** shows the whole race again, filmed like a TV broadcast: from the roadside, low behind or ahead
+of the car, from a helicopter and from beside a wheel. The marks on its timeline are crashes (orange), jumps (blue) and drifts
+(green). Click the timeline to go there.
+
 The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on its size
 and on how busy the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.
 Courses and best times are saved in your browser.
@@ -65,6 +69,16 @@ Courses and best times are saved in your browser.
 | Back to the course | R | Back |
 | Pause | Esc or P | Start |
 | Mute | M | |
+
+In a replay:
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Pause or play | Space or P | A or Start |
+| Back or ahead 10 seconds | Left and right arrows | LB and RB |
+| Slower or faster | Down and up arrows | LT and RT |
+| Next camera | C | Y |
+| Leave | Esc | B |
 
 To drift, turn in and pull the e-brake above about 15 mph (25 km/h). A tap loosens the tail and a hold swings it out. Steer
 the other way to catch it. Drifts, near misses and jumps fill the boost meter.
@@ -94,6 +108,7 @@ Race step.
 | `config/rivals.json` | How rivals drive, and how far their routes spread out in open races |
 | `config/traffic.json` | How other drivers behave, and how struck cars tumble |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
+| `config/replay.json` | Replay speeds, which moments count as highlights, how long shots last and where the cameras stand |
 | `config/ghost.json` | How the ghost looks, how long runs may be and how often the gap shows |
 | `config/minimap.json` | Size and reach of the minimap, and its street signs |
 | `config/street-names.json` | How street names are shortened on the maps |

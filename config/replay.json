@@ -1,0 +1,64 @@
+{
+  "tape": { "longestSeconds": 1800, "afterFinishSeconds": 3.5 },
+  "film": { "stepsPerFrame": 2, "fullRateSeconds": 300, "leadInSeconds": 1.6 },
+  "playback": { "speeds": [0.1, 0.25, 0.5, 1, 2, 4], "skipSeconds": 10, "warmUpSeconds": 7, "warmUpStep": 0.04, "refillBeyondM": 700, "idleSeconds": 3, "sliceMs": 24 },
+  "highlights": {
+    "wreck": { "before": 1.7, "after": 1.7, "weight": 6 },
+    "smash": { "before": 1.3, "after": 1.4, "weight": 4, "minSeverity": 0.45 },
+    "rivalWreck": { "before": 1, "after": 1.5, "weight": 3, "withinM": 45 },
+    "jump": { "before": 0.7, "after": 0.8, "weight": 5, "minAirSeconds": 0.5 },
+    "drift": { "before": 0.4, "after": 0.4, "weight": 3, "minSeconds": 0.7 },
+    "start": { "before": 0, "after": 2.6, "weight": 4 },
+    "finish": { "before": 2.4, "after": 1.6, "weight": 7 }
+  },
+  "cutting": { "shortest": 2.6, "longest": 8, "blockedSeconds": 0.3, "sampleSeconds": 0.15, "runUpSeconds": 0.7, "runUpWeight": 0.35 },
+  "shots": {
+    "trackside": { "seconds": 5, "viewM": 230 },
+    "chase": { "seconds": 5 },
+    "lead": { "seconds": 4.2 },
+    "helicopter": { "seconds": 5.5 },
+    "closeup": { "seconds": 3.6 }
+  },
+  "taste": {
+    "plain": { "trackside": 4.4, "chase": 3, "lead": 3.4, "helicopter": 3.6, "closeup": 3.8 },
+    "wreck": { "trackside": 8, "chase": 4, "lead": 1, "helicopter": 4, "closeup": 0 },
+    "smash": { "trackside": 6.5, "chase": 4.2, "lead": 1.5, "helicopter": 4, "closeup": 2 },
+    "rivalWreck": { "trackside": 5.5, "chase": 4.5, "lead": 1.5, "helicopter": 5, "closeup": 1 },
+    "jump": { "trackside": 7.5, "chase": 3.6, "lead": 5, "helicopter": 1.5, "closeup": 2.6 },
+    "drift": { "trackside": 6, "chase": 3.8, "lead": 3.8, "helicopter": 5, "closeup": 4.4 },
+    "start": { "trackside": 5, "chase": 2.5, "lead": 5, "helicopter": 5.5, "closeup": 2 },
+    "finish": { "trackside": 7, "chase": 2.5, "lead": 3.6, "helicopter": 5, "closeup": 1 },
+    "fatigue": [2.6, 1.5, 0.9, 0.5],
+    "blocked": 14,
+    "crowded": 9
+  },
+  "trackside": {
+    "moments": [0.35, 0.5, 0.65],
+    "offsets": [4.5, 6.5, 9, 13, 18],
+    "aroundHighlight": [0, -0.3, 0.3],
+    "offsetPerSpeed": 0.1,
+    "heights": [0.9, 1.9, 3.6],
+    "wallGapM": 1.4,
+    "carGapM": 2.6,
+    "treeGapM": 1.2,
+    "farM": 130,
+    "fov": [7, 50],
+    "frameM": 7.5,
+    "sway": 0.0035
+  },
+  "chase": { "heights": [0.75, 2.1], "distance": 4.7, "distancePerSpeed": 0.018, "aimHeight": 0.75, "aimAheadM": 2.5, "fov": 58, "carGapM": 2.2 },
+  "lead": { "heights": [0.7, 1.7], "distance": 6.4, "distancePerSpeed": 0.03, "aimHeight": 0.65, "fov": 46, "carGapM": 2.6 },
+  "helicopter": { "heights": [19, 27, 38], "distance": 24, "sweep": [-0.55, 0.55], "aimAheadM": 6, "fov": 40, "closeFrameM": 17, "closestFov": 20, "smoothSeconds": 1.6, "wallGapM": 3 },
+  "closeup": {
+    "mounts": [
+      { "at": [1.5, 0.5, 2.3], "aim": [0.5, 0.52, -2.5] },
+      { "at": [-1.5, 0.5, 2.3], "aim": [-0.5, 0.52, -2.5] },
+      { "at": [1.5, 0.75, -2.6], "aim": [0.35, 0.62, 0.6] },
+      { "at": [-1.5, 0.75, -2.6], "aim": [-0.35, 0.62, 0.6] }
+    ],
+    "fov": 62,
+    "wallGapM": 0.8,
+    "carGapM": 1.6
+  },
+  "sight": { "stepM": 6, "crown": { "y": 5, "radiusM": 2.2, "halfHeightM": 2.5 }, "trunkRadiusM": 0.3, "carHeightM": 0.55, "otherCar": { "radiusM": 1.3, "heightM": 1.5 }, "groundGapM": 0.15 }
+}

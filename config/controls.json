@@ -35,6 +35,18 @@
     },
     "rumble": { "weakRatio": 0.6 }
   },
+  "replay": {
+    "keyboard": {
+      "pause": ["Space", "KeyP"],
+      "back": ["ArrowLeft", "KeyA"],
+      "ahead": ["ArrowRight", "KeyD"],
+      "slower": ["ArrowDown", "KeyS"],
+      "faster": ["ArrowUp", "KeyW"],
+      "camera": ["KeyC"],
+      "leave": ["Escape"]
+    },
+    "gamepad": { "pause": [0, 9], "back": [14, 4], "ahead": [15, 5], "slower": [13, 6], "faster": [12, 7], "camera": [3], "leave": [1] }
+  },
   "menu": {
     "confirm": [0],
     "back": [1],

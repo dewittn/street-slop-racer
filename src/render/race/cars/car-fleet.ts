@@ -98,6 +98,12 @@ export class CarFleet {
     this.#shadows.commit();
   }
 
+  clear(): void {
+    for (const rig of this.#racerRigs.values()) rig.damage.repair();
+    this.#trafficRigs.clear();
+    this.#yard.loose.clear();
+  }
+
   dispose(): void {
     for (const batch of this.#bodies.values()) batch.dispose();
     for (const batch of this.#wheels.values()) batch.dispose();

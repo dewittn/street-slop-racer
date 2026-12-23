@@ -107,6 +107,27 @@ half of the browser's storage free. One ghost is kept for each course, rule, tra
 - The gap compares times at the same checkpoint. Open races without checkpoints compare times at the same distance left, because
   the two runs may be on different streets.
 
+## Replays
+
+The race runs in fixed steps from seeded randomness, so the same inputs give exactly the same race. `RaceTape` therefore only
+records each frame's inputs, step count, wall-crash setting and jumps back to the course: about 21 bytes a frame, with no other work
+during the race. `tests/replay/race-tape.test.ts` proves that a re-run matches to the last digit.
+
+1. **Watch replay** makes a second `Race` and runs the tape through it, at over 100 times normal speed, in slices that leave the
+   page responsive. `FilmMaker` stores where every car was, 60 times a second, in a `Film`.
+2. `FilmView` is a `RaceView` at any moment of the film. The renderer and the audio can't tell it from a live race, so smoke, sparks,
+   damage and sounds come for free, and playback can jump anywhere.
+3. `findHighlights` lists crashes, jumps and drifts. `Director` splits the film into shots around them. For each it tries several
+   cameras, and `ShotJudge` marks them down when a building, tree, hill, bridge deck or other car hides the player's car.
+4. `poseFor` turns a shot and a time into a camera, with no memory of earlier frames.
+
+- Anything in `src/sim` that isn't seeded, or that depends on the clock or on how often the screen refreshes, breaks replays. The
+  tape test fails when that happens.
+- The replay uses the race's own renderer and canvas, so leaving it and restarting cost no more than before. Effects that build up
+  over time have a `clear()`. After a jump, the last few seconds are run through them unseen, so skid marks, smoke and damage are
+  there.
+- The film exists only while the replay is open.
+
 ## Rules for the code
 
 - No comments. ESLint enforces this. Name things so they aren't needed, and put quirks in `docs/`.

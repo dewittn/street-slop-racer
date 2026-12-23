@@ -1,0 +1,108 @@
+import physics from "../../config/physics.json";
+import settings from "../../config/replay.json";
+import type { Race } from "../sim/race";
+import type { DriveInput, RaceEvent } from "../sim/types";
+
+const { stepSeconds } = physics;
+const { longestSeconds, afterFinishSeconds } = settings.tape;
+const FIRST_CAPACITY = 4096;
+const FLAG = { eBrake: 1, boost: 2, canWreck: 4, respawn: 8 } as const;
+
+type Reels = { dts: Float64Array; steps: Uint8Array; flags: Uint8Array; pedals: Float32Array };
+
+export type TapedFrame = { dt: number; steps: number; input: DriveInput; canWreck: boolean; hasRespawned: boolean };
+
+export class RaceTape {
+  readonly isDemo: boolean;
+  steps = 0;
+  length = 0;
+  isCutShort = false;
+  #reels: Reels = emptyReels(FIRST_CAPACITY);
+  #respawns = false;
+  #finishedFor = 0;
+
+  constructor(isDemo = false) {
+    this.isDemo = isDemo;
+  }
+
+  get seconds(): number {
+    return this.steps * stepSeconds;
+  }
+
+  drive(race: Race, dt: number, wanted: DriveInput): RaceEvent[] {
+    const input = this.isDemo ? race.demoInput(dt) : wanted;
+    const exact = { ...input, throttle: Math.fround(input.throttle), brake: Math.fround(input.brake), steer: Math.fround(input.steer) };
+    const before = race.worldTime;
+    const events = race.update(dt, exact);
+    this.#record(dt, Math.round((race.worldTime - before) / stepSeconds), exact, race);
+    return events;
+  }
+
+  respawn(race: Race): void {
+    race.respawnPlayer();
+    this.#respawns = true;
+  }
+
+  frameAt(index: number): TapedFrame {
+    const { dts, steps, flags, pedals } = this.#reels;
+    const [throttle, brake, steer] = pedals.subarray(index * 3, index * 3 + 3);
+    const has = (flag: number) => (flags[index] & flag) !== 0;
+    const input = { throttle, brake, steer, eBrake: has(FLAG.eBrake), boost: has(FLAG.boost) };
+    return { dt: dts[index], steps: steps[index], input, canWreck: has(FLAG.canWreck), hasRespawned: has(FLAG.respawn) };
+  }
+
+  #record(dt: number, steps: number, input: DriveInput, { canWreck, phase }: Race): void {
+    if (this.#finishedFor > afterFinishSeconds || this.isCutShort) return;
+    if (phase === "finished") this.#finishedFor += dt;
+    if (this.seconds > longestSeconds) this.isCutShort = true;
+    if (this.length === this.#reels.steps.length) this.#reels = grown(this.#reels);
+    const { dts, steps: counts, flags, pedals } = this.#reels;
+    const index = this.length++;
+    dts[index] = dt;
+    counts[index] = steps;
+    pedals.set([input.throttle, input.brake, input.steer], index * 3);
+    flags[index] =
+      (input.eBrake ? FLAG.eBrake : 0) | (input.boost ? FLAG.boost : 0) | (canWreck ? FLAG.canWreck : 0) | (this.#respawns ? FLAG.respawn : 0);
+    this.#respawns = false;
+    this.steps += steps;
+  }
+}
+
+export class TapeDeck {
+  readonly race: Race;
+  readonly #tape: RaceTape;
+  #index = 0;
+  #frame?: TapedFrame;
+  #stepsLeft = 0;
+
+  constructor(tape: RaceTape, race: Race) {
+    this.#tape = tape;
+    this.race = race;
+  }
+
+  step(): RaceEvent[] | undefined {
+    while (this.#stepsLeft === 0) {
+      if (this.#index >= this.#tape.length) return undefined;
+      this.#frame = this.#tape.frameAt(this.#index++);
+      this.#stepsLeft = this.#frame.steps;
+      if (this.#frame.hasRespawned) this.race.respawnPlayer();
+      if (this.#tape.isDemo) this.race.demoInput(this.#frame.dt);
+      this.race.canWreck = this.#frame.canWreck;
+    }
+    this.#stepsLeft--;
+    return this.race.update(stepSeconds, (this.#frame as TapedFrame).input);
+  }
+}
+
+function emptyReels(capacity: number): Reels {
+  return { dts: new Float64Array(capacity), steps: new Uint8Array(capacity), flags: new Uint8Array(capacity), pedals: new Float32Array(capacity * 3) };
+}
+
+function grown(old: Reels): Reels {
+  const reels = emptyReels(old.steps.length * 2);
+  reels.dts.set(old.dts);
+  reels.steps.set(old.steps);
+  reels.flags.set(old.flags);
+  reels.pedals.set(old.pedals);
+  return reels;
+}

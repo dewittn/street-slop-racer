@@ -146,6 +146,14 @@ export class ParticlePool {
     this.mesh.visible = true;
   }
 
+  clear(): void {
+    this.#styles.fill(undefined);
+    for (let index = 0; index < this.#capacity; index++) this.#looks[index * 4] = HIDDEN_SIZE;
+    for (const buffer of this.#buffers) buffer.needsUpdate = true;
+    this.#alive = 0;
+    this.mesh.visible = false;
+  }
+
   dispose(): void {
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();

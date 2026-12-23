@@ -12,7 +12,7 @@ import { field } from "./fields";
 import { CoursePointer, headingFor } from "./course-pointer";
 import { GapReadout } from "./gap-readout";
 import { Minimap } from "./minimap";
-import { pauseMenu, resultsScreen, type Best, type MenuCallbacks } from "./overlays";
+import { pauseMenu, resultsScreen, type MenuCallbacks, type Outcome } from "./overlays";
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
 import { StuntReadout } from "./stunt-readout";
 
@@ -85,13 +85,18 @@ export class RaceHud {
     else if (!this.#overlay) this.#openOverlay(pauseMenu(this.#options, this.#settingsPanel.element));
   }
 
-  showResults(view: RaceView, best?: Best): void {
+  showResults(view: RaceView, outcome?: Outcome): void {
     this.#closeOverlay();
     this.#hasResults = true;
     this.#banner.clear();
     this.#element.classList.remove("is-paused");
     this.#element.classList.add("is-finished");
-    this.#openOverlay(resultsScreen(view, this.#options, best));
+    this.#openOverlay(resultsScreen(view, this.#options, outcome));
+  }
+
+  setHidden(isHidden: boolean): void {
+    this.#element.hidden = isHidden;
+    if (!isHidden) this.#overlay?.querySelector("button")?.focus();
   }
 
   dispose(): void {

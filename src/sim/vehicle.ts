@@ -5,6 +5,7 @@ import type { Ground } from "../world/ground";
 import type { CarSpec } from "./cars";
 import { leavesGround } from "./take-off";
 import type { DriveInput, VehicleState } from "./types";
+import { stayUnderDecks } from "./under-deck";
 
 export type Footing = { ground: Ground; isOnRoad: boolean };
 export type StepReport = { landedAfter: number };
@@ -18,6 +19,7 @@ const TILT_RESPONSE = 14;
 const AIR_PITCH_RESPONSE = 1.8;
 const CLIMB_PROBE_S = 0.02;
 const STANDSTILL = 0.4;
+const LANDING_REACH_M = 1.05;
 const IN_CONTROL = { steering: 1, helm: 1 };
 const { drift, boost, offRoad, air, wreck, highSpeed } = physics;
 const { shaken } = physics.collision;
@@ -32,6 +34,7 @@ export class Vehicle {
   #driftSide = 0;
   #shakenFor = 0;
   #daze: Daze = shaken;
+  #floor = 0;
 
   constructor(spec: CarSpec, place: { x: number; z: number; heading: number; y?: number }, ground: Ground) {
     this.spec = spec;
@@ -59,6 +62,7 @@ export class Vehicle {
   }
 
   settle(ground: Ground): void {
+    this.#floor = this.state.y;
     this.#tiltTo(ground, 1);
   }
 
@@ -254,7 +258,8 @@ export class Vehicle {
 
   #followGround(ground: Ground, dt: number): StepReport {
     const { state } = this;
-    const height = ground.heightAt(state.x, state.z, state.y);
+    const height = ground.heightAt(state.x, state.z, state.isGrounded ? state.y : Math.max(this.#floor, state.y - LANDING_REACH_M));
+    this.#floor = height;
     if (state.isGrounded) {
       if (leavesGround(state, ground, height, dt)) {
         state.isGrounded = false;
@@ -270,6 +275,7 @@ export class Vehicle {
     state.vy -= physics.gravity * dt;
     state.y += state.vy * dt;
     state.airTime += dt;
+    stayUnderDecks(state, height, ground, dt);
     state.pitch += (Math.atan2(state.vy, Math.max(8, this.speed)) - state.pitch) * blend(AIR_PITCH_RESPONSE, dt);
     if (state.y > height) return { landedAfter: 0 };
     return { landedAfter: this.#land(ground, height) };

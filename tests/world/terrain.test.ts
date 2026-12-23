@@ -3,7 +3,7 @@ import { isInsidePolygon } from "../../src/geo/polygon";
 import { Polyline } from "../../src/geo/polyline";
 import { buildRoadNetwork } from "../../src/world/road-network";
 import { Terrain } from "../../src/world/terrain";
-import { AREA, crossroads, flatTerrain } from "../flat-world";
+import { AREA, crossroads, flatTerrain, way } from "../flat-world";
 
 describe("Terrain", () => {
   test("measures height from the centre of the square", () => {
@@ -34,6 +34,21 @@ describe("Terrain", () => {
     expect(terrain.at(60, 0)).toBeLessThan(6);
     expect(terrain.at(-60, 0)).toBeCloseTo(0, 3);
     expect(terrain.at(60, 60)).toBeCloseTo(9, 0);
+  });
+
+  test("leaves the ground under a street alone when a deep cutting runs beside it", () => {
+    const terrain = flatTerrain();
+    const line = new Polyline([{ x: -100, z: 0 }, { x: 100, z: 0 }]);
+    const [street] = buildRoadNetwork({ elements: [way(1, { highway: "residential" }, [{ x: -100, z: 14, node: 1 }, { x: 100, z: 14, node: 2 }])] }, AREA).edges;
+    terrain.cutBelow(line, 5, () => -5, terrain.metresToKerb([street]));
+    for (const z of [14 - street.halfWidth, 14, 14 + street.halfWidth]) expect(terrain.at(0, z)).toBeGreaterThan(-0.15);
+    expect(terrain.at(0, 0)).toBeLessThan(-4.9);
+  });
+
+  test("doesn't bulge above the edge of a drop", () => {
+    const terrain = flatTerrain();
+    terrain.heights.forEach((_, i) => (terrain.heights[i] = i % terrain.shape.cells < 200 ? 0 : -8));
+    for (let x = -30; x <= 30; x += 0.5) expect(terrain.at(x, 0)).toBeLessThan(0.11);
   });
 
   test("sinks water below its banks", () => {

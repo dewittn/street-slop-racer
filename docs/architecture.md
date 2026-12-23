@@ -145,9 +145,18 @@ often there's a gap after changing any of this.
   Bridges are separate decks above the terrain, in `city.ground.decks`.
 - `buildDecks` works out all deck heights together, because decks cross, stack and share junctions. A deck leaves 7.5 m above
   whatever passes below. The roads leading to a bridge become ramps (`RoadEdge.isRamp`, drawn and driven like a bridge) and
-  grow long enough for a gentle slope and a rounded crest. Where junctions leave no room to climb, the bridge turns into a
-  level crossing. The limits are in `config/bridges.json`.
-- Terrain that would poke through a deck is cut away. Buildings that cut through a deck are removed, such as a bridge's own towers.
+  grow long enough for a gentle slope and a rounded crest. The limits are in `config/bridges.json`.
+- Every highway is a deck too, also on the ground (`hasDeck`). The terrain grid is too coarse for one at speed: its bumps threw
+  cars into the air. `RoadGrades` gives highways a smooth profile and takes out the humps that a bridge leaves in the height map.
+  `Abutments` raises a street that dips where its bridge starts on the slope of a trench. Tuned in `config/road-grades.json`.
+- Where junctions leave a bridge no room to climb, the highway below goes down instead (`cutting` in `config/bridges.json`), but
+  never below the sea. If the lower road isn't a plain highway, the crossing becomes level.
+- Terrain that would poke through a deck is cut away, but a street beside it keeps its ground. The 5 m grid can't follow that
+  edge, so land may lie over a lowered highway. `heightAt` keeps a car that is down there on the road, `LandCuts` leaves that
+  land out of the drawing, and barriers get a retaining wall (`Post.bank`).
+- A car leaves the ground when the slope it feels falls away faster than it can follow. `Vehicle` limits how sharp a bend it feels
+  (`sharpestBend` in `config/physics.json`), so a kerb or a joint is no jump and a crest still is.
+- Buildings that cut through a bridge are removed, such as its own towers.
 - Tunnels are left out.
 - Terrain vertices under roads have `terrain.roadBed[i] > 0`. Draw those vertices lower by that amount so the road
   surface, which follows `heightAt`, covers them.

@@ -147,6 +147,21 @@ test("carriageways that overlap get one barrier between them", () => {
   }
 });
 
+describe("a highway in a trench between two streets", () => {
+  const trench = (_: number, z: number) => (Math.abs(z) < 15 ? 0 : 10);
+  const beside = [-15, 15].map((z, i) => way(i + 2, STREET, [{ x: -450, z, node: i * 2 + 10 }, { x: 450, z, node: i * 2 + 11 }]));
+  const posts = (heightAt?: typeof trench) => flatCity([straight(1, MOTORWAY, 0), ...beside], [], heightAt).barriers.runs.flatMap((run) => run.posts);
+
+  test("has a wall that holds back the land beside it", () => {
+    const banks = posts(trench).map(({ bank }) => bank);
+    expect(Math.min(...banks)).toBeGreaterThan(1);
+  });
+
+  test("has no such wall on open land", () => {
+    expect(posts().every(({ bank }) => bank === 0)).toBe(true);
+  });
+});
+
 test("ordinary streets get no barrier", () => {
   expect(flatCity([straight(1, STREET, 0)], []).barriers.runs).toHaveLength(0);
 });

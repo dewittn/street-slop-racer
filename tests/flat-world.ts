@@ -38,8 +38,8 @@ export function square(id: number, tags: Tags, { x, z }: Point, size: number): O
   return way(id, tags, corners.map((corner, i) => ({ ...corner, node: id * 10 + (i % 4) })));
 }
 
-export function flatCity(streets: OsmWay[], scenery: OsmData["elements"]): City {
-  const { shape, heights } = flatTerrain();
+export function flatCity(streets: OsmWay[], scenery: OsmData["elements"], heightAt?: (x: number, z: number) => number): City {
+  const { shape, heights } = flatTerrain(heightAt);
   const network = buildRoadNetwork({ elements: streets }, AREA);
   return buildCity({ area: AREA, network, scenery: { elements: scenery }, terrain: { shape, elevations: heights }, drivingSide: "right" });
 }

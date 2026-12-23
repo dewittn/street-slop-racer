@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { boundsOf, Projection, toTilePosition } from "../../src/geo/projection";
 import { joinRings, isInsidePolygon, signedArea } from "../../src/geo/polygon";
 import { Polyline, roundCorners, segmentsCross } from "../../src/geo/polyline";
+import { SpatialGrid } from "../../src/geo/spatial-grid";
 
 const SQUARE = [
   { x: 0, z: 0 },
@@ -9,6 +10,15 @@ const SQUARE = [
   { x: 10, z: 10 },
   { x: 0, z: 10 },
 ];
+
+test("a grid visits an item once per cell when it is put there twice in a row", () => {
+  const grid = new SpatialGrid<string>(10);
+  const box = { minX: 1, maxX: 2, minZ: 1, maxZ: 2 };
+  for (const item of ["road", "road", "river"]) grid.insert(item, box);
+  const seen: string[] = [];
+  grid.forEachNear(1, 1, 0, (item) => seen.push(item));
+  expect(seen).toEqual(["road", "river"]);
+});
 
 describe("Projection", () => {
   test("puts north at negative z and east at positive x, and reverses cleanly", () => {

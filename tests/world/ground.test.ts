@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { Polyline } from "../../src/geo/polyline";
 import type { City } from "../../src/world/city";
-import { flatCity, way } from "../flat-world";
+import { Ground } from "../../src/world/ground";
+import { flatCity, flatTerrain, way } from "../flat-world";
 
 const UNDER = way(1, { highway: "residential" }, [{ x: -200, z: 0, node: 1 }, { x: 200, z: 0, node: 2 }]);
 const HIGHWAY = { highway: "motorway", lanes: "4" };
@@ -38,6 +40,32 @@ test("a bend between two raised pieces has no hole on its outside", () => {
   const middle = ground.heightAt(0, 0, Infinity);
   expect(middle).toBeGreaterThan(6);
   expect(ground.heightAt(0, 4, Infinity)).toBeCloseTo(middle, 0);
+});
+
+describe("a deck and the land over it", () => {
+  const line = new Polyline([{ x: -100, z: 0 }, { x: 100, z: 0 }]);
+  const { edges } = flatCity([way(1, HIGHWAY, [{ x: -100, z: 0, node: 1 }, { x: 100, z: 0, node: 2 }])], []).network;
+  const on = (deckY: number, landY: number) => {
+    const terrain = flatTerrain();
+    terrain.heights.fill(landY);
+    return new Ground(terrain, [{ edge: edges[0], line, heights: [deckY, deckY], step: line.length, isSolid: [false, false] }]);
+  };
+
+  test("a little land that covers a road doesn't lift the car", () => {
+    expect(on(0, 0.6).heightAt(0, 0, 0)).toBe(0);
+  });
+
+  test("a car in a cutting stays on the road, and one on the bank stays on the bank", () => {
+    const cutting = on(-5, 0);
+    expect(cutting.heightAt(0, 0, -5)).toBe(-5);
+    expect(cutting.heightAt(0, 0, 0)).toBe(0);
+  });
+
+  test("the road below the land can be found, and one above it isn't below", () => {
+    expect(on(-5, 0).deckBelow(0, 0, 0)).toBe(-5);
+    expect(on(5, 0).deckBelow(0, 0, 0)).toBeUndefined();
+    expect(on(-5, 0).deckBelow(0, 60, 0)).toBeUndefined();
+  });
 });
 
 function heightsAlong({ ground }: City, x: number): number[] {

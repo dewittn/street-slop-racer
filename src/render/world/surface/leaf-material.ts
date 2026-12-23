@@ -1,5 +1,6 @@
 import { Color, DoubleSide, MeshStandardMaterial, ShaderChunk } from "three";
 import { createRandom, pick } from "../../../geo/random";
+import type { CityLights } from "../../lights/city-lights";
 import { look } from "../look";
 import type { LeafPhotos } from "./photo-store";
 
@@ -57,7 +58,7 @@ const LEAF_GLOW = `#include <lights_fragment_begin>
 const LEAF_CAVITY = `reflectedLight.indirectDiffuse *= LEAF_SKY;
 reflectedLight.indirectSpecular *= 0.35 * dot( vColor.rgb, vec3( 0.333 ) );`;
 
-export function createLeafMaterial({ colours, relief }: LeafPhotos): LeafMaterial {
+export function createLeafMaterial({ colours, relief }: LeafPhotos, lights: CityLights): LeafMaterial {
   const material = new MeshStandardMaterial({
     map: colours,
     normalMap: relief,
@@ -91,7 +92,7 @@ export function createLeafMaterial({ colours, relief }: LeafPhotos): LeafMateria
       .replace("#include <lights_fragment_begin>", LEAF_GLOW)
       .replace("#include <aomap_fragment>", LEAF_CAVITY);
   };
-  return { material, sway: (dt) => (time.value = (time.value + dt) % 1000) };
+  return { material: lights.illuminate(material), sway: (dt) => (time.value = (time.value + dt) % 1000) };
 }
 
 export function leafTint(tints: readonly string[], seed: number): Color {

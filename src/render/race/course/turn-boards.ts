@@ -5,6 +5,7 @@ import { projectOnSegment } from "../../../geo/polyline";
 import type { Point } from "../../../geo/projection";
 import type { Turn } from "../../../course/types";
 import type { City } from "../../../world/city";
+import type { CityLights } from "../../lights/city-lights";
 import type { RouteProfile } from "./route-profile";
 import { paintChevron, paintedTexture } from "./sign-textures";
 
@@ -22,7 +23,7 @@ export class TurnBoards {
   readonly group = new THREE.Group();
   readonly #disposables: { dispose(): void }[] = [];
 
-  constructor(profile: RouteProfile, city: City) {
+  constructor(profile: RouteProfile, city: City, lights: CityLights) {
     const { turns } = profile.route;
     if (turns.length === 0) return;
     const boards: THREE.BufferGeometry[] = [];
@@ -38,8 +39,8 @@ export class TurnBoards {
     const face = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.5, emissive: "#ffffff", emissiveMap: texture, emissiveIntensity: tuning.glow });
     const frame = new THREE.MeshStandardMaterial({ color: signs.colors.post, roughness: 0.6, metalness: 0.3 });
     this.#disposables.push(texture);
-    this.#add(boards, face);
-    this.#add(frames, frame);
+    this.#add(boards, lights.illuminate(face));
+    this.#add(frames, lights.illuminate(frame));
   }
 
   dispose(): void {

@@ -1,4 +1,5 @@
 import { Color, MeshStandardMaterial, Vector4, type MeshStandardMaterialParameters } from "three";
+import type { CityLights } from "../../lights/city-lights";
 import { look } from "../look";
 import type { Paintings } from "../ground-floor-tiles";
 import { FACADE_INPUTS, FACADE_SURFACE } from "./facade-shader";
@@ -18,6 +19,7 @@ import {
 import type { CityPhotos } from "./photo-store";
 import { GROUND_INPUTS, GROUND_SURFACE, MARKING_SURFACE, ROAD_SURFACE, SIDEWALK_SURFACE, STREET_INPUTS } from "./street-shader";
 import { BARK_SURFACE, PLAIN_SURFACE, SOLID_SURFACE, WALL_INPUTS } from "./wall-shader";
+import { FASCIA_FROM, windowLightDefines, windowLightUniforms } from "./window-lights";
 
 type PhotoLook = { tileM: number; relief: number; roughness: number; contrast: number };
 type Uniforms = Record<string, { value: unknown }>;
@@ -67,8 +69,10 @@ export function paintingPattern(layer: number, hasInterior = false): number {
 export class SurfaceMaterials {
   readonly #photos: CityPhotos;
   readonly #paintings: Paintings;
+  readonly #lights: CityLights;
 
-  constructor(photos: CityPhotos, paintings: Paintings) {
+  constructor(photos: CityPhotos, paintings: Paintings, lights: CityLights) {
+    this.#lights = lights;
     this.#photos = photos;
     this.#paintings = paintings;
   }
@@ -94,7 +98,7 @@ export class SurfaceMaterials {
         .replace("#include <lights_fragment_begin>", SURFACE_SUN)
         .replace("#include <aomap_fragment>", SURFACE_CAVITY);
     };
-    return material;
+    return this.#lights.illuminate(material);
   }
 
   #defines(): Record<string, string> {
@@ -115,6 +119,7 @@ export class SurfaceMaterials {
       INTERIOR_CODE,
       INTERIOR_PAINTING: layerOf(interiors[0]),
       INTERIOR_COUNT: interiors.length,
+      ...windowLightDefines(this.#paintings),
     };
     const real = {
       PHOTO_GAIN: 1 / look.photoMean,
@@ -130,6 +135,7 @@ export class SurfaceMaterials {
       INTERIOR_DEPTH_M: groundFloors.interiorDepthM,
       STOREY_M: look.buildings.storeyUnitM,
       BAY_M: look.buildings.bayWidthM,
+      FASCIA_FROM,
     };
     return {
       ...mapValues(whole, String),
@@ -161,6 +167,7 @@ export class SurfaceMaterials {
       curtainColours: { value: look.glass.curtains.map((hex) => new Color(hex)) },
       accentColours: { value: look.groundFloors.doorColours.map((hex) => new Color(hex)) },
       paintings: { value: this.#paintings.texture },
+      ...windowLightUniforms(this.#paintings),
     };
   }
 }

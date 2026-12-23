@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import type { CityLights } from "../../lights/city-lights";
+import type { RaceLook } from "../../mood";
 import {
   FRAGMENT_COAT,
   FRAGMENT_COLOR,
@@ -11,10 +13,12 @@ import {
 } from "./car-shaders";
 import { CRUMPLED_NORMAL, DAMAGE_INPUTS, DAMAGED_POSITION } from "./damage-shaders";
 
-const { cars, damage } = look;
+const { damage } = look;
 const crumpling = { value: new THREE.Vector4(damage.reach, damage.spread, damage.unevenness, damage.buckle) };
 
-export function createCarMaterial(glyphs: THREE.Texture, surroundings: THREE.IUniform): THREE.MeshPhysicalMaterial {
+type CarTextures = { glyphs: THREE.Texture; surroundings: THREE.IUniform };
+
+export function createCarMaterial({ glyphs, surroundings }: CarTextures, { cars, reflections }: RaceLook, lights: CityLights): THREE.MeshPhysicalMaterial {
   const material = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     clearcoat: cars.clearcoat,
@@ -31,9 +35,9 @@ export function createCarMaterial(glyphs: THREE.Texture, surroundings: THREE.IUn
     glyphs: { value: glyphs },
     crumpling,
     surroundings,
-    blurriest: { value: Math.log2(look.reflections.size) - 1 },
-    fill: { value: look.reflections.fill },
-    gloss: { value: look.reflections.gloss },
+    blurriest: { value: Math.log2(reflections.size) - 1 },
+    fill: { value: reflections.fill },
+    gloss: { value: reflections.gloss },
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -51,7 +55,7 @@ export function createCarMaterial(glyphs: THREE.Texture, surroundings: THREE.IUn
       .replace("#include <emissivemap_fragment>", FRAGMENT_GLOW)
       .replace("#include <lights_physical_fragment>", FRAGMENT_COAT);
   };
-  return material;
+  return lights.illuminate(material);
 }
 
 export function createCarShadowMaterial(): THREE.MeshDepthMaterial {

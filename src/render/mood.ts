@@ -4,12 +4,13 @@ import type { TimeOfDay } from "../course/time-of-day";
 
 export type RaceLook = typeof usual;
 export type PaintedSky = typeof times.night.paintedSky;
-export type Mood = { look: RaceLook; paintedSky?: PaintedSky };
+export type LightsLook = typeof times.night.lights;
+export type Mood = { look: RaceLook; paintedSky?: PaintedSky; lights?: LightsLook };
 
 type Changes = Record<string, unknown>;
 
 export function moodFor(time: TimeOfDay): Mood {
-  const { look: changes, ...extras }: { look: Changes; paintedSky?: PaintedSky } = times[time];
+  const { look: changes, ...extras }: { look: Changes; paintedSky?: PaintedSky; lights?: LightsLook } = times[time];
   return { ...extras, look: withChanges(usual, changes) };
 }
 

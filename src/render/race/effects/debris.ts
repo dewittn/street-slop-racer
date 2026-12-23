@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import { rangeOf, type Random } from "../../../geo/random";
+import type { CityLights } from "../../lights/city-lights";
 import { clamp } from "../easing";
 
 export type DebrisKind = keyof typeof look.debris.kinds;
@@ -21,7 +22,7 @@ export class Debris {
   #next = 0;
   #busy = false;
 
-  constructor(random: Random) {
+  constructor(random: Random, lights: CityLights) {
     this.#random = random;
     this.#palettes = Object.fromEntries(Object.entries(kinds).map(([kind, { colors }]) => [kind, colors.map((color) => new THREE.Color(color))]));
     this.#shards = Array.from({ length: capacity }, () => ({
@@ -34,7 +35,7 @@ export class Debris {
       size: new THREE.Vector3(),
     }));
     const geometry = new THREE.TetrahedronGeometry(0.62);
-    this.mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ roughness: 0.7, flatShading: true }), capacity);
+    this.mesh = new THREE.InstancedMesh(geometry, lights.illuminate(new THREE.MeshStandardMaterial({ roughness: 0.7, flatShading: true })), capacity);
     this.mesh.setColorAt(0, new THREE.Color());
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = true;

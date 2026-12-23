@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import type { CityLights } from "../../lights/city-lights";
+import type { RaceLook } from "../../mood";
 import type { RaceEvent, RaceView, Racer, TrafficCar } from "../../../sim/types";
 import type { City } from "../../../world/city";
 import type { Ground } from "../../../world/ground";
@@ -8,6 +10,7 @@ import { bodySpecFor, type WheelStyle } from "../car-shape/body-spec";
 import { buildCarModel } from "../car-shape/car-geometry";
 import { buildWheelGeometry } from "../car-shape/wheel-geometry";
 import { CarBatch, type CarMaterials } from "./car-batch";
+import { CarLights, findLampPlaces, type LampPlaces } from "./car-lights";
 import { createCarMaterial, createCarShadowMaterial } from "./car-material";
 import { CarRig, type CarSample } from "./car-rig";
 import { clamp } from "../easing";
@@ -30,7 +33,10 @@ export class CarFleet {
   readonly #ground: Ground;
   readonly #glyphs = createPlateGlyphs();
   readonly #surroundings: THREE.IUniform<THREE.Texture | null> = { value: null };
-  readonly #materials: CarMaterials = { surface: createCarMaterial(this.#glyphs, this.#surroundings), shadow: createCarShadowMaterial() };
+  readonly #materials: CarMaterials;
+  readonly #lamps = new Map<string, LampPlaces>();
+  readonly #cityLights: CityLights;
+  readonly #lights?: CarLights;
   readonly #bodies = new Map<string, CarBatch>();
   readonly #wheels = new Map<WheelStyle, CarBatch>();
   readonly #shadows: ContactShadows;
@@ -47,12 +53,17 @@ export class CarFleet {
   readonly #place = new THREE.Vector3();
   readonly #scale = new THREE.Vector3();
 
-  constructor(race: RaceView, city: Pick<City, "ground" | "walls">) {
+  constructor(race: RaceView, city: Pick<City, "ground" | "walls">, raceLook: RaceLook, lights: CityLights) {
+    const textures = { glyphs: this.#glyphs, surroundings: this.#surroundings };
+    this.#materials = { surface: createCarMaterial(textures, raceLook, lights), shadow: createCarShadowMaterial() };
+    this.#cityLights = lights;
     this.#ground = city.ground;
     this.#yard = new WreckYard(city, this.#wheels);
     this.#capacity = race.racers.length + look.cars.maxTraffic;
     this.#shadows = new ContactShadows(this.#capacity);
     this.group.add(this.#shadows.mesh, this.#yard.group);
+    if (lights.look) this.#lights = new CarLights(this.#capacity, lights.look.cars);
+    if (this.#lights) this.group.add(this.#lights.group);
     for (const racer of race.racers) this.rigFor(racer);
     for (const kind of TRAFFIC_KINDS) this.#prepareBody(kind, bodies.sliceM.traffic);
   }
@@ -88,6 +99,7 @@ export class CarFleet {
     for (const batch of this.#wheels.values()) batch.begin();
     this.#yard.begin();
     this.#shadows.begin();
+    this.#lights?.begin();
     for (const racer of race.racers) this.#drawRacer(racer, dt);
     const trafficCount = Math.min(race.traffic.length, look.cars.maxTraffic);
     for (let i = 0; i < trafficCount; i++) this.#drawTraffic(race.traffic[i], race.worldTime, dt);
@@ -96,6 +108,7 @@ export class CarFleet {
     for (const batch of this.#bodies.values()) batch.commit();
     for (const batch of this.#wheels.values()) batch.commit();
     this.#shadows.commit();
+    this.#lights?.commit();
   }
 
   dispose(): void {
@@ -103,6 +116,7 @@ export class CarFleet {
     for (const batch of this.#wheels.values()) batch.dispose();
     this.#yard.dispose();
     this.#shadows.dispose();
+    this.#lights?.dispose();
     this.#materials.surface.dispose();
     this.#materials.shadow.dispose();
     this.#glyphs.dispose();
@@ -123,6 +137,7 @@ export class CarFleet {
       const { body, parts } = buildCarModel(spec, sliceM);
       const batch = new CarBatch(body, this.#materials, this.#capacity);
       this.#bodies.set(bodyId, batch);
+      this.#lamps.set(bodyId, findLampPlaces(body));
       this.group.add(batch.mesh);
       this.#yard.stock(bodyId, parts, this.#materials);
     }
@@ -169,6 +184,7 @@ export class CarFleet {
     if (!racer.isWrecked) rig.damage.repair();
     rig.update(this.#sampleRacer(racer), dt);
     this.#draw(rig, racer.carId, vehicle.isGrounded ? vehicle.y : this.#ground.heightAt(vehicle.x, vehicle.z, vehicle.y), vehicle.y);
+    this.#lightUp(rig, racer.carId, racer);
   }
 
   #sampleTraffic(car: TrafficCar, worldTime: number): CarSample {
@@ -187,6 +203,7 @@ export class CarFleet {
     const rig = this.rigForTraffic(car);
     rig.update(this.#sampleTraffic(car, worldTime), dt);
     this.#draw(rig, car.kind, car.isWrecked ? this.#ground.heightAt(car.x, car.z, car.y) : car.y, car.y);
+    this.#lightUp(rig, car.kind, { isPlayer: false, isWrecked: car.isWrecked });
   }
 
   #samplePlace({ x, y, z, heading, pitch, roll }: Pick<CarSample, "x" | "y" | "z" | "heading" | "pitch" | "roll">): CarSample {
@@ -204,6 +221,13 @@ export class CarFleet {
     this.#bodies.get(bodyId)?.add(rig.body, rig.paint, rig.brake, rig.seed, rig.damage);
     this.#drawWheels(rig);
     this.#drawShadow(rig, groundY, carY);
+  }
+
+  #lightUp(rig: CarRig, bodyId: string, { isPlayer, isWrecked }: Pick<Racer, "isPlayer" | "isWrecked">): void {
+    const lamps = this.#lamps.get(bodyId);
+    if (!this.#lights || !lamps) return;
+    this.#lights.add(rig, lamps, isPlayer, isWrecked);
+    if (isPlayer) this.#cityLights.aimBeams(rig.body, lamps.head, isWrecked ? 0 : 1);
   }
 
   #drawShadow(rig: CarRig, groundY: number, carY: number): void {

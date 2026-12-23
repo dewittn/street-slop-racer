@@ -2,6 +2,7 @@ import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import type { Gate } from "../../../course/types";
 import { archPath, boxArchGeometry } from "./arch-geometry";
+import type { CityLights } from "../../lights/city-lights";
 import type { RouteProfile } from "./route-profile";
 import { bannerPainter, paintChecks, paintEdgeLines, paintedTexture, repaintWithSignFont } from "./sign-textures";
 
@@ -14,8 +15,10 @@ const LINE_COLUMNS = 14;
 export class Gantry {
   readonly group = new THREE.Group();
   readonly #disposables: { dispose(): void }[] = [];
+  readonly #lights: CityLights;
 
-  constructor(gate: Gate, profile: RouteProfile) {
+  constructor(gate: Gate, profile: RouteProfile, lights: CityLights) {
+    this.#lights = lights;
     const isFinish = gate.kind === "finish";
     const halfWidth = gate.halfWidth + gantry.kerbGap;
     const roadY = profile.heightAt(gate.s);
@@ -32,7 +35,7 @@ export class Gantry {
     const pattern = this.#keep(paintedTexture(PATTERN_PIXELS, PATTERN_PIXELS, isFinish ? paintChecks : paintEdgeLines));
     pattern.wrapS = pattern.wrapT = THREE.RepeatWrapping;
     pattern.repeat.setScalar(1 / gantry.checkM);
-    const skin = this.#keep(new THREE.MeshStandardMaterial({ roughness: 0.55, map: pattern }));
+    const skin = this.#painted(new THREE.MeshStandardMaterial({ roughness: 0.55, map: pattern }));
     this.#add(boxArchGeometry(path, gantry.thickness, gantry.depth), skin);
     this.#addBanner(isFinish, wordFor(isFinish, profile.route.isCircuit), halfWidth);
     if (isFinish) this.#addPaintedLine(gate, profile, pattern);
@@ -48,7 +51,7 @@ export class Gantry {
     repaintWithSignFont(texture, paint);
     const height = gantry.bannerHeight;
     const width = Math.min((height * BANNER_PIXELS[0]) / BANNER_PIXELS[1], halfWidth * 2 - gantry.thickness);
-    const material = this.#keep(new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6, emissive: "#ffffff", emissiveMap: texture, emissiveIntensity: gantry.bannerGlow }));
+    const material = this.#painted(new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6, emissive: "#ffffff", emissiveMap: texture, emissiveIntensity: gantry.bannerGlow }));
     const y = gantry.height + gantry.camber - gantry.thickness / 2 - height / 2 + gantry.bannerOverlap;
     for (const side of [1, -1]) {
       const banner = this.#add(new THREE.PlaneGeometry(width, height), material);
@@ -83,20 +86,24 @@ export class Gantry {
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
-    const material = new THREE.MeshStandardMaterial({ map: checks, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-    const line = this.#add(geometry, this.#keep(material));
+    const material = this.#painted(new THREE.MeshStandardMaterial({ map: checks, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    const line = this.#add(geometry, material);
     line.castShadow = false;
     line.matrixAutoUpdate = false;
     this.group.updateMatrix();
     line.matrix.copy(this.group.matrix).invert();
   }
 
-  #add(geometry: THREE.BufferGeometry, material: THREE.Material): THREE.Mesh {
+  #add(geometry: THREE.BufferGeometry, material: THREE.MeshStandardMaterial): THREE.Mesh {
     const mesh = new THREE.Mesh(this.#keep(geometry), material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     this.group.add(mesh);
     return mesh;
+  }
+
+  #painted(material: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+    return this.#keep(this.#lights.illuminate(material));
   }
 
   #keep<T extends { dispose(): void }>(item: T): T {

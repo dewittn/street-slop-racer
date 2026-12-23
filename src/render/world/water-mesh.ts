@@ -5,6 +5,7 @@ import { meshFrom } from "./chunk-mesh";
 import { look } from "./look";
 import { MeshBuilder } from "./mesh-builder";
 import { layeredNoise } from "../../geo/noise";
+import type { CityLights } from "../lights/city-lights";
 import type { ResourceBin } from "./resource-bin";
 
 export type Water = { meshes: Mesh[]; flow(dt: number): void };
@@ -20,7 +21,7 @@ vec3 glint = texture2D( normalMap, vNormalMapUv * 3.7 - vNormalMapUv.yx * 0.6 ).
 vec3 ripple = vec3( ( swell.xy + chop.xy * 0.7 + glint.xy * 0.5 ) * normalScale, 1.0 );
 normal = normalize( tbn * ripple );`;
 
-export function buildWater(city: City, bin: ResourceBin): Water {
+export function buildWater(city: City, lights: CityLights, bin: ResourceBin): Water {
   const ripples = bin.keep(createRipples());
   const material = bin.keep(
     new MeshStandardMaterial({ color: new Color(style.colour), roughness: style.roughness, metalness: 0, normalMap: ripples }),
@@ -29,6 +30,8 @@ export function buildWater(city: City, bin: ResourceBin): Water {
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", CROSSED_RIPPLES);
   };
+
+  lights.illuminate(material);
 
   const meshes = [...city.waterLevels].map(([surface, level]) => {
     const builder = new MeshBuilder();

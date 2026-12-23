@@ -26,9 +26,9 @@ export class PropField {
 
   plant(key: number, looks: readonly PropLook[], props: readonly Prop[]): InstancedMesh[] {
     const locals = looks[0].locals ?? [undefined];
-    const meshes = looks.map(({ name, geometry, material, castShadow = false, receiveShadow = false }) => {
+    const meshes = looks.map(({ name, geometry, material, castShadow = false, receiveShadow = false, renderOrder = 0 }) => {
       const mesh = new InstancedMesh(geometry, material, props.length * locals.length);
-      return Object.assign(mesh, { name, castShadow, receiveShadow, matrixAutoUpdate: false });
+      return Object.assign(mesh, { name, castShadow, receiveShadow, renderOrder, matrixAutoUpdate: false });
     });
     for (const mesh of meshes) mesh.instanceMatrix = meshes[0].instanceMatrix;
     const bed = { props, meshes, locals };

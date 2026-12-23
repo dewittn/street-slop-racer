@@ -3,7 +3,8 @@ import look from "../../../config/race-look.json";
 import type { Route } from "../../course/types";
 import type { RaceEvent, RaceView } from "../../sim/types";
 import type { City } from "../../world/city";
-import type { Mood } from "../mood";
+import type { CityLights } from "../lights/city-lights";
+import type { LightsLook, Mood } from "../mood";
 import { CameraRig } from "./camera-rig";
 import { CarFleet } from "./cars/car-fleet";
 import { CourseFurniture } from "./course/course-furniture";
@@ -17,6 +18,8 @@ import { Surroundings } from "./stage/surroundings";
 
 export type SceneryView = {
   group: THREE.Group;
+  lights: CityLights;
+  light(look: LightsLook | undefined): void;
   update(view: Pick<RaceView, "worldTime" | "brokenProps" | "player">, dt: number): void;
 };
 
@@ -43,14 +46,15 @@ export class RaceRenderer {
     this.#race = race;
     this.#scenery = scenery;
     this.#renderer = createRenderer(canvas);
+    scenery.light(mood.lights);
     this.#scene.fog = installHaze(mood.look);
     this.#sky = new Sky(mood);
     this.#sunlight = new Sunlight(mood.look);
     this.#picture = new Picture(mood.look);
     this.#sky.light(this.#scene, this.#renderer);
-    this.#fleet = new CarFleet(race, city);
-    this.#effects = new RaceEffects(city, race, mood.look);
-    this.#furniture = new CourseFurniture(route, city);
+    this.#fleet = new CarFleet(race, city, mood.look, scenery.lights);
+    this.#effects = new RaceEffects(city, race, mood.look, scenery.lights);
+    this.#furniture = new CourseFurniture(route, city, scenery.lights);
     this.#cameraRig = new CameraRig(city, 1);
     this.#scene.add(
       this.#sunlight.group,

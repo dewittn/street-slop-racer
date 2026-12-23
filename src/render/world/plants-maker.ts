@@ -11,6 +11,7 @@ import type { ResourceBin } from "./resource-bin";
 import { createLeafMaterial, leafTint, type LeafMaterial } from "./surface/leaf-material";
 import { createLeafPhotos } from "./surface/photo-store";
 import type { SurfaceMaterials } from "./surface/surface-material";
+import type { CityLights } from "../lights/city-lights";
 import { createTreeModel, type SpeciesName, type TreeModel } from "./tree-models";
 
 type Species = { name: SpeciesName; model: TreeModel };
@@ -34,12 +35,12 @@ export class PlantsMaker implements ChunkMaker {
   readonly #species: readonly Species[];
   readonly #shares: Record<Habitat, number[]>;
 
-  constructor(city: City, layout: ChunkLayout, surfaces: SurfaceMaterials, bin: ResourceBin) {
+  constructor(city: City, layout: ChunkLayout, surfaces: SurfaceMaterials, lights: CityLights, bin: ResourceBin) {
     this.#city = city;
     this.#layout = layout;
     const photos = createLeafPhotos();
     for (const photo of [photos.colours, photos.relief]) bin.keep(photo);
-    this.#foliage = createLeafMaterial(photos);
+    this.#foliage = createLeafMaterial(photos, lights);
     this.#wood = { ...SOLID, name: "tree-wood", material: bin.keep(surfaces.create("bark")) };
     this.leaves = { ...SOLID, name: "tree-leaves", material: bin.keep(this.#foliage.material) };
     const shares = Object.entries(regionOf(city.area).trees) as [SpeciesName, number][];

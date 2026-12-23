@@ -8,6 +8,7 @@ import type { CarFleet } from "../cars/car-fleet";
 import type { CarRig } from "../cars/car-rig";
 import { blend, clamp } from "../easing";
 import { prefersCalm } from "../prefers-calm";
+import type { CityLights } from "../../lights/city-lights";
 import type { RaceLook } from "../../mood";
 import { toSunDirection } from "../stage/haze";
 import { BoostFlames } from "./boost-flames";
@@ -33,7 +34,7 @@ export class RaceEffects {
   readonly #sparks: ParticlePool;
   readonly #skids = new SkidMarks();
   readonly #flames: BoostFlames;
-  readonly #debris = new Debris(this.#random);
+  readonly #debris: Debris;
   readonly #wakes = new Map<number, Wake>();
   readonly #props: City["props"];
   readonly #sun: THREE.Vector3;
@@ -42,7 +43,8 @@ export class RaceEffects {
   readonly #prefersCalm = prefersCalm();
   readonly #spot: Spot = { x: 0, y: 0, z: 0, floorY: 0 };
 
-  constructor(city: City, race: RaceView, { sun, tyreSmoke: smoke }: Pick<RaceLook, "sun" | "tyreSmoke">) {
+  constructor(city: City, race: RaceView, { sun, tyreSmoke: smoke }: Pick<RaceLook, "sun" | "tyreSmoke">, lights: CityLights) {
+    this.#debris = new Debris(this.#random, lights);
     this.#sun = toSunDirection(sun);
     this.#ground = city.ground;
     this.#props = city.props;

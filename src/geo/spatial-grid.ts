@@ -13,8 +13,8 @@ export class SpatialGrid<T> {
   insert(item: T, box: Box): void {
     this.#forEachCell(box, (key) => {
       const cell = this.#cells.get(key);
-      if (cell) cell.push(item);
-      else this.#cells.set(key, [item]);
+      if (!cell) this.#cells.set(key, [item]);
+      else if (cell[cell.length - 1] !== item) cell.push(item);
     });
   }
 

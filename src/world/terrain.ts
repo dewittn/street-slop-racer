@@ -1,9 +1,10 @@
 import { boxOf, crossingsAt, type Box } from "../geo/polygon";
 import type { Polyline } from "../geo/polyline";
 import type { Surface } from "./landscape";
-import type { RoadNetwork } from "./road-network";
+import type { RoadEdge, RoadNetwork } from "./road-network";
 
 export type GridShape = { cells: number; cellSize: number; half: number };
+export type Grades = { heightOn(edge: RoadEdge, s: number): number | undefined };
 
 const BLUR_PASSES = 2;
 const BLUR_KERNEL = [0.06, 0.24, 0.4, 0.24, 0.06];
@@ -11,9 +12,12 @@ const ROAD_SAMPLE_M = 2.5;
 const ROAD_HEIGHT_SPREAD_M = 4;
 const ROAD_FLAT_MARGIN_M = 2.8;
 const ROAD_BLEND_M = 7;
+const HIGHWAY_SHARE = 0.03;
 const ROAD_BED_DEPTH_M = 0.35;
 const CUT_MARGIN_M = 1.5;
 const CUT_DEPTH_M = 0.1;
+const MOST_BULGE_M = 0.1;
+export const BANK_M = 1;
 const WATER_BED_DEPTH_M = 1.6;
 const DEEPEST_SEA_M = -4;
 const QUAY_HEIGHT_M = 0.8;
@@ -70,24 +74,30 @@ export class Terrain {
     return false;
   }
 
-  flattenRoads(network: RoadNetwork, isCoastal = false): void {
-    const lowest = isCoastal ? this.seaLevel + QUAY_HEIGHT_M : -Infinity;
+  lowestRoad(isCoastal: boolean): number {
+    return isCoastal ? this.seaLevel + QUAY_HEIGHT_M : -Infinity;
+  }
+
+  flattenRoads(network: RoadNetwork, isCoastal = false, grades?: Grades): void {
+    const lowest = this.lowestRoad(isCoastal);
     const weighted = new Float64Array(this.heights.length);
     const weights = new Float64Array(this.heights.length);
     const influence = new Float32Array(this.heights.length);
     for (const edge of network.edges) {
       if (edge.isBridge) continue;
       const flat = edge.halfWidth + (edge.hasSidewalk ? ROAD_FLAT_MARGIN_M : 0.5);
-      for (const pose of edge.line.resampled(ROAD_SAMPLE_M)) {
-        const height = Math.max(lowest, this.at(pose.x, pose.z));
-        this.#forEachVertexWithin(pose.x, pose.z, flat + ROAD_BLEND_M, (index, gap) => {
-          const weight = Math.exp(-(gap * gap) / (2 * ROAD_HEIGHT_SPREAD_M ** 2)) + 1e-9;
+      const poses = edge.line.resampled(ROAD_SAMPLE_M);
+      const share = edge.isHighway ? HIGHWAY_SHARE : 1;
+      poses.forEach(({ x, z }, i) => {
+        const height = Math.max(lowest, grades?.heightOn(edge, (i / (poses.length - 1)) * edge.line.length) ?? this.at(x, z));
+        this.#forEachVertexWithin(x, z, flat + ROAD_BLEND_M, (index, gap) => {
+          const weight = share * Math.exp(-(gap * gap) / (2 * ROAD_HEIGHT_SPREAD_M ** 2)) + 1e-9;
           weighted[index] += weight * height;
           weights[index] += weight;
           influence[index] = Math.max(influence[index], 1 - smoothstep(flat, flat + ROAD_BLEND_M, gap));
           if (gap < flat) this.roadBed[index] = ROAD_BED_DEPTH_M;
         });
-      }
+      });
     }
     for (let i = 0; i < this.heights.length; i++) {
       if (weights[i] === 0) continue;
@@ -95,14 +105,28 @@ export class Terrain {
     }
   }
 
-  cutBelow(line: Polyline, halfWidth: number, heightAt: (s: number) => number): void {
+  metresToKerb(edges: Iterable<RoadEdge>): Float32Array {
+    const metres = new Float32Array(this.heights.length).fill(Infinity);
+    for (const { line, halfWidth } of edges) {
+      for (const { x, z } of line.resampled(ROAD_SAMPLE_M)) {
+        this.#forEachVertexWithin(x, z, halfWidth + ROAD_BLEND_M, (index, gap) => {
+          metres[index] = Math.min(metres[index], gap - halfWidth);
+        });
+      }
+    }
+    return metres;
+  }
+
+  cutBelow(line: Polyline, halfWidth: number, heightAt: (s: number) => number, toStreet?: Float32Array): void {
     const poses = line.resampled(ROAD_SAMPLE_M);
     const flat = halfWidth + CUT_MARGIN_M;
     poses.forEach(({ x, z }, i) => {
       const height = heightAt((i / (poses.length - 1)) * line.length) - CUT_DEPTH_M;
       this.#forEachVertexWithin(x, z, flat + ROAD_BLEND_M, (index, gap) => {
-        if (this.roadBed[index] > 0) return;
-        this.heights[index] = Math.min(this.heights[index], height + Math.max(0, gap - flat));
+        const cut = height + Math.max(0, gap - flat);
+        const isWalled = this.heights[index] - cut > BANK_M;
+        if (toStreet && toStreet[index] < Math.max(isWalled ? this.shape.cellSize : 0, gap - halfWidth)) return;
+        this.heights[index] = Math.min(this.heights[index], cut);
       });
     });
   }
@@ -137,8 +161,8 @@ export class Terrain {
 
   #forEachVertexWithin(x: number, z: number, radius: number, visit: (index: number, gap: number) => void): void {
     this.#forEachVertexInBox({ minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius }, (index, vx, vz) => {
-      const gap = Math.hypot(vx - x, vz - z);
-      if (gap <= radius) visit(index, gap);
+      const squared = (vx - x) ** 2 + (vz - z) ** 2;
+      if (squared <= radius ** 2) visit(index, Math.sqrt(squared));
     });
   }
 
@@ -192,7 +216,8 @@ function blurAxis(heights: Float32Array, cells: number, stride: number): Float32
 }
 
 function catmullRom(a: number, b: number, c: number, d: number, t: number): number {
-  return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+  const curved = b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+  return b < c ? clamp(curved, b - MOST_BULGE_M, c + MOST_BULGE_M) : clamp(curved, c - MOST_BULGE_M, b + MOST_BULGE_M);
 }
 
 function smoothstep(from: number, to: number, value: number): number {

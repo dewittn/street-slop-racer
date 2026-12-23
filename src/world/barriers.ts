@@ -9,9 +9,9 @@ import { railRise, RampWalls } from "./ramp-walls";
 import type { RoadIndex } from "./road-index";
 import { DIRECTION_REACH_M, type RoadEdge, type RoadNetwork } from "./road-network";
 import type { SurfaceContacts } from "./surface-contacts";
-import type { Terrain } from "./terrain";
+import { BANK_M, type Terrain } from "./terrain";
 
-export type Post = Point & { y: number; foot: number; top: number; rise: number; isRaised: boolean };
+export type Post = Point & { y: number; foot: number; top: number; bank: number; rise: number; isRaised: boolean };
 export type Barrier = { posts: Post[]; side: 1 | -1 };
 export type EndWall = { a: Point; b: Point; foot: number; top: number; dirX: number; dirZ: number };
 export type Barriers = { runs: readonly Barrier[]; endWalls: readonly EndWall[] };
@@ -22,6 +22,7 @@ const { slabM } = settings;
 const { longestPieceM, neededAboveM, closeGapsM, railHeightM, highwayHeightM, overLandM, tallestM, tallestInOpenM, footingM, sameLevelM } = settings.barriers;
 const SIDES = [-1, 1] as const;
 const OUTSIDE_M = [1.5, 4, 8];
+const BEHIND_M = 1;
 const RAIL_FOOT_M = 0.4;
 const BEND_M = 0.06;
 const MOST_RISE_M = 0.35;
@@ -63,11 +64,13 @@ function postAt(edge: RoadEdge, side: 1 | -1, { s, offset, rise, isUnderRoad }: 
   const foot = levels.isSolidUnder(edge, s) ? Math.min(y, land, outside[0]) - footingM : y - RAIL_FOOT_M;
   const overLand = Math.min(Math.max(...outside) + overLandM, y + (isUnderRoad ? tallestM : tallestInOpenM));
   const isRaised = y - land >= neededAboveM;
-  if (rise < 1) {
+  const behind = Math.max(land, levels.landAt(across(offset + BEHIND_M))) - y;
+  const bank = behind >= BANK_M ? behind : 0;
+  if (rise < 1 && bank === 0) {
     const share = rise === 0 || isRaised ? Math.max(rise, railRise(edge, y - land)) : rise;
-    return { ...point, y, foot, top: y + (isRaised || rise === 0 ? railHeightM : highwayHeightM) * share, rise: share, isRaised };
+    return { ...point, y, foot, top: y + (isRaised || rise === 0 ? railHeightM : highwayHeightM) * share, bank, rise: share, isRaised };
   }
-  return { ...point, y, foot, top: Math.max(y + highwayHeightM, overLand), rise, isRaised };
+  return { ...point, y, foot, top: Math.max(y + highwayHeightM, overLand), bank, rise, isRaised };
 }
 
 function withoutSpares(posts: readonly Post[]): Post[] {
@@ -87,7 +90,7 @@ function isStraight(posts: readonly Post[], from: number, to: number): boolean {
   return posts.slice(from + 1, to).every((post) => {
     const { t, distanceSquared } = projectOnSegment(post, a, b);
     const y = a.y + (b.y - a.y) * t;
-    const isAlike = Math.abs(post.rise - a.rise) < SAME_RISE && Math.abs(post.foot - a.foot) < MOST_RISE_M && Math.abs(post.top - a.top) < SAME_HEIGHT_M && post.isRaised === a.isRaised;
+    const isAlike = Math.abs(post.rise - a.rise) < SAME_RISE && Math.abs(post.foot - a.foot) < MOST_RISE_M && Math.abs(post.bank - (a.bank + (b.bank - a.bank) * t)) < MOST_RISE_M && Math.abs(post.top - a.top) < SAME_HEIGHT_M && post.isRaised === a.isRaised;
     return isAlike && distanceSquared < BEND_M ** 2 && Math.abs(post.y - y) < BEND_M;
   });
 }

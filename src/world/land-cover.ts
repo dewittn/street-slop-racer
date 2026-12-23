@@ -50,6 +50,10 @@ export class LandCover {
     return this.#isUnderDeck[index] > 0 || this.#terrain.isByRoad(index);
   }
 
+  isNearDeck(index: number): boolean {
+    return this.#isUnderDeck[index] > 0;
+  }
+
   blockAt(point: Point): Block {
     return this.#blocks.at(point);
   }

@@ -11,6 +11,7 @@ const DECK_EDGE_M = 0.4;
 const ROOF_EDGE_M = 1.4;
 const PAST_END_M = 0.01;
 const LEAST_DROP_M = 0.25;
+const BURIED_M = 0.9;
 
 export type Roof = { height: number; dirX: number; dirZ: number };
 
@@ -26,8 +27,9 @@ export class Ground {
   }
 
   heightAt(x: number, z: number, currentY: number): number {
-    let best = this.terrain.at(x, z);
-    if (this.decks.length === 0) return best;
+    const land = this.terrain.at(x, z);
+    if (this.decks.length === 0) return land;
+    let paved = -Infinity;
     let pastEnd = -Infinity;
     this.#deckGrid.forEachNear(x, z, 0, (deck) => {
       const nearest = deck.line.nearest({ x, z });
@@ -35,9 +37,11 @@ export class Ground {
       const past = metresPastEnd(deck, nearest, { x, z });
       const height = deckHeightAt(deck, nearest.s) + past * endSlope(deck, nearest.s);
       if (height > currentY + STEP_UP_M) return;
-      if (past === 0) best = Math.max(best, height);
+      if (past === 0) paved = Math.max(paved, height);
       else pastEnd = Math.max(pastEnd, height);
     });
+    const isOnDeck = paved > -Infinity && (land - paved < BURIED_M || land - currentY > BURIED_M);
+    const best = isOnDeck ? paved : land;
     return pastEnd > best + LEAST_DROP_M ? pastEnd : best;
   }
 
@@ -53,19 +57,27 @@ export class Ground {
     return lowest;
   }
 
+  deckBelow(x: number, z: number, land: number): number | undefined {
+    let below: number | undefined;
+    this.#deckGrid.forEachNear(x, z, 0, (deck) => {
+      const { s, distance } = deck.line.nearest({ x, z });
+      const height = distance < deck.edge.halfWidth + DECK_EDGE_M ? deckHeightAt(deck, s) : Infinity;
+      if (height < land && height > (below ?? -Infinity)) below = height;
+    });
+    return below;
+  }
+
   isWater(x: number, z: number, y: number, hasSea: boolean): boolean {
     return hasSea && y < this.terrain.seaLevel - 0.3 && this.terrain.at(x, z) < this.terrain.seaLevel - 0.3;
   }
 
   #insertDeck(deck: Deck): void {
-    const box = boxOf(deck.line.points);
+    const { points } = deck.line;
     const reach = deck.edge.halfWidth + ROOF_EDGE_M;
-    this.#deckGrid.insert(deck, {
-      minX: box.minX - reach,
-      maxX: box.maxX + reach,
-      minZ: box.minZ - reach,
-      maxZ: box.maxZ + reach,
-    });
+    for (let i = 1; i < points.length; i++) {
+      const box = boxOf([points[i - 1], points[i]]);
+      this.#deckGrid.insert(deck, { minX: box.minX - reach, maxX: box.maxX + reach, minZ: box.minZ - reach, maxZ: box.maxZ + reach });
+    }
   }
 }
 

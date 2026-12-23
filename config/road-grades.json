@@ -1,0 +1,6 @@
+{
+  "sampleM": 2.5,
+  "smoothM": 20,
+  "underBridgeM": 25,
+  "abutments": { "nearM": 14, "farM": 35, "leastM": 0.3, "mostM": 4, "fadeM": 22 }
+}

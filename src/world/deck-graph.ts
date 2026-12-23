@@ -1,8 +1,10 @@
 import settings from "../../config/bridges.json";
+import type { Point } from "../geo/projection";
 import type { RoadEdge, RoadNetwork } from "./road-network";
 import type { Contact, SampledEdge, SurfaceContacts } from "./surface-contacts";
-import type { Terrain } from "./terrain";
+import type { Grades, Terrain } from "./terrain";
 
+export type DeckPlan = { network: RoadNetwork; contacts: SurfaceContacts; edges: readonly RoadEdge[]; terrain: Terrain; grades: Grades; lowest: number };
 export type DeckEdge = SampledEdge & { inner: number; from: number; to: number };
 export type Spot = { a: number; b: number; share: number };
 export type Pull = { p: number; q: number; fromP: number; fromQ: number; weight: number };
@@ -11,6 +13,8 @@ type Neighbour = { index: number; other: Spot; isJoined: boolean; weight: number
 export const LEAST_LIFT_M = 0.05;
 const SPIKE_SAMPLES = 2;
 const BESIDE_WEIGHT = 0.12;
+const HOLD_WEIGHT = 0.08;
+const ALONGSIDE_M = 2.5;
 const JOINED_SHARES = { full: 0.55, none: 0.8 };
 
 export class DeckGraph {
@@ -19,29 +23,39 @@ export class DeckGraph {
   readonly ground: Float64Array;
   readonly fixed: Uint8Array;
   readonly sag: Float64Array;
+  readonly hold: Float64Array;
+  readonly isSpan: Uint8Array;
   readonly links: { to: number; metres: number }[][] = [];
   readonly pulls: Pull[][] = [];
   readonly #joins: number[][] = [];
   readonly #neighbours: Neighbour[] = [];
   readonly #network: RoadNetwork;
+  readonly #terrain: Terrain;
+  readonly #grades: Grades;
+  readonly #lowest: number;
   readonly #byId: ReadonlyMap<number, DeckEdge>;
   readonly #nodes = new Map<number, number>();
 
-  constructor(network: RoadNetwork, contacts: SurfaceContacts, edges: readonly RoadEdge[], terrain: Terrain) {
+  constructor({ network, contacts, edges, terrain, grades, lowest }: DeckPlan) {
     this.#network = network;
+    this.#terrain = terrain;
+    this.#grades = grades;
+    this.#lowest = lowest;
     this.edges = this.#numbered(edges, contacts);
     this.#byId = new Map(this.edges.map((deck) => [deck.edge.id, deck]));
     this.count = this.#nodes.size + this.edges.reduce((total, { poses }) => total + poses.length - 2, 0);
     this.ground = new Float64Array(this.count);
     this.fixed = new Uint8Array(this.count);
     this.sag = new Float64Array(this.count);
+    this.hold = new Float64Array(this.count);
+    this.isSpan = new Uint8Array(this.count);
     for (let i = 0; i < this.count; i++) {
       this.links.push([]);
       this.pulls.push([]);
       this.#joins.push([]);
     }
-    for (const deck of this.edges) this.#lay(deck, terrain);
-    for (const [nodeId, index] of this.#nodes) this.#anchor(nodeId, index, terrain);
+    for (const deck of this.edges) this.#lay(deck);
+    for (const [nodeId, index] of this.#nodes) this.#anchor(nodeId, index);
     for (const deck of this.edges) this.#meet(deck);
   }
 
@@ -54,11 +68,16 @@ export class DeckGraph {
     return i === poses.length - 1 ? to : inner + i - 1;
   }
 
-  metresFrom(start: number, furthest: number): Map<number, number> {
+  samplesOf(edgeId: number): number[] {
+    const deck = this.#byId.get(edgeId);
+    return deck ? deck.poses.map((_, i) => this.indexAt(deck, i)) : [];
+  }
+
+  metresFrom(start: number, furthest: number, closed?: ReadonlySet<number>): Map<number, number> {
     const reached = new Map([[start, 0]]);
     const queue = [start];
     const reach = (index: number, metres: number) => {
-      if (metres > furthest || metres >= (reached.get(index) ?? Infinity)) return;
+      if (metres > furthest || metres >= (reached.get(index) ?? Infinity) || closed?.has(index)) return;
       reached.set(index, metres);
       queue.push(index);
     };
@@ -104,15 +123,18 @@ export class DeckGraph {
     });
   }
 
-  #lay(deck: DeckEdge, terrain: Terrain): void {
+  #lay(deck: DeckEdge): void {
     const { poses, step, edge } = deck;
+    const isHeld = !this.#network.edges[edge.id].isBridge;
     const sag = 1 / (edge.isBridge ? settings.spanSagRadiusM : profileOf(edge).sagRadiusM);
-    const heights = poses.map(({ x, z }) => terrain.at(x, z));
+    const heights = poses.map((pose, i) => this.#groundOn(edge, i * step, pose));
     const ground = edge.isBridge ? withoutSpikes(heights) : heights;
     poses.forEach((_, i) => {
       const index = this.indexAt(deck, i);
       this.ground[index] = ground[i];
-      this.sag[index] = Math.max(this.sag[index], sag);
+      if (edge.isBridge) this.isSpan[index] = 1;
+      if (isHeld) this.hold[index] = HOLD_WEIGHT;
+      else this.sag[index] = Math.max(this.sag[index], sag);
       if (i === 0) return;
       const before = this.indexAt(deck, i - 1);
       this.links[index].push({ to: before, metres: step });
@@ -120,11 +142,18 @@ export class DeckGraph {
     });
   }
 
-  #anchor(nodeId: number, index: number, terrain: Terrain): void {
+  #groundOn(edge: RoadEdge, s: number, { x, z }: Point): number {
+    const graded = edge.isHighway ? this.#grades.heightOn(edge, s) : undefined;
+    return Math.max(this.#lowest, graded ?? this.#terrain.at(x, z));
+  }
+
+  #anchor(nodeId: number, index: number): void {
     const node = this.#network.nodes[nodeId];
     const isLoose = node.edges.every((id) => this.#byId.has(id)) && (node.edges.length > 1 || node.isBoundary);
     this.fixed[index] = isLoose ? 0 : 1;
-    this.ground[index] = terrain.at(node.x, node.z);
+    const arms = isLoose ? node.edges.map((id) => this.#network.edges[id]) : [];
+    const graded = arms.flatMap((edge) => (edge.isHighway ? (this.#grades.heightOn(edge, edge.from === nodeId ? 0 : edge.line.length) ?? []) : []));
+    this.ground[index] = Math.max(isLoose ? this.#lowest : -Infinity, graded[0] ?? this.#terrain.at(node.x, node.z));
   }
 
   #meetsAtGround(deck: RoadEdge, street: RoadEdge): boolean {
@@ -161,8 +190,9 @@ function overlapOf({ halfWidth }: RoadEdge, { edge, gap }: Contact): number {
   return Math.min(1, Math.max(0, (none - share) / (none - full)));
 }
 
-export function isOver({ level }: RoadEdge, { edge, isJoined, isAcross }: Contact): boolean {
-  return isAcross && !isJoined && level > edge.level;
+export function isOver({ level, halfWidth }: RoadEdge, { edge, gap, isJoined, isAcross }: Contact): boolean {
+  const isAlongside = halfWidth + edge.halfWidth - gap < ALONGSIDE_M;
+  return level > edge.level && !isJoined && (isAcross || !isAlongside);
 }
 
 export function profileOf({ isHighway }: RoadEdge): typeof settings.highway {

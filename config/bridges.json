@@ -1,6 +1,7 @@
 {
   "sampleM": 8,
   "clearance": { "wantedM": 7.5, "leastM": 3.6, "passableM": 2.6 },
+  "cutting": { "wantedM": 5.6, "sagRadiusM": 1500, "crestRadiusM": 800 },
   "highway": { "crestRadiusM": 640, "sagRadiusM": 4000, "steepest": 0.1 },
   "street": { "crestRadiusM": 280, "sagRadiusM": 1300, "steepest": 0.18 },
   "spanSagRadiusM": 12000,

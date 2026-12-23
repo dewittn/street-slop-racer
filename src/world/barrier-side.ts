@@ -5,6 +5,7 @@ import type { Levels } from "./levels";
 import type { RampWalls } from "./ramp-walls";
 import { DIRECTION_REACH_M, type RoadEdge, type RoadNetwork } from "./road-network";
 import type { Contact, SampledEdge } from "./surface-contacts";
+import { BANK_M } from "./terrain";
 
 export type Stand = { s: number; offset: number; rise: number; isUnderRoad: boolean };
 export type Stretch = { stands: Stand[]; startsAtNode: boolean; endsAtNode: boolean };
@@ -136,7 +137,8 @@ export class BarrierSide {
     const point = { x: pose.x - pose.dirZ * right, z: pose.z + pose.dirX * right };
     const { half, edges } = this.#network;
     if (Math.max(Math.abs(point.x), Math.abs(point.z)) > half - mapEdgeM) return true;
-    if (this.#ramps.riseAt(edge, s) === 0 && this.#levels.liftAt(edge, s, point) < neededAboveM) return true;
+    const lift = this.#levels.liftAt(edge, s, point);
+    if (this.#ramps.riseAt(edge, s) === 0 && lift < neededAboveM && lift > -BANK_M) return true;
     const heights = [this.#levels.heightOn(edge, s), this.#levels.standingOn(edge, s, point)];
     return this.#contactsAt(s).some((contact) => {
       const other = edges[contact.edge.id];

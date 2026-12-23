@@ -67,5 +67,7 @@ function spread(network: RoadNetwork, starts: readonly Reach[]): Set<number> {
 
 function canClimbThrough({ nodes, edges }: RoadNetwork, nodeId: number): boolean {
   const arms = nodes[nodeId].edges;
-  return arms.length === 2 || (arms.length > 2 && arms.every((id) => edges[id].isHighway || edges[id].isBridge));
+  if (arms.length <= 2) return arms.length === 2;
+  const streets = arms.filter((id) => !edges[id].isHighway && !edges[id].isBridge);
+  return streets.length === 0 || (streets.length === 1 && arms.some((id) => edges[id].isBridge));
 }

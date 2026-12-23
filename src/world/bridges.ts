@@ -1,25 +1,38 @@
 import settings from "../../config/bridges.json";
 import type { Polyline } from "../geo/polyline";
 import { DeckHeights } from "./deck-heights";
+import type { RoadIndex } from "./road-index";
 import type { RoadEdge, RoadNetwork } from "./road-network";
 import type { SurfaceContacts } from "./surface-contacts";
-import type { Terrain } from "./terrain";
+import type { Grades, Terrain } from "./terrain";
 
 export type Deck = { edge: RoadEdge; line: Polyline; heights: number[]; step: number; isSolid: boolean[] };
 
 const DECK_STEP_M = 3;
+const BESIDE_STEP_M = 20;
 const { slabM, solidBelowM, barriers } = settings;
 
-export function buildDecks(network: RoadNetwork, contacts: SurfaceContacts, terrain: Terrain): Deck[] {
-  const raised = network.edges.filter((edge) => edge.isBridge);
-  const heights = new DeckHeights(network, contacts, raised, terrain);
-  const decks = raised.map((edge) => buildDeck(edge, heights.along(edge.id)));
-  for (const deck of decks) {
-    if (!deck.edge.isRamp) terrain.cutBelow(deck.line, deck.edge.halfWidth, (s) => deckHeightAt(deck, s));
-  }
+export function hasDeck({ isBridge, isHighway }: RoadEdge): boolean {
+  return isBridge || isHighway;
+}
+
+type Site = { network: RoadNetwork; roads: RoadIndex; contacts: SurfaceContacts; terrain: Terrain; grades: Grades; lowest: number };
+
+export function buildDecks({ roads, ...plan }: Site): Deck[] {
+  const { network, contacts, terrain } = plan;
+  const edges = network.edges.filter(hasDeck);
+  const heights = new DeckHeights({ ...plan, edges });
+  const decks = edges.map((edge) => buildDeck(edge, heights.along(edge.id)));
+  const toStreet = terrain.metresToKerb(streetsBeside(decks, roads));
+  for (const deck of decks) terrain.cutBelow(deck.line, deck.edge.halfWidth, (s) => deckHeightAt(deck, s), toStreet);
   const byId = new Map(decks.map((deck) => [deck.edge.id, deck]));
   for (const deck of decks) deck.isSolid = deck.heights.map((height, i) => isSolidUnder(deck, height, i, { contacts, terrain, byId }));
   return decks;
+}
+
+function streetsBeside(decks: readonly Deck[], roads: RoadIndex): Set<RoadEdge> {
+  const beside = decks.flatMap(({ line, edge }) => line.resampled(BESIDE_STEP_M).flatMap((pose) => [...roads.edgesNear(pose, edge.halfWidth + BESIDE_STEP_M)]));
+  return new Set(beside.filter((edge) => !hasDeck(edge)));
 }
 
 export function deckHeightAt(deck: Deck, s: number): number {

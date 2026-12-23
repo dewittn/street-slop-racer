@@ -59,10 +59,21 @@ function addPiece(builder: MeshBuilder, piece: Piece): void {
   const outline = style.outline as unknown as readonly Corner[];
   builder.tinted(linear(look.bridges.concrete));
   sweep(builder, piece, outline);
+  if (from.post.bank + to.post.bank > 0) addBank(builder, piece);
   if (isFirst) cap(builder, from, to, outline);
   if (isLast) cap(builder, to, from, outline);
   const isFullHeight = Math.min(from.post.rise, to.post.rise) === 1;
   if (from.post.isRaised && to.post.isRaised && isFullHeight) addRail(builder, piece);
+}
+
+function addBank(builder: MeshBuilder, { from, to, isFirst, isLast }: Piece): void {
+  const [near, far] = style.bankOutM;
+  const outline: readonly Corner[] = [[near, 0], [near, 1], [far, 1], [far, 0]];
+  const asHighAsLand = (section: Section): Section => ({ ...section, post: { ...section.post, rise: section.post.bank + style.bankOverM } });
+  const [start, end] = [asHighAsLand(from), asHighAsLand(to)];
+  sweep(builder, { from: start, to: end, isFirst, isLast }, outline);
+  if (isFirst) cap(builder, start, end, outline);
+  if (isLast) cap(builder, end, start, outline);
 }
 
 function addRail(builder: MeshBuilder, piece: Piece): void {

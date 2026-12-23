@@ -1,5 +1,6 @@
 import type { Material, Mesh } from "three";
 import settings from "../../../config/bridges.json";
+import { hasDeck } from "../../world/bridges";
 import type { City } from "../../world/city";
 import { Levels } from "../../world/levels";
 import { inBatches, primerOf, showing, type ChunkMaker, type MeshLook, type Show, type Step } from "./chunk-mesh";
@@ -32,7 +33,7 @@ export class BridgeMaker implements ChunkMaker {
   }
 
   stepsFor(key: number, show: Show): Step[] {
-    const spans = this.#plan.spansAt(key).filter(({ frame }) => frame.edge.isBridge);
+    const spans = this.#plan.spansAt(key).filter(({ frame }) => hasDeck(frame.edge));
     if (spans.length === 0) return [];
     const builder = new MeshBuilder();
     return [...inBatches(spans, 1, (span) => this.#mesher.addSpan(builder, span)), showing(show, builder, this.#look)];

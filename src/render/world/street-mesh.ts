@@ -1,5 +1,6 @@
 import type { Point } from "../../geo/projection";
 import roads from "../../../config/roads.json";
+import { hasDeck } from "../../world/bridges";
 import type { City } from "../../world/city";
 import type { RoadEdge } from "../../world/road-network";
 import { boxOf, type Box } from "../../geo/polygon";
@@ -170,12 +171,14 @@ export class StreetMesher {
   #heightNear(nodeId: number): (point: Point) => number {
     const arms = this.#plan.shapes.armsAt(nodeId);
     const { terrain } = this.#city.ground;
-    if (!arms.some(({ edge }) => edge.isBridge)) return ({ x, z }) => terrain.at(x, z);
+    if (!arms.some(({ edge }) => hasDeck(edge))) return ({ x, z }) => terrain.at(x, z);
     return (point) => {
       const nearest = arms
         .map(({ edge }) => ({ edge, ...edge.line.nearest(point) }))
         .sort((a, b) => a.distance - b.distance)[0];
-      return this.#plan.frameOf(nearest.edge.id)?.heightAt(point, nearest.s) ?? terrain.at(point.x, point.z);
+      const land = terrain.at(point.x, point.z);
+      const road = this.#plan.frameOf(nearest.edge.id)?.heightAt(point, nearest.s) ?? land;
+      return Math.max(road, Math.min(land, road + style.junctionCoverM));
     };
   }
 }

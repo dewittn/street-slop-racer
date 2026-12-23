@@ -4,19 +4,23 @@ import type { LandCover } from "../../world/land-cover";
 import type { Terrain } from "../../world/terrain";
 import type { ChunkLayout } from "./chunk-layout";
 import { inBatches, meshFrom, primerOf, showing, type ChunkMaker, type MeshLook, type Show, type Step } from "./chunk-mesh";
+import { LandCuts, put, type LandVertex } from "./land-cuts";
 import { look, type Rgb } from "./look";
 import { MeshBuilder } from "./mesh-builder";
 import { layeredNoise } from "../../geo/noise";
 
 type Share = readonly number[];
+type LandRow = { vertices: LandVertex[]; added: number[]; columns: readonly number[]; row: number };
 
 const { terrain: style } = look;
 const SHORE_RISE_M = 1.4;
+const DRY_M = 0.2;
 const TONE_NOISE_M = 60;
 const AFTER_STREETS = 4;
 
 export class TerrainMaker implements ChunkMaker {
   readonly primers: readonly Mesh[];
+  readonly #cuts: LandCuts;
   readonly #terrain: Terrain;
   readonly #half: number;
   readonly #layout: ChunkLayout;
@@ -25,6 +29,7 @@ export class TerrainMaker implements ChunkMaker {
   readonly #look: MeshLook;
 
   constructor(city: City, layout: ChunkLayout, material: Material) {
+    this.#cuts = new LandCuts(city.ground);
     this.#terrain = city.ground.terrain;
     this.#half = city.half;
     this.#layout = layout;
@@ -38,11 +43,12 @@ export class TerrainMaker implements ChunkMaker {
     const { minX, maxX, minZ, maxZ } = this.#layout.boxOf(key);
     const columns = this.#slotsBetween(minX, maxX);
     const builder = new MeshBuilder();
-    let previous: number[] | undefined;
+    let previous: LandRow | undefined;
     const addRow = (row: number) => {
-      const vertices = columns.map((column) => this.#addVertex(builder, column, row));
-      if (previous) joinRows(builder, previous, vertices);
-      previous = vertices;
+      const vertices = columns.map((column) => this.#vertexAt(column, row));
+      const next = { vertices, added: vertices.map((vertex) => put(builder, vertex)), columns, row };
+      if (previous) this.#joinRows(builder, previous, next);
+      previous = next;
     };
     return [...inBatches(this.#slotsBetween(minZ, maxZ), style.rowsPerStep, addRow), showing(show, builder, this.#look)];
   }
@@ -82,15 +88,22 @@ export class TerrainMaker implements ChunkMaker {
     return slot * this.#terrain.shape.cellSize - this.#terrain.shape.half;
   }
 
-  #addVertex(builder: MeshBuilder, column: number, row: number): number {
+  #joinRows(builder: MeshBuilder, near: LandRow, far: LandRow): void {
+    for (let i = 0; i < near.columns.length - 1; i++) {
+      const isNearDeck = this.#cover.isNearDeck(near.row * this.#terrain.shape.cells + near.columns[i]);
+      if (isNearDeck && this.#cuts.open(builder, [near.vertices[i], near.vertices[i + 1], far.vertices[i], far.vertices[i + 1]])) continue;
+      builder.quad(far.added[i], far.added[i + 1], near.added[i + 1], near.added[i]);
+    }
+  }
+
+  #vertexAt(column: number, row: number): LandVertex {
     const index = row * this.#terrain.shape.cells + column;
     const [slopeX, slopeZ] = this.#slopeAt(column, row);
     const scale = 1 / Math.hypot(slopeX, 1, slopeZ);
     const x = this.#coordinate(column);
     const z = this.#coordinate(row);
     const { share, tone } = this.#landAt(index, x, z, Math.hypot(slopeX, slopeZ));
-    builder.facing(-slopeX * scale, scale, -slopeZ * scale).tinted(tone).blended(share[0], share[1], share[2], share[3]);
-    return builder.vertex(x, this.#terrain.heights[index] - this.#roadDrop(index), z);
+    return { x, y: this.#drawnHeight(index), z, normal: [-slopeX * scale, scale, -slopeZ * scale], share, tone };
   }
 
   #slopeAt(column: number, row: number): [number, number] {
@@ -119,6 +132,11 @@ export class TerrainMaker implements ChunkMaker {
     return { share: base.map((part, i) => part + (land.hillside[i] - part) * steepness), tone: [tone, tone, tone] };
   }
 
+  #drawnHeight(index: number): number {
+    const height = this.#terrain.heights[index];
+    return Math.max(height - this.#roadDrop(index), Math.min(height, this.#terrain.seaLevel + DRY_M));
+  }
+
   #roadDrop(index: number): number {
     const bed = this.#terrain.roadBed[index];
     if (bed === 0 && !this.#terrain.isByRoad(index)) return 0;
@@ -138,15 +156,11 @@ export class TerrainMaker implements ChunkMaker {
     const { heights, seaLevel, shape } = this.#terrain;
     const reach = 1 + style.apronM / shape.half;
     const pairs = side.map(([column, row]) => {
-      const inner = this.#addVertex(builder, column, row);
+      const inner = put(builder, this.#vertexAt(column, row));
       const border = heights[row * shape.cells + column];
       const height = border < seaLevel + style.lowlandM ? seaLevel - style.apronDropM : border;
       return [inner, builder.vertex(this.#coordinate(column) * reach, height, this.#coordinate(row) * reach)];
     });
     for (let i = 0; i < pairs.length - 1; i++) builder.quad(pairs[i][0], pairs[i + 1][0], pairs[i + 1][1], pairs[i][1]);
   }
-}
-
-function joinRows(builder: MeshBuilder, near: readonly number[], far: readonly number[]): void {
-  for (let i = 0; i < near.length - 1; i++) builder.quad(far[i], far[i + 1], near[i + 1], near[i]);
 }

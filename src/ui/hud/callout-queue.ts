@@ -10,15 +10,19 @@ export class CalloutQueue {
     return this.#shown;
   }
 
+  get isHolding(): boolean {
+    return this.#shown !== undefined && this.#age < (this.#shown.holdSeconds ?? 0);
+  }
+
   offer(callout: Callout): void {
-    if (this.#isHolding() && !callout.holdSeconds) this.#waiting = callout;
+    if (this.isHolding && !callout.holdSeconds) this.#waiting = callout;
     else this.#begin(callout);
   }
 
   tick(dt: number): void {
     if (!this.#shown) return;
     this.#age += dt;
-    if (this.#waiting && !this.#isHolding()) this.#begin(this.#waiting);
+    if (this.#waiting && !this.isHolding) this.#begin(this.#waiting);
     else if (this.#age >= this.#shown.seconds) this.#shown = undefined;
   }
 
@@ -31,9 +35,5 @@ export class CalloutQueue {
     this.#shown = callout;
     this.#waiting = undefined;
     this.#age = 0;
-  }
-
-  #isHolding(): boolean {
-    return this.#shown !== undefined && this.#age < (this.#shown.holdSeconds ?? 0);
   }
 }

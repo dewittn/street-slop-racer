@@ -78,6 +78,10 @@ export class CalloutBanner {
     this.element.hidden = true;
   }
 
+  get isHolding(): boolean {
+    return this.#queue.isHolding;
+  }
+
   show(callout: Callout): void {
     this.#queue.offer(callout);
     this.#sync();

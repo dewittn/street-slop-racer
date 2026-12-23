@@ -128,7 +128,8 @@ export class RaceHud {
     this.#air.show(isFlying ? fill(text.callouts.flyingSeconds, { seconds: airTime.toFixed(1) }) : undefined);
     const isSliding = isRacing && !isFlying && score > 0;
     this.#drift.show(isSliding ? String(score) : undefined);
-    this.#draft.show(isRacing && !isFlying && !isSliding ? draftReadout(player.vehicle.slipstream) : undefined);
+    const hasRoom = isRacing && !isFlying && !isSliding && !this.#banner.isHolding;
+    this.#draft.show(hasRoom ? draftReadout(player.vehicle.slipstream) : undefined);
   }
 
   #openOverlay(overlay: HTMLElement): void {

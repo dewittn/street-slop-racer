@@ -22,8 +22,10 @@ describe("one callout at a time", () => {
     queue.offer(smaller);
     queue.tick(1);
     expect(queue.current).toBe(big);
+    expect(queue.isHolding).toBe(true);
     queue.tick(0.3);
     expect(queue.current).toBe(smaller);
+    expect(queue.isHolding).toBe(false);
   });
 
   test("another big moment doesn't wait", () => {

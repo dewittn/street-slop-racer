@@ -1,9 +1,4 @@
 {
-  "traffic": {
-    "none": { "carsPerKm": 0, "maxCars": 0 },
-    "light": { "carsPerKm": 5, "maxCars": 28 },
-    "heavy": { "carsPerKm": 14, "maxCars": 80 }
-  },
   "speedClasses": {
     "street": { "topSpeed": 1, "acceleration": 1, "braking": 1, "grip": 1, "boost": 1 },
     "fast": { "topSpeed": 1.45, "acceleration": 1.3, "braking": 1.3, "grip": 1.12, "boost": 0.95 },

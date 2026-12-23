@@ -1,146 +1,146 @@
 import settings from "../../config/traffic.json";
-import race from "../../config/race.json";
 import type { TrafficLevel } from "../course/types";
 import type { Point } from "../geo/projection";
-import { createRandom, pick, type Random } from "../geo/random";
+import { createRandom } from "../geo/random";
+import { SpatialGrid } from "../geo/spatial-grid";
 import type { City } from "../world/city";
-import type { RoadEdge } from "../world/road-network";
-import { phaseFor, signalColour } from "../world/signals";
-import { TrafficDriver } from "./traffic-driver";
-import { LaneMap } from "./traffic-lanes";
-import type { TrafficKind } from "./types";
+import type { TrafficDriver } from "./traffic-driver";
+import { TrafficFlow } from "./traffic-flow";
+import { JunctionControl } from "./traffic-junctions";
+import { LaneMap, type Lane } from "./traffic-lanes";
+import { LaneQueues } from "./traffic-queues";
+import { isWithinReach, TrafficSupply, type Viewer } from "./traffic-supply";
+import { LaneChanges } from "./traffic-weaving";
 
 export type Obstacle = Point & { y: number; heading: number; vx: number; vz: number };
 
-type Viewer = Point & { heading: number };
-
-const REFRESH_SECONDS = 0.5;
-const SPAWN_TRIES = 12;
-const VIEW_COSINE = 0.4;
+const DECIDE_EVERY_STEPS = 4;
+const DECIDE_FAR_EVERY_STEPS = 8;
+const FAR_M = 160;
+const REFRESH_EVERY_STEPS = 16;
+const GRID_EVERY_STEPS = 6;
+const SPOT_EVERY_STEPS = 8;
+const GRID_CELL_M = 14;
+const GRID_SLACK_M = 6;
+const NOTICE_M = 70;
+const BLIND_SPOT_COSINE = 0.4;
 const SEED = 7307;
-const YIELD_WITHIN_M = 16;
 
 export class Traffic {
   readonly cars: TrafficDriver[] = [];
   readonly #city: City;
+  readonly #flow: TrafficFlow;
   readonly #lanes: LaneMap;
-  readonly #level: { carsPerKm: number; maxCars: number };
-  readonly #random: Random = createRandom(SEED);
-  readonly #junctionHolders = new Map<number, number>();
-  #nextId = 0;
-  #sinceRefresh = 0;
+  readonly #junctions: JunctionControl;
+  readonly #queues: LaneQueues;
+  readonly #supply: TrafficSupply;
+  readonly #changes: LaneChanges;
+  #grid = new SpatialGrid<TrafficDriver>(GRID_CELL_M);
+  #steps = 0;
 
-  constructor(city: City, level: TrafficLevel, closedEdges: ReadonlySet<number>, viewer: Viewer) {
+  constructor(city: City, level: TrafficLevel, closedEdges: ReadonlySet<number>, viewer: Viewer, racers: readonly Point[] = []) {
+    const random = createRandom(SEED);
     this.#city = city;
-    this.#lanes = new LaneMap(city.network, city.drivingSide, closedEdges);
-    this.#level = race.traffic[level];
-    this.#refill(viewer, true);
+    this.#flow = new TrafficFlow(level, city.signals);
+    this.#lanes = new LaneMap(city, closedEdges, this.#flow.carsPerLaneKm);
+    this.#junctions = new JunctionControl(this.#lanes, this.#flow, random);
+    this.#queues = new LaneQueues(this.#lanes, this.#junctions, random, (point, radius, visit) => this.forEachNear(point, radius, visit));
+    this.#supply = new TrafficSupply(this.cars, { city, lanes: this.#lanes, flow: this.#flow, queues: this.#queues, random });
+    this.#changes = new LaneChanges(this.#lanes, this.#queues, random);
+    if (this.#flow.maxCars > 0) this.#supply.refresh({ viewer, racers, time: 0, isStart: true });
+    this.#mapCars();
   }
 
   update(dt: number, worldTime: number, viewer: Viewer, racers: readonly Obstacle[]): void {
-    if (this.#level.maxCars === 0) return;
-    this.#sinceRefresh += dt;
-    if (this.#sinceRefresh > REFRESH_SECONDS) {
-      this.#sinceRefresh = 0;
-      this.#dropFarCars(viewer);
-      this.#refill(viewer, false);
+    if (this.#flow.maxCars === 0) return;
+    const step = this.#steps++;
+    if (step % REFRESH_EVERY_STEPS === 0) {
+      this.#dropCars(viewer);
+      this.#supply.refresh({ viewer, racers, time: worldTime, isStart: false });
+      for (const lane of this.#queues.busy) lane.isFar = lane.isBeyond(viewer, FAR_M);
     }
-    const obstacles: Obstacle[] = [...this.cars, ...racers];
-    for (const car of this.cars) this.#updateCar(car, dt, worldTime, obstacles);
+    if (step % GRID_EVERY_STEPS === 0) this.#mapCars();
+    if (step % SPOT_EVERY_STEPS === 0) this.#spotHazards(racers);
+    for (const lane of this.#queues.busy) {
+      const every = lane.isFar ? DECIDE_FAR_EVERY_STEPS : DECIDE_EVERY_STEPS;
+      if ((lane.id + step) % every === 0) this.#direct(lane, dt * every, worldTime);
+    }
+    for (const car of this.cars) this.#move(car, dt);
+    if (step % DECIDE_EVERY_STEPS === 1) this.#changes.consider(this.cars, dt * DECIDE_EVERY_STEPS, racers);
   }
 
-  #updateCar(car: TrafficDriver, dt: number, worldTime: number, obstacles: Obstacle[]): void {
+  get wrecks(): TrafficDriver[] {
+    return this.cars.filter((car) => car.isWrecked);
+  }
+
+  near(point: Point, radius: number): TrafficDriver[] {
+    const found: TrafficDriver[] = [];
+    this.forEachNear(point, radius, (car) => found.push(car));
+    return found;
+  }
+
+  forEachNear({ x, z }: Point, radius: number, visit: (car: TrafficDriver) => void): void {
+    this.#grid.forEachNear(x, z, radius + GRID_SLACK_M, visit);
+  }
+
+  #direct(lane: Lane, dt: number, worldTime: number): void {
+    const { ground } = this.#city;
+    let ahead: TrafficDriver | undefined;
+    for (const car of lane.cars) {
+      const stopIn = this.#junctions.mustStop(car, ahead, worldTime) ? car.toStopLine : undefined;
+      car.decide({ leads: this.#queues.leadsFor(car, ahead), stopIn, pace: this.#flow.paceAt(lane, car, worldTime), lean: this.#flow.leanAt(lane, car, worldTime) }, dt, ground);
+      ahead = car;
+    }
+  }
+
+  #move(car: TrafficDriver, dt: number): void {
     if (car.isWrecked) {
+      if (car.isInLane) this.#queues.leave(car);
       car.slide(dt, this.#city);
       return;
     }
-    const previousNode = car.leg.nodeId;
-    const mustStop = this.#mustStop(car, worldTime);
-    car.drive(dt, obstacles, mustStop, this.#city.ground, this.#lanes, this.#random);
-    if (car.leg.nodeId !== previousNode || car.hasLeft) this.#release(previousNode, car.id);
+    if (car.hasLeft) return;
+    car.coast(dt, this.#city.ground);
+    this.#queues.advance(car);
   }
 
-  #mustStop(car: TrafficDriver, worldTime: number): boolean {
-    const { leg } = car;
-    const toStopLine = car.distanceToStopLine;
-    if (toStopLine < 0) return false;
-    const junction = this.#city.signals.junctions.get(leg.nodeId);
-    if (junction) {
-      const { dirX, dirZ } = leg.track.at(leg.stopS - 0.5);
-      const colour = signalColour(junction, phaseFor(junction, dirX, dirZ), worldTime);
-      return colour === "red" || (colour === "yellow" && car.canStopWithin(toStopLine));
+  #spotHazards(racers: readonly Obstacle[]): void {
+    for (const car of this.cars) car.hazard = undefined;
+    const spot = (obstacle: Obstacle) => {
+      this.forEachNear(obstacle, NOTICE_M, (car) => {
+        if (car === obstacle) return;
+        const lead = car.sees(obstacle);
+        if (lead && (!car.hazard || lead.gap < car.hazard.gap)) car.hazard = lead;
+      });
+    };
+    for (const racer of racers) spot(racer);
+    for (const car of this.cars) if (car.isWrecked || car.isChangingLane) spot(car);
+  }
+
+  #dropCars(viewer: Viewer): void {
+    let kept = 0;
+    for (const car of this.cars) {
+      if (this.#isDone(car, viewer)) this.#queues.leave(car);
+      else this.cars[kept++] = car;
     }
-    if (toStopLine > YIELD_WITHIN_M || this.#city.network.nodes[leg.nodeId].edges.length < 3) return false;
-    const holder = this.#junctionHolders.get(leg.nodeId);
-    if (holder !== undefined && holder !== car.id && !car.isCreeping) return true;
-    this.#junctionHolders.set(leg.nodeId, car.id);
-    return false;
+    this.cars.length = kept;
   }
 
-  #release(nodeId: number, carId: number): void {
-    if (this.#junctionHolders.get(nodeId) === carId) this.#junctionHolders.delete(nodeId);
+  #isDone(car: TrafficDriver, viewer: Viewer): boolean {
+    if (car.hasLeft || !isWithinReach(car, viewer, settings.reach.keepM)) return true;
+    const isTiresome = car.wreckedFor > settings.wreckSeconds || car.waited > settings.forgetStuckSeconds;
+    return isTiresome && !isInView(viewer, car);
   }
 
-  #dropFarCars(viewer: Viewer): void {
-    for (let i = this.cars.length - 1; i >= 0; i--) {
-      const car = this.cars[i];
-      const gap = Math.hypot(car.x - viewer.x, car.z - viewer.z);
-      const isDone = car.hasLeft || (car.isWrecked && car.wreckedFor > settings.wreckSeconds && !isInView(viewer, car));
-      if (!isDone && gap < settings.dropRadiusM) continue;
-      this.#release(car.leg.nodeId, car.id);
-      this.cars.splice(i, 1);
-    }
+  #mapCars(): void {
+    this.#grid = new SpatialGrid(GRID_CELL_M);
+    for (const car of this.cars) this.#grid.insert(car, { minX: car.x, maxX: car.x, minZ: car.z, maxZ: car.z });
   }
-
-  #refill(viewer: Viewer, isStart: boolean): void {
-    if (this.#level.maxCars === 0) return;
-    const inReach = this.#city.roads.edgesNear(viewer, settings.activeRadiusM);
-    const nearby = [...inReach].filter((edge) => this.#lanes.isOpen(edge) && isNear(edge, viewer));
-    const kilometres = nearby.reduce((total, edge) => total + edge.line.length, 0) / 1000;
-    const wanted = Math.min(this.#level.maxCars, Math.round(kilometres * this.#level.carsPerKm));
-    for (let missing = wanted - this.cars.length; missing > 0; missing--) this.#spawn(nearby, viewer, isStart);
-  }
-
-  #spawn(edges: RoadEdge[], viewer: Viewer, isStart: boolean): void {
-    for (let attempt = 0; attempt < SPAWN_TRIES; attempt++) {
-      const edge = pick(edges, this.#random);
-      if (this.#random() > edge.line.length / 120) continue;
-      const leg = this.#lanes.buildLeg(this.#lanes.randomLane(edge, this.#random), this.#random);
-      const s = this.#random() * leg.stopS;
-      if (!this.#canAppearAt(leg.track.at(s), viewer, isStart)) continue;
-      const kind = this.#pickKind();
-      const spec = settings.kinds[kind];
-      const paint = "paint" in spec ? spec.paint : pick(settings.paints, this.#random);
-      this.cars.push(new TrafficDriver({ id: this.#nextId++, kind, paint, leg, s }, this.#city.ground));
-      return;
-    }
-  }
-
-  #canAppearAt(point: Point, viewer: Viewer, isStart: boolean): boolean {
-    const gap = Math.hypot(point.x - viewer.x, point.z - viewer.z);
-    const nearest = isInView(viewer, point) ? settings.spawnInViewMinM : settings.spawnMinM;
-    if (gap < (isStart ? settings.startClearanceM : nearest)) return false;
-    return this.cars.every((car) => Math.hypot(car.x - point.x, car.z - point.z) > settings.carSpacingM);
-  }
-
-  #pickKind(): TrafficKind {
-    let roll = this.#random();
-    for (const [kind, { share }] of Object.entries(settings.kinds)) {
-      roll -= share;
-      if (roll <= 0) return kind as TrafficKind;
-    }
-    return "sedan";
-  }
-}
-
-function isNear(edge: RoadEdge, viewer: Point): boolean {
-  const middle = edge.line.at(edge.line.length / 2);
-  return Math.hypot(middle.x - viewer.x, middle.z - viewer.z) < settings.activeRadiusM;
 }
 
 function isInView(viewer: Viewer, point: Point): boolean {
   const dx = point.x - viewer.x;
   const dz = point.z - viewer.z;
   const gap = Math.hypot(dx, dz) || 1;
-  return (dx * Math.sin(viewer.heading) - dz * Math.cos(viewer.heading)) / gap > VIEW_COSINE;
+  return (dx * Math.sin(viewer.heading) - dz * Math.cos(viewer.heading)) / gap > BLIND_SPOT_COSINE;
 }

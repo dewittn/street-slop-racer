@@ -9,6 +9,8 @@ const { wreck } = settings;
 const QUARTER_TURN = Math.PI / 2;
 const TOUCHING_M = 0.02;
 const RESTING_SPEED = 0.5;
+const STILL_SPEED = 0.05;
+const STILL_TILT = 0.002;
 const ON_WHEELS_COSINE = 0.9;
 
 export class Tumble {
@@ -16,6 +18,8 @@ export class Tumble {
   readonly #shape: Shape;
   #vy = 0;
   #rollRate = 0;
+  #isResting = false;
+  #restX = 0;
   #lastHit = { at: -Infinity, speed: 0 };
   seconds = 0;
 
@@ -25,6 +29,7 @@ export class Tumble {
   }
 
   strike(impactSpeed: number): boolean {
+    this.#isResting = false;
     const isSameHit = this.seconds - this.#lastHit.at < wreck.sameHitSeconds && impactSpeed <= this.#lastHit.speed;
     this.#lastHit = { at: this.seconds, speed: isSameHit ? this.#lastHit.speed : impactSpeed };
     if (!isSameHit && impactSpeed >= wreck.tumbleFrom) this.#throwOff(impactSpeed);
@@ -34,6 +39,7 @@ export class Tumble {
   step(dt: number, city: City): void {
     const body = this.#body;
     this.seconds += dt;
+    if (this.#isResting && body.x === this.#restX && body.vx === 0 && body.vz === 0) return;
     const floor = city.ground.heightAt(body.x, body.z, body.y) + liftAt(body.roll, this.#shape);
     const isAirborne = body.y > floor + TOUCHING_M || this.#vy > 0;
     const speed = Math.hypot(body.vx, body.vz);
@@ -46,6 +52,16 @@ export class Tumble {
     body.y += this.#vy * dt;
     if (body.y <= floor) this.#touchDown(floor, dt);
     if (speed > RESTING_SPEED) collideWithWalls(body, city.walls);
+    this.#isResting = !isAirborne && speed < STILL_SPEED && this.#rollRate === 0 && this.#vy === 0 && Math.abs(body.pitch) < STILL_TILT;
+    if (this.#isResting) this.#lieStill();
+  }
+
+  #lieStill(): void {
+    const body = this.#body;
+    body.vx = 0;
+    body.vz = 0;
+    body.yawRate = 0;
+    this.#restX = body.x;
   }
 
   #throwOff(impactSpeed: number): void {

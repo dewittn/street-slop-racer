@@ -8,6 +8,7 @@ import { TakedownWatch, type Fighter } from "../../src/sim/takedowns";
 import type { RaceEvent, TakedownEvent } from "../../src/sim/types";
 import { NO_INPUT } from "../../src/sim/vehicle";
 import type { City } from "../../src/world/city";
+import { loneSedan } from "../hill-race";
 import { loadRussianHill } from "../russian-hill";
 
 const { creditSeconds, knockSpeed, knockedFor, touchSpeed, safeSeconds, freshSeconds } = duels.takedown;
@@ -137,7 +138,7 @@ describe("a sideswipe during a race", () => {
       const setup: RaceSetup = { traffic: "heavy", rivals: 1, carId: "comet", speed: "fast" };
       const race = new Race({ city, route, setup, closedEdges: new Set(), playerName: "You" });
       while (race.time < 3) race.update(FRAME, { ...NO_INPUT, brake: 1 });
-      const target = race.traffic[0];
+      const target = loneSedan(race);
       const [sin, cos] = [Math.sin(target.heading), Math.cos(target.heading)];
       const behind = (metres: number, right: number, speed: number, sideways: number) => ({
         x: target.x - sin * metres + cos * right,
@@ -147,8 +148,8 @@ describe("a sideswipe during a race", () => {
         vx: sin * speed + cos * sideways,
         vz: -cos * speed + sin * sideways,
       });
-      Object.assign(race.racers[1].vehicle, behind(9, 0, 45, 0));
-      if (isKnocked) Object.assign(race.player.vehicle, behind(9, -1.92, 45, 9));
+      Object.assign(race.racers[1].vehicle, behind(7, 0, 45, 0));
+      if (isKnocked) Object.assign(race.player.vehicle, behind(7, -1.92, 45, 9));
       const events: RaceEvent[] = [];
       for (let t = 0; t < 0.4; t += FRAME) events.push(...race.update(FRAME, NO_INPUT));
       expect(events.some((event) => event.type === "traffic-hit" && event.racerId === 1)).toBe(true);

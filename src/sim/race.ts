@@ -42,6 +42,9 @@ const GRID_ROW_M = 7.5;
 const GRID_FRONT_M = 5;
 const RESPAWN_BACK_M = 4;
 const CAR_REACH_M = 2.3;
+const COLLISION_REACH_M = 6;
+const DRAFT_REACH_M = 60;
+const NEAR_MISS_REACH_M = 30;
 const WRECK_SPEED = 3.5;
 const PLAYER_SKILL = 0.95;
 const { ram } = physics.collision;
@@ -139,7 +142,7 @@ export class Race implements ScoredRaceView {
     this.#collideCars();
     this.#draft(dt);
     if (this.#steps++ % ROOF_CHECK_STEPS === 0) this.#removeFromBuildings();
-    this.#watchNearMisses();
+    this.#watchNearMisses(dt);
     this.#keepStyle(dt);
   }
 
@@ -156,7 +159,7 @@ export class Race implements ScoredRaceView {
     for (const racer of this.racers) {
       if (racer.isWrecked) continue;
       const rivals = this.racers.filter((other) => other !== racer && !other.isWrecked).map((other) => other.vehicle);
-      racer.draft(racer.isPlayer ? [...rivals, ...this.#traffic.cars] : rivals, dt, this.#events);
+      racer.draft(racer.isPlayer ? [...rivals, ...this.#traffic.near(racer.vehicle, DRAFT_REACH_M)] : rivals, dt, this.#events);
     }
   }
 
@@ -252,7 +255,7 @@ export class Race implements ScoredRaceView {
 
   #autopilotInput(racer: Driver, paceFactor: number, dt: number): DriveInput {
     const others = this.racers.filter((other) => other !== racer).map((other) => other.vehicle);
-    const obstacles = [...others, ...this.#traffic.cars];
+    const obstacles = [...others, ...this.#traffic.near(racer.vehicle, racer.autopilot.scanRange(racer.car))];
     const lean = racer.isPlayer ? undefined : this.#leaning.leanOf(racer, this.player);
     const around = { routeS: racer.progress.routeS, halfWidth: racer.roadHalfWidth, obstacles, paceFactor, lean };
     return racer.autopilot.decide(racer.car, around, dt);
@@ -323,9 +326,9 @@ export class Race implements ScoredRaceView {
   #collideCars(): void {
     this.racers.forEach((racer, i) => {
       for (const other of this.racers.slice(i + 1)) this.#collideRacers(racer, other);
-      for (const car of this.#traffic.cars) this.#collideWithTraffic(racer, car);
+      for (const car of this.#traffic.near(racer.vehicle, COLLISION_REACH_M)) this.#collideWithTraffic(racer, car);
     });
-    for (const car of this.#traffic.cars) if (car.isWrecked && car.speed > traffic.wreck.pileUpSpeed) this.#pileUp(car);
+    for (const car of this.#traffic.wrecks) if (car.speed > traffic.wreck.pileUpSpeed) this.#pileUp(car);
   }
 
   #collideRacers(first: Driver, second: Driver): void {
@@ -371,7 +374,7 @@ export class Race implements ScoredRaceView {
   }
 
   #pileUp(wreck: TrafficDriver): void {
-    for (const car of this.#traffic.cars) {
+    for (const car of this.#traffic.near(wreck, COLLISION_REACH_M)) {
       if (car === wreck) continue;
       const impact = collideBodies(wreck, { mass: wreck.mass, steadiness: 0 }, car, { mass: car.mass, steadiness: 0 });
       if (impact) this.#throwTraffic(car, impact);
@@ -391,8 +394,8 @@ export class Race implements ScoredRaceView {
     });
   }
 
-  #watchNearMisses(): void {
-    const count = this.#nearMisses.update(this.player.car, this.#traffic.cars);
+  #watchNearMisses(dt: number): void {
+    const count = this.#nearMisses.update(this.player.car, this.#traffic.near(this.player.vehicle, NEAR_MISS_REACH_M), dt);
     if (count > 0 && this.phase === "racing") this.#events.push({ type: "near-miss", count });
   }
 

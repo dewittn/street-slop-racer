@@ -7,6 +7,7 @@ import { Race } from "../../src/sim/race";
 import type { RaceEvent } from "../../src/sim/types";
 import { NO_INPUT } from "../../src/sim/vehicle";
 import type { City } from "../../src/world/city";
+import { loneSedan } from "../hill-race";
 import { loadRussianHill } from "../russian-hill";
 
 const FRAME = 1 / 60;
@@ -199,7 +200,7 @@ test("rivals finish at every speed, and sooner in the faster ones", () => {
 test("ploughing into traffic throws the other car and keeps the player on line", () => {
   const race = startRace(route, { traffic: "heavy" });
   while (race.phase === "countdown") race.update(FRAME, NO_INPUT);
-  const target = race.traffic[0];
+  const target = loneSedan(race);
   const { vehicle } = race.player;
   const { heading } = target;
   const [sin, cos] = [Math.sin(heading), Math.cos(heading)];

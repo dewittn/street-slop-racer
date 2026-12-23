@@ -63,6 +63,20 @@ test("one long contact counts as one hit, unless it gets harder", () => {
   expect(strikeAfter(0.5, 6)).toBe(true);
 });
 
+test("a wreck that lies still can be pushed again", () => {
+  const car = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, vx: 0, vz: -10, yawRate: 0 };
+  const tumble = new Tumble(car, SHAPE);
+  tumble.strike(8);
+  for (let i = 0; i < 6 / DT; i++) tumble.step(DT, city);
+  const { z } = car;
+  tumble.step(DT, city);
+  expect(car.z).toBe(z);
+  car.vz = -6;
+  tumble.strike(6);
+  for (let i = 0; i < 2 / DT; i++) tumble.step(DT, city);
+  expect(car.z).toBeLessThan(z - 1);
+});
+
 test("the lift keeps a rolled body on the ground", () => {
   expect(liftAt(0, SHAPE)).toBe(0);
   expect(liftAt(Math.PI / 2, SHAPE)).toBeCloseTo(0.9, 5);

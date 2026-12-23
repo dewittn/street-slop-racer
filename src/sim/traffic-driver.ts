@@ -1,27 +1,27 @@
 import settings from "../../config/traffic.json";
-import type { Random } from "../geo/random";
 import type { City } from "../world/city";
 import type { Ground } from "../world/ground";
 import type { Obstacle } from "./traffic";
-import type { LaneMap, Leg } from "./traffic-lanes";
+import type { Lane, Leg } from "./traffic-lanes";
 import { Tumble } from "./tumble";
 import type { TrafficCar, TrafficKind } from "./types";
 
-type Start = { id: number; kind: TrafficKind; paint: string; leg: Leg; s: number };
+export type Lead = { gap: number; speed: number };
+export type Orders = { leads: readonly Lead[]; stopIn?: number; pace: number; lean: number };
+type Start = { id: number; kind: TrafficKind; paint: string; leg: Leg; s: number; speed: number; lean: number; y: number };
 
-const CAR_LENGTH_M = 4.6;
-const NOSE_M = 2.3;
+export const CAR_LENGTH_M = 4.6;
+export const NOSE_M = CAR_LENGTH_M / 2;
 const LANE_HALF_WIDTH_M = 1.7;
 const MAX_HEIGHT_GAP_M = 3;
 const LOOK_AHEAD_BASE_M = 14;
 const LOOK_AHEAD_SECONDS = 2.6;
 const AXLE_M = 1.3;
-const TURN_SPEED = 6.5;
 const TURN_SLOWDOWN = 2.6;
-const TURN_ANGLE_COSINE = 0.85;
-const PATIENCE_SPREAD_S = 0.7;
-const CREEP_SECONDS = 2.5;
-const SAME_WAY_COSINE = 0.7;
+const RESTING_SPEED = 0.5;
+const SETTLED_M = 1;
+const TILT_RESPONSE = 10;
+const { acceleration, comfortBraking, hardBraking, headwaySeconds, standstillGapM, laneChange } = settings;
 
 export class TrafficDriver implements TrafficCar {
   readonly id: number;
@@ -29,7 +29,7 @@ export class TrafficDriver implements TrafficCar {
   readonly paint: string;
   readonly mass: number;
   x = 0;
-  y = 0;
+  y: number;
   z = 0;
   heading = 0;
   pitch = 0;
@@ -38,24 +38,39 @@ export class TrafficDriver implements TrafficCar {
   vz = 0;
   yawRate = 0;
   speed: number;
-  isBraking = false;
+  isBraking: boolean;
   hasLeft = false;
+  isInLane = false;
   waited = 0;
-  #creepingFor = 0;
   leg: Leg;
-  #s: number;
+  plan: Leg[] = [];
+  s: number;
+  drift = 0;
+  driftTo = 0;
+  claims: readonly number[] = [];
+  destination?: Lane;
+  hazard?: Lead;
+  #acceleration = 0;
+  #turnRate = 0;
+  #slope = 0;
+  #shownX = 0;
+  #shownZ = 0;
   #tumble?: Tumble;
 
-  constructor({ id, kind, paint, leg, s }: Start, ground: Ground) {
+  constructor({ id, kind, paint, leg, s, speed, lean, y }: Start, ground: Ground) {
     this.id = id;
     this.kind = kind;
     this.paint = paint;
     this.mass = settings.kinds[kind].massKg;
     this.leg = leg;
-    this.#s = s;
-    this.speed = this.#cruiseSpeed * 0.7;
-    this.y = ground.heightAt(leg.track.at(s).x, leg.track.at(s).z, Infinity);
-    this.#takePose(ground, 1);
+    this.s = s;
+    this.speed = speed;
+    this.drift = lean;
+    this.driftTo = lean;
+    this.isBraking = speed < RESTING_SPEED;
+    this.y = y;
+    this.#takePose(ground, 0);
+    this.pitch = Math.atan(this.#slope);
   }
 
   get isWrecked(): boolean {
@@ -66,35 +81,54 @@ export class TrafficDriver implements TrafficCar {
     return this.#tumble?.seconds ?? 0;
   }
 
-  get distanceToStopLine(): number {
-    return this.leg.stopS - this.#s - NOSE_M;
+  get toStopLine(): number {
+    return this.leg.stopS - this.s - NOSE_M;
   }
 
-  get isCreeping(): boolean {
-    return this.#creepingFor > 0;
+  get remaining(): number {
+    return this.leg.track.length - this.s;
   }
 
-  get #cruiseSpeed(): number {
-    return this.leg.lane.edge.speed * settings.kinds[this.kind].speedFactor;
+  get brakingDistance(): number {
+    return this.speed ** 2 / (2 * comfortBraking);
   }
 
-  canStopWithin(gap: number): boolean {
-    return this.speed ** 2 / (2 * settings.comfortBraking) < gap;
+  get isChangingLane(): boolean {
+    return Math.abs(this.drift - this.driftTo) > SETTLED_M;
   }
 
-  drive(dt: number, obstacles: readonly Obstacle[], mustStop: boolean, ground: Ground, lanes: LaneMap, random: Random): void {
-    let change = this.#freeAcceleration();
-    const lead = this.#findLead(obstacles);
-    if (lead) change = Math.min(change, this.#followAcceleration(lead.gap, lead.speed));
-    if (mustStop) change = Math.min(change, this.#followAcceleration(this.distanceToStopLine, 0));
-    change = Math.max(-settings.hardBraking, change);
+  decide({ leads, stopIn, pace, lean }: Orders, dt: number, ground: Ground): void {
+    this.driftTo = lean;
+    let change = this.#freeAcceleration(pace * settings.kinds[this.kind].speedFactor);
+    for (const lead of leads) change = Math.min(change, this.#followAcceleration(lead));
+    if (stopIn !== undefined) change = Math.min(change, this.#followAcceleration({ gap: stopIn, speed: 0 }));
+    this.#acceleration = Math.max(-hardBraking, change);
+    this.isBraking = this.#acceleration < -0.8 || (this.speed < RESTING_SPEED && this.#acceleration <= 0.1);
+    if (this.speed > 0 || this.#turnRate !== 0) this.#takePose(ground, dt);
+  }
 
-    this.speed = Math.max(0, this.speed + change * dt);
-    this.isBraking = change < -0.8 || (this.speed < 0.3 && mustStop);
-    this.#updatePatience(dt);
-    this.#s += this.speed * dt;
-    if (this.#s >= this.leg.track.length) this.#startNextLeg(lanes, random);
-    this.#takePose(ground, 1 - Math.exp(-10 * dt));
+  coast(dt: number, ground: Ground): void {
+    this.waited = this.speed < RESTING_SPEED ? this.waited + dt : 0;
+    if (this.x !== this.#shownX || this.z !== this.#shownZ) this.#takePose(ground, 0);
+    if (this.speed === 0 && this.#acceleration <= 0) return;
+    this.speed = Math.max(0, this.speed + this.#acceleration * dt);
+    this.s += this.speed * dt;
+    this.heading += this.#turnRate * dt;
+    this.y += this.#slope * this.speed * dt;
+    this.#setVelocity();
+    this.#show(this.x + this.vx * dt, this.z + this.vz * dt);
+  }
+
+  sees(other: Obstacle, nearestM = 0.5, reachM = LANE_HALF_WIDTH_M): Lead | undefined {
+    const sin = Math.sin(this.heading);
+    const cos = Math.cos(this.heading);
+    const dx = other.x - this.x;
+    const dz = other.z - this.z;
+    const ahead = dx * sin - dz * cos;
+    if (ahead <= nearestM || ahead > LOOK_AHEAD_BASE_M + this.speed * LOOK_AHEAD_SECONDS) return undefined;
+    const side = dx * cos + dz * sin - (this.driftTo - this.drift);
+    if (Math.abs(side) > reachM || Math.abs(other.y - this.y) > MAX_HEIGHT_GAP_M + ahead * 0.3) return undefined;
+    return { gap: ahead - CAR_LENGTH_M, speed: Math.max(0, other.vx * sin - other.vz * cos) };
   }
 
   wreck(impactSpeed: number): boolean {
@@ -108,83 +142,64 @@ export class TrafficDriver implements TrafficCar {
     this.speed = Math.hypot(this.vx, this.vz);
   }
 
-  #updatePatience(dt: number): void {
-    this.waited = this.speed < 0.5 ? this.waited + dt : 0;
-    this.#creepingFor = Math.max(0, this.#creepingFor - dt);
-    const patience = settings.patienceSeconds + (this.id % 5) * PATIENCE_SPREAD_S;
-    if (this.waited < patience) return;
-    this.waited = 0;
-    this.#creepingFor = CREEP_SECONDS;
+  #freeAcceleration(pace: number): number {
+    const toTurn = Math.max(0, this.leg.stopS - this.s);
+    const target = Math.min(pace, Math.sqrt(this.leg.turnSpeed ** 2 + 2 * TURN_SLOWDOWN * toTurn));
+    if (this.speed > target) return Math.max(-comfortBraking, (target - this.speed) * 2);
+    return acceleration * (1 - (this.speed / target) ** 4);
   }
 
-  #freeAcceleration(): number {
-    const { next } = this.leg;
-    let target = this.#cruiseSpeed;
-    if (next && this.#isTurningInto(next)) {
-      const toTurn = Math.max(0, this.leg.stopS - this.#s);
-      target = Math.min(target, Math.sqrt(TURN_SPEED ** 2 + 2 * TURN_SLOWDOWN * toTurn));
-    }
-    if (this.speed > target) return Math.max(-settings.comfortBraking, (target - this.speed) * 2);
-    return settings.acceleration * (1 - (this.speed / target) ** 4);
-  }
-
-  #isTurningInto(next: NonNullable<Leg["next"]>): boolean {
-    const from = this.leg.track.at(Math.max(0, this.leg.stopS - 1));
-    const to = next.edge.line.at(next.heading === 1 ? 0 : next.edge.line.length);
-    return (from.dirX * to.dirX + from.dirZ * to.dirZ) * next.heading < TURN_ANGLE_COSINE;
-  }
-
-  #followAcceleration(gap: number, leadSpeed: number): number {
-    const { standstillGapM, headwaySeconds, acceleration, comfortBraking } = settings;
-    const closing = this.speed * (this.speed - leadSpeed);
+  #followAcceleration({ gap, speed }: Lead): number {
+    const closing = this.speed * (this.speed - speed);
     const wanted = standstillGapM + this.speed * headwaySeconds + closing / (2 * Math.sqrt(acceleration * comfortBraking));
     return acceleration * (1 - (Math.max(0, wanted) / Math.max(0.3, gap)) ** 2);
   }
 
-  #findLead(obstacles: readonly Obstacle[]): { gap: number; speed: number } | undefined {
-    const sin = Math.sin(this.heading);
-    const cos = Math.cos(this.heading);
-    const range = LOOK_AHEAD_BASE_M + this.speed * LOOK_AHEAD_SECONDS;
-    let lead: { gap: number; speed: number } | undefined;
-    for (const other of obstacles) {
-      if (other === (this as Obstacle)) continue;
-      const dx = other.x - this.x;
-      const dz = other.z - this.z;
-      const ahead = dx * sin - dz * cos;
-      if (ahead <= 0.5 || ahead > range || Math.abs(dx * cos + dz * sin) > LANE_HALF_WIDTH_M) continue;
-      if (Math.abs(other.y - this.y) > MAX_HEIGHT_GAP_M + ahead * 0.3) continue;
-      if (this.#creepingFor > 0 && Math.cos(other.heading - this.heading) < SAME_WAY_COSINE) continue;
-      const gap = ahead - CAR_LENGTH_M;
-      if (!lead || gap < lead.gap) lead = { gap, speed: Math.max(0, other.vx * sin - other.vz * cos) };
-    }
-    return lead;
+  #takePose(ground: Ground, dt: number): void {
+    const { track } = this.leg;
+    const pose = track.at(this.s);
+    const front = track.at(this.s + AXLE_M);
+    const back = track.at(this.s - AXLE_M);
+    const slide = this.#slideFor(dt);
+    this.drift += slide * dt;
+    const along = Math.atan2(front.x - back.x, -(front.z - back.z));
+    const heading = along + Math.atan2(slide, Math.max(1, this.speed));
+    const isRolling = dt > 0 && this.speed > 0;
+    const turn = heading - this.heading;
+    this.#turnRate = isRolling ? Math.atan2(Math.sin(turn), Math.cos(turn)) / dt : 0;
+    if (!isRolling) this.heading = heading;
+    this.yawRate = 0;
+    this.#setVelocity();
+    this.#show(pose.x + Math.cos(along) * this.drift, pose.z + Math.sin(along) * this.drift);
+    this.#standOn(ground, dt);
   }
 
-  #startNextLeg(lanes: LaneMap, random: Random): void {
-    const { next, track } = this.leg;
-    if (!next) {
-      this.hasLeft = true;
-      this.#s = track.length;
-      this.speed = 0;
-      return;
-    }
-    this.#s -= track.length;
-    this.leg = lanes.buildLeg(next, random, track.at(track.length));
+  #slideFor(dt: number): number {
+    const missing = this.driftTo - this.drift;
+    if (dt === 0 || missing === 0) return 0;
+    const quickest = Math.min(laneChange.sidewaysSpeed, this.speed * laneChange.sidewaysShare);
+    return Math.sign(missing) * Math.min(quickest, Math.abs(missing) / dt);
   }
 
-  #takePose(ground: Ground, tiltAmount: number): void {
-    const pose = this.leg.track.at(this.#s);
-    const front = this.leg.track.at(this.#s + AXLE_M);
-    const back = this.leg.track.at(this.#s - AXLE_M);
-    const dx = front.x - back.x;
-    const dz = front.z - back.z;
-    this.x = pose.x;
-    this.z = pose.z;
-    this.heading = Math.atan2(dx, -dz);
+  #standOn(ground: Ground, dt: number): void {
+    const { heights, track } = this.leg;
+    const [from, to] = [Math.max(0, this.s - AXLE_M), Math.min(track.length, this.s + AXLE_M)];
+    const back = heights.at(from, ground, this.y);
+    const front = heights.at(to, ground, this.y);
+    this.y = (front + back) / 2;
+    this.#slope = (front - back) / Math.max(AXLE_M, to - from);
+    this.pitch += (Math.atan(this.#slope) - this.pitch) * (1 - Math.exp(-TILT_RESPONSE * dt));
+  }
+
+  #setVelocity(): void {
     this.vx = Math.sin(this.heading) * this.speed;
     this.vz = -Math.cos(this.heading) * this.speed;
-    this.y = ground.heightAt(pose.x, pose.z, this.y);
-    const rise = ground.heightAt(front.x, front.z, this.y) - ground.heightAt(back.x, back.z, this.y);
-    this.pitch += (Math.atan2(rise, Math.hypot(dx, dz) || 1) - this.pitch) * tiltAmount;
+  }
+
+  #show(x: number, z: number): void {
+    this.x = x;
+    this.z = z;
+    this.#shownX = x;
+    this.#shownZ = z;
   }
 }

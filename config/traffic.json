@@ -1,17 +1,39 @@
 {
-  "activeRadiusM": 330,
-  "dropRadiusM": 400,
+  "levels": {
+    "none": { "maxCars": 0, "carsPerLaneKm": {}, "jam": { "kinds": [], "slowest": 1, "fastest": 1 } },
+    "light": {
+      "maxCars": 260,
+      "carsPerLaneKm": {
+        "motorway": 11, "motorway_link": 8, "trunk": 10, "trunk_link": 6, "primary": 9, "primary_link": 6, "secondary": 7, "secondary_link": 5,
+        "tertiary": 4, "tertiary_link": 3, "unclassified": 2.5, "residential": 2, "living_street": 1.5
+      },
+      "jam": { "kinds": [], "slowest": 1, "fastest": 1 }
+    },
+    "heavy": {
+      "maxCars": 900,
+      "carsPerLaneKm": {
+        "motorway": 52, "motorway_link": 40, "trunk": 54, "trunk_link": 38, "primary": 52, "primary_link": 36, "secondary": 40, "secondary_link": 30,
+        "tertiary": 24, "tertiary_link": 18, "unclassified": 13, "residential": 11, "living_street": 7
+      },
+      "jam": { "kinds": ["motorway", "motorway_link"], "slowest": 0.8, "fastest": 12 }
+    }
+  },
+  "jam": { "patchM": 120, "changeSeconds": 28, "from": 0.34, "to": 0.62 },
+  "laneSpeedSpread": 0.18,
+  "lean": { "mostM": 0.45, "mostAloneM": 0.9, "kerbM": 1.1, "patchM": 170, "changeSeconds": 45 },
+  "reach": { "aheadM": 440, "aroundM": 260, "keepM": 60, "unseenFromM": 400, "from": -0.1, "to": 0.5 },
   "startClearanceM": 45,
-  "spawnMinM": 120,
-  "spawnInViewMinM": 220,
-  "carSpacingM": 14,
+  "racerClearanceM": 30,
+  "forgetStuckSeconds": 45,
   "acceleration": 3.2,
   "comfortBraking": 4,
   "hardBraking": 9,
   "headwaySeconds": 1.1,
   "standstillGapM": 2.2,
-  "patienceSeconds": 6,
+  "patienceSeconds": 5,
+  "runRedAfterSeconds": 40,
   "wreckSeconds": 9,
+  "laneChange": { "everySeconds": 1.5, "sidewaysSpeed": 1.4, "sidewaysShare": 0.4, "swingGapM": 5.5, "gainM": 9, "frontGapM": 4, "rearGapM": 5, "racerSeconds": 2.5, "racerGapM": 14 },
   "wreck": {
     "friction": 9,
     "bodyFriction": 13,

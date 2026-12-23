@@ -4,6 +4,7 @@ import { wrapRouteS } from "../course/planner";
 import type { Route } from "../course/types";
 import type { Point } from "../geo/projection";
 import type { Tuning } from "./cars";
+import { findGap, type Blocker, type Way as Gap } from "./gap-finder";
 import type { Lean } from "./lean-watch";
 import type { Obstacle } from "./traffic";
 import type { DriveInput } from "./types";
@@ -12,6 +13,7 @@ import type { Vehicle } from "./vehicle";
 export type SpeedPlan = { limits: Float32Array; step: number };
 export type HeightAt = (point: Point) => number;
 
+type Way = Gap & { isTight?: boolean };
 type Surroundings = { routeS: number; halfWidth: number; obstacles: readonly Obstacle[]; paceFactor: number; lean?: Lean };
 
 const PLAN_STEP_M = 4;
@@ -20,6 +22,7 @@ const MIN_CURVATURE = 0.0005;
 const PLAN_PASSES = 2;
 const KERB_MARGIN_M = 1.5;
 const CAR_WIDTH_M = 1.9;
+const BESIDE_M = -5;
 const LEAN_LOOK_AHEAD_S = 1;
 const LEAN_EXTRA_SPEED = 1;
 
@@ -64,6 +67,8 @@ export class Autopilot {
   readonly #skill: number;
   readonly #homeOffset: number;
   #offset: number;
+  #wanted: Way;
+  #decisions = 0;
 
   constructor(route: Route, plan: SpeedPlan, skill: number, homeOffset: number) {
     this.#route = route;
@@ -71,16 +76,23 @@ export class Autopilot {
     this.#skill = skill;
     this.#homeOffset = homeOffset;
     this.#offset = homeOffset;
+    this.#wanted = { offset: homeOffset, speed: Infinity };
+  }
+
+  scanRange({ speed, spec }: Vehicle): number {
+    const toStop = speed ** 2 / (2 * settings.gaps.brakingShare * spec.braking);
+    return Math.max(settings.scanAheadM, toStop + settings.gaps.spareM);
   }
 
   decide(vehicle: Vehicle, around: Surroundings, dt: number): DriveInput {
     const { state } = vehicle;
     const speed = Math.max(0, state.forwardSpeed);
-    const wanted = this.#chooseOffset(vehicle, around);
-    this.#offset += (wanted.offset - this.#offset) * (1 - Math.exp(-settings.offsetResponse * dt));
+    if (this.#decisions++ % settings.gaps.thinkEvery === 0) this.#wanted = this.#chooseOffset(vehicle, around);
+    const wanted = this.#wanted;
+    this.#offset += (wanted.offset - this.#offset) * (1 - Math.exp(-(wanted.isTight ? settings.gaps.response : settings.offsetResponse) * dt));
 
     const lookAhead = settings.lookAheadBaseM + speed * settings.lookAheadSeconds;
-    const target = this.#route.line.offsetAt(wrapRouteS(this.#route, around.routeS + lookAhead), this.#offset);
+    const target = this.#route.line.offsetAt(wrapRouteS(this.#route, around.routeS + lookAhead), this.#offset + this.#overshoot(vehicle, around, wanted));
     const bearing = Math.atan2(target.x - state.x, -(target.z - state.z));
     const error = Math.atan2(Math.sin(bearing - state.heading), Math.cos(bearing - state.heading));
     const steer = Math.min(1, Math.max(-1, error * settings.steerGain));
@@ -96,6 +108,13 @@ export class Autopilot {
     };
   }
 
+  #overshoot({ state }: Vehicle, { routeS, halfWidth }: Surroundings, { isTight, offset }: Way): number {
+    if (!isTight) return 0;
+    const missing = offset - this.#sideOf(state, routeS);
+    const most = Math.max(0, halfWidth - Math.abs(offset));
+    return Math.min(most, Math.max(-most, missing * settings.gaps.overshoot));
+  }
+
   #limitAt(s: number): number {
     const index = Math.round(wrapRouteS(this.#route, s) / this.#plan.step);
     return this.#plan.limits[Math.min(this.#plan.limits.length - 1, index)];
@@ -108,10 +127,13 @@ export class Autopilot {
     return true;
   }
 
-  #chooseOffset(vehicle: Vehicle, around: Surroundings): { offset: number; speed: number } {
+  #chooseOffset(vehicle: Vehicle, around: Surroundings): Way {
     const reach = Math.max(0.5, around.halfWidth - KERB_MARGIN_M);
     const home = Math.min(reach, Math.max(-reach, this.#homeOffset));
-    const blockers = this.#blockersAhead(vehicle, around);
+    const crowd = this.#blockersAhead(vehicle, around);
+    if (crowd.length >= settings.gaps.crowdFrom) return this.#threadThrough(crowd, vehicle, around);
+    const range = Math.max(settings.scanAheadM, vehicle.speed * settings.scanSeconds);
+    const blockers = crowd.filter(({ ahead }) => ahead >= 1 && ahead <= range);
     if (blockers.length === 0) return this.#leanOn(vehicle, around, reach) ?? { offset: home, speed: Infinity };
 
     let best = { offset: this.#offset, room: -Infinity, score: -Infinity };
@@ -121,8 +143,13 @@ export class Autopilot {
       if (score > best.score) best = { offset, room, score };
     }
     if (best.room > CAR_WIDTH_M) return { offset: best.offset, speed: Infinity };
-    const nearest = blockers.reduce((a, b) => (a.ahead < b.ahead ? a : b));
-    return { offset: best.offset, speed: Math.max(4, nearest.speed + Math.max(0, nearest.ahead - 9) * 0.8) };
+    return this.#threadThrough(crowd, vehicle, around);
+  }
+
+  #threadThrough(crowd: readonly Blocker[], { state, speed, spec }: Vehicle, { routeS, halfWidth }: Surroundings): Way {
+    const reach = Math.max(0.5, halfWidth - settings.gaps.edgeMarginM);
+    const driving = { offset: this.#sideOf(state, routeS), speed, reach, braking: settings.gaps.brakingShare * spec.braking };
+    return { ...findGap(crowd, driving), isTight: true };
   }
 
   #leanOn({ state, speed }: Vehicle, { lean, routeS }: Surroundings, reach: number): { offset: number; speed: number } | undefined {
@@ -139,16 +166,16 @@ export class Autopilot {
     return (x - lineX) * -dirZ + (z - lineZ) * dirX;
   }
 
-  #blockersAhead(vehicle: Vehicle, around: Surroundings): { side: number; ahead: number; speed: number }[] {
+  #blockersAhead(vehicle: Vehicle, around: Surroundings): Blocker[] {
     const { state } = vehicle;
     const pose = this.#route.line.at(wrapRouteS(this.#route, around.routeS));
-    const range = Math.max(settings.scanAheadM, vehicle.speed * settings.scanSeconds);
-    const blockers: { side: number; ahead: number; speed: number }[] = [];
+    const range = this.scanRange(vehicle);
+    const blockers: Blocker[] = [];
     for (const other of around.obstacles) {
       const dx = other.x - state.x;
       const dz = other.z - state.z;
       const ahead = dx * pose.dirX + dz * pose.dirZ;
-      if (ahead < 1 || ahead > range || Math.abs(other.y - state.y) > 4 + ahead * 0.35) continue;
+      if (ahead < BESIDE_M || ahead > range || Math.abs(other.y - state.y) > 4 + ahead * 0.35) continue;
       const speed = other.vx * pose.dirX + other.vz * pose.dirZ;
       if (speed > vehicle.speed + 1) continue;
       const onRoute = this.#route.line.at(wrapRouteS(this.#route, around.routeS + ahead));

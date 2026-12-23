@@ -120,6 +120,12 @@ street, and always the two inner ones on a jammed highway. Where a one-way road 
 lane empty. `findGap` looks for these gaps, for rivals and the demo driver. Highway barriers leave no other way past, so measure how
 often there's a gap after changing any of this.
 
+`TrafficManners` (`src/sim/traffic-manners.ts`) lets drivers react to the player's horn or siren. `Race` turns the horn input into a
+`Call`, and each driver who hears it decides once per blast whether to move over, honk back or panic. The `Reaction` on the car
+then changes the orders it would have had: another place in its lane, a wait at the stop line, or a swerve. A car never moves closer
+to its neighbour than `besideM`. Panicking cars are the only ones checked for hitting other traffic. The horn is part of the
+recorded input and the chosen horn part of `RaceSetup`, so replays hear the same calls.
+
 - To ask which cars are near a point, use `traffic.near` or `forEachNear`. Looping over `traffic.cars` for each racer is slow.
 - Cars far from the player think half as often. Everything still depends only on the seed and the steps, or replays break.
 - `CarFleet` draws cars within `upCloseWithinM` in full, and others with `buildFarCar`, which has a tenth of the triangles. Cars
@@ -132,6 +138,7 @@ often there's a gap after changing any of this.
 - The page has one `SoundCard` (`src/audio/sound-card.ts`), started by the first click or key press. Every race plugs its own `SoundDesk`
   into it. Browsers may refuse a new `AudioContext` that isn't made during a click or key press, and a gamepad button doesn't count, so
   never make one per race.
+- `hornVoice` plays the player's horn or siren for as long as `vehicle.isSounding` is set. Sounds are described in `config/audio.json`.
 - While a race runs, `keepAlive` asks again when the browser has stopped the sound, and replaces a card that stands still.
 
 ## Coordinates

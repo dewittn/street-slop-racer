@@ -1,0 +1,23 @@
+{
+  "horns": {
+    "classic": { "reachM": 45, "reachSeconds": 0.8, "holdSeconds": 2.5, "heeds": 0.55, "answers": 0.12, "panics": 0, "stopsCrossing": false },
+    "musical": { "reachM": 45, "reachSeconds": 0.8, "holdSeconds": 2.5, "heeds": 0.55, "answers": 0.25, "panics": 0, "stopsCrossing": false },
+    "train": { "reachM": 80, "reachSeconds": 1, "holdSeconds": 2.5, "heeds": 0.6, "answers": 0, "panics": 0.25, "stopsCrossing": false }
+  },
+  "siren": { "reachM": 70, "reachSeconds": 2.4, "holdSeconds": 2, "heeds": 0.96, "answers": 0, "panics": 0, "stopsCrossing": true },
+  "corridor": { "halfWidthM": 14, "perMetre": 0.2, "crossingPerMetre": 0.5, "behindM": 6, "crossingHalfWidthM": 22 },
+  "makeWay": { "spacingM": 2.25, "besideM": 1.95, "edgeM": 1.1, "sidewaysSpeed": 3, "shuffleSpeed": 1.2, "pullOverPace": 4, "switchShare": 0.65, "reactionSeconds": { "from": 0.1, "to": 0.7 } },
+  "panic": {
+    "fastFrom": 7,
+    "swerveShare": 0.6,
+    "swerveM": { "from": 3, "to": 5 },
+    "swerveSpeed": 7,
+    "swerveSeconds": 1.4,
+    "boltShare": 0.6,
+    "boltPace": 14,
+    "boltPush": 7,
+    "boltSeconds": 1.6,
+    "freezeSeconds": 2,
+    "hitSpeed": 4.5
+  }
+}

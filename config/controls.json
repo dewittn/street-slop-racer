@@ -7,7 +7,8 @@
       "left": ["ArrowLeft", "KeyA"],
       "right": ["ArrowRight", "KeyD"],
       "eBrake": ["Space"],
-      "boost": ["ShiftLeft", "ShiftRight"]
+      "boost": ["ShiftLeft", "ShiftRight"],
+      "horn": ["KeyH"]
     },
     "actions": {
       "camera": ["KeyC"],
@@ -26,7 +27,8 @@
       "throttle": [7],
       "brake": [6],
       "eBrake": [0, 5],
-      "boost": [2, 1]
+      "boost": [2, 1],
+      "horn": [4, 10]
     },
     "actions": {
       "camera": [3],

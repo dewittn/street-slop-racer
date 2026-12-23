@@ -13,6 +13,7 @@ import { moodFor } from "../render/mood";
 import type { Sharpness } from "../render/race/picture/sharpness";
 import { RaceRenderer } from "../render/race/race-renderer";
 import { RaceTape } from "../replay/race-tape";
+import { signalFor } from "../sim/horn";
 import { Race } from "../sim/race";
 import { RushRun, type RushScore } from "../sim/rush-run";
 import type { SettingsStore } from "../settings/settings-store";
@@ -78,7 +79,7 @@ export class RaceSession {
 
   constructor(options: RaceSessionOptions) {
     this.#options = options;
-    this.#audio = new RaceAudio(options.soundCard);
+    this.#audio = new RaceAudio(options.soundCard, signalFor(options.request.setup));
     const { root, request, loaded, settings, sharpness, onRestart, onQuit } = options;
     const { route, setup, draft, network } = request;
     const canvas = el("canvas");

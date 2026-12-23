@@ -3,6 +3,7 @@ import race from "../../../config/race.json";
 import text from "../../../config/text/map.json";
 import rush from "../../../config/text/rush.json";
 import { SPEED_CLASSES, TRAFFIC_LEVELS } from "../../course/course-store";
+import { HORNS, readHorn, type HornId } from "../../course/horns";
 import { readTimeOfDay, TIMES_OF_DAY, type TimeOfDay } from "../../course/time-of-day";
 import type { CourseDraft, RaceSetup, SpeedClass, TrafficLevel } from "../../course/types";
 import type { SettingsStore } from "../../settings/settings-store";
@@ -59,6 +60,7 @@ export class SetupStep implements Step {
   readonly #counts: HTMLElement;
   readonly #checkpoints: ChoiceGroup<Toggle>;
   readonly #cars: ChoiceGroup<string>;
+  readonly #horn: ChoiceGroup<HornId>;
   readonly #world = el("p", { class: "hint", attributes: { role: "status" } });
   readonly #reason = el("p", { class: "problem", attributes: { id: "race-problem", role: "status" } });
   readonly #save: HTMLButtonElement;
@@ -75,6 +77,7 @@ export class SetupStep implements Step {
     this.#laps = lapsChoice("setup-laps", handlers.onLaps);
     this.#checkpoints = checkpointsChoice(handlers.onUsesStops);
     this.#cars = carChoice((carId) => handlers.onSetup({ carId }));
+    this.#horn = hornChoice((horn) => handlers.onSetup({ horn }));
     this.#counts = el("div", { class: "race-counts" }, [this.#rivals.element, this.#laps.element]);
     this.#save = el("button", { class: "button", attributes: { type: "button" }, on: { click: handlers.onSave } });
     this.#race = el("button", {
@@ -88,6 +91,7 @@ export class SetupStep implements Step {
       this.#traffic.element,
       this.#counts,
       this.#cars.element,
+      this.#horn.element,
       this.#speed.element,
       new SettingsPanel(preferences).element,
       el("section", {}, [
@@ -114,6 +118,8 @@ export class SetupStep implements Step {
     this.#checkpoints.element.hidden = !draft.isOpen || draft.stops.length === 0;
     this.#counts.hidden = isFree;
     this.#cars.value = setup.carId;
+    this.#horn.value = readHorn(setup.horn);
+    this.#horn.element.hidden = findCar(setup.carId).hasSiren === true;
     this.#name.placeholder = defaultName;
     if (this.#name.value.trim() !== typedName) this.#name.value = typedName;
     this.#world.textContent = fill(text.setup.world[world], { start });
@@ -181,13 +187,21 @@ function carChoice(onPick: (carId: string) => void): ChoiceGroup<string> {
   const choices = cars.cars.map((car) => ({
     value: car.id,
     label: car.name,
-    icon: carIcon(car.paint),
+    icon: carIcon(car.paint, car.hasSiren),
     details: [
       el("span", { class: "choice__detail", text: car.blurb }),
       el("span", { class: "car-stats" }, STATS.map((stat) => statBar(car, stat))),
     ],
   }));
   return new ChoiceGroup({ legend: text.setup.carLabel, name: "car", choices, onPick, class: "choices--cars" });
+}
+
+function hornChoice(onPick: (horn: HornId) => void): ChoiceGroup<HornId> {
+  const choices = HORNS.map((value) => {
+    const { label, detail } = text.setup.horn[value];
+    return { value, label, details: [el("span", { class: "choice__detail", text: detail })] };
+  });
+  return new ChoiceGroup({ legend: text.setup.hornLabel, name: "horn", choices, onPick, class: "choices--stack" });
 }
 
 function statBar(car: Car, stat: Stat): HTMLElement {

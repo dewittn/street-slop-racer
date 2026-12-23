@@ -1,4 +1,5 @@
 import duels from "../../config/duels.json";
+import horns from "../../config/horns.json";
 import physics from "../../config/physics.json";
 import race from "../../config/race.json";
 import pace from "../../config/rivals.json";
@@ -16,6 +17,7 @@ import { findCar, rivals, tuneCar } from "./cars";
 import { closureWalls } from "./closures";
 import { collideBodies, collideWithWalls, type Heft, type Impact, type WallImpact } from "./collision";
 import { Driver } from "./driver";
+import { Horn, signalFor } from "./horn";
 import { LeanWatch } from "./lean-watch";
 import { NearMissWatch } from "./near-miss";
 import { OpenCourse, type Place } from "./open-course";
@@ -27,6 +29,7 @@ import { StyleChain } from "./style-chain";
 import { TakedownWatch } from "./takedowns";
 import { Traffic } from "./traffic";
 import type { TrafficDriver } from "./traffic-driver";
+import type { Call } from "./traffic-manners";
 import type { DriveInput, RaceEvent, RacePhase, ScoredRaceView, TrafficCar, VehicleState } from "./types";
 import { NO_INPUT } from "./vehicle";
 
@@ -71,6 +74,7 @@ export class Race implements ScoredRaceView {
   readonly #nearMisses = new NearMissWatch();
   readonly #takedowns = new TakedownWatch();
   readonly #leaning = new LeanWatch();
+  readonly #horn: Horn;
   #events: RaceEvent[] = [];
   #heard = 0;
   #countdown = race.countdownSeconds;
@@ -85,6 +89,7 @@ export class Race implements ScoredRaceView {
     this.#closures = closureWalls(options.city, options.closedEdges);
     this.#buildings = new BuildingIndex(options.city.buildings);
     this.racers = this.#lineUp();
+    this.#horn = new Horn(signalFor(options.setup));
     this.#traffic = new Traffic(options.city, options.setup.traffic, options.closedEdges, this.player.vehicle);
     if (isFree) this.phase = "racing";
     else this.#events.push({ type: "count", secondsLeft: this.#countdown });
@@ -129,7 +134,9 @@ export class Race implements ScoredRaceView {
 
   #step(dt: number, input: DriveInput): void {
     this.worldTime += dt;
-    this.#traffic.update(dt, this.worldTime, this.player.vehicle, this.racers.map((racer) => racer.vehicle));
+    this.#sound(input);
+    this.#traffic.update(dt, this.worldTime, this.player.vehicle, this.racers.map((racer) => racer.vehicle), this.#call);
+    for (const { id, x, y, z } of this.#traffic.takeAnswers()) this.#events.push({ type: "honk-back", carId: id, at: { x, y, z } });
     if (this.phase === "countdown") {
       this.#countDown(dt);
       return;
@@ -147,6 +154,16 @@ export class Race implements ScoredRaceView {
     if (this.#steps++ % ROOF_CHECK_STEPS === 0) this.#removeFromBuildings();
     this.#watchNearMisses(dt);
     this.#keepStyle(dt);
+  }
+
+  get #call(): Call | undefined {
+    const { isSounding, rules, blasts } = this.#horn;
+    return isSounding && this.phase !== "countdown" ? { from: this.player.vehicle, rules, blast: blasts } : undefined;
+  }
+
+  #sound({ horn }: DriveInput): void {
+    this.#horn.press(horn && this.phase !== "finished" && !this.player.isWrecked);
+    this.player.vehicle.isSounding = this.#horn.isSounding && this.phase !== "finished";
   }
 
   #keepStyle(dt: number): void {
@@ -332,6 +349,7 @@ export class Race implements ScoredRaceView {
       for (const car of this.#traffic.near(racer.vehicle, COLLISION_REACH_M)) this.#collideWithTraffic(racer, car);
     });
     for (const car of this.#traffic.wrecks) if (car.speed > traffic.wreck.pileUpSpeed) this.#pileUp(car);
+    for (const car of this.#traffic.frightened) this.#bumpInto(car);
   }
 
   #collideRacers(first: Driver, second: Driver): void {
@@ -381,6 +399,17 @@ export class Race implements ScoredRaceView {
       if (car === wreck) continue;
       const impact = collideBodies(wreck, { mass: wreck.mass, steadiness: 0 }, car, { mass: car.mass, steadiness: 0 });
       if (impact) this.#throwTraffic(car, impact);
+    }
+  }
+
+  #bumpInto(car: TrafficDriver): void {
+    if (car.reaction?.mood === "freeze") return;
+    for (const other of this.#traffic.near(car, COLLISION_REACH_M)) {
+      if (other === car || car.isWrecked) continue;
+      const impact = collideBodies(car, { mass: car.mass, steadiness: 0 }, other, { mass: other.mass, steadiness: 0 });
+      if (!impact) continue;
+      const hit = { ...impact, speed: Math.max(impact.speed, horns.panic.hitSpeed) };
+      for (const each of [car, other]) this.#throwTraffic(each, hit);
     }
   }
 

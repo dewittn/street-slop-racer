@@ -20,7 +20,7 @@ export type BodySpec = {
   exhausts: number[][];
 };
 
-type BodySource = Partial<BodySpec> & { base?: string };
+type BodySource = Partial<BodySpec> & { base?: string; livery?: DecalSpec[] };
 
 const sources = bodies.bodies as unknown as Record<string, BodySource>;
 
@@ -32,7 +32,7 @@ export function bodySpecFor(id: string): BodySpec {
   return {
     ...base,
     ...source,
-    decals: [...base.decals, ...(source.decals ?? [])],
+    decals: [...(source.livery ?? []), ...base.decals, ...(source.decals ?? [])],
     boxes: [...base.boxes, ...(source.boxes ?? [])],
     tubes: [...base.tubes, ...(source.tubes ?? [])],
   };

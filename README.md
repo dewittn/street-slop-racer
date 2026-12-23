@@ -104,6 +104,7 @@ come from **Race**, and there are no rivals. Each area keeps a best score for ev
 | Gas and brake | Up and down arrows, or W and S | RT and LT |
 | E-brake (drift) | Space | A or RB |
 | Boost | Shift | X or B |
+| Horn, or siren on and off in the police car | H | LB or left stick press |
 | Camera | C | Y |
 | Back to the course, or the nearest street in a free drive | R | Back |
 | Pause | Esc or P | Start |
@@ -137,6 +138,14 @@ traffic with it.
 
 The steering gets sharper as you go faster. Steering sensitivity, miles or kilometers, whether walls wreck cars and whether the ghost shows are under **Settings**, in the pause menu and in the
 Race step.
+
+### Horns and the police car
+
+Pick a horn under the cars in the Race step. The classic and musical horns make about half the drivers near you move over, and some
+honk back. The train horn reaches further, and some drivers panic: they swerve, brake hard or bolt, and often hit each other.
+
+**Patrol** is a police car. Its siren is on from the start, and nearly everyone ahead clears a way for you: they pull to both sides
+of the lanes in front of you, and cross traffic waits at the corner. Press the horn button to switch the siren off and on.
 
 ## Racing hard
 
@@ -175,6 +184,7 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | `config/duels.json` | Takedowns, the slipstream, and how pushy rivals lean on you |
 | `config/scoring.json` | Points and boost for drifts, near misses, jumps and chains |
 | `config/traffic.json` | How many cars each size of road holds in light and heavy traffic, how other drivers behave, and how struck cars tumble |
+| `config/horns.json` | How far each horn and the siren reach, how many drivers move over, and what panicking drivers do |
 | `config/bridges.json` | Room under bridges, how steep they get, and highway barriers |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
 | `config/replay.json` | Replay speeds, which moments count as highlights, how long shots last and where the cameras stand |

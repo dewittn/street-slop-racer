@@ -8,6 +8,7 @@ import type { TrafficDriver } from "./traffic-driver";
 import { TrafficFlow } from "./traffic-flow";
 import { JunctionControl } from "./traffic-junctions";
 import { LaneMap, type Lane } from "./traffic-lanes";
+import { TrafficManners, type Call } from "./traffic-manners";
 import { LaneQueues } from "./traffic-queues";
 import { isWithinReach, TrafficSupply, type Viewer } from "./traffic-supply";
 import { LaneChanges } from "./traffic-weaving";
@@ -20,6 +21,7 @@ const FAR_M = 160;
 const REFRESH_EVERY_STEPS = 16;
 const GRID_EVERY_STEPS = 6;
 const SPOT_EVERY_STEPS = 8;
+const HEAR_EVERY_STEPS = 8;
 const GRID_CELL_M = 14;
 const GRID_SLACK_M = 6;
 const NOTICE_M = 70;
@@ -35,6 +37,7 @@ export class Traffic {
   readonly #queues: LaneQueues;
   readonly #supply: TrafficSupply;
   readonly #changes: LaneChanges;
+  readonly #manners: TrafficManners;
   #grid = new SpatialGrid<TrafficDriver>(GRID_CELL_M);
   #steps = 0;
 
@@ -47,11 +50,12 @@ export class Traffic {
     this.#queues = new LaneQueues(this.#lanes, this.#junctions, random, (point, radius, visit) => this.forEachNear(point, radius, visit));
     this.#supply = new TrafficSupply(this.cars, { city, lanes: this.#lanes, flow: this.#flow, queues: this.#queues, random });
     this.#changes = new LaneChanges(this.#lanes, this.#queues, random);
+    this.#manners = new TrafficManners(city, this.#lanes);
     if (this.#flow.maxCars > 0) this.#supply.refresh({ viewer, racers, time: 0, isStart: true });
     this.#mapCars();
   }
 
-  update(dt: number, worldTime: number, viewer: Viewer, racers: readonly Obstacle[]): void {
+  update(dt: number, worldTime: number, viewer: Viewer, racers: readonly Obstacle[], call?: Call): void {
     if (this.#flow.maxCars === 0) return;
     const step = this.#steps++;
     if (step % REFRESH_EVERY_STEPS === 0) {
@@ -61,12 +65,21 @@ export class Traffic {
     }
     if (step % GRID_EVERY_STEPS === 0) this.#mapCars();
     if (step % SPOT_EVERY_STEPS === 0) this.#spotHazards(racers);
+    if (call && step % HEAR_EVERY_STEPS === 0) this.#manners.hear(this.cars, call, worldTime);
     for (const lane of this.#queues.busy) {
       const every = lane.isFar ? DECIDE_FAR_EVERY_STEPS : DECIDE_EVERY_STEPS;
       if ((lane.id + step) % every === 0) this.#direct(lane, dt * every, worldTime);
     }
     for (const car of this.cars) this.#move(car, dt);
     if (step % DECIDE_EVERY_STEPS === 1) this.#changes.consider(this.cars, dt * DECIDE_EVERY_STEPS, racers);
+  }
+
+  get frightened(): ReadonlySet<TrafficDriver> {
+    return this.#manners.frightened;
+  }
+
+  takeAnswers(): TrafficDriver[] {
+    return this.#manners.answers.splice(0);
   }
 
   get wrecks(): TrafficDriver[] {
@@ -88,7 +101,8 @@ export class Traffic {
     let ahead: TrafficDriver | undefined;
     for (const car of lane.cars) {
       const stopIn = this.#junctions.mustStop(car, ahead, worldTime) ? car.toStopLine : undefined;
-      car.decide({ leads: this.#queues.leadsFor(car, ahead), stopIn, pace: this.#flow.paceAt(lane, car, worldTime), lean: this.#flow.leanAt(lane) }, dt, ground);
+      const orders = { leads: this.#queues.leadsFor(car, ahead), stopIn, pace: this.#flow.paceAt(lane, car, worldTime), lean: this.#flow.leanAt(lane) };
+      car.decide(this.#manners.adjust(car, orders, worldTime), dt, ground);
       ahead = car;
     }
   }
@@ -96,6 +110,7 @@ export class Traffic {
   #move(car: TrafficDriver, dt: number): void {
     if (car.isWrecked) {
       if (car.isInLane) this.#queues.leave(car);
+      this.#manners.forget(car);
       car.slide(dt, this.#city);
       return;
     }
@@ -120,8 +135,10 @@ export class Traffic {
   #dropCars(viewer: Viewer): void {
     let kept = 0;
     for (const car of this.cars) {
-      if (this.#isDone(car, viewer)) this.#queues.leave(car);
-      else this.cars[kept++] = car;
+      if (this.#isDone(car, viewer)) {
+        this.#queues.leave(car);
+        this.#manners.forget(car);
+      } else this.cars[kept++] = car;
     }
     this.cars.length = kept;
   }

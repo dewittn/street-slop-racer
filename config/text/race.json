@@ -81,11 +81,13 @@
     "seconds": 1.8,
     "holdSeconds": 1.2
   },
+  "sirenHint": "siren on or off",
   "hints": {
     "keyboard": [
       ["Arrows / WASD", "drive"],
       ["Space", "drift"],
       ["Shift", "boost"],
+      ["H", "horn"],
       ["C", "camera"],
       ["R", "respawn"],
       ["Esc", "pause"]
@@ -94,6 +96,7 @@
       ["RT / LT", "gas and brake"],
       ["A / RB", "drift"],
       ["X / B", "boost"],
+      ["LB", "horn"],
       ["Y", "camera"],
       ["Back", "respawn"],
       ["Start", "pause"]

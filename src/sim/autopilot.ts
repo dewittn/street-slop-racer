@@ -105,6 +105,7 @@ export class Autopilot {
       steer,
       eBrake: false,
       boost: Math.abs(steer) < 0.2 && this.#straightAhead(around.routeS) && state.boostCharge > 0.25 && excess < -4,
+      horn: false,
     };
   }
 

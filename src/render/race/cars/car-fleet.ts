@@ -9,6 +9,7 @@ import bodies from "../../../../config/car-bodies.json";
 import { bodySpecFor, type WheelStyle } from "../car-shape/body-spec";
 import { buildCarModel } from "../car-shape/car-geometry";
 import { buildWheelGeometry } from "../car-shape/wheel-geometry";
+import { beaconAt } from "./beacon";
 import { CarBatch, type CarMaterials } from "./car-batch";
 import { CarLights, findLampPlaces, type LampPlaces } from "./car-lights";
 import { createCarMaterial, createCarShadowMaterial } from "./car-material";
@@ -36,6 +37,7 @@ export class CarFleet {
   readonly #ground: Ground;
   readonly #glyphs = createPlateGlyphs();
   readonly #surroundings: THREE.IUniform<THREE.Texture | null> = { value: null };
+  readonly #beacon = { value: new THREE.Vector2() };
   readonly #materials: CarMaterials;
   readonly #lamps = new Map<string, LampPlaces>();
   readonly #cityLights: CityLights;
@@ -59,7 +61,7 @@ export class CarFleet {
   readonly #scale = new THREE.Vector3();
 
   constructor(race: RaceView, city: Pick<City, "ground" | "walls">, raceLook: RaceLook, lights: CityLights) {
-    const textures = { glyphs: this.#glyphs, surroundings: this.#surroundings };
+    const textures = { glyphs: this.#glyphs, surroundings: this.#surroundings, beacon: this.#beacon };
     this.#materials = { surface: createCarMaterial(textures, raceLook, lights), shadow: createCarShadowMaterial() };
     this.#cityLights = lights;
     this.#ground = city.ground;
@@ -109,6 +111,7 @@ export class CarFleet {
     this.#shadows.begin();
     this.#lights?.begin();
     for (const racer of race.racers) this.#drawRacer(racer, dt);
+    this.#flashBeacon(race);
     this.#drawTraffic(race, camera, dt);
     this.#yard.draw(camera.position, dt);
     for (const batch of this.#bodies.values()) batch.commit();
@@ -218,6 +221,15 @@ export class CarFleet {
     rig.update(this.#sampleRacer(racer), dt);
     this.#draw(rig, racer.carId, vehicle.isGrounded ? vehicle.y : this.#ground.heightAt(vehicle.x, vehicle.z, vehicle.y), vehicle.y);
     this.#lightUp(rig, racer.carId, racer);
+  }
+
+  #flashBeacon({ player, worldTime }: RaceView): void {
+    const lamps = this.#lamps.get(player.carId);
+    if (!lamps?.beacon) return;
+    const power = beaconAt(worldTime, player.vehicle.isSounding);
+    const { idle, power: strength } = look.lightBar;
+    this.#beacon.value.set(idle + power.red * strength, idle + power.blue * strength);
+    this.#lights?.flash(this.rigFor(player), lamps, power);
   }
 
   #sampleTraffic(car: TrafficCar, worldTime: number): CarSample {

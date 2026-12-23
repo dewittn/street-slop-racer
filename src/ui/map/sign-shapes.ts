@@ -54,13 +54,22 @@ export function signIcon(kind: Tool, label = ""): SVGElement {
   return shape("svg", { viewBox: "0 0 40 40", class: "sign", "aria-hidden": "true" }, FACES[kind](label));
 }
 
-export function carIcon(paint: string): SVGElement {
+export function carIcon(paint: string, hasSiren = false): SVGElement {
   return shape("svg", { viewBox: "0 0 64 32", class: "car-icon", "aria-hidden": "true" }, [
     ...[12, 44].flatMap((x) => [2, 26].map((y) => shape("rect", { x, y, width: 10, height: 4, rx: 1.5, class: "car-icon__tyre" }))),
     shape("rect", { x: 2, y: 4, width: 60, height: 24, rx: 8, fill: paint }),
+    ...(hasSiren ? sirenMarks() : []),
     shape("path", { d: "M40 7 Q47 16 40 25 L34 23 V9 Z", class: "car-icon__glass" }),
     shape("path", { d: "M13 8 Q10 16 13 24 L18 22 V10 Z", class: "car-icon__glass" }),
     shape("rect", { x: 58, y: 7, width: 3, height: 5, rx: 1.5, class: "car-icon__light" }),
     shape("rect", { x: 58, y: 20, width: 3, height: 5, rx: 1.5, class: "car-icon__light" }),
   ]);
+}
+
+function sirenMarks(): SVGElement[] {
+  return [
+    shape("rect", { x: 17, y: 4, width: 21, height: 24, class: "car-icon__doors" }),
+    shape("rect", { x: 24, y: 7, width: 5, height: 9, class: "car-icon__red-beacon" }),
+    shape("rect", { x: 24, y: 16, width: 5, height: 9, class: "car-icon__blue-beacon" }),
+  ];
 }

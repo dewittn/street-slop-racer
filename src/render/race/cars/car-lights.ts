@@ -1,15 +1,20 @@
 import * as THREE from "three";
+import bodies from "../../../../config/car-bodies.json";
+import look from "../../../../config/race-look.json";
 import { createGlowMaterial, createGlowQuad, setGlow } from "../../lights/glow-sprite";
 import type { LightsLook } from "../../mood";
+import type { BeaconPower } from "./beacon";
 import { BeamPools } from "./beam-pools";
 import type { CarPose } from "./car-rig";
 import { uploadFirst } from "./upload";
 
-export type LampPlaces = { head: THREE.Vector3; tail: THREE.Vector3 };
+export type LampPlaces = { head: THREE.Vector3; tail: THREE.Vector3; beacon?: THREE.Vector3 };
 type Shine = { head: number; tail: number };
 
 const HEAD_PATTERN = 1;
 const TAIL_PATTERN = 2;
+const BEACON_PATTERN = 9;
+const BEACON_GLOWS = 4;
 const PATTERN_AT = 3;
 const LAMPS_PER_CAR = 4;
 const SIDES = [-1, 1];
@@ -28,19 +33,21 @@ export class CarLights {
   readonly #colour = new THREE.Color();
   readonly #headColour: THREE.Color;
   readonly #tailColour: THREE.Color;
+  readonly #redColour = new THREE.Color(bodies.surfaces.redBeacon.color);
+  readonly #blueColour = new THREE.Color(bodies.surfaces.blueBeacon.color);
 
-  constructor(capacity: number, look: LightsLook["cars"]) {
-    this.#look = look;
-    this.#headColour = new THREE.Color(look.headColor);
-    this.#tailColour = new THREE.Color(look.tailColor);
-    const material = createGlowMaterial(look.glow, { isOneSided: true });
-    setGlow(material, look.glow);
-    this.#glows = new THREE.InstancedMesh(createGlowQuad(), material, capacity * LAMPS_PER_CAR);
+  constructor(capacity: number, lights: LightsLook["cars"]) {
+    this.#look = lights;
+    this.#headColour = new THREE.Color(lights.headColor);
+    this.#tailColour = new THREE.Color(lights.tailColor);
+    const material = createGlowMaterial(lights.glow, { isOneSided: true });
+    setGlow(material, lights.glow);
+    this.#glows = new THREE.InstancedMesh(createGlowQuad(), material, capacity * LAMPS_PER_CAR + BEACON_GLOWS);
     this.#glows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.#glows.setColorAt(0, this.#headColour);
     this.#glows.frustumCulled = false;
     this.#glows.renderOrder = RENDER_ORDER;
-    this.#pools = new BeamPools(capacity, look);
+    this.#pools = new BeamPools(capacity, lights);
     this.group.add(this.#pools.mesh, this.#glows);
   }
 
@@ -60,6 +67,14 @@ export class CarLights {
       this.#shine(rig.body, places.tail, side, this.#tailColour, shine.tail, false);
     }
     if (!isWrecked) this.#pools.add(rig.chassis, places, isPlayer ? 0 : 1, (isPlayer ? PLAYER_TRAIL : 1) * (1 + rig.brake));
+  }
+
+  flash({ body }: CarPose, { beacon }: LampPlaces, { red, blue }: BeaconPower): void {
+    if (!beacon) return;
+    for (const facesAhead of [true, false]) {
+      this.#shine(body, beacon, -1, this.#redColour, red * look.lightBar.glow, facesAhead);
+      this.#shine(body, beacon, 1, this.#blueColour, blue * look.lightBar.glow, facesAhead);
+    }
   }
 
   commit(): void {
@@ -84,10 +99,12 @@ export class CarLights {
 }
 
 export function findLampPlaces(body: THREE.BufferGeometry): LampPlaces {
-  return { head: middleOf(body, HEAD_PATTERN), tail: middleOf(body, TAIL_PATTERN) };
+  const [head, tail] = [middleOf(body, HEAD_PATTERN), middleOf(body, TAIL_PATTERN)];
+  if (!head || !tail) throw new Error("A car body has no lamps to light.");
+  return { head, tail, beacon: middleOf(body, BEACON_PATTERN) };
 }
 
-function middleOf(body: THREE.BufferGeometry, pattern: number): THREE.Vector3 {
+function middleOf(body: THREE.BufferGeometry, pattern: number): THREE.Vector3 | undefined {
   const position = body.getAttribute("position");
   const finish = body.getAttribute("finish");
   const corners: THREE.Vector3[] = [];
@@ -97,7 +114,6 @@ function middleOf(body: THREE.BufferGeometry, pattern: number): THREE.Vector3 {
   }
   const lowest = Math.min(...corners.map(({ y }) => y));
   const box = new THREE.Box3().setFromPoints(corners.filter(({ y }) => y < lowest + LAMP_HEIGHT_M));
-  if (box.isEmpty()) throw new Error("A car body has no lamps to light.");
-  return box.getCenter(new THREE.Vector3());
+  return box.isEmpty() ? undefined : box.getCenter(new THREE.Vector3());
 }
 

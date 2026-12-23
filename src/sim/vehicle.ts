@@ -25,7 +25,7 @@ const { drift, boost, offRoad, air, wreck, highSpeed } = physics;
 const { shaken } = physics.collision;
 const { slipstream } = duels;
 
-export const NO_INPUT: DriveInput = { throttle: 0, brake: 0, steer: 0, eBrake: false, boost: false };
+export const NO_INPUT: DriveInput = { throttle: 0, brake: 0, steer: 0, eBrake: false, boost: false, horn: false };
 
 export class Vehicle {
   readonly state: VehicleState;
@@ -54,6 +54,7 @@ export class Vehicle {
       isDrifting: false,
       isBraking: false,
       isBoosting: false,
+      isSounding: false,
       boostCharge: boost.initial,
       slipstream: 0,
       airTime: 0,

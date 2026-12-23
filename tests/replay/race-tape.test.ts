@@ -28,7 +28,7 @@ function clumsyDriver(race: Race): () => DriveInput {
     wobble += (random() - 0.5) * 0.35;
     wobble *= 0.96;
     const input = race.demoInput(0);
-    return { ...input, throttle: 1, steer: input.steer + wobble, eBrake: random() < 0.02, boost: random() < 0.5 };
+    return { ...input, throttle: 1, steer: input.steer + wobble, eBrake: random() < 0.02, boost: random() < 0.5, horn: random() < 0.3 };
   };
 }
 
@@ -48,6 +48,8 @@ function expectSameRace(tape: RaceTape, original: Race, again: Race, events: Rac
 const setups: [string, boolean, Partial<RaceSetup>][] = [
   ["the marked route through heavy traffic", false, { traffic: "heavy", rivals: 5, speed: "extreme" }],
   ["an open race through light traffic", true, { traffic: "light", rivals: 3, speed: "fast" }],
+  ["a train horn in heavy traffic", false, { traffic: "heavy", rivals: 1, speed: "fast", horn: "train" }],
+  ["a siren in heavy traffic", true, { traffic: "heavy", rivals: 2, speed: "fast", carId: "patrol" }],
 ];
 
 describe("re-running a race from its recorded inputs", () => {

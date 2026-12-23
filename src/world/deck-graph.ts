@@ -14,7 +14,7 @@ export const LEAST_LIFT_M = 0.05;
 const SPIKE_SAMPLES = 2;
 const BESIDE_WEIGHT = 0.12;
 const HOLD_WEIGHT = 0.08;
-const ALONGSIDE_M = 2.5;
+const ABOVE_STREET_M = 2.5;
 const JOINED_SHARES = { full: 0.55, none: 0.8 };
 
 export class DeckGraph {
@@ -191,8 +191,8 @@ function overlapOf({ halfWidth }: RoadEdge, { edge, gap }: Contact): number {
 }
 
 export function isOver({ level, halfWidth }: RoadEdge, { edge, gap, isJoined, isAcross }: Contact): boolean {
-  const isAlongside = halfWidth + edge.halfWidth - gap < ALONGSIDE_M;
-  return level > edge.level && !isJoined && (isAcross || !isAlongside);
+  const isAbove = !edge.isHighway && halfWidth + edge.halfWidth - gap >= ABOVE_STREET_M;
+  return level > edge.level && !isJoined && (isAcross || isAbove);
 }
 
 export function profileOf({ isHighway }: RoadEdge): typeof settings.highway {

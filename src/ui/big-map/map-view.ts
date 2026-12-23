@@ -2,7 +2,7 @@ import settings from "../../../config/big-map.json";
 import type { Box } from "../../geo/polygon";
 import type { Point } from "../../geo/projection";
 
-const { openM, paddingPx, closest } = settings.view;
+const { openM, closest } = settings.view;
 const { rim } = settings.marks;
 
 export type Size = { width: number; height: number };
@@ -25,7 +25,8 @@ export class MapView {
   }
 
   get #leastScale(): number {
-    return (Math.min(this.size.width, this.size.height) - paddingPx * 2) / (this.#half * 2);
+    const { width, height } = this.size;
+    return Math.min(width - rim.side * 2, height - rim.top - rim.bottom) / (this.#half * 2);
   }
 
   openAt(car: Point, ahead: readonly Point[]): void {
@@ -37,7 +38,8 @@ export class MapView {
 
   centreOn({ x, z }: Point): void {
     const { width, height } = this.size;
-    this.centre = { x: this.#withoutVoid(x, width), z: this.#withoutVoid(z, height) };
+    const [toSide, toTop, toBottom] = [width / 2 - rim.side, height / 2 - rim.top, height / 2 - rim.bottom];
+    this.centre = { x: this.#withoutVoid(x, toSide, toSide), z: this.#withoutVoid(z, toTop, toBottom) };
   }
 
   panBy(right: number, down: number): void {
@@ -65,9 +67,10 @@ export class MapView {
     return Math.max(this.#leastScale, Math.min(closest, scale));
   }
 
-  #withoutVoid(at: number, sidePx: number): number {
-    const room = Math.max(0, this.#half - (sidePx / 2 - paddingPx) / this.scale);
-    return Math.min(room, Math.max(-room, at));
+  #withoutVoid(at: number, beforePx: number, afterPx: number): number {
+    const least = beforePx / this.scale - this.#half;
+    const most = this.#half - afterPx / this.scale;
+    return least < most ? Math.min(most, Math.max(least, at)) : (least + most) / 2;
   }
 }
 

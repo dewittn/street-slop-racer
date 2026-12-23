@@ -22,6 +22,7 @@ const LINE_PX = 20;
 
 export class MapInput {
   readonly #surface: HTMLElement;
+  readonly #window: Window;
   readonly #handlers: MapHandlers;
   readonly #keys = new Set<string>();
   readonly #pressed = new Map<number, ReadonlySet<number>>();
@@ -30,13 +31,14 @@ export class MapInput {
   #isDragging = false;
   device: MapDevice;
 
-  constructor(surface: HTMLElement, device: MapDevice, handlers: MapHandlers) {
+  constructor(surface: HTMLElement, device: MapDevice, handlers: MapHandlers, target: Window = window) {
     this.#surface = surface;
+    this.#window = target;
     this.device = device;
     this.#handlers = handlers;
-    window.addEventListener("keydown", this.#onKeyDown);
-    window.addEventListener("keyup", this.#onKeyUp);
-    window.addEventListener("blur", this.#onBlur);
+    this.#window.addEventListener("keydown", this.#onKeyDown);
+    this.#window.addEventListener("keyup", this.#onKeyUp);
+    this.#window.addEventListener("blur", this.#onBlur);
     surface.addEventListener("pointerdown", this.#onGrab);
     surface.addEventListener("pointermove", this.#onMove);
     surface.addEventListener("pointerup", this.#onLetGo);
@@ -51,9 +53,9 @@ export class MapInput {
   }
 
   dispose(): void {
-    window.removeEventListener("keydown", this.#onKeyDown);
-    window.removeEventListener("keyup", this.#onKeyUp);
-    window.removeEventListener("blur", this.#onBlur);
+    this.#window.removeEventListener("keydown", this.#onKeyDown);
+    this.#window.removeEventListener("keyup", this.#onKeyUp);
+    this.#window.removeEventListener("blur", this.#onBlur);
     this.#surface.removeEventListener("pointerdown", this.#onGrab);
     this.#surface.removeEventListener("pointermove", this.#onMove);
     this.#surface.removeEventListener("pointerup", this.#onLetGo);
@@ -62,7 +64,7 @@ export class MapInput {
 
   #readPads(): Steady {
     const total = { right: 0, down: 0, zoom: 0 };
-    for (const pad of navigator.getGamepads?.() ?? []) {
+    for (const pad of this.#window.navigator.getGamepads?.() ?? []) {
       if (!pad?.connected) continue;
       const [right, down] = gamepad.moveAxes.map((index) => this.#onceReleased(`${pad.index} axis ${index}`, shapeStick(pad.axes[index] ?? 0)));
       const [closer, away] = [gamepad.zoomIn, gamepad.zoomOut].map((index) => this.#onceReleased(`${pad.index} button ${index}`, pad.buttons[index]?.value ?? 0));
@@ -143,7 +145,7 @@ export class MapInput {
 
   readonly #onWheel = (event: WheelEvent): void => {
     event.preventDefault();
-    const pixels = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * LINE_PX : event.deltaY;
+    const pixels = event.deltaMode === event.DOM_DELTA_LINE ? event.deltaY * LINE_PX : event.deltaY;
     this.#handlers.onZoom(Math.exp(-pixels * (event.ctrlKey ? pinchZoom : wheelZoom)), this.#placeOf(event));
   };
 }

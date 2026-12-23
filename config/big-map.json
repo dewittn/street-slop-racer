@@ -1,7 +1,6 @@
 {
   "view": {
     "openM": { "usual": 3000, "most": 8000 },
-    "paddingPx": 28,
     "closest": 1.8,
     "buttonStep": 1.6,
     "keyPanPx": 900,

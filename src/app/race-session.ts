@@ -224,6 +224,12 @@ export class RaceSession {
     this.#map.close();
     this.#hud.setHidden(false);
     if (this.#returnsToDriving) this.#setPaused(false);
+    else this.#redraw();
+  }
+
+  #redraw(): void {
+    this.#renderer.frame(0, [], this.#bestRun.pose);
+    this.#hud.update(this.race, [], 0, this.#bestRun);
   }
 
   #handleAction(action: MenuAction): boolean {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import look from "../config/minimap.json";
-import type { GateMarker, MapFrame } from "../src/ui/hud/map-gates";
+import { targetMarker, type GateMarker, type MapFrame } from "../src/ui/hud/map-gates";
 import { layOutSigns } from "../src/ui/hud/map-signs";
 import { easeRange } from "../src/ui/hud/minimap";
 import { placeFacing, StreetGuide } from "../src/sim/street-guide";
@@ -105,5 +105,14 @@ describe("the street guide", () => {
     guide.update({ x: 90, y, z: 150, heading: 0 });
     expect(guide.street).toBe("North Street");
     expect(guide.ahead).toHaveLength(1);
+  });
+});
+
+describe("the destination on the map", () => {
+  test("sits on its street when near and at the rim, in its direction, when far", () => {
+    expect(targetMarker({ x: 40, z: -60 }, car, frame)).toMatchObject({ x: 240, z: 200, isTarget: true });
+    const far = targetMarker({ x: 5000, z: 0 }, car, frame);
+    expect(Math.hypot(far.x - frame.centre.x, far.z - frame.centre.z)).toBeCloseTo(frame.radius - far.radius - 3, 5);
+    expect(far.x).toBeGreaterThan(300);
   });
 });

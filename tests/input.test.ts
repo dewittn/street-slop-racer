@@ -93,6 +93,19 @@ describe("Controls", () => {
     expect(actions).toEqual(["pause"]);
   });
 
+  test("Tab asks for the map, and keeps its usual job unless the game takes it", () => {
+    const { actions, press, pads, controls } = setup();
+    expect(press("Tab").defaultPrevented).toBe(false);
+    pads.push(pad([0, 0], { 12: 1 }));
+    controls.read(0.1, 1);
+    expect(actions).toEqual(["map", "map"]);
+    const target = Object.assign(new EventTarget(), { navigator: { getGamepads: () => [] } });
+    new Controls(target as unknown as Window, () => true);
+    const event = Object.assign(new Event("keydown", { cancelable: true }), { code: "Tab" });
+    target.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
   test("the last device used wins, and unplugging falls back to keys", () => {
     const { controls, press, pads, actions } = setup();
     pads.push(pad([0, 0], { 7: 1, 9: 1 }));

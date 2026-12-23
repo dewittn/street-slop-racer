@@ -41,7 +41,7 @@ export class Traffic {
   constructor(city: City, level: TrafficLevel, closedEdges: ReadonlySet<number>, viewer: Viewer, racers: readonly Point[] = []) {
     const random = createRandom(SEED);
     this.#city = city;
-    this.#flow = new TrafficFlow(level, city.signals);
+    this.#flow = new TrafficFlow(level, city);
     this.#lanes = new LaneMap(city, closedEdges, this.#flow.carsPerLaneKm);
     this.#junctions = new JunctionControl(this.#lanes, this.#flow, random);
     this.#queues = new LaneQueues(this.#lanes, this.#junctions, random, (point, radius, visit) => this.forEachNear(point, radius, visit));
@@ -88,7 +88,7 @@ export class Traffic {
     let ahead: TrafficDriver | undefined;
     for (const car of lane.cars) {
       const stopIn = this.#junctions.mustStop(car, ahead, worldTime) ? car.toStopLine : undefined;
-      car.decide({ leads: this.#queues.leadsFor(car, ahead), stopIn, pace: this.#flow.paceAt(lane, car, worldTime), lean: this.#flow.leanAt(lane, car, worldTime) }, dt, ground);
+      car.decide({ leads: this.#queues.leadsFor(car, ahead), stopIn, pace: this.#flow.paceAt(lane, car, worldTime), lean: this.#flow.leanAt(lane) }, dt, ground);
       ahead = car;
     }
   }

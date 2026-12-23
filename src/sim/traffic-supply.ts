@@ -139,7 +139,7 @@ export class TrafficSupply {
     });
   }
 
-  #place(lane: Lane, spot: Spot, { viewer, racers, time, isStart }: Moment): boolean {
+  #place(lane: Lane, spot: Spot, { viewer, racers, isStart }: Moment): boolean {
     const { lanes, flow, random } = this.#parts;
     const { s, pace } = spot;
     const at = lane.line.at(s);
@@ -154,7 +154,7 @@ export class TrafficSupply {
     if (room < spot.room) return false;
     const stopping = Math.sqrt(2 * comfortBraking * Math.max(0, leg.stopS - s - PLACE_M));
     const following = (room - PLACE_M) / headwaySeconds + (ahead?.speed ?? 0) * 0.5;
-    const lean = flow.leanAt(lane, at, time);
+    const lean = flow.leanAt(lane);
     this.#addCar({ leg, s, lean }, Math.max(0, Math.min(pace, following, lanes.ruleAt(lane.endNode) === "free" ? pace : stopping)));
     return true;
   }

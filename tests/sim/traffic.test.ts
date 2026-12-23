@@ -54,7 +54,7 @@ describe("how many cars a road holds", () => {
   const SIZES = ["residential", "tertiary", "secondary", "primary"] as const;
 
   test.each(["light", "heavy"] as const)("the bigger the street, the more cars a lane holds in %s traffic", (level) => {
-    const flow = new TrafficFlow(level, hill.signals);
+    const flow = new TrafficFlow(level, hill);
     const perLane = SIZES.map((kind) => flow.carsPerLaneKm({ kind } as RoadEdge));
     expect(perLane).toEqual([...perLane].sort((a, b) => a - b));
     expect(perLane[3]).toBeGreaterThan(perLane[0] * 3);

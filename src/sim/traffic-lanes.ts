@@ -1,4 +1,5 @@
 import roads from "../../config/roads.json";
+import settings from "../../config/traffic.json";
 import { distance, Polyline, type Pose } from "../geo/polyline";
 import type { Point } from "../geo/projection";
 import type { Random } from "../geo/random";
@@ -134,7 +135,9 @@ export class LaneMap {
     const known = this.#lanes.get(key);
     if (known) return known;
     const count = heading === 1 ? edge.lanesForward : edge.lanesBackward;
-    const lanes = Array.from({ length: count }, (_, index) => this.#layLane(edge, heading, index));
+    const free = this.#freeLaneOf(edge);
+    const used = Array.from({ length: count }, (_, index) => index).filter((index) => index !== free);
+    const lanes = used.map((index) => this.#layLane(edge, heading, index));
     this.#lanes.set(key, lanes);
     return lanes;
   }
@@ -283,6 +286,12 @@ export class LaneMap {
       if (other.line.nearest(point).distance >= needed) return reach;
     }
     return LONGEST_FORK_M;
+  }
+
+  #freeLaneOf(edge: RoadEdge): number | undefined {
+    const count = edge.lanesForward + edge.lanesBackward;
+    if (!edge.isOneway || count < 2 || laneWidth(edge) >= settings.lean.squeezedLaneM) return undefined;
+    return this.#side === 1 ? 0 : count - 1;
   }
 
   #kerbShareOf(edge: RoadEdge, heading: Heading, index: number): number {

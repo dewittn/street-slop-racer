@@ -4,7 +4,8 @@ import { valueNoise } from "../geo/noise";
 import type { Point } from "../geo/projection";
 import type { Random } from "../geo/random";
 import type { RoadClass, RoadEdge } from "../world/road-network";
-import { phaseFor, signalColour, type SignalColour, type SignalPlan } from "../world/signals";
+import type { City } from "../world/city";
+import { phaseFor, signalColour, type SignalColour } from "../world/signals";
 import { CAR_LENGTH_M } from "./traffic-driver";
 import { laneWidth, type Lane } from "./traffic-lanes";
 
@@ -22,12 +23,12 @@ const { jam, lean, laneSpeedSpread, standstillGapM, headwaySeconds } = settings;
 export class TrafficFlow {
   readonly maxCars: number;
   readonly #level: Level;
-  readonly #signals: SignalPlan;
+  readonly #city: Pick<City, "signals" | "drivingSide">;
 
-  constructor(level: TrafficLevel, signals: SignalPlan) {
+  constructor(level: TrafficLevel, city: Pick<City, "signals" | "drivingSide">) {
     this.#level = settings.levels[level];
     this.maxCars = this.#level.maxCars;
-    this.#signals = signals;
+    this.#city = city;
   }
 
   readonly carsPerLaneKm = ({ kind }: RoadEdge): number => this.#level.carsPerLaneKm[kind] ?? 0;
@@ -45,15 +46,19 @@ export class TrafficFlow {
     return Math.min(free, slowest + (fastest - slowest) * ease((patch - jam.from) / (jam.to - jam.from)));
   }
 
-  leanAt({ edge, heading, side }: Lane, { x, z }: Point, time: number): number {
+  leanAt({ edge, heading, side }: Lane): number {
     const count = edge.lanesForward + edge.lanesBackward;
     const width = laneWidth(edge);
     const place = Math.round((side * heading) / width + (count - 1) / 2);
-    const wander = this.isJammed(edge) ? valueNoise(x / lean.patchM, z / lean.patchM + time / lean.changeSeconds) : shareForStreet(edge);
-    const openAt = Math.min(count - 1, Math.max(1, 1 + Math.floor(wander * (count - 1))));
+    const openAt = Math.min(count - 1, Math.max(1, 1 + Math.floor(this.#gapShare(edge) * (count - 1))));
     const towards = place === openAt ? 1 : place === openAt - 1 ? -1 : 0;
     const most = Math.max(0, Math.min(count === 1 ? lean.mostAloneM : lean.mostM, edge.halfWidth - Math.abs(side) - lean.kerbM));
     return towards * heading * most;
+  }
+
+  #gapShare(edge: RoadEdge): number {
+    if (!this.isJammed(edge)) return shareForStreet(edge);
+    return this.#city.drivingSide === "right" ? 0 : 1;
   }
 
   spacingAt(lane: Lane, pace: number, random: Random): number {
@@ -76,7 +81,7 @@ export class TrafficFlow {
   }
 
   lightAt({ endNode, exit }: Lane, time: number): SignalColour | undefined {
-    const junction = this.#signals.junctions.get(endNode);
+    const junction = this.#city.signals.junctions.get(endNode);
     return junction && signalColour(junction, phaseFor(junction, exit.dirX, exit.dirZ), time);
   }
 

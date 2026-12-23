@@ -20,7 +20,7 @@
   },
   "jam": { "patchM": 120, "changeSeconds": 28, "from": 0.34, "to": 0.62 },
   "laneSpeedSpread": 0.18,
-  "lean": { "mostM": 0.45, "mostAloneM": 0.9, "kerbM": 1.1, "patchM": 170, "changeSeconds": 45 },
+  "lean": { "mostM": 0.45, "mostAloneM": 0.9, "kerbM": 1.1, "squeezedLaneM": 3.15 },
   "reach": { "aheadM": 440, "aroundM": 260, "keepM": 60, "unseenFromM": 400, "from": -0.1, "to": 0.5 },
   "startClearanceM": 45,
   "racerClearanceM": 30,

@@ -39,7 +39,8 @@ export class LaneChanges {
     if (gapAhead(car) < rules.swingGapM) return;
     const wanted = Math.min(roomAhead(car, lane, car.s), car.hazard?.gap ?? Infinity) + rules.gainM;
     if (wanted > OPEN_ROAD_M) return;
-    for (const other of [siblings[lane.index - 1], siblings[lane.index + 1]]) {
+    const place = siblings.indexOf(lane);
+    for (const other of [siblings[place - 1], siblings[place + 1]]) {
       if (!other) continue;
       const s = (car.s / lane.length) * other.length;
       if (roomAhead(car, other, s) < wanted || !hasGap(car, other, s) || isInTheWay(car, other, racers)) continue;

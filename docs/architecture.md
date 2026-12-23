@@ -115,8 +115,10 @@ on the outside of the kerb, so the road ahead stays clear. Streets that cross ta
   adds a car in plain sight. Cars that wait too long, and old wrecks, are removed once the player looks away.
 - `LaneChanges` moves cars to a faster lane, or around a wreck.
 
-Two lanes next to each other keep a little apart (`lean`), so a car fits between them. On a street it's the same two lanes all the
-way along. On a jammed highway the gap wanders. `findGap` looks for these gaps, for rivals and the demo driver.
+Two lanes next to each other keep a little apart (`lean`), so a car fits between them. It's the same two lanes all the way along a
+street, and always the two inner ones on a jammed highway. Where a one-way road is too narrow for its lanes, traffic leaves the inner
+lane empty. `findGap` looks for these gaps, for rivals and the demo driver. Highway barriers leave no other way past, so measure how
+often there's a gap after changing any of this.
 
 - To ask which cars are near a point, use `traffic.near` or `forEachNear`. Looping over `traffic.cars` for each racer is slow.
 - Cars far from the player think half as often. Everything still depends only on the seed and the steps, or replays break.

@@ -91,6 +91,30 @@ squares use the same path.
   a restart keeps the level that worked.
 - Measure speed at 5K (2560x1440 at twice the pixels) with nothing else using the graphics chip. Small windows hide problems.
 
+## Traffic
+
+`Traffic` (`src/sim/traffic.ts`) moves up to 900 cars around the player. The other files split the work:
+
+- `TrafficFlow` turns the traffic level into numbers: cars per kilometre of lane for each class of road, how fast a lane moves,
+  and how many cars wait at a light. `levels` in `config/traffic.json` sets them.
+- `LaneMap` turns streets into `Lane`s, and a way across a junction into a `Leg`. Every car knows its next few legs.
+- `LaneQueues` keeps the cars of each lane in order, front first. A car follows the one ahead in its lane, or the last car of
+  the lane it's heading for. It never searches through all the cars.
+- `JunctionControl` decides who may cross. A car must have room on the far side, and claims every short link on the way at once.
+  That's what keeps junctions from locking up. A car that has waited `runRedAfterSeconds` goes anyway.
+- `TrafficSupply` fills roads as they come within reach, queues at red lights included, and feeds cars in at the edge. It never
+  adds a car in plain sight. Cars that wait too long, and old wrecks, are removed once the player looks away.
+- `LaneChanges` moves cars to a faster lane, or around a wreck.
+
+Two lanes next to each other keep a little apart (`lean`), so a car fits between them. On a street it's the same two lanes all the
+way along. On a jammed highway the gap wanders. `findGap` looks for these gaps, for rivals and the demo driver.
+
+- To ask which cars are near a point, use `traffic.near` or `forEachNear`. Looping over `traffic.cars` for each racer is slow.
+- Cars far from the player think half as often. Everything still depends only on the seed and the steps, or replays break.
+- `CarFleet` draws cars within `upCloseWithinM` in full, and others with `buildFarCar`, which has a tenth of the triangles. Cars
+  outside the picture aren't drawn. The limits are under `cars.traffic` in `config/race-look.json`.
+- The film of a replay stores all traffic at a quarter of the frame rate, and the cars near the player at the full rate.
+
 ## Coordinates
 
 - Metres, relative to the centre of the chosen square. `x` is east, `z` is south, `y` is up. This matches Three.js.

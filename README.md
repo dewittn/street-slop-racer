@@ -150,14 +150,14 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 |---|---|
 | `config/cars.json` | Cars, rivals, their stats and which rivals are pushy |
 | `config/physics.json` | Gravity, grip, drifting, boost, jumps and wrecks |
-| `config/race.json` | Speeds, traffic levels, laps and rivals |
+| `config/race.json` | Speeds, laps and rivals |
 | `config/rush.json` | Street Rush: how far apart corners are, the clock, points and bonuses |
 | `config/times-of-day.json` | Sun, sky, haze and strength of the lights at sunset and at night |
 | `config/city-lights.json` | Lamp colours, how many windows are lit in each kind of building, headlights and wet streets |
-| `config/rivals.json` | How rivals drive, and how far their routes spread out in open races |
+| `config/rivals.json` | How rivals drive and find gaps in traffic, and how far their routes spread out in open races |
 | `config/duels.json` | Takedowns, the slipstream, and how pushy rivals lean on you |
 | `config/scoring.json` | Points and boost for drifts, near misses, jumps and chains |
-| `config/traffic.json` | How other drivers behave, and how struck cars tumble |
+| `config/traffic.json` | How many cars each size of road holds in light and heavy traffic, how other drivers behave, and how struck cars tumble |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
 | `config/replay.json` | Replay speeds, which moments count as highlights, how long shots last and where the cameras stand |
 | `config/ghost.json` | How the ghost looks, how long runs may be and how often the gap shows |

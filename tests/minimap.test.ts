@@ -36,6 +36,21 @@ describe("signs on the map", () => {
     expect([left.isNext, right.isNext]).toEqual([true, true]);
   });
 
+  test("a name near the edge slides inwards instead of being cut to a few letters", () => {
+    const [edge] = layOutSigns([{ ...street("Hicks Street", 60, "left"), at: { x: -140, z: -60 } }], { player: car, frame, markers: [], canvasWidth: WIDTH, measure });
+    expect(edge).toMatchObject({ text: "Hicks St", left: 0 });
+  });
+
+  test("a new name for the street you are on stands over the road, past the junction", () => {
+    const [corner, renamed] = lay([street("Elm Street", 80, "right"), street("Columbus Avenue", 80, "ahead")]);
+    expect(renamed.text).toBe("↑ Columbus Ave");
+    expect(renamed.left + renamed.width / 2).toBeCloseTo(200, 5);
+    expect(renamed.top + renamed.height).toBeLessThan(corner.top + corner.height / 2);
+    const [alone] = lay([street("The Longest Street Name That Anybody Ever Put On A Sign", 60, "ahead")]);
+    expect(alone.left).toBeGreaterThanOrEqual(0);
+    expect(alone.left + alone.width).toBeLessThanOrEqual(WIDTH);
+  });
+
   test("move aside for a checkpoint marker on the same corner", () => {
     const marker = { x: 215, z: 200, radius: 11, isTarget: true };
     const [right, left] = lay([street("Pine Street", 60, "right"), street("Elm Street", 60, "left")], [marker]);

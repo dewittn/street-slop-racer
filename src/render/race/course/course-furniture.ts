@@ -20,7 +20,7 @@ export class CourseFurniture {
   constructor(route: Route, city: City) {
     const profile = new RouteProfile(route, city.ground);
     const lines = route.gates.filter(({ kind }) => kind === "finish" || (kind === "start" && !route.isCircuit));
-    this.#gantries = lines.map((gate) => new Gantry(gate, profile));
+    this.#gantries = lines.map((gate) => new Gantry(gate, profile, city.walls));
     this.#arches = new GateArches(profile);
     this.#boards = new TurnBoards(profile, city);
     this.#beacon = new TargetBeacon(profile);

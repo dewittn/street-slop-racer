@@ -30,7 +30,7 @@ export class Minimap {
   constructor(city: City, route: Route, closedEdges: ReadonlySet<number>) {
     this.#route = route;
     this.#guide = new StreetGuide(city, closedEdges);
-    this.#sheet = new MapSheet(city.roads, route, this.#palette, this.#ratio);
+    this.#sheet = new MapSheet(city.roads, route, closedEdges, this.#palette, this.#ratio);
     this.#canvas.width = WIDTH * this.#ratio;
     this.#canvas.height = SIZE * this.#ratio;
     this.#canvas.style.left = `${(-overhang.left / SIZE) * 100}%`;
@@ -156,5 +156,6 @@ function readPalette() {
     sign: read("--color-sign-green"),
     next: read("--color-sign-green-bright"),
     traffic: read("--color-detour-orange"),
+    closed: read("--color-detour-orange"),
   };
 }

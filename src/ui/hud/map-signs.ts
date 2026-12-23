@@ -19,17 +19,22 @@ export function layOutSigns(streets: readonly CrossStreet[], { player, frame, ma
   for (const { name, at, side, metres } of streets) {
     const spot = onMap(at, player, frame);
     if (Math.hypot(spot.x - centre.x, spot.z - centre.z) > radius) continue;
+    const isAhead = side === "ahead";
     const isNext = metres === streets[0].metres;
     const { font, height } = isNext ? style.next : style.plain;
     const [fontPx, gap, padding] = [font * ratio, style.gap * ratio, style.padding * ratio];
     const isLeft = side === "left";
     const beside = markers.filter((marker) => Math.abs(marker.z - spot.z) < marker.radius + (height * ratio) / 2);
     const start = clearOfMarkers(spot.x, gap, isLeft, beside);
-    const room = (isLeft ? start : canvasWidth - start) - padding * 2;
-    const text = fitText(shortenStreet(name), room, (words) => measure(words, fontPx));
+    const besideRoom = isLeft ? start : canvasWidth - start;
+    const room = (isAhead ? Math.min(spot.x, canvasWidth - spot.x) * 2 : Math.max(besideRoom, style.leastRoom * ratio)) - padding * 2;
+    const words = isAhead ? `${style.aheadMark} ${shortenStreet(name)}` : shortenStreet(name);
+    const text = fitText(words, room, (part) => measure(part, fontPx));
     const width = measure(text, fontPx) + padding * 2;
-    const left = isLeft ? start - width : start;
-    const sign = { text, left, top: spot.z - (height * ratio) / 2, width, height: height * ratio, fontPx, isNext };
+    const beyond = isAhead ? height * ratio + gap / 3 : 0;
+    const besideLeft = isLeft ? start - width : start;
+    const left = isAhead ? spot.x - width / 2 : Math.max(0, Math.min(besideLeft, canvasWidth - width));
+    const sign = { text, left, top: spot.z - beyond - (height * ratio) / 2, width, height: height * ratio, fontPx, isNext };
     if (!placed.some((other) => overlaps(sign, other))) placed.push(sign);
   }
   return placed;

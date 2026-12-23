@@ -2,7 +2,7 @@ import type { Point } from "../geo/projection";
 import type { RoadEdge, RoadNetwork } from "./road-network";
 
 export type RoadPlace = { edge: RoadEdge; s: number; isForward: boolean };
-export type CrossStreet = { name: string; at: Point; metres: number; side: "left" | "right" | "both" };
+export type CrossStreet = { name: string; at: Point; metres: number; side: "left" | "right" | "both" | "ahead" };
 
 type Arm = { edge: RoadEdge; isForward: boolean; angle: number };
 
@@ -16,6 +16,7 @@ export function crossStreetsAhead(network: RoadNetwork, from: RoadPlace, reachM:
   const found: CrossStreet[] = [];
   let { edge, isForward } = from;
   let metres = isForward ? edge.line.length - from.s : from.s;
+  let street = edge.name;
   for (let i = 0; i < MAX_JUNCTIONS && metres <= reachM; i++) {
     const arms = armsAhead(network, edge, isForward).filter((arm) => !closed.has(arm.edge.id));
     const onward = straightOn(arms, edge.name);
@@ -27,6 +28,8 @@ export function crossStreetsAhead(network: RoadNetwork, from: RoadPlace, reachM:
     }
     if (!onward) break;
     ({ edge, isForward } = onward);
+    if (edge.name && street && edge.name !== street) addStreet(found, { name: edge.name, at: { x: at.x, z: at.z }, metres, side: "ahead" });
+    street = edge.name || street;
     metres += edge.line.length;
   }
   return found;
@@ -35,7 +38,7 @@ export function crossStreetsAhead(network: RoadNetwork, from: RoadPlace, reachM:
 function addStreet(found: CrossStreet[], street: CrossStreet): void {
   const known = found.find(({ name, metres }) => name === street.name && street.metres - metres < SAME_CROSSING_M);
   if (!known) found.push(street);
-  else if (known.side !== street.side) known.side = "both";
+  else if (known.side !== street.side && known.side !== "ahead") known.side = street.side === "ahead" ? "ahead" : "both";
 }
 
 function armsAhead({ nodes, edges }: RoadNetwork, current: RoadEdge, isForward: boolean): Arm[] {

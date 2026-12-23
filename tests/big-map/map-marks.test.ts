@@ -85,19 +85,27 @@ describe("marks on the map", () => {
 });
 
 describe("the goal at the top of the map", () => {
-  const trip = { destination: undefined, metresLeft: 1200 };
+  const trip = { destination: undefined, metresLeft: 1200, isOffCourse: false };
 
   test("names the next checkpoint and the way to it", () => {
     expect(goalFor(route({ isOpen: true }), racer(), trip, "keyboard")).toMatchObject({ label: "Next", metres: 1200, metresLabel: "by road" });
     expect(goalFor(route(), racer(), trip, "keyboard")).toMatchObject({ metres: 650, metresLabel: "to finish" });
   });
 
+  test("says so when the car is off the course, with the way back by road", () => {
+    const lost = { ...trip, metresLeft: 430, isOffCourse: true };
+    const goal = goalFor(route(), racer(), lost, "keyboard");
+    expect(goal).toMatchObject({ alert: "You're off the course", name: "Checkpoint 1 of 2", metres: 430, metresLabel: "by road" });
+    expect(goalFor(route(), racer(), { ...lost, metresLeft: undefined }, "keyboard")).toMatchObject({ alert: "You're off the course", note: "No open street leads there" });
+    expect(goalFor(route(), racer(), trip, "keyboard")?.alert).toBeUndefined();
+  });
+
   test("asks for a destination in a free drive, then shows it", () => {
     const free = route({ isFree: true, isOpen: true });
-    expect(goalFor(free, racer(), { destination: undefined, metresLeft: undefined }, "gamepad")?.note).toContain("press A");
+    expect(goalFor(free, racer(), { ...trip, metresLeft: undefined }, "gamepad")?.note).toContain("press A");
     const destination = { x: 0, z: 0, edgeId: 1, s: 0, name: "Lombard Street" };
-    expect(goalFor(free, racer(), { destination, metresLeft: 800 }, "keyboard")).toMatchObject({ name: "Lombard St", metres: 800, canClear: true });
-    expect(goalFor(free, racer(), { destination, metresLeft: undefined }, "keyboard")?.note).toBe("No open street leads there");
+    expect(goalFor(free, racer(), { ...trip, destination, metresLeft: 800 }, "keyboard")).toMatchObject({ name: "Lombard St", metres: 800, canClear: true });
+    expect(goalFor(free, racer(), { ...trip, destination, metresLeft: undefined }, "keyboard")?.note).toBe("No open street leads there");
   });
 
   test("is gone after the finish", () => {

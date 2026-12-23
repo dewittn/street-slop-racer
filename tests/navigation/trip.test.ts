@@ -105,13 +105,10 @@ describe("the way in a race", () => {
     expect(endOf(trip)).toMatchObject({ x: expect.closeTo(-100, 0), z: expect.closeTo(-150, 0) });
   });
 
-  test("ends with the race, and marked routes have none", () => {
+  test("ends with the race", () => {
     const trip = new Trip(city, open, new Set());
     trip.plan(player(0, 150, NORTH, { nextGate: 2, finishTime: 30 }));
     expect(trip.way).toBeUndefined();
-    const marked = new Trip(city, { ...open, isOpen: false }, new Set());
-    marked.plan(player(0, 150));
-    expect(marked.way).toBeUndefined();
   });
 
   test("destinations are only for free drives", () => {

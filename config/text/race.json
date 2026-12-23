@@ -109,7 +109,7 @@
     "resume": "Resume",
     "map": "Map",
     "restart": "Restart race",
-    "quit": "Back to map"
+    "quit": "Quit"
   },
   "freeDrive": {
     "restart": "Start over"

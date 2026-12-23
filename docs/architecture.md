@@ -236,6 +236,9 @@ the race, needs no tiles, and doesn't add a second WebGL context to the race's o
 - `Trip` holds the destination of a free drive and the way to it. The minimap draws it. `follow` looks for a new way when the car has left
   the old one or turned back, at most every `retrySeconds`, and ends the trip on arrival. In a race the way is only worked out when the map
   opens.
+- On a marked course there's only a way when the car has left the course. `isOnCourse` wants the line within `strayM`, and then the course
+  itself within `besideCourseM` by road from the street the car is on. So a bridge over the course or a street right beside it counts as
+  off, while the other side of the same street doesn't.
 
 ## Areas
 

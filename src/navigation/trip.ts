@@ -13,6 +13,7 @@ export class Trip {
   readonly #finder: WayFinder;
   #destination?: Destination;
   #way?: Polyline;
+  #isOffCourse = false;
   #at = 0;
   #furthest = 0;
   #strayedFor = 0;
@@ -29,6 +30,10 @@ export class Trip {
 
   get way(): Polyline | undefined {
     return this.#way;
+  }
+
+  get isOffCourse(): boolean {
+    return this.#isOffCourse;
   }
 
   get metresLeft(): number | undefined {
@@ -53,6 +58,7 @@ export class Trip {
   }
 
   plan(player: Racer): void {
+    this.#isOffCourse = this.#hasLeftTheCourse(player);
     const goal = this.#goalOf(player);
     this.#way = goal && this.#finder.find(player.vehicle, goal);
     this.#at = this.#furthest = this.#strayedFor = 0;
@@ -83,6 +89,11 @@ export class Trip {
   #goalOf({ nextGate, finishTime }: Racer): Anchor | undefined {
     if (this.#route.isFree) return this.#destination;
     const gate = this.#route.gates.at(nextGate);
-    return this.#route.isOpen && gate && finishTime === undefined ? this.#finder.anchorOf(gate) : undefined;
+    const needsWay = this.#route.isOpen || this.#isOffCourse;
+    return needsWay && gate && finishTime === undefined ? this.#finder.anchorOf(gate) : undefined;
+  }
+
+  #hasLeftTheCourse({ finishTime, vehicle }: Racer): boolean {
+    return !this.#route.isOpen && finishTime === undefined && !this.#finder.isOnCourse(vehicle, this.#route);
   }
 }

@@ -102,7 +102,7 @@ Lost? Press Tab, or up on the D-pad, to stop and look at a map of the whole area
 shows your rivals, the start, the finish and the checkpoints you still have to pass. The same button takes you back to driving. **Map** in
 the pause menu opens it too.
 
-- **Marked courses:** the yellow line is the route.
+- **Marked courses:** the yellow line is the route. If you've left it, white dashes show the way by road to the next checkpoint.
 - **Open routes and Street Rush:** the yellow line is the best way by road from where you are to the next checkpoint, corner or finish, and
   the distance is at the top. In Street Rush you only see the corner you're after.
 - **Free drive:** click a street to set a destination. The way there also shows on the minimap, and changes when you go another way.

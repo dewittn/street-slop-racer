@@ -9,8 +9,8 @@ import { shortenStreet } from "../../world/shorten-street";
 import { el, fill } from "../dom";
 import { targetOf } from "../hud/open-state";
 
-export type Goal = { label?: string; name?: string; streets?: readonly string[]; metres?: number; metresLabel?: string; note?: string; canClear?: boolean };
-type Journey = Pick<Trip, "destination" | "metresLeft">;
+export type Goal = { alert?: string; label?: string; name?: string; streets?: readonly string[]; metres?: number; metresLabel?: string; note?: string; canClear?: boolean };
+type Journey = Pick<Trip, "destination" | "metresLeft" | "isOffCourse">;
 
 const { goal: words, pick } = text;
 const { open } = raceText;
@@ -27,6 +27,7 @@ export function goalFor(route: Route, player: Racer, trip: Journey, device: MapD
   if (gate.corner) return { label: words.next, streets: gate.corner.streets.map(shortenStreet), ...distance };
   const name = isFinish ? open.finishTarget : fill(open.checkpointTarget, { number, total: checkpoints });
   if (route.isOpen) return { label: words.next, name, ...distance };
+  if (trip.isOffCourse) return { alert: words.offCourse, label: words.next, name, ...distance };
   return { label: words.next, name, metres: Math.max(0, route.raceLength - player.travelled), metresLabel: words.toFinish };
 }
 
@@ -41,8 +42,9 @@ export class GoalPanel {
   show(goal: Goal | undefined, units: Units): void {
     this.element.hidden = !goal;
     if (!goal) return;
-    const { label, name, streets, metres, metresLabel = "", note, canClear } = goal;
+    const { alert, label, name, streets, metres, metresLabel = "", note, canClear } = goal;
     this.element.replaceChildren(
+      ...(alert ? [el("div", { class: "big-map__alert", text: alert })] : []),
       ...(label ? [el("div", { class: "hud-label", text: label })] : []),
       ...(name ? [el("div", { class: "hud-pointer-target", text: name })] : []),
       ...(streets ?? []).map((street) => el("div", { class: "hud-pointer-sign", text: street })),

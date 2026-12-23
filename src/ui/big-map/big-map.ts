@@ -203,6 +203,7 @@ export class BigMap {
       painter.way(way.points.map((point) => view.toScreen(point)));
       painter.wayArrows(arrowsAlong(way, view));
     }
+    if (trip.isOffCourse && trip.way) painter.way(trip.way.points.map((point) => view.toScreen(point)), "back");
     const { vehicle, nextGate } = race.player;
     const car = view.toScreen(vehicle);
     const space = new FreeSpace();

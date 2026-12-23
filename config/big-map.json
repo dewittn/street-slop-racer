@@ -51,7 +51,7 @@
     "rimPx": 2,
     "rim": { "side": 46, "top": 120, "bottom": 70 },
     "tag": { "fontPx": 14, "paddingPx": 7, "heightEm": 1.55, "offsetPx": 17, "corner": 4 },
-    "way": { "widthPx": 6, "casingPx": 3, "arrowEveryPx": 64, "arrowPx": 4 },
+    "way": { "widthPx": 6, "casingPx": 3, "arrowEveryPx": 64, "arrowPx": 4, "dashPx": [9, 11] },
     "aimPx": 16
   },
   "way": {
@@ -64,6 +64,8 @@
     "behindM": 80,
     "aheadM": 500,
     "strayM": 26,
+    "besideCourseM": 90,
+    "sameLevelM": 4,
     "straySeconds": 0.7,
     "turnedBackM": 60,
     "retrySeconds": 2

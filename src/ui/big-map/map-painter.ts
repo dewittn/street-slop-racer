@@ -7,6 +7,7 @@ import { signFont } from "../hud/map-signs";
 import type { Marks, Pin, PlacedTag } from "./map-marks";
 import type { NamePlate, PlateLook } from "./name-layout";
 
+export type WayKind = "ahead" | "back";
 export type Ink = Record<"asphalt" | "white" | "yellow" | "green" | "highway" | "muted" | "halo", string>;
 
 const { plate } = settings.names;
@@ -21,18 +22,21 @@ export class MapPainter {
     this.#ink = ink;
   }
 
-  way(points: readonly Point[]): void {
+  way(points: readonly Point[], kind: WayKind = "ahead"): void {
     if (points.length < 2) return;
     const context = this.#context;
-    const { widthPx, casingPx } = wayLook;
+    const { widthPx, casingPx, dashPx } = wayLook;
     context.lineCap = context.lineJoin = "round";
     context.beginPath();
     points.forEach(({ x, z }, i) => (i === 0 ? context.moveTo(x, z) : context.lineTo(x, z)));
-    for (const [colour, width] of [[this.#ink.asphalt, widthPx + casingPx * 2], [this.#ink.yellow, widthPx]] as const) {
-      context.strokeStyle = colour;
-      context.lineWidth = width;
-      context.stroke();
-    }
+    context.strokeStyle = this.#ink.asphalt;
+    context.lineWidth = widthPx + casingPx * 2;
+    context.stroke();
+    context.setLineDash(kind === "back" ? dashPx : []);
+    context.strokeStyle = kind === "back" ? this.#ink.white : this.#ink.yellow;
+    context.lineWidth = widthPx;
+    context.stroke();
+    context.setLineDash([]);
   }
 
   wayArrows(arrows: readonly (Point & { angle: number })[]): void {

@@ -1,14 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import type { Route } from "../src/course/types";
 import type { Racer } from "../src/sim/types";
-import type { RoadHit } from "../src/world/road-index";
 import { calloutFor } from "../src/ui/hud/callouts";
 import { dashFill, formatTime, ordinal } from "../src/ui/hud/format";
 import { checkpointsPassed, easeAngle, pinToRim, relativeBearing, targetOf, wrapAngle } from "../src/ui/hud/open-state";
 import { headingFor } from "../src/ui/hud/course-pointer";
 import { onMap } from "../src/ui/hud/map-gates";
 import { standings } from "../src/ui/hud/overlays";
-import { currentLap, currentLapSeconds, gateProgress, pickStreet } from "../src/ui/hud/race-state";
+import { currentLap, currentLapSeconds, gateProgress } from "../src/ui/hud/race-state";
 
 function racer(values: Partial<Racer> = {}): Racer {
   return { nextGate: 1, lap: 1, lapTimes: [], place: 1, ...values } as Racer;
@@ -17,10 +16,6 @@ function racer(values: Partial<Racer> = {}): Racer {
 function route(isCircuit: boolean, gates: number, laps = 1): Route {
   const kinds = Array.from({ length: gates }, (_, i) => ({ kind: i === 0 ? "start" : i === gates - 1 ? "finish" : "checkpoint" }));
   return { isCircuit, laps, isOpen: false, gates: kinds } as Route;
-}
-
-function hit(name: string, distance: number): RoadHit {
-  return { edge: { name, halfWidth: 8 }, distance, s: 0, side: 0 } as RoadHit;
 }
 
 describe("format", () => {
@@ -43,13 +38,6 @@ describe("race state", () => {
   test("lap number and running lap time", () => {
     expect(currentLap(route(true, 4, 2), racer({ lap: 3, lapTimes: [10, 11] }))).toBe(2);
     expect(currentLapSeconds(25, racer({ lapTimes: [10, 11] }))).toBe(4);
-  });
-
-  test("the current street sticks through a junction", () => {
-    const hits = [hit("Hyde Street", 1), hit("Lombard Street", 3), hit("Far Street", 12)];
-    expect(pickStreet("Lombard Street", hits)).toBe("Lombard Street");
-    expect(pickStreet("Far Street", hits)).toBe("Hyde Street");
-    expect(pickStreet("Lombard Street", [hit("", 1)])).toBe("Lombard Street");
   });
 });
 

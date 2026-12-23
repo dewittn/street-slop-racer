@@ -1,6 +1,7 @@
 .hud {
   --hud-shadow: 0 2px 0 rgb(0 0 0 / 0.55), 0 0 12px rgb(0 0 0 / 0.55);
   --hud-edge: clamp(14px, 2.2vw, 32px);
+  --hud-map-size: clamp(220px, min(23vw, 36vh), 400px);
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -109,40 +110,41 @@
 .hud-map {
   left: var(--hud-edge);
   bottom: var(--hud-edge);
+  width: var(--hud-map-size);
+  height: var(--hud-map-size);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--color-sign-white), 0 4px 18px 3px rgb(0 0 0 / 0.45);
 }
 
 .hud-minimap {
-  display: block;
-  width: clamp(160px, 17vw, 220px);
-  height: auto;
-  border-radius: 50%;
-  border: 3px solid var(--color-sign-white);
-  box-shadow: 0 4px 18px rgb(0 0 0 / 0.45);
+  position: absolute;
+  top: 0;
+  height: 100%;
 }
 
 .hud-blade {
   position: absolute;
-  top: var(--hud-edge);
+  bottom: -8px;
   left: 50%;
   translate: -50% 0;
   width: max-content;
-  max-width: min(46vw, 620px);
+  max-width: calc(100% + var(--hud-edge) * 2);
 }
 
 .hud-blade-plate {
-  padding: 5px;
+  padding: 3px;
   background: var(--color-sign-green);
   border-radius: var(--radius-sign);
-  box-shadow: 0 5px 18px rgb(0 0 0 / 0.4);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 0.4);
 }
 
 .hud-blade-name {
   display: block;
   overflow: hidden;
-  padding: 0.2rem var(--space-l);
-  border: 2.5px solid var(--color-sign-white);
+  padding: 0.1rem var(--space-s);
+  border: 2px solid var(--color-sign-white);
   border-radius: 4px;
-  font-size: clamp(1.25rem, 2.3vw, 2.1rem);
+  font-size: clamp(1rem, 1.5vw, 1.45rem);
   font-weight: 800;
   text-align: center;
   text-overflow: ellipsis;
@@ -152,7 +154,7 @@
 
 .hud-pointer {
   position: absolute;
-  top: calc(var(--hud-edge) + clamp(58px, 5.6vw, 78px));
+  top: var(--hud-edge);
   left: 50%;
   translate: -50% 0;
   display: grid;
@@ -230,7 +232,7 @@
 }
 
 .hud.has-pointer .hud-centre {
-  top: 31%;
+  top: 24%;
 }
 
 .hud-centre {
@@ -333,7 +335,7 @@
   justify-content: center;
   gap: var(--space-xs) var(--space-m);
   width: max-content;
-  max-width: calc(100% - 600px);
+  max-width: calc(100% - var(--hud-map-size) * 2 - 260px);
   font-size: 0.9rem;
   font-weight: 700;
 }
@@ -500,12 +502,6 @@
 .hud-button.is-primary {
   background: var(--color-sign-white);
   color: var(--color-sign-green);
-}
-
-@media (max-width: 1180px) {
-  .hud-blade {
-    max-width: 40vw;
-  }
 }
 
 @keyframes hud-blink {

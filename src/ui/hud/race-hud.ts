@@ -12,10 +12,9 @@ import { CoursePointer, headingFor } from "./course-pointer";
 import { Minimap } from "./minimap";
 import { pauseMenu, resultsScreen, type Best, type MenuCallbacks } from "./overlays";
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
-import { StreetBlade } from "./street-blade";
 import { StuntReadout } from "./stunt-readout";
 
-type Options = { city: City; route: Route; settings: SettingsStore } & MenuCallbacks;
+type Options = { city: City; route: Route; closedEdges: ReadonlySet<number>; settings: SettingsStore } & MenuCallbacks;
 
 export class RaceHud {
   usesGamepad = false;
@@ -24,7 +23,6 @@ export class RaceHud {
   readonly #speed = new SpeedPanel();
   readonly #standing: StandingPanel;
   readonly #timing = new TimingPanel();
-  readonly #blade: StreetBlade;
   readonly #minimap: Minimap;
   readonly #pointer = new CoursePointer();
   readonly #settingsPanel: SettingsPanel;
@@ -40,17 +38,15 @@ export class RaceHud {
   constructor(root: HTMLElement, options: Options) {
     this.#options = options;
     this.#standing = new StandingPanel(options.route);
-    this.#blade = new StreetBlade(options.city);
-    this.#minimap = new Minimap(options.city, options.route);
+    this.#minimap = new Minimap(options.city, options.route, options.closedEdges);
     this.#count.show(false);
     this.#wrongWay.show(false);
     this.#settingsPanel = new SettingsPanel(options.settings);
     this.#element = el("div", { class: "hud" }, [
       this.#standing.element,
-      this.#blade.element,
       this.#pointer.element,
       this.#timing.element,
-      el("div", { class: "hud-corner hud-map" }, [this.#minimap.element]),
+      this.#minimap.element,
       this.#speed.element,
       el("div", { class: "hud-centre" }, [this.#count.element, this.#banner.element, this.#wrongWay.element]),
       this.#drift.element,
@@ -64,8 +60,7 @@ export class RaceHud {
     this.#speed.update(view, this.#options.settings.units);
     this.#standing.update(view, this.#options.route);
     this.#timing.update(view, this.#options.route);
-    this.#blade.update(view.player.vehicle, dt);
-    this.#minimap.draw(view);
+    this.#minimap.draw(view, dt);
     this.#updatePointer(view, dt);
     this.#hints.update(this.usesGamepad, view.phase === "racing", dt);
     this.#banner.tick(dt);

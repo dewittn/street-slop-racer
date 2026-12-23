@@ -60,7 +60,7 @@ export class RaceSession {
     const course = { city: loaded.city, route, rivalRoutes, closedEdges: draft.closedEdges };
     this.race = new Race({ ...course, setup, playerName: text.playerName });
     this.#renderer = new RaceRenderer(canvas, loaded.city, route, loaded.view, this.race);
-    this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, settings, onResume: () => this.#setPaused(false), onRestart, onQuit });
+    this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, closedEdges: draft.closedEdges, settings, onResume: () => this.#setPaused(false), onRestart, onQuit });
     this.#controls = new Controls(window, (action) => this.#handleAction(action));
     this.#menus = new MenuNavigation(hudRoot);
     window.addEventListener("resize", this.#onResize);

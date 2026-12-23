@@ -1,0 +1,22 @@
+{
+  "endings": {
+    "Alley": "Aly",
+    "Avenue": "Ave",
+    "Boulevard": "Blvd",
+    "Circle": "Cir",
+    "Court": "Ct",
+    "Drive": "Dr",
+    "Expressway": "Expy",
+    "Freeway": "Fwy",
+    "Highway": "Hwy",
+    "Lane": "Ln",
+    "Parkway": "Pkwy",
+    "Place": "Pl",
+    "Plaza": "Plz",
+    "Road": "Rd",
+    "Square": "Sq",
+    "Street": "St",
+    "Terrace": "Ter"
+  },
+  "directions": { "North": "N", "South": "S", "East": "E", "West": "W" }
+}

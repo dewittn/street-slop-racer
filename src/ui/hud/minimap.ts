@@ -1,120 +1,118 @@
-import text from "../../../config/text/race.json";
+import look from "../../../config/minimap.json";
 import type { Route } from "../../course/types";
 import type { Point } from "../../geo/projection";
 import type { Racer, RaceView } from "../../sim/types";
 import type { City } from "../../world/city";
-import type { RoadIndex } from "../../world/road-index";
 import { el } from "../dom";
-import { drawOpenGates } from "./map-gates";
+import { drawMarkers, gateMarkers, type GateMarker, type MapFrame } from "./map-gates";
+import { disc, MapSheet } from "./map-sheet";
+import { drawSigns, layOutSigns, signFont } from "./map-signs";
+import { StreetBlade } from "./street-blade";
+import { StreetGuide } from "./street-guide";
 
-const SIZE_PX = 220;
-const PLAYER_Y = 0.62;
-const SHEET_RANGES = 3;
-const RIVAL_M = 5.5;
-const RIVAL_RIM_M = 1.6;
+const { size: SIZE, overhang, playerY, range, marks } = look;
+const WIDTH = overhang.left + SIZE + overhang.right;
+const ARROW = 10;
+const NEXT_GATE = { radius: 12, width: 4 };
 
 export class Minimap {
-  readonly element = el("canvas", { class: "hud-minimap", attributes: { "aria-hidden": "true" } });
+  readonly #blade = new StreetBlade();
+  readonly #canvas = el("canvas", { class: "hud-minimap", attributes: { "aria-hidden": "true" } });
+  readonly element = el("div", { class: "hud-corner hud-map" }, [this.#canvas, this.#blade.element]);
   readonly #context: CanvasRenderingContext2D;
-  readonly #sheet: HTMLCanvasElement;
-  readonly #roads: RoadIndex;
   readonly #palette = readPalette();
   readonly #route: Route;
-  readonly #sheetM = text.settings.minimapRangeM * 2 * SHEET_RANGES;
+  readonly #guide: StreetGuide;
+  readonly #sheet: MapSheet;
   readonly #ratio = Math.min(2, window.devicePixelRatio || 1);
-  readonly #scale: number;
-  #sheetCentre?: Point;
+  #rangeM = range.nearM;
 
-  constructor(city: City, route: Route) {
+  constructor(city: City, route: Route, closedEdges: ReadonlySet<number>) {
     this.#route = route;
-    this.#roads = city.roads;
-    this.#scale = (SIZE_PX * this.#ratio) / (2 * text.settings.minimapRangeM);
-    this.element.width = this.element.height = SIZE_PX * this.#ratio;
-    this.#context = this.element.getContext("2d")!;
-    const side = String(Math.ceil(this.#sheetM * this.#scale));
-    this.#sheet = el("canvas", { attributes: { width: side, height: side } });
+    this.#guide = new StreetGuide(city, closedEdges);
+    this.#sheet = new MapSheet(city.roads, route, this.#palette, this.#ratio);
+    this.#canvas.width = WIDTH * this.#ratio;
+    this.#canvas.height = SIZE * this.#ratio;
+    this.#canvas.style.left = `${(-overhang.left / SIZE) * 100}%`;
+    this.#canvas.style.width = `${(WIDTH / SIZE) * 100}%`;
+    this.#context = this.#canvas.getContext("2d")!;
   }
 
-  draw({ player, racers, traffic }: RaceView): void {
+  draw({ player, racers, traffic }: RaceView, dt: number): void {
+    const { vehicle, isWrecked, nextGate } = player;
+    this.#rangeM = easeRange(this.#rangeM, Math.hypot(vehicle.vx, vehicle.vz), dt);
+    const reachM = 2 * this.#rangeM * playerY;
+    if (!isWrecked) this.#guide.update(vehicle, reachM);
+    this.#blade.update(this.#guide.street, dt);
+    const frame = this.#frame();
     const context = this.#context;
-    const size = this.element.width;
-    const { x, z, heading } = player.vehicle;
-    const centre = this.#sheetAround(player.vehicle);
-    context.clearRect(0, 0, size, size);
+    context.clearRect(0, 0, this.#canvas.width, this.#canvas.height);
     context.save();
+    this.#openMap(frame, vehicle);
+    const { image, left, top, sideM } = this.#sheet.around(vehicle, frame.scale, reachM);
+    context.drawImage(image, left, top, sideM, sideM);
+    const unit = frame.ratio / frame.scale;
+    if (!this.#route.isOpen) this.#ringGate(nextGate, unit);
+    for (const car of traffic) this.#dot(car, marks.traffic * unit, this.#palette.traffic);
+    for (const racer of racers) if (!racer.isPlayer) this.#drawRival(racer, unit);
+    context.restore();
+    this.#drawArrow(frame.anchor);
+    const markers = this.#route.isOpen ? gateMarkers(this.#route.gates, nextGate, vehicle, frame) : [];
+    this.#drawSigns(vehicle, frame, markers);
+    drawMarkers(context, markers, { plain: this.#palette.mark, target: this.#palette.route, ink: this.#palette.ground });
+  }
+
+  #frame(): MapFrame {
+    const ratio = this.#ratio;
+    const middle = (overhang.left + SIZE / 2) * ratio;
+    return {
+      centre: { x: middle, z: (SIZE / 2) * ratio },
+      anchor: { x: middle, z: SIZE * playerY * ratio },
+      radius: (SIZE / 2) * ratio,
+      scale: (SIZE * ratio) / (2 * this.#rangeM),
+      ratio,
+    };
+  }
+
+  #openMap({ centre, anchor, radius, scale }: MapFrame, { x, z, heading }: Point & { heading: number }): void {
+    const context = this.#context;
     context.beginPath();
-    context.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    context.arc(centre.x, centre.z, radius, 0, Math.PI * 2);
     context.fillStyle = this.#palette.ground;
     context.globalAlpha = 0.72;
     context.fill();
     context.globalAlpha = 1;
     context.clip();
-    context.translate(size / 2, size * PLAYER_Y);
+    context.translate(anchor.x, anchor.z);
     context.rotate(-heading);
-    context.scale(this.#scale, this.#scale);
+    context.scale(scale, scale);
     context.translate(-x, -z);
-    const reach = this.#sheetM / 2;
-    context.drawImage(this.#sheet, centre.x - reach, centre.z - reach, this.#sheetM, this.#sheetM);
-    if (!this.#route.isOpen) this.#drawGate(player.nextGate);
-    for (const car of traffic) this.#dot(car, 3, this.#palette.traffic);
-    for (const racer of racers) if (!racer.isPlayer) this.#drawRival(racer);
-    context.restore();
-    if (this.#route.isOpen) this.#drawRemaining(player.nextGate, player.vehicle);
-    this.#drawArrow();
   }
 
-  #sheetAround({ x, z }: Point): Point {
-    const known = this.#sheetCentre;
-    const slack = this.#sheetM / 2 - text.settings.minimapRangeM * 2;
-    if (known && Math.max(Math.abs(x - known.x), Math.abs(z - known.z)) < slack) return known;
-    this.#sheetCentre = { x, z };
-    this.#drawSheet(this.#sheetCentre);
-    return this.#sheetCentre;
-  }
-
-  #drawSheet({ x, z }: Point): void {
-    const context = this.#sheet.getContext("2d")!;
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.clearRect(0, 0, this.#sheet.width, this.#sheet.height);
-    context.scale(this.#scale, this.#scale);
-    context.translate(this.#sheetM / 2 - x, this.#sheetM / 2 - z);
-    context.lineCap = context.lineJoin = "round";
-    context.strokeStyle = this.#palette.street;
-    for (const edge of this.#roads.edgesNear({ x, z }, this.#sheetM / 2)) stroke(context, edge.line.points, edge.halfWidth * 1.6);
-    if (this.#route.isOpen) return;
-    context.strokeStyle = this.#palette.route;
-    stroke(context, this.#route.line.points, 6);
-    context.fillStyle = this.#palette.mark;
-    for (const gate of this.#route.gates) disc(context, gate, gate.kind === "checkpoint" ? 5 : 8);
-  }
-
-  #drawRemaining(nextGate: number, player: Point & { heading: number }): void {
-    const size = this.element.width;
-    const frame = {
-      centre: { x: size / 2, z: size / 2 },
-      anchor: { x: size / 2, z: size * PLAYER_Y },
-      radius: size / 2,
-      scale: this.#scale,
-      ratio: this.#ratio,
+  #drawSigns(player: Point & { heading: number }, frame: MapFrame, markers: readonly GateMarker[]): void {
+    const context = this.#context;
+    const measure = (text: string, fontPx: number) => {
+      context.font = signFont(fontPx);
+      return context.measureText(text).width;
     };
-    const colours = { plain: this.#palette.mark, target: this.#palette.route, ink: this.#palette.ground };
-    drawOpenGates(this.#context, { gates: this.#route.gates, nextGate, player }, frame, colours);
+    const signs = layOutSigns(this.#guide.ahead, { player, frame, markers, canvasWidth: this.#canvas.width - frame.ratio * 2, measure });
+    drawSigns(context, signs, { plate: this.#palette.sign, next: this.#palette.next, ink: this.#palette.mark }, frame.ratio);
   }
 
-  #drawGate(index: number): void {
+  #ringGate(index: number, unit: number): void {
     const gate = this.#route.gates[index];
     if (!gate) return;
     const context = this.#context;
     context.strokeStyle = this.#palette.next;
-    context.lineWidth = 4;
+    context.lineWidth = NEXT_GATE.width * unit;
     context.beginPath();
-    context.arc(gate.x, gate.z, 12, 0, Math.PI * 2);
+    context.arc(gate.x, gate.z, NEXT_GATE.radius * unit, 0, Math.PI * 2);
     context.stroke();
   }
 
-  #drawRival({ vehicle, paint }: Racer): void {
-    this.#dot(vehicle, RIVAL_M + RIVAL_RIM_M, this.#palette.mark);
-    this.#dot(vehicle, RIVAL_M, paint);
+  #drawRival({ vehicle, paint }: Racer, unit: number): void {
+    this.#dot(vehicle, (marks.rival + marks.rivalRim) * unit, this.#palette.mark);
+    this.#dot(vehicle, marks.rival * unit, paint);
   }
 
   #dot(at: Point, radius: number, colour: string): void {
@@ -122,12 +120,11 @@ export class Minimap {
     disc(this.#context, at, radius);
   }
 
-  #drawArrow(): void {
+  #drawArrow({ x, z }: Point): void {
     const context = this.#context;
-    const size = this.element.width;
-    const unit = 8 * this.#ratio;
+    const unit = ARROW * this.#ratio;
     context.save();
-    context.translate(size / 2, size * PLAYER_Y);
+    context.translate(x, z);
     context.beginPath();
     context.moveTo(0, -unit * 1.3);
     context.lineTo(unit, unit);
@@ -143,17 +140,9 @@ export class Minimap {
   }
 }
 
-function stroke(context: CanvasRenderingContext2D, points: readonly Point[], width: number): void {
-  context.lineWidth = width;
-  context.beginPath();
-  points.forEach(({ x, z }, i) => (i === 0 ? context.moveTo(x, z) : context.lineTo(x, z)));
-  context.stroke();
-}
-
-function disc(context: CanvasRenderingContext2D, { x, z }: Point, radius: number): void {
-  context.beginPath();
-  context.arc(x, z, radius, 0, Math.PI * 2);
-  context.fill();
+export function easeRange(shown: number, speed: number, dt: number): number {
+  const wanted = range.nearM + (range.farM - range.nearM) * Math.min(1, speed / range.farSpeed);
+  return shown + (wanted - shown) * (1 - Math.exp(-range.easePerSecond * Math.max(0, dt)));
 }
 
 function readPalette() {
@@ -164,6 +153,7 @@ function readPalette() {
     street: read("--color-muted"),
     route: read("--color-lane-yellow"),
     mark: read("--color-sign-white"),
+    sign: read("--color-sign-green"),
     next: read("--color-sign-green-bright"),
     traffic: read("--color-detour-orange"),
   };

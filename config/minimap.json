@@ -1,0 +1,18 @@
+{
+  "size": 360,
+  "overhang": { "left": 16, "right": 120 },
+  "playerY": 0.72,
+  "range": { "nearM": 170, "farM": 400, "farSpeed": 105, "easePerSecond": 1.5 },
+  "sheet": { "sizes": 3, "maxStretch": 1.35 },
+  "marks": { "street": 2.4, "route": 6, "checkpoint": 5.5, "gate": 9, "traffic": 3, "rival": 5.5, "rivalRim": 1.6 },
+  "signs": {
+    "next": { "font": 21, "height": 30 },
+    "plain": { "font": 16, "height": 22 },
+    "gap": 12,
+    "markerReach": 8,
+    "padding": 8,
+    "rim": 1.8,
+    "corner": 4,
+    "baselineShift": 0.07
+  }
+}

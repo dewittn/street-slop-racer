@@ -28,6 +28,9 @@ There are three course types:
 
 Miss a checkpoint or leave the route and an orange arrow points the way back. Press R to jump back on course.
 
+The minimap names the streets you're about to cross, on the side you can turn to, with the next one largest. The street you're
+on is at the bottom. The faster you go, the further ahead it shows.
+
 There are three speeds, and rivals get the same one as you. In the Comet, **Street** tops out near 125 mph (205 km/h),
 **Fast** near 185 mph (295 km/h) and **Extreme** near 250 mph (400 km/h). The faster ones also accelerate and brake harder,
 but you still need long, straight streets to reach those numbers.
@@ -79,6 +82,8 @@ Race step.
 | `config/rivals.json` | How rivals drive, and how far their routes spread out in open races |
 | `config/traffic.json` | How other drivers behave, and how struck cars tumble |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
+| `config/minimap.json` | Size and reach of the minimap, and its street signs |
+| `config/street-names.json` | How street names are shortened on the minimap |
 | `config/controls.json` | Key and gamepad bindings, and how steering responds |
 | `config/text/` | Wording |
 

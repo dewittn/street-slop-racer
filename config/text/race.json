@@ -1,8 +1,7 @@
 {
   "settings": {
     "boostDashes": 10,
-    "hintSeconds": 8,
-    "minimapRangeM": 190
+    "hintSeconds": 8
   },
   "open": {
     "next": "Next",
@@ -34,8 +33,7 @@
     "lap": "Lap",
     "lapTimes": "Lap {n}",
     "gates": "Checkpoints",
-    "boost": "Boost",
-    "noStreet": "Off the map"
+    "boost": "Boost"
   },
   "callouts": {
     "go": "GO!",

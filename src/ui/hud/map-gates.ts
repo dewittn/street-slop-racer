@@ -3,6 +3,7 @@ import type { Point } from "../../geo/projection";
 import { pinToRim } from "./open-state";
 
 export type MapFrame = { centre: Point; anchor: Point; radius: number; scale: number; ratio: number };
+export type GateMarker = Point & { radius: number; isTarget: boolean; number?: number };
 export type MarkerColours = { plain: string; target: string; ink: string };
 
 const MARKER_PX = 8;
@@ -17,21 +18,23 @@ export function onMap(point: Point, player: Point & { heading: number }, { ancho
   return { x: anchor.x + dx * cos + dz * sin, z: anchor.z - dx * sin + dz * cos };
 }
 
-export function drawOpenGates(
-  context: CanvasRenderingContext2D,
-  { gates, nextGate, player }: { gates: readonly Gate[]; nextGate: number; player: Point & { heading: number } },
-  frame: MapFrame,
-  colours: MarkerColours,
-): void {
+export function gateMarkers(gates: readonly Gate[], nextGate: number, player: Point & { heading: number }, frame: MapFrame): GateMarker[] {
+  const markers: GateMarker[] = [];
   for (let i = gates.length - 1; i >= Math.max(1, nextGate); i--) {
     const isTarget = i === nextGate;
     const radius = (isTarget ? TARGET_PX : MARKER_PX) * frame.ratio;
     const spot = onMap(gates[i], player, frame);
-    const shown = pinToRim(spot, frame.centre, frame.radius - radius - 3 * frame.ratio);
-    if (shown.isPinned && !isTarget) continue;
-    drawMarker(context, shown, radius, isTarget ? colours.target : colours.plain, colours.ink);
-    if (gates[i].kind === "finish") drawChecks(context, shown, radius * 0.55, colours.ink);
-    else drawNumber(context, shown, i, radius, colours.ink);
+    const { x, z, isPinned } = pinToRim(spot, frame.centre, frame.radius - radius - 3 * frame.ratio);
+    if (!isPinned || isTarget) markers.push({ x, z, radius, isTarget, number: gates[i].kind === "finish" ? undefined : i });
+  }
+  return markers;
+}
+
+export function drawMarkers(context: CanvasRenderingContext2D, markers: readonly GateMarker[], colours: MarkerColours): void {
+  for (const marker of markers) {
+    drawMarker(context, marker, marker.radius, marker.isTarget ? colours.target : colours.plain, colours.ink);
+    if (marker.number === undefined) drawChecks(context, marker, marker.radius * 0.55, colours.ink);
+    else drawNumber(context, marker, marker.number, marker.radius, colours.ink);
   }
 }
 

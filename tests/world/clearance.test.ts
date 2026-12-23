@@ -52,6 +52,26 @@ test("a bridge that starts at a fork with a street still climbs", () => {
   expect(lowest(city, 0, 0)).toBeGreaterThan(-0.5);
 });
 
+test("a bridge that joins the highway it has just crossed doesn't lift that highway with it", () => {
+  const end = { x: 0, z: 30, node: 20 };
+  const start = { x: 0, z: -200, node: 21 };
+  const join = { x: 60, z: 0, node: 30 };
+  const city = flatCity(
+    [
+      way(1, MOTORWAY, [{ x: -450, z: 0, node: 1 }, join, { x: 450, z: 0, node: 2 }]),
+      way(2, MOTORWAY, [{ x: 450, z: -20, node: 3 }, { x: -450, z: -20, node: 4 }]),
+      way(3, { ...PRIMARY, bridge: "yes", layer: "1" }, [start, end]),
+      way(4, LINK, [end, { x: 20, z: 18, node: 24 }, join]),
+      way(5, PRIMARY, [{ x: 0, z: -440, node: 25 }, start]),
+    ],
+    [],
+  );
+  const heights = roadsAt(city, 0, 0);
+  expect(heights).toHaveLength(2);
+  expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(settings.clearance.wantedM - 1);
+  expect(Math.min(...heights)).toBeLessThan(5.5);
+});
+
 test("a viaduct that runs above a street clears it all the way", () => {
   const city = flatCity(
     [
@@ -84,9 +104,13 @@ function overpass(tags: Tags, reach: number, layer: string): OsmWay[] {
   ];
 }
 
-function lowest({ ground }: City, x: number, z: number): number {
+function lowest(city: City, x: number, z: number): number {
+  return Math.min(city.ground.terrain.at(x, z), ...roadsAt(city, x, z));
+}
+
+function roadsAt({ ground }: City, x: number, z: number): number[] {
   const decks = ground.decks.filter(({ line, edge }) => line.nearest({ x, z }).distance < edge.halfWidth);
-  return Math.min(ground.terrain.at(x, z), ...decks.map((deck) => deckHeightAt(deck, deck.line.nearest({ x, z }).s)));
+  return decks.map((deck) => deckHeightAt(deck, deck.line.nearest({ x, z }).s));
 }
 
 function room(city: City, x: number, z: number): number {

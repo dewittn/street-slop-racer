@@ -69,7 +69,7 @@ describe("a whole rush", () => {
 
   test("keeps you moving forward, even in a small square", () => {
     const bends = [1, 2, 3, 4, 5, 6].flatMap((seed) => {
-      const { gates, line } = planRush(hill, { speed: "fast", seed, closedEdges: NONE })!.route;
+      const { gates, line } = planRush(hill, { speed: "fast", traffic: "light", seed, closedEdges: NONE })!.route;
       return gates.slice(1, -1).map((gate: Gate, i) => {
         const { dirX, dirZ } = line.at(gate.s - 12);
         return angleBetween(bearingTo(gate, gates[i + 2]), Math.atan2(dirX, -dirZ));

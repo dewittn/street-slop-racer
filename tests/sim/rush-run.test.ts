@@ -104,7 +104,7 @@ describe("a rush on Russian Hill", () => {
   let course: RushCourse;
   beforeAll(async () => {
     city = await loadRussianHill();
-    course = planRush(city.network, { speed: "fast", seed: 3, closedEdges: new Set() })!;
+    course = planRush(city.network, { speed: "fast", traffic: "light", seed: 3, closedEdges: new Set() })!;
   });
 
   function start(): Race {

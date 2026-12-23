@@ -33,6 +33,7 @@
     "legSeconds": 1.5,
     "turnSeconds": 2.1,
     "cruise": { "street": 45, "fast": 53, "extreme": 60 },
+    "trafficShare": { "none": 1, "light": 1, "heavy": 1.3 },
     "slack": { "first": 1.8, "last": 0.45, "tightenedAfter": 9 },
     "lowSeconds": 10
   },

@@ -7,11 +7,11 @@ import { findCorners, type StreetCorner } from "./corners";
 import { DistanceField } from "./distance-field";
 import { findPath, type Heading, type Span } from "./path-search";
 import { findTurns, routeAlong } from "./planner";
-import { legSeconds } from "./rush-clock";
+import { legSeconds, type RushPace } from "./rush-clock";
 import { bearingTo, bendCost, bendTowards, deadEndCost, goesStraightOn, straightRun, type Way } from "./rush-flow";
-import type { Anchor, CourseDraft, Gate, Route, RushLeg, RushPlan, SpeedClass } from "./types";
+import type { Anchor, CourseDraft, Gate, Route, RushLeg, RushPlan } from "./types";
 
-export type RushOptions = { speed: SpeedClass; closedEdges: ReadonlySet<number>; seed: number; start?: Anchor };
+export type RushOptions = RushPace & { closedEdges: ReadonlySet<number>; seed: number; start?: Anchor };
 export type RushCourse = { draft: CourseDraft; route: Route; plan: RushPlan };
 
 type Place = { anchor: Anchor; heading?: Heading; way?: Way };
@@ -44,7 +44,7 @@ export function planRush(network: RoadNetwork, options: RushOptions): RushCourse
   const { route } = routeAlong(network, draft, legs);
   if (!route) return undefined;
   const gates = [route.gates[0], ...cornerGates(network, route.line, stops)];
-  return { draft, route: { ...route, gates, isRush: true }, plan: { seed: options.seed, legs: timeLegs(route.line, gates, stops, options.speed) } };
+  return { draft, route: { ...route, gates, isRush: true }, plan: { seed: options.seed, legs: timeLegs(route.line, gates, stops, options) } };
 }
 
 class ChainBuilder {
@@ -158,11 +158,11 @@ function cornerGates(network: RoadNetwork, line: Polyline, stops: readonly Stop[
   });
 }
 
-function timeLegs(line: Polyline, gates: readonly Gate[], stops: readonly Stop[], speed: SpeedClass): RushLeg[] {
+function timeLegs(line: Polyline, gates: readonly Gate[], stops: readonly Stop[], pace: RushPace): RushLeg[] {
   const turns = findTurns(line, false);
   return stops.map(({ metres }, i) => {
     const leg = { metres, turns: turns.filter(({ s }) => s > gates[i].s - TURN_SPREAD_M && s <= gates[i + 1].s - TURN_SPREAD_M).length };
-    return { ...leg, seconds: legSeconds(leg, i, speed) };
+    return { ...leg, seconds: legSeconds(leg, i, pace) };
   });
 }
 

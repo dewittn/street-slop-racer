@@ -1,12 +1,13 @@
 import tuning from "../../config/rush.json";
-import type { SpeedClass } from "./types";
+import type { SpeedClass, TrafficLevel } from "./types";
 
+export type RushPace = { speed: SpeedClass; traffic: TrafficLevel };
 export type LegShape = { metres: number; turns: number };
 
 const { clock } = tuning;
 
-export function legSeconds(leg: LegShape, index: number, speed: SpeedClass): number {
-  return Math.round(parSeconds(leg, speed) * slackAt(index));
+export function legSeconds(leg: LegShape, index: number, { speed, traffic }: RushPace): number {
+  return Math.round(parSeconds(leg, speed) * slackAt(index) * clock.trafficShare[traffic]);
 }
 
 export function parSeconds({ metres, turns }: LegShape, speed: SpeedClass): number {

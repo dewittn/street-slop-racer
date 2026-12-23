@@ -18,7 +18,7 @@ beforeAll(async () => {
 });
 
 function planOnHill(changes: Partial<RushOptions> = {}): RushCourse {
-  const course = planRush(hill, { speed: "fast", seed: 7, closedEdges: NONE, ...changes });
+  const course = planRush(hill, { speed: "fast", traffic: "light", seed: 7, closedEdges: NONE, ...changes });
   if (!course) throw new Error("no rush on Russian Hill");
   return course;
 }
@@ -111,11 +111,12 @@ describe("planning a rush", () => {
 
   test("an area without named corners has no rush", () => {
     const street = way(1, { highway: "residential", name: "Only Street" }, [{ x: -300, z: 0, node: 1 }, { x: 300, z: 0, node: 2 }]);
-    expect(planRush(buildRoadNetwork({ elements: [street] }, AREA), { speed: "street", seed: 1, closedEdges: NONE })).toBeUndefined();
+    expect(planRush(buildRoadNetwork({ elements: [street] }, AREA), { speed: "street", traffic: "light", seed: 1, closedEdges: NONE })).toBeUndefined();
   });
 });
 
 describe("the time allowance", () => {
+  const PACE = { speed: "fast", traffic: "light" } as const;
   const leg = { metres: 800, turns: 2 };
 
   test("grows with distance and turns, and shrinks with speed", () => {
@@ -128,6 +129,10 @@ describe("the time allowance", () => {
     const { first, last, tightenedAfter } = tuning.clock.slack;
     expect(slackAt(0)).toBe(first);
     expect(slackAt(tightenedAfter + 5)).toBeCloseTo(last);
-    expect(legSeconds(leg, 1, "fast")).toBeGreaterThan(legSeconds(leg, 8, "fast"));
+    expect(legSeconds(leg, 1, PACE)).toBeGreaterThan(legSeconds(leg, 8, PACE));
+  });
+
+  test("is larger in heavy traffic", () => {
+    expect(legSeconds(leg, 3, { ...PACE, traffic: "heavy" })).toBeGreaterThan(legSeconds(leg, 3, PACE));
   });
 });

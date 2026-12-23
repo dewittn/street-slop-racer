@@ -239,7 +239,8 @@ work as they do in open races. The same seed always gives the same corners.
 - Scores are in `streetview-racer.rush`, apart from the saved courses.
 
 After changing `clock` in `config/rush.json`, let the autopilot play several seeds at each speed. With the current values it lasts 4 to
-7.5 minutes, and people last less.
+7.5 minutes, and people last less. `clock.trafficShare` stretches every allowance in heavy traffic, so runs last about as long as in light
+traffic.
 
 ## Duels and style
 

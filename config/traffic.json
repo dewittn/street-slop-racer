@@ -13,7 +13,7 @@
       "maxCars": 900,
       "carsPerLaneKm": {
         "motorway": 52, "motorway_link": 40, "trunk": 54, "trunk_link": 38, "primary": 52, "primary_link": 36, "secondary": 40, "secondary_link": 30,
-        "tertiary": 24, "tertiary_link": 18, "unclassified": 13, "residential": 11, "living_street": 7
+        "tertiary": 24, "tertiary_link": 18, "unclassified": 6, "residential": 5, "living_street": 3
       },
       "jam": { "onHighways": true, "slowest": 0.8, "fastest": 12 }
     }

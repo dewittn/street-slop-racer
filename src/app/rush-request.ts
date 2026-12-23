@@ -11,7 +11,7 @@ export function newSeed(): number {
 }
 
 export function requestRush({ area, network, setup, closedEdges, start }: RushChoice, seed: number): RaceRequest | undefined {
-  const course = planRush(network, { speed: setup.speed, closedEdges, start, seed });
+  const course = planRush(network, { speed: setup.speed, traffic: setup.traffic, closedEdges, start, seed });
   if (!course) return undefined;
   const { draft, route, plan } = course;
   return { area, network, draft, route, rules: "open", setup: { ...setup, rivals: 0 }, courseName: text.name, rush: plan };

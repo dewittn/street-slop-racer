@@ -104,8 +104,10 @@ export class PlayerPath {
     for (let i = 1; i < film.cast.length; i++) {
       if (isMatch({ x: film.racerValue(frame, "x", i), y: film.racerValue(frame, "y", i), z: film.racerValue(frame, "z", i) })) return true;
     }
-    for (let i = 0; i < film.trafficCount(frame); i++) {
-      if (isMatch({ x: film.trafficValue(frame, i, "x"), y: film.trafficValue(frame, i, "y"), z: film.trafficValue(frame, i, "z") })) return true;
+    const { traffic } = film;
+    const shot = film.trafficFrameAt(frame);
+    for (let i = 0; i < traffic.count(shot); i++) {
+      if (isMatch({ x: traffic.value(shot, i, "x"), y: traffic.value(shot, i, "y"), z: traffic.value(shot, i, "z") })) return true;
     }
     return false;
   }

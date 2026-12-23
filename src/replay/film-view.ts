@@ -1,6 +1,8 @@
 import type { RaceEvent, Racer, RacePhase, RaceView, TrafficCar, VehicleState } from "../sim/types";
-import { RACER_FLAG, TRAFFIC_FLAG, type Film } from "./film";
+import { RACER_FLAG, type Film } from "./film";
+import { TRAFFIC_FLAG, type TrafficReel } from "./traffic-reel";
 
+type Shot = { reel: TrafficReel; from: number; to: number; share: number };
 type ScreenRacer = { -readonly [K in keyof Racer]: Racer[K] };
 
 const LERPED = ["x", "y", "z", "vx", "vy", "vz", "forwardSpeed", "slipAngle", "steer", "airTime", "slipstream"] as const;
@@ -81,36 +83,23 @@ export class FilmView implements RaceView {
 
   #showTraffic(frame: number, share: number): void {
     const film = this.#film;
-    const count = film.trafficCount(frame);
-    this.traffic.length = count;
+    const from = film.trafficFrameAt(frame);
+    const [start, end] = [film.frameOfTraffic(from), film.frameOfTraffic(from + 1)];
+    const wide = { reel: film.traffic, from, to: from + 1, share: end > start ? (frame + share - start) / (end - start) : 0 };
+    const close = { reel: film.closeUps, from: frame, to: frame + 1, share };
+    this.traffic.length = film.traffic.count(from);
     let next = 0;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < this.traffic.length; i++) {
       const car = (this.#pool[i] ??= parkedCar());
       this.traffic[i] = car;
-      const id = film.trafficValue(frame, i, "id");
-      next = this.#findIn(frame + 1, id, next);
-      this.#showCar(car, frame, i, next, share);
+      car.id = film.traffic.value(from, i, "id");
+      Object.assign(car, film.extras.get(car.id));
+      const later = film.traffic.find(from + 1, car.id, next);
+      next = later ?? next;
+      const [first, second] = [film.closeUps.find(frame, car.id), film.closeUps.find(frame + 1, car.id)];
+      if (first !== undefined && second !== undefined) showCar(car, close, first, second);
+      else showCar(car, wide, i, later);
     }
-  }
-
-  #showCar(car: TrafficCar, frame: number, index: number, nextIndex: number, share: number): void {
-    const film = this.#film;
-    car.id = film.trafficValue(frame, index, "id");
-    Object.assign(car, film.extras.get(car.id));
-    const flags = film.trafficValue(frame, index, "flags");
-    car.isBraking = (flags & TRAFFIC_FLAG.isBraking) !== 0;
-    car.isWrecked = (flags & TRAFFIC_FLAG.isWrecked) !== 0;
-    const isSame = nextIndex < film.trafficCount(frame + 1) && film.trafficValue(frame + 1, nextIndex, "id") === car.id;
-    const gap = isSame ? Math.abs(film.trafficValue(frame + 1, nextIndex, "x") - film.trafficValue(frame, index, "x")) : Infinity;
-    const to = gap < TRAFFIC_TELEPORT_M ? { frame: frame + 1, index: nextIndex } : { frame, index };
-    for (const name of TRAFFIC_LERPED) car[name] = mix(film.trafficValue(frame, index, name), film.trafficValue(to.frame, to.index, name), share);
-    for (const name of TURNED) car[name] = mixAngle(film.trafficValue(frame, index, name), film.trafficValue(to.frame, to.index, name), share);
-  }
-
-  #findIn(frame: number, id: number, from: number): number {
-    const count = this.#film.trafficCount(frame);
-    for (let i = from; i < count; i++) if (this.#film.trafficValue(frame, i, "id") === id) return i;
-    return from;
   }
 
   #showProps(): void {
@@ -119,6 +108,16 @@ export class FilmView implements RaceView {
       else this.brokenProps.delete(propId);
     }
   }
+}
+
+function showCar(car: TrafficCar, { reel, from, to, share }: Shot, index: number, later: number | undefined): void {
+  const flags = reel.value(from, index, "flags");
+  car.isBraking = (flags & TRAFFIC_FLAG.isBraking) !== 0;
+  car.isWrecked = (flags & TRAFFIC_FLAG.isWrecked) !== 0;
+  const isSame = later !== undefined && Math.abs(reel.value(to, later, "x") - reel.value(from, index, "x")) < TRAFFIC_TELEPORT_M;
+  const end = isSame ? { frame: to, index: later } : { frame: from, index };
+  for (const name of TRAFFIC_LERPED) car[name] = mix(reel.value(from, index, name), reel.value(end.frame, end.index, name), share);
+  for (const name of TURNED) car[name] = mixAngle(reel.value(from, index, name), reel.value(end.frame, end.index, name), share);
 }
 
 function mix(from: number, to: number, share: number): number {

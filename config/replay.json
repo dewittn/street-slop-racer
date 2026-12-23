@@ -1,6 +1,6 @@
 {
   "tape": { "longestSeconds": 1800, "afterFinishSeconds": 3.5 },
-  "film": { "stepsPerFrame": 2, "fullRateSeconds": 300, "leadInSeconds": 1.6 },
+  "film": { "stepsPerFrame": 2, "trafficEvery": 4, "closeUpM": 40, "fullRateSeconds": 300, "leadInSeconds": 1.6 },
   "playback": { "speeds": [0.1, 0.25, 0.5, 1, 2, 4], "skipSeconds": 10, "warmUpSeconds": 7, "warmUpStep": 0.04, "refillBeyondM": 700, "idleSeconds": 3, "sliceMs": 24 },
   "photo": {
     "moveMps": 8,

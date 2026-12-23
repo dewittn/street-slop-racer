@@ -20,7 +20,7 @@ type SignalHead = { prop: Prop; lenses: InstancedMesh; first: number; shown: Glo
 const { props: style } = look;
 const SOLID = { castShadow: true, receiveShadow: true };
 const DARK_GLOW = { sizeM: 0, leastAngle: 0, power: 0 };
-const GLOW_ORDER = 6;
+const GLOW_ORDER = 3;
 const LENS_GLOW_AHEAD_M = 0.06;
 const GHOST: Prop = { id: -1, kind: "lamp", x: 0, y: 0, z: 0, heading: 0, scale: 0, radius: 0 };
 

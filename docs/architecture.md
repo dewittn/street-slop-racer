@@ -74,6 +74,8 @@ squares use the same path.
 - Lamps give no shadows, and light passes through bridges and walls.
 - Other cars light the road with two flat pools (`BeamPools`) that multiply what's already drawn. Only the player has real beams.
 - Glows (`glow-sprite.ts`) never get smaller than a set angle, so lamps and tail lights can still be seen from far away.
+  They're drawn before the street signs, or distant lamps would shine through the lettering.
+- Street signs have no lighting of their own. `lights.signs` in `config/times-of-day.json` dims them at sunset and at night.
 - Wet streets write how wet they are into the picture's alpha channel, as 1 plus the wetness. `WetStreets` then follows the
   mirrored view through the finished picture at half size and blurs it. Things outside the picture can't be mirrored.
 

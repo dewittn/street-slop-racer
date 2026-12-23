@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import look from "../../../config/race-look.json";
 import type { Route } from "../../course/types";
+import type { StreetGuide } from "../../sim/street-guide";
 import type { RaceEvent, RaceView } from "../../sim/types";
 import type { City } from "../../world/city";
 import type { CityLights } from "../lights/city-lights";
@@ -23,7 +24,7 @@ export type SceneryView = {
   update(view: Pick<RaceView, "worldTime" | "brokenProps" | "player">, dt: number): void;
 };
 
-export type RaceStage = { city: City; route: Route; scenery: SceneryView; race: RaceView; mood: Mood };
+export type RaceStage = { city: City; route: Route; scenery: SceneryView; race: RaceView; guide: StreetGuide; mood: Mood };
 
 export class RaceRenderer {
   readonly #canvas: HTMLCanvasElement;
@@ -41,7 +42,7 @@ export class RaceRenderer {
   readonly #furniture: CourseFurniture;
   readonly #cameraRig: CameraRig;
 
-  constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, mood }: RaceStage) {
+  constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, guide, mood }: RaceStage) {
     this.#canvas = canvas;
     this.#race = race;
     this.#scenery = scenery;
@@ -54,7 +55,7 @@ export class RaceRenderer {
     this.#sky.light(this.#scene, this.#renderer);
     this.#fleet = new CarFleet(race, city, mood.look, scenery.lights);
     this.#effects = new RaceEffects(city, race, mood.look, scenery.lights);
-    this.#furniture = new CourseFurniture(route, city, scenery.lights);
+    this.#furniture = new CourseFurniture(route, city, guide, scenery.lights);
     this.#cameraRig = new CameraRig(city, 1);
     this.#scene.add(
       this.#sunlight.group,
@@ -84,7 +85,7 @@ export class RaceRenderer {
     this.#cameraRig.update(player, this.#fleet.rigFor(player), dt);
     this.#effects.update(this.#race, events, this.#fleet, camera, dt);
     this.#speedLines.update(vehicle.isBoosting, camera.aspect, dt);
-    this.#furniture.update(this.#race, dt);
+    this.#furniture.update(this.#race, camera, dt);
     this.#scenery.update(this.#race, dt);
     this.#sky.light(this.#scene, this.#renderer);
     this.#picture.draw(this.#renderer, this.#scene, camera);

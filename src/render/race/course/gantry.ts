@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import type { Gate } from "../../../course/types";
+import type { City } from "../../../world/city";
 import { archPath, boxArchGeometry } from "./arch-geometry";
 import type { CityLights } from "../../lights/city-lights";
+import { legSpread } from "./leg-room";
 import type { RouteProfile } from "./route-profile";
 import { bannerPainter, paintChecks, paintEdgeLines, paintedTexture, repaintWithSignFont } from "./sign-textures";
 
@@ -17,10 +19,10 @@ export class Gantry {
   readonly #disposables: { dispose(): void }[] = [];
   readonly #lights: CityLights;
 
-  constructor(gate: Gate, profile: RouteProfile, lights: CityLights) {
+  constructor(gate: Gate, profile: RouteProfile, walls: City["walls"], lights: CityLights) {
     this.#lights = lights;
     const isFinish = gate.kind === "finish";
-    const halfWidth = gate.halfWidth + gantry.kerbGap;
+    const halfWidth = legSpread(gate, walls);
     const roadY = profile.heightAt(gate.s);
     const left = profile.groundBeside(gate.s, -halfWidth);
     const right = profile.groundBeside(gate.s, halfWidth);

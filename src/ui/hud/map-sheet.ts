@@ -4,7 +4,7 @@ import type { Point } from "../../geo/projection";
 import type { RoadIndex } from "../../world/road-index";
 import { el } from "../dom";
 
-export type SheetColours = { street: string; route: string; mark: string };
+export type SheetColours = { street: string; closed: string; route: string; mark: string };
 type Sheet = { image: HTMLCanvasElement; left: number; top: number; sideM: number };
 
 const { sheet: layout, marks } = look;
@@ -13,14 +13,16 @@ export class MapSheet {
   readonly #image: HTMLCanvasElement;
   readonly #roads: RoadIndex;
   readonly #route: Route;
+  readonly #closed: ReadonlySet<number>;
   readonly #colours: SheetColours;
   readonly #ratio: number;
   #centre: Point = { x: 0, z: 0 };
   #scale = 0;
 
-  constructor(roads: RoadIndex, route: Route, colours: SheetColours, ratio: number) {
+  constructor(roads: RoadIndex, route: Route, closedEdges: ReadonlySet<number>, colours: SheetColours, ratio: number) {
     this.#roads = roads;
     this.#route = route;
+    this.#closed = closedEdges;
     this.#colours = colours;
     this.#ratio = ratio;
     const side = String(Math.ceil(look.size * ratio * layout.sizes));
@@ -52,13 +54,28 @@ export class MapSheet {
     context.scale(scale, scale);
     context.translate(reach - x, reach - z);
     context.lineCap = context.lineJoin = "round";
-    context.strokeStyle = this.#colours.street;
-    for (const edge of this.#roads.edgesNear({ x, z }, reach)) stroke(context, edge.line.points, Math.max(edge.halfWidth * 1.6, marks.street * unit));
+    this.#drawStreets(context, { x, z }, reach, unit);
     if (this.#route.isOpen) return;
     context.strokeStyle = this.#colours.route;
     stroke(context, this.#route.line.points, marks.route * unit);
     context.fillStyle = this.#colours.mark;
     for (const gate of this.#route.gates) disc(context, gate, (gate.kind === "checkpoint" ? marks.checkpoint : marks.gate) * unit);
+  }
+
+  #drawStreets(context: CanvasRenderingContext2D, at: Point, reach: number, unit: number): void {
+    const edges = this.#roads.edgesNear(at, reach);
+    context.strokeStyle = this.#colours.street;
+    for (const { id, line, halfWidth } of edges) {
+      if (!this.#closed.has(id)) stroke(context, line.points, Math.max(halfWidth * 1.6, marks.street * unit));
+    }
+    const { width, dash, opacity } = marks.closed;
+    context.save();
+    context.strokeStyle = this.#colours.closed;
+    context.globalAlpha = opacity;
+    context.lineCap = "butt";
+    context.setLineDash(dash.map((length) => length * unit));
+    for (const { id, line } of edges) if (this.#closed.has(id)) stroke(context, line.points, width * unit);
+    context.restore();
   }
 }
 

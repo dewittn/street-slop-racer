@@ -4,6 +4,8 @@ import { LoadingScreen } from "./app/loading-screen";
 import { RaceSession, type BestResult } from "./app/race-session";
 import { CourseStore } from "./course/course-store";
 import type { RaceRequest } from "./course/types";
+import type { Ghost } from "./ghost/ghost-run";
+import { GhostStore } from "./ghost/ghost-store";
 import { SettingsStore } from "./settings/settings-store";
 import { fill } from "./ui/dom";
 import { MapScreen } from "./ui/map/map-screen";
@@ -13,7 +15,8 @@ const IS_DEMO = new URLSearchParams(location.search).has("demo");
 
 class Game {
   readonly #raceRoot = findRoot("race-screen");
-  readonly #store = new CourseStore(localStorage);
+  readonly #ghosts = new GhostStore(localStorage);
+  readonly #store = new CourseStore(localStorage, undefined, this.#ghosts);
   readonly #settings = new SettingsStore(localStorage, navigator.language);
   readonly #api = new WorldApi();
   readonly #cities = new CityLoader(this.#api);
@@ -50,7 +53,8 @@ class Game {
         loaded,
         settings: this.#settings,
         isDemo: IS_DEMO,
-        onFinish: (seconds) => this.#recordResult(request, seconds),
+        ghost: request.courseId ? this.#ghosts.find({ ...request.setup, courseId: request.courseId, rules: request.rules }) : undefined,
+        onFinish: (seconds, run) => this.#recordResult(request, seconds, run),
         onRestart: () => void this.#startRace(request),
         onQuit: () => this.#backToMap(),
       });
@@ -63,11 +67,12 @@ class Game {
     }
   }
 
-  #recordResult({ courseId, setup, rules }: RaceRequest, seconds: number): BestResult | undefined {
+  #recordResult({ courseId, setup, rules }: RaceRequest, seconds: number, run?: Ghost): BestResult | undefined {
     if (!courseId) return undefined;
     try {
       const previous = this.#store.bestTime(courseId, setup, rules);
       this.#store.recordResult(courseId, { seconds, traffic: setup.traffic, speed: setup.speed, rules });
+      if (run) this.#ghosts.keepIfFastest({ ...setup, courseId, rules }, run);
       const isNew = previous === undefined || seconds < previous;
       return { seconds: isNew ? seconds : previous, isNew };
     } catch (error) {

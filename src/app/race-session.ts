@@ -2,6 +2,7 @@ import text from "../../config/text/app.json";
 import { RaceAudio } from "../audio/race-audio";
 import { planRivalRoutes } from "../course/rival-routes";
 import type { RaceRequest } from "../course/types";
+import type { Ghost, GhostRun } from "../ghost/ghost-run";
 import { Controls, type MenuAction } from "../input/controls";
 import { MenuNavigation } from "../input/menu-navigation";
 import { RaceRenderer } from "../render/race/race-renderer";
@@ -10,6 +11,7 @@ import type { SettingsStore } from "../settings/settings-store";
 import type { RaceEvent } from "../sim/types";
 import { el } from "../ui/dom";
 import { RaceHud } from "../ui/hud/race-hud";
+import { BestRun } from "./best-run";
 import type { LoadedCity } from "./city-loader";
 import { SlowMotion } from "./slow-motion";
 
@@ -20,7 +22,8 @@ export type RaceSessionOptions = {
   loaded: LoadedCity;
   settings: SettingsStore;
   isDemo: boolean;
-  onFinish: (seconds: number) => BestResult | undefined;
+  ghost?: GhostRun;
+  onFinish: (seconds: number, run?: Ghost) => BestResult | undefined;
   onRestart: () => void;
   onQuit: () => void;
 };
@@ -39,6 +42,7 @@ export class RaceSession {
   readonly #controls: Controls;
   readonly #menus: MenuNavigation;
   readonly #slowMotion = new SlowMotion();
+  readonly #bestRun: BestRun;
   readonly #onResize = () => this.#renderer.resize();
   readonly #onHide = () => {
     if (document.hidden) this.#setPaused(true);
@@ -59,7 +63,8 @@ export class RaceSession {
     const rivalRoutes = route.isOpen ? planRivalRoutes(network, draft, setup.rivals) : [];
     const course = { city: loaded.city, route, rivalRoutes, closedEdges: draft.closedEdges };
     this.race = new Race({ ...course, setup, playerName: text.playerName });
-    this.#renderer = new RaceRenderer(canvas, loaded.city, route, loaded.view, this.race);
+    this.#bestRun = new BestRun(options.ghost, route);
+    this.#renderer = new RaceRenderer(canvas, { city: loaded.city, route, scenery: loaded.view, race: this.race, ghostCarId: this.#bestRun.carId });
     this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, closedEdges: draft.closedEdges, settings, onResume: () => this.#setPaused(false), onRestart, onQuit });
     this.#controls = new Controls(window, (action) => this.#handleAction(action));
     this.#menus = new MenuNavigation(hudRoot);
@@ -95,8 +100,9 @@ export class RaceSession {
     const events = this.race.update(raceDt, this.#options.isDemo ? this.race.demoInput(raceDt) : input);
     this.#slowMotion.watch(events);
     this.#rumble(events);
-    this.#renderer.frame(raceDt, events);
-    this.#hud.update(this.race, events, dt);
+    this.#bestRun.update(this.race, events, this.#options.settings.ghost);
+    this.#renderer.frame(raceDt, events, this.#bestRun.pose);
+    this.#hud.update(this.race, events, dt, this.#bestRun);
     this.#audio.update(this.race, events, dt);
     this.#showResultsWhenDone(dt);
   };
@@ -107,7 +113,7 @@ export class RaceSession {
     this.#sinceFinish += dt;
     if (this.#sinceFinish < RESULTS_DELAY_SECONDS) return;
     this.#hasResults = true;
-    this.#hud.showResults(this.race, this.#options.onFinish(player.finishTime));
+    this.#hud.showResults(this.race, this.#options.onFinish(player.finishTime, this.#bestRun.record(this.race)));
   }
 
   #handleAction(action: MenuAction): void {

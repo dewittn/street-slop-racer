@@ -247,6 +247,35 @@
   text-align: center;
 }
 
+.hud-gap {
+  font-size: 1.5rem;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.hud-gap span {
+  margin-left: 0.45em;
+  font-size: 0.6em;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.hud-gap[data-side="ahead"] b {
+  color: var(--color-ahead);
+}
+
+.hud-gap[data-side="behind"] b {
+  color: var(--color-detour-orange);
+}
+
+.hud-gap--flash {
+  padding: 0.2rem 1.1rem 0;
+  background: rgb(23 25 28 / 0.72);
+  border-radius: 999px;
+  font-size: clamp(1.8rem, 3vw, 2.7rem);
+}
+
 .hud-count,
 .hud-callout {
   font-weight: 900;

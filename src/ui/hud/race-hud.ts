@@ -1,6 +1,7 @@
 import rules from "../../../config/scoring.json";
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
+import type { Point } from "../../geo/projection";
 import type { RaceEvent, RaceView } from "../../sim/types";
 import type { SettingsStore } from "../../settings/settings-store";
 import type { City } from "../../world/city";
@@ -9,11 +10,13 @@ import { SettingsPanel } from "../settings-panel";
 import { CalloutBanner, calloutFor } from "./callouts";
 import { field } from "./fields";
 import { CoursePointer, headingFor } from "./course-pointer";
+import { GapReadout } from "./gap-readout";
 import { Minimap } from "./minimap";
 import { pauseMenu, resultsScreen, type Best, type MenuCallbacks } from "./overlays";
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
 import { StuntReadout } from "./stunt-readout";
 
+export type Rivalry = { pose?: Point; gap?: number };
 type Options = { city: City; route: Route; closedEdges: ReadonlySet<number>; settings: SettingsStore } & MenuCallbacks;
 
 export class RaceHud {
@@ -27,6 +30,7 @@ export class RaceHud {
   readonly #pointer = new CoursePointer();
   readonly #settingsPanel: SettingsPanel;
   readonly #hints = new Hints();
+  readonly #gap = new GapReadout();
   readonly #banner = new CalloutBanner();
   readonly #count = field("hud-count");
   readonly #wrongWay = field("hud-wrong-way", text.callouts.wrongWay);
@@ -48,22 +52,25 @@ export class RaceHud {
       this.#timing.element,
       this.#minimap.element,
       this.#speed.element,
-      el("div", { class: "hud-centre" }, [this.#count.element, this.#banner.element, this.#wrongWay.element]),
+      el("div", { class: "hud-centre" }, [this.#gap.flash, this.#count.element, this.#banner.element, this.#wrongWay.element]),
       this.#drift.element,
       this.#air.element,
       this.#hints.element,
     ]);
+    this.#timing.element.append(this.#gap.kept);
     root.append(this.#element);
   }
 
-  update(view: RaceView, events: readonly RaceEvent[], dt: number): void {
+  update(view: RaceView, events: readonly RaceEvent[], dt: number, { pose, gap }: Rivalry = {}): void {
     this.#speed.update(view, this.#options.settings.units);
     this.#standing.update(view, this.#options.route);
     this.#timing.update(view, this.#options.route);
-    this.#minimap.draw(view, dt);
+    this.#minimap.draw(view, dt, pose);
     this.#updatePointer(view, dt);
     this.#hints.update(this.usesGamepad, view.phase === "racing", dt);
     this.#banner.tick(dt);
+    this.#gap.tick(dt);
+    if (gap !== undefined) this.#gap.show(gap);
     this.#updateStunts(view);
     for (const event of events) this.#handle(event);
     this.#count.show(view.phase === "countdown");

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { Route } from "../src/course/types";
 import type { Racer } from "../src/sim/types";
 import { calloutFor } from "../src/ui/hud/callouts";
-import { dashFill, formatTime, ordinal } from "../src/ui/hud/format";
+import { dashFill, formatGap, formatTime, ordinal } from "../src/ui/hud/format";
 import { checkpointsPassed, easeAngle, pinToRim, relativeBearing, targetOf, wrapAngle } from "../src/ui/hud/open-state";
 import { headingFor } from "../src/ui/hud/course-pointer";
 import { onMap } from "../src/ui/hud/map-gates";
@@ -24,6 +24,7 @@ describe("format", () => {
     expect(formatTime(65.4)).toBe("1:05.40");
     expect(formatTime(59.999)).toBe("0:59.99");
     expect([1, 2, 3, 4, 11, 21].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "21st"]);
+    expect([-0.42, 0, 0.004, 1.1].map(formatGap)).toEqual(["−0.42", "−0.00", "+0.00", "+1.10"]);
     expect([0, 5, 9].map((i) => dashFill(0.55, i, 10))).toEqual([1, 0.5, 0]);
   });
 });

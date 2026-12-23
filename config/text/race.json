@@ -28,6 +28,7 @@
     "offCourseDetail": "Follow the arrow to the next checkpoint",
     "seconds": 2.6
   },
+  "gap": { "label": "vs your best" },
   "labels": {
     "position": "Position",
     "lap": "Lap",

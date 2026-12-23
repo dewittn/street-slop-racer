@@ -1,0 +1,18 @@
+{
+  "sampleSeconds": 0.1,
+  "longestSeconds": 900,
+  "totalCharacters": 1500000,
+  "steps": { "x": 0.02, "y": 0.02, "z": 0.02, "heading": 0.01, "pitch": 0.01, "roll": 0.01, "distanceLeft": 0.1 },
+  "gap": { "metresPerSplit": 600, "fewestSplits": 2, "mostSplits": 12, "shownSeconds": 2.4 },
+  "look": {
+    "color": "#a8dcff",
+    "brightness": 1.5,
+    "paintShare": 0.35,
+    "clear": 0.1,
+    "edge": 0.75,
+    "edgeFocus": 1.8,
+    "fadeSeconds": 0.6,
+    "nearCar": { "hiddenWithin": 2.2, "fullBeyond": 7 },
+    "nearCamera": { "hiddenWithin": 3, "fullBeyond": 8 }
+  }
+}

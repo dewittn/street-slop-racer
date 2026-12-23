@@ -5,6 +5,11 @@ export function formatTime(seconds: number): string {
   return `${minutes}:${rest}`;
 }
 
+export function formatGap(seconds: number): string {
+  const size = Math.abs(Math.round(seconds * 100) / 100).toFixed(2);
+  return `${seconds <= 0 ? "−" : "+"}${size}`;
+}
+
 export function ordinal(place: number): string {
   const teens = place % 100 >= 11 && place % 100 <= 13;
   const suffix = teens ? "th" : (["th", "st", "nd", "rd"][place % 10] ?? "th");

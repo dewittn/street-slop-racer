@@ -38,7 +38,7 @@ export class Minimap {
     this.#context = this.#canvas.getContext("2d")!;
   }
 
-  draw({ player, racers, traffic }: RaceView, dt: number): void {
+  draw({ player, racers, traffic }: RaceView, dt: number, ghost?: Point): void {
     const { vehicle, isWrecked, nextGate } = player;
     this.#rangeM = easeRange(this.#rangeM, Math.hypot(vehicle.vx, vehicle.vz), dt);
     const reachM = 2 * this.#rangeM * playerY;
@@ -54,6 +54,7 @@ export class Minimap {
     const unit = frame.ratio / frame.scale;
     if (!this.#route.isOpen) this.#ringGate(nextGate, unit);
     for (const car of traffic) this.#dot(car, marks.traffic * unit, this.#palette.traffic);
+    if (ghost) this.#drawGhost(ghost, unit);
     for (const racer of racers) if (!racer.isPlayer) this.#drawRival(racer, unit);
     context.restore();
     this.#drawArrow(frame.anchor);
@@ -115,6 +116,15 @@ export class Minimap {
     this.#dot(vehicle, marks.rival * unit, paint);
   }
 
+  #drawGhost(at: Point, unit: number): void {
+    const context = this.#context;
+    context.strokeStyle = this.#palette.ghost;
+    context.lineWidth = marks.ghostRim * unit;
+    context.beginPath();
+    context.arc(at.x, at.z, marks.ghost * unit, 0, Math.PI * 2);
+    context.stroke();
+  }
+
   #dot(at: Point, radius: number, colour: string): void {
     this.#context.fillStyle = colour;
     disc(this.#context, at, radius);
@@ -156,5 +166,6 @@ function readPalette() {
     sign: read("--color-sign-green"),
     next: read("--color-sign-green-bright"),
     traffic: read("--color-detour-orange"),
+    ghost: read("--color-ghost"),
   };
 }

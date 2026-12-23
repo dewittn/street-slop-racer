@@ -95,6 +95,18 @@ street is the shorter drive. Rivals get their own routes from `planRivalRoutes`,
 `config/rivals.json`. The fastest rivals take the longest routes. Where no good alternative exists, rivals share the
 shortest way.
 
+## Ghosts
+
+`src/ghost/` records the player ten times a second while racing and packs it to about 95 characters a second, so a three-minute run
+takes 17,000. `GhostStore` keeps them under `streetview-racer.ghosts`, at most 1.5 million characters together, which leaves over
+half of the browser's storage free. One ghost is kept for each course, rule, traffic level and speed.
+
+- When the ghosts outgrow their share, or the browser is full, the oldest go first. `CourseStore` asks for that room before it
+  reports that a course or time couldn't be saved.
+- The ghost is the fastest *recorded* run. If the best time has no recording, the ghost can be slower than the best time.
+- The gap compares times at the same checkpoint. Open races without checkpoints compare times at the same distance left, because
+  the two runs may be on different streets.
+
 ## Rules for the code
 
 - No comments. ESLint enforces this. Name things so they aren't needed, and put quirks in `docs/`.

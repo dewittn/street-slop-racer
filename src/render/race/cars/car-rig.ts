@@ -67,6 +67,16 @@ export class CarRig {
     this.body.copy(this.chassis).multiply(this.#local.compose(this.#lift, this.#turn, this.#unit));
   }
 
+  placeWheel(index: number, out: THREE.Matrix4): THREE.Matrix4 {
+    const { radius, width, trackX, frontZ, rearZ } = this.spec.wheel;
+    const side = index % 2 === 0 ? 1 : -1;
+    const isFront = index < 2;
+    const outwards = side === 1 ? 0 : Math.PI;
+    this.#turn.setFromEuler(this.#euler.set(-this.spin * side, outwards - (isFront ? this.steer : 0), 0));
+    this.#lift.set(side * trackX, radius, isFront ? frontZ : rearZ);
+    return out.compose(this.#lift, this.#turn, this.#size.set(width, radius, radius)).premultiply(this.chassis);
+  }
+
   bodyPoint(local: readonly number[], out: THREE.Vector3): THREE.Vector3 {
     return out.set(local[0], local[1], local[2]).applyMatrix4(this.body);
   }

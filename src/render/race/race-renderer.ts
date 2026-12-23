@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import look from "../../../config/race-look.json";
 import type { Route } from "../../course/types";
+import type { GhostPose } from "../../ghost/ghost-run";
 import type { RaceEvent, RaceView } from "../../sim/types";
 import type { City } from "../../world/city";
 import { CameraRig } from "./camera-rig";
 import { CarFleet } from "./cars/car-fleet";
+import { GhostCar } from "./cars/ghost-car";
 import { CourseFurniture } from "./course/course-furniture";
 import { RaceEffects } from "./effects/race-effects";
 import { SpeedLines } from "./effects/speed-lines";
@@ -18,6 +20,8 @@ export type SceneryView = {
   group: THREE.Group;
   update(view: Pick<RaceView, "worldTime" | "brokenProps" | "player">, dt: number): void;
 };
+
+type Subject = { city: City; route: Route; scenery: SceneryView; race: RaceView; ghostCarId?: string };
 
 export class RaceRenderer {
   readonly #canvas: HTMLCanvasElement;
@@ -34,8 +38,9 @@ export class RaceRenderer {
   readonly #speedLines = new SpeedLines();
   readonly #furniture: CourseFurniture;
   readonly #cameraRig: CameraRig;
+  readonly #ghost?: GhostCar;
 
-  constructor(canvas: HTMLCanvasElement, city: City, route: Route, scenery: SceneryView, race: RaceView) {
+  constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, ghostCarId }: Subject) {
     this.#canvas = canvas;
     this.#race = race;
     this.#scenery = scenery;
@@ -54,8 +59,11 @@ export class RaceRenderer {
       this.#furniture.group,
       this.#speedLines.mesh,
     );
+    if (ghostCarId) this.#ghost = new GhostCar(ghostCarId);
     const { group: cars } = this.#fleet;
-    const nearCars = [cars, this.#effects.group, this.#furniture.group, this.#speedLines.mesh];
+    const ghosts = this.#ghost ? [this.#ghost.group] : [];
+    for (const ghost of ghosts) this.#scene.add(ghost);
+    const nearCars = [...ghosts, cars, this.#effects.group, this.#furniture.group, this.#speedLines.mesh];
     this.#surroundings = new Surroundings(this.#renderer, this.#scene, nearCars);
     this.#fleet.reflect(this.#surroundings.texture);
     this.resize();
@@ -65,13 +73,14 @@ export class RaceRenderer {
     this.#surroundings.lookAround(x, y, z);
   }
 
-  frame(dt: number, events: readonly RaceEvent[]): void {
+  frame(dt: number, events: readonly RaceEvent[], ghost?: GhostPose): void {
     const { player } = this.#race;
     const { vehicle } = player;
     const { camera } = this.#cameraRig;
     this.#fleet.update(this.#race, events, camera.position, dt);
     this.#cameraRig.react(events, vehicle);
     this.#cameraRig.update(player, this.#fleet.rigFor(player), dt);
+    this.#ghost?.update(ghost, vehicle, camera.position, dt);
     this.#effects.update(this.#race, events, this.#fleet, camera, dt);
     this.#speedLines.update(vehicle.isBoosting, camera.aspect, dt);
     this.#furniture.update(this.#race, dt);
@@ -99,6 +108,7 @@ export class RaceRenderer {
     this.#scene.remove(this.#scenery.group);
     const parts = [this.#fleet, this.#effects, this.#speedLines, this.#furniture, this.#sunlight, this.#sky, this.#picture, this.#surroundings];
     for (const part of parts) part.dispose();
+    this.#ghost?.dispose();
     this.#renderer.resetState();
     this.#renderer.dispose();
     this.#renderer.forceContextLoss();

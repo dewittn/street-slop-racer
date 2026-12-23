@@ -44,6 +44,11 @@ you can turn them back on for another run.
 A saved course keeps separate best times for the marked route, for open races and for open races with checkpoints off, and
 separately for each traffic level and speed.
 
+Your fastest run on a saved course is recorded. Race it again with the same rules, traffic and speed, and a see-through ghost of
+that run drives with you. At every checkpoint, or every few blocks in an open race without them, you see how far ahead (green) or
+behind (orange) you are. You can hide the ghost under **Settings**. A best time from before there were ghosts has none, so your next
+finished run becomes the ghost until you beat it.
+
 The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on its size
 and on how busy the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.
 Courses and best times are saved in your browser.
@@ -76,7 +81,7 @@ Traffic you hit loses parts too, and stays damaged.
 Hitting other cars doesn't wreck you. You plough through and lose some speed, while the other car is thrown and can take more
 traffic with it. Ram a rival and it loses its grip for a moment, which is a good time to do it next to a wall.
 
-The steering gets sharper as you go faster. Steering sensitivity, miles or kilometers, and whether walls wreck cars are under **Settings**, in the pause menu and in the
+The steering gets sharper as you go faster. Steering sensitivity, miles or kilometers, whether walls wreck cars and whether the ghost shows are under **Settings**, in the pause menu and in the
 Race step.
 
 ## Change things
@@ -89,6 +94,7 @@ Race step.
 | `config/rivals.json` | How rivals drive, and how far their routes spread out in open races |
 | `config/traffic.json` | How other drivers behave, and how struck cars tumble |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
+| `config/ghost.json` | How the ghost looks, how long runs may be and how often the gap shows |
 | `config/minimap.json` | Size and reach of the minimap, and its street signs |
 | `config/street-names.json` | How street names are shortened on the maps |
 | `config/controls.json` | Key and gamepad bindings, and how steering responds |

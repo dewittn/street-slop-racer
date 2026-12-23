@@ -18,6 +18,7 @@ const NODES: Record<number, Point> = {
   11: { x: 150, z: -20 },
   12: { x: -150, z: -200 },
   13: { x: 150, z: -200 },
+  14: { x: 0, z: -350 },
 };
 
 function street(id: number, name: string, nodes: number[]) {
@@ -34,6 +35,7 @@ const network = buildRoadNetwork(
       street(5, "Wide Avenue", [5, 11]),
       street(6, "Left Street", [12, 6]),
       street(7, "Right Street", [6, 13]),
+      street(8, "Second Avenue", [6, 14]),
     ],
   },
   AREA,
@@ -53,6 +55,7 @@ describe("cross streets ahead", () => {
       ["Wide Avenue", "both"],
       ["Left Street", "left"],
       ["Right Street", "right"],
+      ["Second Avenue", "ahead"],
     ]);
     expect(ahead(1000)[0].metres).toBeCloseTo(150, 0);
     expect(ahead(1000)[0].at.z).toBeCloseTo(200, 0);
@@ -62,6 +65,15 @@ describe("cross streets ahead", () => {
     expect(ahead(200).map(({ name }) => name)).toEqual(["First Street"]);
     const closed = new Set([edgeBetween(network, 7, 2).id]);
     expect(ahead(200, closed)[0].side).toBe("right");
+  });
+
+  test("say when the street you are on gets another name", () => {
+    const back = crossStreetsAhead(network, { edge: edgeBetween(network, 6, 14), s: 100, isForward: false }, 110);
+    expect(back.map(({ name, side }) => [name, side])).toEqual([
+      ["Left Street", "right"],
+      ["Right Street", "left"],
+      ["Main Street", "ahead"],
+    ]);
   });
 
   test("turning round shows what is behind, with the sides swapped", () => {

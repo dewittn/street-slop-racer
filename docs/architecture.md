@@ -126,6 +126,8 @@ during the race. `tests/replay/race-tape.test.ts` proves that a re-run matches t
 - The replay uses the race's own renderer and canvas, so leaving it and restarting cost no more than before. Effects that build up
   over time have a `clear()`. After a jump, the last few seconds are run through them unseen, so skid marks, smoke and damage are
   there.
+- Aids for the driver (road arrows, beacon, street signs over the road, speed lines, ghost) are hidden in replays and photo mode.
+  `CourseFurniture.showHints` switches the first three, so add new ones there.
 - The film exists only while the replay is open.
 - Photo mode draws the paused moment from `FreeCamera`, which stays above ground, out of buildings and within 80 m of the car. Saved
   pictures carry the map credit.

@@ -9,6 +9,7 @@ import { RaceRenderer } from "../render/race/race-renderer";
 import { RaceTape } from "../replay/race-tape";
 import { Race } from "../sim/race";
 import type { SettingsStore } from "../settings/settings-store";
+import { StreetGuide } from "../sim/street-guide";
 import type { RaceEvent } from "../sim/types";
 import { el } from "../ui/dom";
 import { RaceHud } from "../ui/hud/race-hud";
@@ -40,6 +41,7 @@ export class RaceSession {
   readonly #options: RaceSessionOptions;
   readonly #renderer: RaceRenderer;
   readonly #hud: RaceHud;
+  readonly #guide: StreetGuide;
   readonly #audio = new RaceAudio();
   readonly #controls: Controls;
   readonly #menus: MenuNavigation;
@@ -73,8 +75,12 @@ export class RaceSession {
     this.race = this.#makeRace();
     this.#tape = new RaceTape(options.isDemo);
     this.#bestRun = new BestRun(options.ghost, route);
-    this.#renderer = new RaceRenderer(canvas, { city: loaded.city, route, scenery: loaded.view, race: this.race, ghostCarId: this.#bestRun.carId });
-    this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, closedEdges: draft.closedEdges, settings, onResume: () => this.#setPaused(false), onRestart, onQuit });
+    const guide = new StreetGuide(loaded.city, draft.closedEdges);
+    guide.update(this.race.player.vehicle);
+    this.#guide = guide;
+    this.#renderer = new RaceRenderer(canvas, { city: loaded.city, route, scenery: loaded.view, race: this.race, guide, ghostCarId: this.#bestRun.carId });
+    const onResume = () => this.#setPaused(false);
+    this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, closedEdges: draft.closedEdges, guide, settings, onResume, onRestart, onQuit });
     this.#controls = new Controls(window, (action) => this.#handleAction(action));
     this.#menus = new MenuNavigation(hudRoot);
     window.addEventListener("resize", this.#onResize);
@@ -115,6 +121,7 @@ export class RaceSession {
     this.#slowMotion.watch(events);
     this.#rumble(events);
     this.#bestRun.update(this.race, events, this.#options.settings.ghost);
+    if (!this.race.player.isWrecked) this.#guide.update(this.race.player.vehicle);
     this.#renderer.frame(raceDt, events, this.#bestRun.pose);
     this.#hud.update(this.race, events, dt, this.#bestRun);
     this.#audio.update(this.race, events, dt);

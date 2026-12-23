@@ -4,6 +4,7 @@ import type { Route } from "../../course/types";
 import type { Point } from "../../geo/projection";
 import type { RaceEvent, RaceView } from "../../sim/types";
 import type { SettingsStore } from "../../settings/settings-store";
+import type { StreetGuide } from "../../sim/street-guide";
 import type { City } from "../../world/city";
 import { el, fill } from "../dom";
 import { SettingsPanel } from "../settings-panel";
@@ -14,10 +15,11 @@ import { GapReadout } from "./gap-readout";
 import { Minimap } from "./minimap";
 import { pauseMenu, resultsScreen, type MenuCallbacks, type Outcome } from "./overlays";
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
+import { StreetBlade } from "./street-blade";
 import { StuntReadout } from "./stunt-readout";
 
 export type Rivalry = { pose?: Point; gap?: number };
-type Options = { city: City; route: Route; closedEdges: ReadonlySet<number>; settings: SettingsStore } & MenuCallbacks;
+type Options = { city: City; route: Route; closedEdges: ReadonlySet<number>; guide: StreetGuide; settings: SettingsStore } & MenuCallbacks;
 
 export class RaceHud {
   usesGamepad = false;
@@ -26,6 +28,7 @@ export class RaceHud {
   readonly #speed = new SpeedPanel();
   readonly #standing: StandingPanel;
   readonly #timing = new TimingPanel();
+  readonly #blade = new StreetBlade();
   readonly #minimap: Minimap;
   readonly #pointer = new CoursePointer();
   readonly #settingsPanel: SettingsPanel;
@@ -42,12 +45,13 @@ export class RaceHud {
   constructor(root: HTMLElement, options: Options) {
     this.#options = options;
     this.#standing = new StandingPanel(options.route);
-    this.#minimap = new Minimap(options.city, options.route, options.closedEdges);
+    this.#minimap = new Minimap(options.city, options.route, options.closedEdges, options.guide);
     this.#count.show(false);
     this.#wrongWay.show(false);
     this.#settingsPanel = new SettingsPanel(options.settings);
     this.#element = el("div", { class: "hud" }, [
       this.#standing.element,
+      this.#blade.element,
       this.#pointer.element,
       this.#timing.element,
       this.#minimap.element,
@@ -65,6 +69,7 @@ export class RaceHud {
     this.#speed.update(view, this.#options.settings.units);
     this.#standing.update(view, this.#options.route);
     this.#timing.update(view, this.#options.route);
+    this.#blade.update(this.#options.guide.street, dt);
     this.#minimap.draw(view, dt, pose);
     this.#updatePointer(view, dt);
     this.#hints.update(this.usesGamepad, view.phase === "racing", dt);

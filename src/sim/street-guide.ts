@@ -1,8 +1,9 @@
-import type { Point } from "../../geo/projection";
-import { RoadLocator, type RoadSpot } from "../../sim/road-locator";
-import type { City } from "../../world/city";
-import { crossStreetsAhead, type CrossStreet, type RoadPlace } from "../../world/cross-streets";
-import type { RoadEdge } from "../../world/road-network";
+import signs from "../../config/street-signs.json";
+import type { Point } from "../geo/projection";
+import type { City } from "../world/city";
+import { crossStreetsAhead, type CrossStreet, type RoadPlace } from "../world/cross-streets";
+import type { RoadEdge } from "../world/road-network";
+import { RoadLocator, type RoadSpot } from "./road-locator";
 
 const ON_ROAD_GAP_M = 12;
 
@@ -20,13 +21,13 @@ export class StreetGuide {
     this.#locator = new RoadLocator(city);
   }
 
-  update(car: Point & { y: number; heading: number }, reachM: number): void {
+  update(car: Point & { y: number; heading: number }): void {
     const spots = this.#locator.spotsUnder(car, () => true, this.#edge).filter(({ gap }) => gap < ON_ROAD_GAP_M);
     const place = placeFacing(spots, car.heading);
     if (!place) return;
     this.#edge = place.edge;
     this.street = place.edge.name || this.street;
-    this.ahead = crossStreetsAhead(this.#city.network, place, reachM, this.#closed);
+    this.ahead = crossStreetsAhead(this.#city.network, place, signs.reachM, this.#closed);
   }
 }
 

@@ -58,6 +58,15 @@ squares use the same path.
 - To draw something new per chunk, write a `ChunkMaker` (`src/render/world/chunk-mesh.ts`). Its `primers` are tiny meshes that
   make the graphics card prepare each material before the race starts.
 
+## Street signs over the road
+
+`crossStreetsAhead` lists the streets ahead and where each side of them begins. `StreetSigns` hangs every name over its own street,
+on the outside of the kerb, so the road ahead stays clear. Streets that cross take turns on the left and right.
+
+- `layOutSigns` (`src/render/race/course/sign-layout.ts`) places them from near to far. Signs never get smaller than `leastShare` of the
+  picture. A sign that would cover a nearer one stays hidden until there's room.
+- They're drawn close to the camera, so buildings can't cut into them. Their place on screen is that of the real street.
+
 ## Time of day and city lights
 
 `config/race-look.json` is the afternoon. Sunset and night in `config/times-of-day.json` only name what they change, and

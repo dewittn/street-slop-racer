@@ -13,7 +13,9 @@ describe("the Street Rush display", () => {
   });
 
   test("reaching a corner calls out the time gained", () => {
-    expect(rushCallout({ type: "corner", number: 3, seconds: 14, points: 620 })).toMatchObject({ title: "+14 s", detail: "+620 points" });
+    expect(rushCallout({ type: "corner", number: 3, seconds: 14, points: 620, multiplier: 1, isFlatOut: false })).toMatchObject({ title: "+14 s", detail: "+620 points" });
+    const great = rushCallout({ type: "corner", number: 3, seconds: 16, points: 1060, multiplier: 1.3, isFlatOut: true });
+    expect(great).toMatchObject({ title: "+16 s", detail: "Flat out!  +1,060 points  ×1.3" });
     expect(rushCallout({ type: "time-up", isCleared: false })?.title).toBe("TIME'S UP");
     expect(rushCallout({ type: "time-up", isCleared: true })?.title).toBe("EVERY CORNER!");
     expect(rushCallout({ type: "go" })).toBeUndefined();

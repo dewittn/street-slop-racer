@@ -95,6 +95,24 @@ street is the shorter drive. Rivals get their own routes from `planRivalRoutes`,
 `config/rivals.json`. The fastest rivals take the longest routes. Where no good alternative exists, rivals share the
 shortest way.
 
+## Street Rush
+
+A rush is an open course that nobody drew. `planRush` in `src/course/rush-chain.ts` picks 30 corners from a seed before the run
+starts and turns them into the checkpoints of a route with `isRush` set, so the compass, beacon, minimap, respawn and autopilot
+work as they do in open races. The same seed always gives the same corners.
+
+- `findCorners` lists the junctions where two differently named streets meet. Junctions of the same two streets within 60 m are one
+  corner, so a divided street counts once.
+- A corner counts anywhere inside a circle around the junction (`corner.reachM`), from any side.
+- `RushRun` in `src/sim/rush-run.ts` is the clock and the score. It reads the race's events, turns `gate` into `corner`, and ends the
+  run with `time-up`. The race itself knows nothing about the clock.
+- The time for a leg is a predicted driving time multiplied by a slack that shrinks from 1.8 to 0.45 over the first nine corners. The
+  prediction counts turns as well as distance, because turns cost more time than anything else.
+- Scores are in `streetview-racer.rush`, apart from the saved courses.
+
+After changing `clock` in `config/rush.json`, let the autopilot play several seeds at each speed. With the current values it lasts 4 to
+7.5 minutes, and people last less.
+
 ## Rules for the code
 
 - No comments. ESLint enforces this. Name things so they aren't needed, and put quirks in `docs/`.

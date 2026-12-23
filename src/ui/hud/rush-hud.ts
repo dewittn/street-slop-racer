@@ -20,28 +20,47 @@ export class RushHud {
   readonly #clock = el("div", { class: "hud-corner rush-clock" }, [el("div", { class: "hud-label", text: hud.time }), this.#seconds.element]);
   readonly #points = field("hud-big", "0");
   readonly #corners = field("hud-big", "0");
+  readonly #multiplier = field("hud-big rush-multiplier");
+  readonly #nextCorner = el("div", {}, [el("div", { class: "hud-label", text: hud.nextCorner }), this.#multiplier.element]);
+  #shownMultiplier = 1;
   readonly #tally = el("div", { class: "hud-corner hud-standing" }, [
     el("div", {}, [el("div", { class: "hud-label", text: hud.points }), this.#points.element]),
     el("div", {}, [el("div", { class: "hud-label", text: hud.corners }), this.#corners.element]),
+    this.#nextCorner,
   ]);
   readonly #alarm = el("div", { class: "rush-alarm" });
   readonly elements = [this.#alarm, this.#tally, this.#clock];
 
   constructor(run: RushRun) {
     this.#run = run;
+    this.#nextCorner.style.visibility = "hidden";
   }
 
   update(events: readonly RaceEvent[]): void {
-    const { secondsLeft, score } = this.#run;
+    const { secondsLeft, score, multiplier } = this.#run;
     this.#seconds.set(formatClock(secondsLeft));
     this.#points.set(score.points.toLocaleString());
     this.#corners.set(String(score.corners));
+    this.#showMultiplier(multiplier);
     this.#clock.classList.toggle("is-low", secondsLeft <= clock.lowSeconds);
     for (const event of events) {
       if (event.type === "corner") this.#seconds.element.animate?.(GAIN_FRAMES, { duration: 520, easing: "ease-out" });
       if (event.type === "clock-low" && event.secondsLeft <= look.alarmFrom) this.#alarm.animate?.(ALARM_FRAMES, { duration: 850, easing: "ease-out" });
     }
   }
+
+  #showMultiplier(multiplier: number): void {
+    if (multiplier === this.#shownMultiplier) return;
+    const hasGrown = multiplier > this.#shownMultiplier;
+    this.#shownMultiplier = multiplier;
+    this.#nextCorner.style.visibility = multiplier > 1 ? "visible" : "hidden";
+    this.#multiplier.set(formatMultiplier(multiplier));
+    if (hasGrown) this.#multiplier.element.animate?.(GAIN_FRAMES, { duration: 420, easing: "ease-out" });
+  }
+}
+
+function formatMultiplier(multiplier: number): string {
+  return fill(hud.multiplier, { multiplier: multiplier.toFixed(1) });
 }
 
 export function formatClock(seconds: number): string {
@@ -52,7 +71,12 @@ export function formatClock(seconds: number): string {
 
 export function rushCallout(event: RaceEvent): Callout | undefined {
   if (event.type === "corner") {
-    const detail = fill(hud.gainedDetail, { points: event.points.toLocaleString() });
+    const parts = [
+      ...(event.isFlatOut ? [hud.flatOut] : []),
+      fill(hud.gainedDetail, { points: event.points.toLocaleString() }),
+      ...(event.multiplier > 1 ? [formatMultiplier(event.multiplier)] : []),
+    ];
+    const detail = parts.join("  ");
     return { title: fill(hud.gained, { seconds: event.seconds }), detail, tone: "time", seconds: hud.gainedSeconds };
   }
   if (event.type !== "time-up") return undefined;

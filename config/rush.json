@@ -26,6 +26,8 @@
     "lowSeconds": 10
   },
   "points": { "perMetre": 1, "roundTo": 10 },
+  "flatOut": { "cruiseShare": 0.85, "seconds": 2, "points": 200 },
+  "multiplier": { "nearMiss": 0.1, "drift": 0.2, "most": 3 },
   "look": {
     "tenthsBelow": 10,
     "alarmFrom": 6,

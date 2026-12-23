@@ -1,19 +1,22 @@
 import tuning from "../../config/rush.json";
-import type { RushPlan } from "../course/types";
+import type { RushPlan, SpeedClass } from "../course/types";
 import type { CornerEvent, RaceEvent, RaceView } from "./types";
 
 export type RushScore = { points: number; corners: number; metres: number; seconds: number };
 
-const { clock, points: pointRules } = tuning;
+const { clock, points: pointRules, flatOut, multiplier: bonus } = tuning;
 
 export class RushRun {
   secondsLeft: number;
   isOver = false;
+  multiplier = 1;
   readonly #plan: RushPlan;
+  readonly #flatOutSpeed: number;
   readonly #score: RushScore = { points: 0, corners: 0, metres: 0, seconds: 0 };
 
-  constructor(plan: RushPlan) {
+  constructor(plan: RushPlan, speed: SpeedClass) {
     this.#plan = plan;
+    this.#flatOutSpeed = clock.cruise[speed] * flatOut.cruiseShare;
     this.secondsLeft = clock.startSeconds + plan.legs[0].seconds;
   }
 
@@ -26,7 +29,8 @@ export class RushRun {
     const before = Math.ceil(this.secondsLeft);
     this.#passTime(view);
     const news = events.flatMap((event) => {
-      if (event.type === "gate") return [this.#reachCorner()];
+      this.#raiseMultiplier(event);
+      if (event.type === "gate") return [this.#reachCorner(view.player.vehicle)];
       return event.type === "finish" ? [] : [event];
     });
     this.isOver = this.secondsLeft <= 0 || this.#score.corners === this.#plan.legs.length;
@@ -43,15 +47,29 @@ export class RushRun {
     this.secondsLeft = Math.max(0, this.secondsLeft - elapsed);
   }
 
-  #reachCorner(): CornerEvent {
+  #raiseMultiplier(event: RaceEvent): void {
+    if (event.type === "near-miss") this.#setMultiplier(this.multiplier + bonus.nearMiss);
+    if (event.type === "drift-end") this.#setMultiplier(this.multiplier + bonus.drift);
+    if (event.type === "crash" && event.isPlayer && event.isWreck) this.#setMultiplier(1);
+  }
+
+  #setMultiplier(value: number): void {
+    this.multiplier = Math.min(bonus.most, Math.round(value * 10) / 10);
+  }
+
+  #reachCorner({ vx, vz }: { vx: number; vz: number }): CornerEvent {
     const { legs } = this.#plan;
+    const { multiplier } = this;
     const { metres } = legs[this.#score.corners];
+    const isFlatOut = Math.hypot(vx, vz) >= this.#flatOutSpeed;
     this.#score.corners++;
     const number = this.#score.corners;
-    const seconds = legs[number]?.seconds ?? 0;
-    const points = Math.round((metres * pointRules.perMetre) / pointRules.roundTo) * pointRules.roundTo;
+    const seconds = (legs[number]?.seconds ?? 0) + (isFlatOut ? flatOut.seconds : 0);
+    const earned = (metres * pointRules.perMetre + (isFlatOut ? flatOut.points : 0)) * multiplier;
+    const points = Math.round(earned / pointRules.roundTo) * pointRules.roundTo;
     this.secondsLeft += seconds;
     this.#score.points += points;
-    return { type: "corner", number, seconds, points };
+    this.multiplier = 1;
+    return { type: "corner", number, seconds, points, multiplier, isFlatOut };
   }
 }

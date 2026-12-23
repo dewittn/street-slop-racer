@@ -39,8 +39,19 @@
 }
 
 .hud-pointer-signs {
-  display: grid;
-  gap: 3px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  max-width: 46vw;
+}
+
+.hud-pointer:has(.hud-pointer-sign) .hud-pointer-dial {
+  width: clamp(50px, 4.3vw, 62px);
+}
+
+.rush-multiplier {
+  color: var(--color-lane-yellow);
 }
 
 .hud-pointer-sign {
@@ -87,6 +98,8 @@
 }
 
 .rush-card {
+  position: sticky;
+  bottom: 0;
   display: grid;
   gap: 0.55rem;
   padding: 0.8rem 0.9rem 0.7rem;
@@ -134,4 +147,32 @@
 
 .map-screen .button--rush + .button:not(.rush-card__setup) {
   padding-inline: 0.4rem;
+}
+
+@media (max-height: 859px) {
+  .rush-card {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0 0.8rem;
+    padding: 0.35rem 0.4rem 0.35rem 0.9rem;
+  }
+
+  .rush-card .hint,
+  .map-screen .button.rush-card__setup {
+    display: none;
+  }
+
+  .rush-card__title {
+    font-size: 1.1rem;
+  }
+
+  .rush-card__best {
+    grid-row: 2;
+    font-size: 0.8rem;
+  }
+
+  .rush-card .button--rush {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
 }

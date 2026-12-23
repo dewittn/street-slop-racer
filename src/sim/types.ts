@@ -88,7 +88,7 @@ export type TrafficHitEvent = {
   isPlayer: boolean;
 };
 
-export type CornerEvent = { type: "corner"; number: number; seconds: number; points: number };
+export type CornerEvent = { type: "corner"; number: number; seconds: number; points: number; multiplier: number; isFlatOut: boolean };
 
 export type RaceEvent =
   | { type: "count"; secondsLeft: number }

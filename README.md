@@ -48,6 +48,21 @@ The first visit to a place downloads its map, which takes from a few seconds to 
 and on how busy the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.
 Courses and best times are saved in your browser.
 
+## Street Rush
+
+A race against the clock that needs no course. Pick an area, then press **Play Street Rush** in **Build**.
+
+- You get a real corner to reach, such as Hyde St and Lombard St. Its two streets are on yellow signs at the top of the screen,
+  and they turn yellow over the road and on the minimap too. Take any streets you like.
+- Drive through the corner from any side, at any speed. You get more time, points, and the next corner.
+- Corners get farther apart and the time gets tighter. The run ends when the clock hits zero.
+- Cross a corner flat out for 2 extra seconds and 200 points. Near misses and drifts multiply the points for the next corner, up to
+  three times. A wreck loses the multiplier.
+
+**New corners** starts over somewhere else, and **Same corners again** lets you beat the run you just had. To choose where you
+start, put down a start marker and press **Street Rush** under **Race**. Closed streets stay closed. The car, speed and traffic
+come from **Race**, and there are no rivals. Each area keeps a best score for every speed and traffic level.
+
 ## Controls
 
 | | Keyboard | Gamepad |
@@ -86,6 +101,7 @@ Race step.
 | `config/cars.json` | Cars, rivals and their stats |
 | `config/physics.json` | Gravity, grip, drifting, boost, jumps and wrecks |
 | `config/race.json` | Speeds, traffic levels, laps and rivals |
+| `config/rush.json` | Street Rush: how far apart corners are, the clock, points and bonuses |
 | `config/rivals.json` | How rivals drive, and how far their routes spread out in open races |
 | `config/traffic.json` | How other drivers behave, and how struck cars tumble |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |

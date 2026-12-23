@@ -71,7 +71,7 @@ export class RaceSession {
     guide.update(this.race.player.vehicle);
     this.#guide = guide;
     this.#renderer = new RaceRenderer(canvas, loaded.city, route, loaded.view, this.race, guide);
-    this.#rush = request.rush && new RushRun(request.rush);
+    this.#rush = request.rush && new RushRun(request.rush, setup.speed);
     const menu = { onResume: () => this.#setPaused(false), onRestart, onQuit, restartLabel: this.#rush && rushText.results.restart };
     this.#hud = new RaceHud(hudRoot, { city: loaded.city, route, closedEdges: draft.closedEdges, guide, settings, rush: this.#rush, ...menu });
     this.#controls = new Controls(window, (action) => this.#handleAction(action));
@@ -120,7 +120,7 @@ export class RaceSession {
     const news = this.#rush.follow(this.race, events);
     if (this.#rush.isOver) this.race.stopPlayer();
     const { route } = this.#options.request;
-    this.#guide.wanted = route.gates[this.race.player.nextGate].corner?.streets ?? [];
+    this.#guide.wanted = route.gates.at(this.race.player.nextGate)?.corner?.streets ?? [];
     return news;
   }
 

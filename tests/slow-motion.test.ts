@@ -15,3 +15,16 @@ test("time slows for the player's own wreck and then returns to normal", () => {
   for (let i = 0; i < 100; i++) motion.scale(0.01);
   expect(motion.scale(0.01)).toBeCloseTo(0.01, 6);
 });
+
+test("a takedown by the player gets a shorter, gentler beat", () => {
+  const takedown = (isByPlayer: boolean) => ({ type: "takedown", isByPlayer }) as RaceEvent;
+  const motion = new SlowMotion();
+  motion.watch([takedown(false)]);
+  expect(motion.scale(0.01)).toBe(0.01);
+  motion.watch([takedown(true)]);
+  const slowed = motion.scale(0.01);
+  expect(slowed).toBeLessThan(0.006);
+  expect(slowed).toBeGreaterThan(0.004);
+  for (let i = 0; i < 75; i++) motion.scale(0.01);
+  expect(motion.scale(0.01)).toBeCloseTo(0.01, 6);
+});

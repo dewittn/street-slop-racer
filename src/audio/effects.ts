@@ -35,6 +35,9 @@ export class Effects {
         return this.#chime([523, 392], 0.16);
       case "near-miss":
         return this.#burst({ hz: 500, slideTo: 2600, seconds: 0.32, level: 0.5, type: "bandpass", q: 2.5 });
+      case "takedown":
+        if (event.isByPlayer) this.#takedown();
+        return;
       case "finish":
         if (event.isPlayer) this.#chime([523, 659, 784, 1047, 784, 1047], 0.12);
         return;
@@ -59,6 +62,12 @@ export class Effects {
     } else if (event.type === "prop" && this.#isDue("prop", effects.propGapSeconds)) {
       this.#burst({ hz: 1400, slideTo: 300, seconds: 0.16, level: 0.45 });
     }
+  }
+
+  #takedown(): void {
+    this.#burst({ hz: 3000, slideTo: 120, seconds: 0.7, level: 0.9 });
+    this.#tone({ hz: 150, slideTo: 32, seconds: 0.6, level: 0.9 });
+    [392, 523, 784].forEach((hz, i) => this.#tone({ hz, seconds: 0.45, delay: 0.1 + i * 0.09, level: 0.24, type: "square" }));
   }
 
   #shatter(): void {

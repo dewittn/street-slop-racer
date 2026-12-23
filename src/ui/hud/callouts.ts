@@ -1,12 +1,11 @@
+import duels from "../../../config/duels.json";
 import rules from "../../../config/scoring.json";
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
-import type { CourseAlert, RaceEvent } from "../../sim/types";
+import type { CourseAlert, RaceEvent, TakedownEvent } from "../../sim/types";
 import { el, fill } from "../dom";
+import { CalloutQueue, type Callout } from "./callout-queue";
 import { formatTime } from "./format";
-
-export type CalloutTone = "go" | "bonus" | "info" | "warning";
-export type Callout = { title: string; detail?: string; tone: CalloutTone; seconds: number };
 
 const { callouts, alerts } = text;
 const PERCENT = 100;
@@ -15,6 +14,7 @@ const wreckCallout: Callout = {
   detail: callouts.wreckedDetail,
   tone: "warning",
   seconds: callouts.wreckedSeconds,
+  holdSeconds: callouts.wreckedSeconds,
 };
 
 export function calloutFor(event: RaceEvent, route: Route): Callout | undefined {
@@ -30,6 +30,8 @@ export function calloutFor(event: RaceEvent, route: Route): Callout | undefined 
       return event.isPlayer ? airCallout(event.airTime) : undefined;
     case "crash":
       return event.isPlayer && event.isWreck ? wreckCallout : undefined;
+    case "takedown":
+      return takedownCallout(event);
     case "gate":
       return isOpen ? checkpointCallout(event.index, event.total - 1) : undefined;
     case "course-alert":
@@ -42,6 +44,14 @@ export function calloutFor(event: RaceEvent, route: Route): Callout | undefined 
     default:
       return undefined;
   }
+}
+
+function takedownCallout({ by, victim, isByPlayer, isOfPlayer }: TakedownEvent): Callout | undefined {
+  const { title, detail, sufferedTitle, sufferedDetail, seconds, holdSeconds } = text.takedowns;
+  const boost = Math.round(duels.takedown.boost * PERCENT);
+  if (isByPlayer) return { title, detail: fill(detail, { name: victim, boost }), tone: "takedown", seconds, holdSeconds };
+  if (!isOfPlayer) return undefined;
+  return { title: sufferedTitle, detail: fill(sufferedDetail, { name: by }), tone: "warning", seconds, holdSeconds };
 }
 
 function checkpointCallout(number: number, total: number): Callout | undefined {
@@ -79,22 +89,38 @@ function airCallout(airTime: number): Callout | undefined {
 export class CalloutBanner {
   readonly #title = el("div", { class: "hud-callout-title" });
   readonly #detail = el("div", { class: "hud-callout-detail" });
-  readonly element = el("div", { class: "hud-callout", attributes: { "aria-live": "polite" } }, [
-    this.#title,
-    this.#detail,
-  ]);
-  #remaining = 0;
+  readonly #queue = new CalloutQueue();
+  readonly element = el("div", { class: "hud-callout", attributes: { "aria-live": "polite" } }, [this.#title, this.#detail]);
+  #shown: Callout | undefined;
 
   constructor() {
     this.element.hidden = true;
   }
 
-  show({ title, detail = "", tone, seconds }: Callout): void {
-    this.#remaining = seconds;
-    this.#title.textContent = title;
-    this.#detail.textContent = detail;
-    this.element.dataset.tone = tone;
-    this.element.hidden = false;
+  show(callout: Callout): void {
+    this.#queue.offer(callout);
+    this.#sync();
+  }
+
+  tick(dt: number): void {
+    this.#queue.tick(dt);
+    this.#sync();
+  }
+
+  clear(): void {
+    this.#queue.clear();
+    this.#sync();
+  }
+
+  #sync(): void {
+    const { current } = this.#queue;
+    if (current === this.#shown) return;
+    this.#shown = current;
+    this.element.hidden = !current;
+    if (!current) return;
+    this.#title.textContent = current.title;
+    this.#detail.textContent = current.detail ?? "";
+    this.element.dataset.tone = current.tone;
     this.element.animate?.(
       [
         { transform: "scale(1.5) skewX(-8deg)", opacity: 0 },
@@ -102,16 +128,5 @@ export class CalloutBanner {
       ],
       { duration: 180, easing: "ease-out" },
     );
-  }
-
-  tick(dt: number): void {
-    if (this.#remaining <= 0) return;
-    this.#remaining -= dt;
-    if (this.#remaining <= 0) this.element.hidden = true;
-  }
-
-  clear(): void {
-    this.#remaining = 0;
-    this.element.hidden = true;
   }
 }

@@ -55,6 +55,7 @@ export class CameraRig {
     for (const event of events) {
       if (event.type === "crash" && event.isPlayer && event.isWreck) this.#watchWreck(event, vehicle);
       if (event.type === "crash" && event.isPlayer) this.#addShake(tuning.shake.crash * clamp(event.severity, 0.25, 1));
+      if (event.type === "takedown" && event.isByPlayer) this.#punch(tuning.takedownPunch);
       if (event.type === "landing" && event.isPlayer) this.#addShake(tuning.shake.landing * Math.min(1, event.airTime));
       if (event.type === "respawn" && event.isPlayer) this.#lastPosition.x = Infinity;
     }
@@ -96,6 +97,12 @@ export class CameraRig {
     this.#wantedY = vehicle.y + height;
     this.#measureRoom(vehicle.y + aimHeight);
     return this.#openFraction;
+  }
+
+  #punch(amount: number): void {
+    if (this.#prefersCalm) return;
+    this.#shot.punch(amount);
+    this.#addShake(amount);
   }
 
   #addShake(amount: number): void {

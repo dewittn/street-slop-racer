@@ -1,4 +1,5 @@
 import physics from "../../config/physics.json";
+import type { Point } from "../geo/projection";
 import type { Ground } from "../world/ground";
 import type { CarSpec } from "./cars";
 import { leavesGround } from "./take-off";
@@ -6,6 +7,8 @@ import type { DriveInput, VehicleState } from "./types";
 
 export type Footing = { ground: Ground; isOnRoad: boolean };
 export type StepReport = { landedAfter: number };
+export type Daze = typeof physics.collision.shaken;
+export type Shove = { extra: number; turnPerSpeed: number; mostTurn: number };
 
 const KMH_PER_MS = 3.6;
 const WHEEL_REACH_M = 1.35;
@@ -14,6 +17,7 @@ const TILT_RESPONSE = 14;
 const AIR_PITCH_RESPONSE = 1.8;
 const CLIMB_PROBE_S = 0.02;
 const STANDSTILL = 0.4;
+const IN_CONTROL = { steering: 1, helm: 1 };
 const { drift, boost, offRoad, air, wreck, highSpeed } = physics;
 const { shaken } = physics.collision;
 
@@ -25,6 +29,7 @@ export class Vehicle {
   #straightSeconds = 0;
   #driftSide = 0;
   #shakenFor = 0;
+  #daze: Daze = shaken;
 
   constructor(spec: CarSpec, place: { x: number; z: number; heading: number; y?: number }, ground: Ground) {
     this.spec = spec;
@@ -86,8 +91,20 @@ export class Vehicle {
     this.#move(ground, dt);
   }
 
-  shake(impactSpeed: number): void {
-    this.#shakenFor = Math.max(this.#shakenFor, Math.min(shaken.longestSeconds, impactSpeed * shaken.secondsPerSpeed));
+  shake(impactSpeed: number, daze: Daze = shaken): void {
+    const seconds = Math.min(daze.longestSeconds, impactSpeed * daze.secondsPerSpeed);
+    if (seconds < this.#shakenFor) return;
+    this.#shakenFor = seconds;
+    this.#daze = daze;
+  }
+
+  shoveAside(before: Point, { extra, turnPerSpeed, mostTurn }: Shove): void {
+    const { state } = this;
+    const [sin, cos] = [Math.sin(state.heading), Math.cos(state.heading)];
+    const pushed = (state.vx - before.x) * cos + (state.vz - before.z) * sin;
+    state.vx += cos * pushed * extra;
+    state.vz += sin * pushed * extra;
+    state.yawRate = Math.sign(pushed) * Math.min(mostTurn, Math.abs(pushed) * turnPerSpeed);
   }
 
   addBoost(amount: number): void {
@@ -129,16 +146,16 @@ export class Vehicle {
     const lost = before - Math.hypot(forward, sideways);
     if (forward > 0) forward += lost * physics.speedKeptInSlide;
 
-    const control = this.#shakenFor > 0 ? shaken.steering : 1;
+    const { steering, helm } = this.#shakenFor > 0 ? this.#daze : IN_CONTROL;
     this.#shakenFor = Math.max(0, this.#shakenFor - dt);
-    const response = physics.yawResponse * this.#sharpness(this.speed) * control;
-    state.yawRate += (this.#targetYaw(input, forward, sideways) - state.yawRate) * blend(response, dt);
+    const response = physics.yawResponse * this.#sharpness(this.speed) * steering;
+    state.yawRate += (this.#targetYaw(input, forward, sideways) * helm - state.yawRate) * blend(response, dt);
     state.vx = sin * forward + cos * sideways;
     state.vz = -cos * forward + sin * sideways;
   }
 
   #sidewaysGrip(isOnRoad: boolean): number {
-    if (this.#shakenFor > 0) return shaken.grip;
+    if (this.#shakenFor > 0) return this.#daze.grip;
     if (this.state.isDrifting) return this.spec.driftGrip;
     return physics.gripRecovery * (isOnRoad ? 1 : offRoad.gripFactor);
   }

@@ -86,6 +86,14 @@ describe("callouts", () => {
     expect(calloutFor({ type: "drift-end", score: 0, seconds: 1 }, route(false, 2))).toBeUndefined();
   });
 
+  test("takedowns name the other driver, whoever won the fight", () => {
+    const takedown = { type: "takedown", byId: 0, by: "You", victimId: 1, victim: "Big Lou", isByPlayer: true, isOfPlayer: false } as const;
+    expect(calloutFor(takedown, route(false, 2))).toMatchObject({ title: "TAKEDOWN", detail: "Big Lou wrecked, +50% boost", tone: "takedown" });
+    const suffered = { ...takedown, by: "Big Lou", victim: "You", isByPlayer: false, isOfPlayer: true };
+    expect(calloutFor(suffered, route(false, 2))).toMatchObject({ title: "TAKEN DOWN", detail: "by Big Lou" });
+    expect(calloutFor({ ...suffered, isOfPlayer: false }, route(false, 2))).toBeUndefined();
+  });
+
   test("results are ordered by place", () => {
     expect(standings([racer({ place: 2 }), racer({ place: 1 })]).map(({ place }) => place)).toEqual([1, 2]);
   });

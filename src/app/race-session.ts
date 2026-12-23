@@ -29,6 +29,7 @@ const MAX_FRAME_SECONDS = 0.1;
 const RESULTS_DELAY_SECONDS = 2.2;
 const CRASH_RUMBLE_MS = 260;
 const ALERT_RUMBLE = { strength: 0.5, milliseconds: 180 };
+const TAKEDOWN_RUMBLE = { strength: 0.8, milliseconds: 320 };
 
 export class RaceSession {
   readonly race: Race;
@@ -131,6 +132,7 @@ export class RaceSession {
     for (const event of events) {
       if (event.type === "crash" && event.isPlayer) this.#controls.rumble(event.severity, CRASH_RUMBLE_MS);
       if (event.type === "landing" && event.isPlayer) this.#controls.rumble(Math.min(1, event.airTime), CRASH_RUMBLE_MS / 2);
+      if (event.type === "takedown" && event.isByPlayer) this.#controls.rumble(TAKEDOWN_RUMBLE.strength, TAKEDOWN_RUMBLE.milliseconds);
       if (event.type === "course-alert") this.#controls.rumble(ALERT_RUMBLE.strength, ALERT_RUMBLE.milliseconds);
     }
   }

@@ -31,6 +31,10 @@ export class WreckShot {
     this.kick = 0;
   }
 
+  punch(amount: number): void {
+    this.kick = Math.max(this.kick, amount);
+  }
+
   update(dt: number): void {
     this.kick *= Math.exp(-tuning.kickDecay * dt);
     if (this.isOn && !this.#isStill) this.amount += (1 - this.amount) * blend(tuning.response, dt);

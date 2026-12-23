@@ -1,0 +1,15 @@
+{
+  "takedown": {
+    "creditSeconds": 2.2,
+    "touchSpeed": 1.5,
+    "knockSpeed": 4.5,
+    "knockedFor": 1.4,
+    "knockedWall": { "minSpeed": 5, "minDirectness": 0.06 },
+    "knockedTrafficSpeed": 9,
+    "shove": { "extra": 0.8, "turnPerSpeed": 0.16, "mostTurn": 1.4 },
+    "daze": { "secondsPerSpeed": 0.12, "longestSeconds": 1.2, "grip": 1.0, "steering": 0.12, "helm": 0.1 },
+    "freshSeconds": 2,
+    "boost": 0.5,
+    "safeSeconds": 1.5
+  }
+}

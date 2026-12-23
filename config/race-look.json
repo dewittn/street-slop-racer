@@ -67,6 +67,7 @@
     "closestFraction": 0.22,
     "liftWhenClose": 0.9,
     "wreckShot": { "distance": 6.6, "height": 2.3, "aimHeight": 0.55, "aimAhead": 0, "offWall": 0.95, "response": 6.5, "punch": 9, "kickDecay": 7 },
+    "takedownPunch": 0.6,
     "shake": { "crash": 0.95, "wreck": 1.3, "landing": 0.8, "boost": 0.05, "decay": 1.7, "rate": 34, "angle": 0.05 }
   },
   "suspension": {

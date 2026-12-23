@@ -287,6 +287,18 @@
   color: var(--color-lane-yellow);
 }
 
+.hud-callout[data-tone="takedown"] {
+  color: var(--color-lane-yellow);
+}
+
+.hud-callout[data-tone="takedown"] .hud-callout-title {
+  font-size: clamp(3.2rem, 6.6vw, 6rem);
+}
+
+.hud-callout[data-tone="takedown"] .hud-callout-detail {
+  color: var(--color-sign-white);
+}
+
 .hud-callout[data-tone="warning"] {
   color: var(--color-detour-orange);
 }

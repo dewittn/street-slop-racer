@@ -57,6 +57,14 @@
     "bigAirSeconds": 1.1,
     "minAirSeconds": 0.45
   },
+  "takedowns": {
+    "title": "TAKEDOWN",
+    "detail": "{name} wrecked, +{boost}% boost",
+    "sufferedTitle": "TAKEN DOWN",
+    "sufferedDetail": "by {name}",
+    "seconds": 1.8,
+    "holdSeconds": 1.2
+  },
   "hints": {
     "keyboard": [
       ["Arrows / WASD", "drive"],

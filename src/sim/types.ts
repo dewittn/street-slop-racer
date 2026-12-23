@@ -88,11 +88,22 @@ export type TrafficHitEvent = {
   isPlayer: boolean;
 };
 
+export type TakedownEvent = {
+  type: "takedown";
+  byId: number;
+  by: string;
+  victimId: number;
+  victim: string;
+  isByPlayer: boolean;
+  isOfPlayer: boolean;
+};
+
 export type RaceEvent =
   | { type: "count"; secondsLeft: number }
   | { type: "go" }
   | CrashEvent
   | TrafficHitEvent
+  | TakedownEvent
   | { type: "scrape"; racerId: number; at: Point & { y: number }; isPlayer: boolean }
   | { type: "landing"; racerId: number; airTime: number; isPlayer: boolean }
   | { type: "near-miss"; count: number }

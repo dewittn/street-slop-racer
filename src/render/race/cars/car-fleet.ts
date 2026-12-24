@@ -26,10 +26,7 @@ import { WreckYard } from "./wreck-yard";
 const WHEELS_PER_CAR = 4;
 const HAZARD_RATE = 5;
 const SMALLEST_SHARE = 0.02;
-const SHADOW_LIFT_M = 0.04;
-const SHADOW_FADE_HEIGHT_M = 2.5;
-const UPRIGHT = 0.8;
-const { shadowHalfWidth, shadowHalfLength, traffic: limits } = look.cars;
+const { traffic: limits } = look.cars;
 const SPARE_RIGS = 60;
 const TRAFFIC_KINDS: readonly TrafficCar["kind"][] = ["sedan", "suv", "van", "taxi"];
 
@@ -57,10 +54,6 @@ export class CarFleet {
     x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, speed: 0, vy: 0, steer: 0, isGrounded: true, isBraking: false, size: 1, isTumbling: false,
   };
   readonly #matrix = new THREE.Matrix4();
-  readonly #turn = new THREE.Quaternion();
-  readonly #euler = new THREE.Euler(0, 0, 0, "YXZ");
-  readonly #place = new THREE.Vector3();
-  readonly #scale = new THREE.Vector3();
 
   constructor(race: RaceView, city: Pick<City, "ground" | "walls">, raceLook: RaceLook, lights: CityLights) {
     const textures = { glyphs: this.#glyphs, surroundings: this.#surroundings, beacon: this.#beacon };
@@ -251,10 +244,7 @@ export class CarFleet {
 
   #drawFar(car: TrafficCar, worldTime: number): void {
     const pose = this.#far.add(car, showsBrakes(car, worldTime) ? 1 : 0);
-    const { elements } = pose.chassis;
-    this.#place.set(elements[12], elements[13] + SHADOW_LIFT_M, elements[14]);
-    this.#matrix.copy(pose.chassis).scale(this.#scale.set(shadowHalfWidth, 1, shadowHalfLength)).setPosition(this.#place);
-    this.#shadows.add(this.#matrix, Math.max(0, elements[5]));
+    this.#shadows.addFar(pose.chassis);
     this.#lightUp(pose, car.kind, { isPlayer: false, isWrecked: car.isWrecked });
   }
 
@@ -279,7 +269,7 @@ export class CarFleet {
   #draw(rig: CarRig, bodyId: string, groundY: number, carY: number): void {
     this.#bodies.get(bodyId)?.add(rig.body, rig.paint, rig.brake, rig.seed, rig.damage);
     this.#drawWheels(rig);
-    this.#drawShadow(rig, groundY, carY);
+    this.#shadows.addUnder(rig, groundY, carY);
   }
 
   #lightUp(rig: CarPose, bodyId: string, { isPlayer, isWrecked }: Pick<Racer, "isPlayer" | "isWrecked">): void {
@@ -287,24 +277,6 @@ export class CarFleet {
     if (!this.#lights || !lamps) return;
     this.#lights.add(rig, lamps, isPlayer, isWrecked);
     if (isPlayer) this.#cityLights.aimBeams(rig.body, lamps.head, isWrecked ? 0 : 1);
-  }
-
-  #drawShadow(rig: CarRig, groundY: number, carY: number): void {
-    const { pitch, roll } = rig.motion;
-    const { halfWidth } = rig.outline;
-    const { elements } = rig.chassis;
-    const onSide = Math.abs(Math.sin(roll));
-    const isUpright = Math.cos(roll) > UPRIGHT;
-    const resting = isUpright ? 0 : halfWidth * onSide + rig.height * Math.max(0, -Math.cos(roll));
-    const height = Math.max(0, carY - groundY - resting);
-    const middle = isUpright ? 0 : rig.height / 2;
-    if (isUpright) this.#turn.setFromRotationMatrix(rig.chassis);
-    else this.#turn.setFromEuler(this.#euler.set(0, Math.atan2(elements[8], elements[10]), 0));
-    this.#place.set(elements[12] + elements[4] * middle, groundY + SHADOW_LIFT_M, elements[14] + elements[6] * middle);
-    const across = isUpright ? 1 : Math.abs(Math.cos(roll)) + (onSide * rig.height) / (2 * halfWidth);
-    this.#scale.set(shadowHalfWidth * across, 1, shadowHalfLength * Math.cos(pitch));
-    this.#matrix.compose(this.#place, this.#turn, this.#scale);
-    this.#shadows.add(this.#matrix, Math.max(0, 1 - height / SHADOW_FADE_HEIGHT_M));
   }
 
   #drawWheels(rig: CarRig): void {

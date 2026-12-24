@@ -21,7 +21,7 @@ function carBatch(): Batch {
 
 function shadows(): Batch {
   const batch = new ContactShadows(CAPACITY);
-  return { mesh: batch.mesh, begin: () => batch.begin(), add: (at) => batch.add(at, 1), commit: () => batch.commit() };
+  return { mesh: batch.mesh, begin: () => batch.begin(), add: (at) => batch.addFar(at), commit: () => batch.commit() };
 }
 
 function pools(): Batch {

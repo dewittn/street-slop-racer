@@ -7,17 +7,18 @@ import { speedIn, type Units } from "../../settings/units";
 import { findCar, tuneCar } from "../../sim/cars";
 import { el, fill } from "../dom";
 import { ChoiceGroup } from "./choice-group";
-import { countOf } from "./format";
+import { countOf, formatTime } from "./format";
 import type { DialName } from "./games";
 
 type Toggle = "on" | "off";
-export type DialValues = { rivals: number; laps: number; checkpoints: Toggle; speed: SpeedClass; traffic: TrafficLevel; timeOfDay: TimeOfDay };
+export type DialValues = { rivals: number; laps: number; checkpoints: Toggle; speed: SpeedClass; traffic: TrafficLevel; timeOfDay: TimeOfDay; ghost: Toggle };
 export type DialsView = {
   values: DialValues;
   shown: readonly DialName[];
   allows: (traffic: TrafficLevel) => boolean;
   carId: string;
   units: Units;
+  ghostSeconds: number | undefined;
 };
 type Described = { label: string; detail: string };
 type Dial<Value extends string | number> = { legend: string; values: readonly Value[]; describe: (value: Value) => Described };
@@ -41,6 +42,7 @@ const DIALS: { [Name in DialName]: Dial<DialValues[Name]> } = {
   speed: { legend: setup.speedLabel, values: SPEED_CLASSES, describe: (value) => setup.speed[value] },
   traffic: { legend: setup.trafficLabel, values: TRAFFIC_LEVELS, describe: (value) => setup.traffic[value] },
   timeOfDay: { legend: setup.timeOfDayLabel, values: TIMES_OF_DAY, describe: (value) => setup.timeOfDay[value] },
+  ghost: { legend: setup.ghostLabel, values: ["on", "off"], describe: (value) => setup.ghost[value] },
 };
 const NAMES = Object.keys(DIALS) as DialName[];
 
@@ -72,11 +74,12 @@ export class RaceDials {
       speed: dial("speed"),
       traffic: dial("traffic"),
       timeOfDay: dial("timeOfDay"),
+      ghost: dial("ghost"),
     };
     this.elements = NAMES.map((name) => this.#dials[name].element);
   }
 
-  show({ values, shown, allows, carId, units }: DialsView): void {
+  show({ values, shown, allows, carId, units, ghostSeconds }: DialsView): void {
     const set = <Name extends DialName>(name: Name): void => {
       const dial: ChoiceGroup<DialValues[Name]> = this.#dials[name];
       dial.value = values[name];
@@ -85,7 +88,8 @@ export class RaceDials {
     for (const name of NAMES) set(name);
     this.#dials.traffic.offer(allows);
     const { choice, detail } = explain(shown.includes(this.#explained) ? this.#explained : "speed", values);
-    const filled = fill(detail, { speed: topSpeed(carId, values.speed, units) });
+    const ghost = ghostSeconds === undefined ? setup.noGhostYet : fill(setup.ghostRun, { time: formatTime(ghostSeconds) });
+    const filled = fill(detail, { speed: topSpeed(carId, values.speed, units), ghost });
     this.hint.replaceChildren(el("strong", { text: choice }), ` ${filled}`);
   }
 }

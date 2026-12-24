@@ -2,6 +2,7 @@ import appText from "../../../config/text/app.json";
 import text from "../../../config/text/map.json";
 import { startAnchorOf, type StartPose } from "../../course/start-pose";
 import type { RaceSetup, RunChoice } from "../../course/types";
+import type { GhostStore } from "../../ghost/ghost-store";
 import type { SettingsStore } from "../../settings/settings-store";
 import { bestLine, type Scores } from "./best-line";
 import { CarPage } from "./car-page";
@@ -15,6 +16,7 @@ import { SetupStep, type WorldStatus } from "./setup-step";
 export type RaceTabOptions = {
   storage: Storage;
   scores: Scores;
+  ghosts: GhostStore;
   settings: SettingsStore;
   sessionNow: () => CourseSession | undefined;
   onChange: () => void;
@@ -81,6 +83,7 @@ export class RaceTab {
   show(session: CourseSession, world: WorldStatus): void {
     const { gameId, setup } = this.choices;
     const { editor, network } = session;
+    const { settings } = this.#options;
     const start = this.startOf(session);
     this.step.update({
       gameId,
@@ -91,9 +94,15 @@ export class RaceTab {
       network,
       problem: this.#problemWith(session, start),
       world,
-      units: this.#options.settings.units,
+      units: settings.units,
+      ghost: { isShown: settings.ghost, seconds: this.#ghostSeconds(session) },
     });
     this.carPage.show(setup);
+  }
+
+  #ghostSeconds({ savedId, editor }: CourseSession): number | undefined {
+    if (!savedId || !this.needsCourse) return undefined;
+    return this.#options.ghosts.find({ ...this.choices.setup, courseId: savedId, rules: editor.rules })?.seconds;
   }
 
   #problemWith(session: CourseSession, start: StartPose | undefined): string | undefined {
@@ -106,10 +115,11 @@ export class RaceTab {
     this.#options.onChange();
   }
 
-  #turnDials({ laps, checkpoints, ...changes }: Partial<DialValues>): void {
+  #turnDials({ laps, checkpoints, ghost, ...changes }: Partial<DialValues>): void {
     const editor = this.#options.sessionNow()?.editor;
     if (laps) editor?.setLaps(laps);
     if (checkpoints) editor?.setUsesStops(checkpoints === "on");
+    if (ghost) this.#options.settings.change({ ghost: ghost === "on" });
     if (Object.keys(changes).length > 0) this.#change(changes);
   }
 }

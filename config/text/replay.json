@@ -14,11 +14,25 @@
     "faster": "Faster",
     "camera": "Next camera",
     "photo": "Photo",
+    "save": "Save",
     "leave": "Leave"
   },
+  "saving": { "saving": "Saving", "saved": "Saved", "failed": "Not saved" },
   "keys": {
-    "keyboard": { "back": "←", "pause": "Space", "ahead": "→", "slower": "↓", "faster": "↑", "camera": "C", "photo": "F", "leave": "Esc" },
-    "gamepad": { "back": "LB", "pause": "A", "ahead": "RB", "slower": "LT", "faster": "RT", "camera": "Y", "photo": "X", "leave": "B" }
+    "keyboard": { "back": "←", "pause": "Space", "ahead": "→", "slower": "↓", "faster": "↑", "camera": "C", "photo": "F", "save": "Enter", "leave": "Esc" },
+    "gamepad": { "back": "LB", "pause": "A", "ahead": "RB", "slower": "LT", "faster": "RT", "camera": "Y", "photo": "X", "save": "Back", "leave": "B" }
+  },
+  "saved": {
+    "title": "Replays",
+    "empty": "No saved replays yet. After a run, pick Watch replay, then Save.",
+    "watch": "Watch {name}",
+    "manage": "Rename or delete {name}",
+    "delete": "Delete",
+    "confirmDelete": "Delete for good",
+    "problem": "Your saved replays didn't answer: {reason}",
+    "race": "{time}, {place} of {racers}",
+    "rush": "{points} points, {corners}",
+    "derby": "{cars} hit"
   },
   "photo": {
     "title": "Photo",

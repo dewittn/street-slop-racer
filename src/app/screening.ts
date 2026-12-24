@@ -1,0 +1,175 @@
+import settings from "../../config/replay.json";
+import type { RaceAudio } from "../audio/race-audio";
+import type { ReplayAction } from "../input/replay-input";
+import type { RaceRenderer } from "../render/race/race-renderer";
+import { ReplayCamera } from "../render/race/replay-camera";
+import { Director } from "../replay/director";
+import type { Film } from "../replay/film";
+import { FilmView } from "../replay/film-view";
+import { findHighlights } from "../replay/highlights";
+import { Playback } from "../replay/playback";
+import { PlayerPath } from "../replay/player-path";
+import { ShotPlan } from "../replay/shot-plan";
+import { poseFor } from "../replay/shots";
+import { Sight } from "../replay/sight";
+import type { RaceEvent } from "../sim/types";
+import { ReplayPanel } from "../ui/replay/replay-panel";
+import type { LoadedCity } from "./city-loader";
+import { PhotoMode } from "./photo-mode";
+import { SlowMotion } from "./slow-motion";
+
+const { warmUpSeconds, warmUpStep, refillBeyondM } = settings.playback;
+
+export type ScreeningOptions = {
+  root: HTMLElement;
+  loaded: LoadedCity;
+  renderer: RaceRenderer;
+  audio: RaceAudio;
+  onLeave: () => void;
+  onSave?: (film: Film) => Promise<void>;
+};
+
+export class Screening {
+  readonly #options: ScreeningOptions;
+  readonly #film: Film;
+  readonly #view: FilmView;
+  readonly #path: PlayerPath;
+  readonly #sight: Sight;
+  readonly #plan: ShotPlan;
+  readonly #playback: Playback;
+  readonly #camera = new ReplayCamera();
+  readonly #slowMotion = new SlowMotion();
+  readonly #panel: ReplayPanel;
+  readonly #raceStart: number;
+  #photo?: PhotoMode;
+  #filledAt = { x: Infinity, z: Infinity };
+
+  constructor(film: Film, options: ScreeningOptions) {
+    this.#options = options;
+    this.#film = film;
+    this.#view = new FilmView(film);
+    this.#path = new PlayerPath(film);
+    this.#sight = new Sight(options.loaded.city);
+    this.#raceStart = film.events.find(({ event }) => event.type === "go")?.at ?? film.startsAt;
+    const startsAt = Math.max(film.startsAt, this.#raceStart - settings.film.leadInSeconds);
+    this.#playback = new Playback({ startsAt, endsAt: film.endsAt });
+    this.#plan = new ShotPlan(new Director(this.#path, this.#sight, startsAt));
+    this.#panel = new ReplayPanel({
+      onAction: (action) => this.act(action),
+      onSeek: (share) => this.#playback.seek(share),
+      canSave: options.onSave !== undefined,
+    });
+    this.#panel.mark(
+      findHighlights(this.#path)
+        .filter(({ kind }) => kind !== "start" && kind !== "finish")
+        .map(({ kind, at }) => ({ kind, share: (at - startsAt) / (film.endsAt - startsAt) })),
+    );
+    options.root.append(this.#panel.element);
+    options.renderer.perform(this.#view, this.#camera.camera);
+  }
+
+  act(action: ReplayAction, device?: "keyboard" | "gamepad"): void {
+    if (this.#photo) return;
+    const playback = this.#playback;
+    const actions: Record<ReplayAction, () => void> = {
+      pause: () => playback.togglePause(),
+      back: () => playback.skip(-1),
+      ahead: () => playback.skip(1),
+      slower: () => playback.changeSpeed(-1),
+      faster: () => playback.changeSpeed(1),
+      camera: () => this.#plan.next(),
+      photo: () => this.#openPhoto(device),
+      save: () => void this.#save(),
+      leave: () => this.#options.onLeave(),
+    };
+    if (device) this.#panel.useDevice(device);
+    actions[action]();
+  }
+
+  pause(): void {
+    this.#playback.isPaused = true;
+    this.#options.audio.setPaused(true);
+  }
+
+  frame(dt: number): void {
+    if (this.#photo) {
+      this.#photo.frame(dt);
+      return;
+    }
+    const { renderer, audio } = this.#options;
+    if (this.#playback.takeJump()) this.#catchUp();
+    const isTv = this.#plan.choice === "tv" && this.#playback.isNormalSpeed;
+    const step = this.#playback.advance(isTv ? this.#slowMotion.scale(dt) : dt);
+    const events = this.#view.advanceTo(this.#playback.time);
+    this.#slowMotion.watch(events);
+    this.#pointCamera();
+    renderer.frame(step, events);
+    this.#sound(audio, events, dt);
+    const { share, speed, isPaused, time } = this.#playback;
+    this.#panel.update({ share, speed, isPaused, seconds: Math.max(0, time - this.#raceStart), camera: this.#plan.choice }, dt);
+  }
+
+  dispose(): void {
+    this.#photo?.dispose();
+    this.#panel.dispose();
+  }
+
+  async #save(): Promise<void> {
+    const { onSave } = this.#options;
+    if (!onSave || !this.#panel.isSavable) return;
+    this.#panel.showSaving("saving");
+    try {
+      await onSave(this.#film);
+      this.#panel.showSaving("saved");
+    } catch (error) {
+      this.#panel.showSaving("failed", error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  #openPhoto(device: "keyboard" | "gamepad" = "keyboard"): void {
+    this.pause();
+    this.#panel.setHidden(true);
+    this.#photo = new PhotoMode({
+      root: this.#options.root,
+      renderer: this.#options.renderer,
+      camera: this.#camera,
+      sight: this.#sight,
+      centre: { ...this.#view.player.vehicle },
+      device,
+      onLeave: () => {
+        this.#photo?.dispose();
+        this.#photo = undefined;
+        this.#panel.setHidden(false);
+      },
+    });
+  }
+
+  #sound(audio: RaceAudio, events: readonly RaceEvent[], dt: number): void {
+    const { x, y, z } = this.#view.player.vehicle;
+    const { position } = this.#camera.camera;
+    audio.setPaused(this.#playback.isPaused);
+    audio.listenFrom(Math.hypot(position.x - x, position.y - y, position.z - z));
+    if (!this.#playback.isPaused) audio.update(this.#view, events, dt);
+  }
+
+  #pointCamera(): void {
+    const { time } = this.#playback;
+    const shot = this.#plan.shotAt(time);
+    this.#camera.point(poseFor(shot, this.#path, time, (point) => this.#sight.groundAt(point)), shot.kind, time);
+  }
+
+  #catchUp(): void {
+    const { renderer, loaded } = this.#options;
+    const { time, startsAt } = this.#playback;
+    const { x, z } = this.#path.at(time);
+    if (Math.hypot(x - this.#filledAt.x, z - this.#filledAt.z) > refillBeyondM) {
+      loaded.view.moveTo({ x, z });
+      this.#filledAt = { x, z };
+    }
+    this.#pointCamera();
+    renderer.clear();
+    this.#view.show(Math.max(startsAt, time - warmUpSeconds));
+    while (this.#view.worldTime < time - warmUpStep) renderer.rehearse(warmUpStep, this.#view.advanceTo(this.#view.worldTime + warmUpStep));
+    renderer.settle(warmUpSeconds);
+  }
+}

@@ -16,7 +16,9 @@ import { Trip } from "../navigation/trip";
 import { moodFor } from "../render/mood";
 import type { Sharpness } from "../render/race/picture/sharpness";
 import { RaceRenderer } from "../render/race/race-renderer";
+import type { Film } from "../replay/film";
 import { RaceTape } from "../replay/race-tape";
+import type { ReplayResult } from "../replay/saved-replay";
 import { DerbyRun, type DerbyScore } from "../sim/derby-run";
 import { signalFor } from "../sim/horn";
 import { Race } from "../sim/race";
@@ -46,6 +48,7 @@ export type RaceSessionOptions = {
   isDemo: boolean;
   ghost?: GhostRun;
   onFinish: (seconds: number, run?: Ghost) => BestResult | undefined;
+  onSaveReplay: (result: ReplayResult, film: Film) => Promise<void>;
   onRestart: () => void;
   onQuit: () => void;
   rush?: RushHandlers;
@@ -89,6 +92,8 @@ export class RaceSession {
   #sinceFinish = 0;
   #hasResults = false;
   #replay?: Replay;
+  #isReplaySaved = false;
+  #saving?: Promise<void>;
 
   constructor(options: RaceSessionOptions) {
     this.#options = options;
@@ -207,7 +212,26 @@ export class RaceSession {
       renderer: this.#renderer,
       audio: this.#audio,
       onLeave: () => this.#leaveReplay(),
+      onSave: this.#isReplaySaved ? undefined : (film) => this.#saveReplay(film),
     });
+  }
+
+  #saveReplay(film: Film): Promise<void> {
+    this.#saving ??= this.#options.onSaveReplay(this.#result, film).then(
+      () => void (this.#isReplaySaved = true),
+      (error: unknown) => {
+        this.#saving = undefined;
+        throw error;
+      },
+    );
+    return this.#saving;
+  }
+
+  get #result(): ReplayResult {
+    if (this.#rush) return { game: "rush", points: this.#rush.score.points, corners: this.#rush.score.corners };
+    if (this.#derby) return { game: "derby", cars: this.#derby.score.cars };
+    const { player, racers, time } = this.race;
+    return { game: "race", seconds: player.finishTime ?? time, place: player.place, racers: racers.length };
   }
 
   #leaveReplay(): void {
@@ -253,7 +277,7 @@ export class RaceSession {
       pause: () => this.#setPaused(!this.#isPaused),
       camera: () => this.#renderer.cycleCamera(),
       respawn: () => this.#tape.respawn(this.race),
-      mute: () => this.#options.settings.change({ sound: !this.#options.settings.sound }),
+      mute: () => this.#options.settings.toggleSound(),
       map: () => this.#openMap(),
     };
     actions[action]();

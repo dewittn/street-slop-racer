@@ -9,11 +9,12 @@ import { formatTime } from "../hud/format";
 export type ReplayStatus = { share: number; seconds: number; speed: number; isPaused: boolean; camera: keyof typeof text.cameras };
 export type ReplayMark = { share: number; kind: Highlight["kind"] };
 type Device = keyof typeof text.keys;
-type Handlers = { onAction: (action: ReplayAction) => void; onSeek: (share: number) => void };
+type Handlers = { onAction: (action: ReplayAction) => void; onSeek: (share: number) => void; canSave: boolean };
+type Saving = keyof typeof text.saving;
 
 const { idleSeconds, skipSeconds } = settings.playback;
 const BEFORE_SPEED: readonly ReplayAction[] = ["back", "pause", "ahead", "slower"];
-const AFTER_SPEED: readonly ReplayAction[] = ["faster", "camera", "photo", "leave"];
+const AFTER_SPEED: readonly ReplayAction[] = ["faster", "camera", "photo", "save", "leave"];
 
 export class ReplayPanel {
   readonly element: HTMLElement;
@@ -26,6 +27,7 @@ export class ReplayPanel {
   readonly #buttons = new Map<ReplayAction, { button: HTMLButtonElement; label: HTMLElement; key: HTMLElement }>();
   #device: Device = "keyboard";
   #idleFor = 0;
+  #saving?: Saving;
 
   constructor(handlers: Handlers) {
     this.#handlers = handlers;
@@ -33,7 +35,7 @@ export class ReplayPanel {
     const controls = el("div", { class: "replay-controls", attributes: { role: "group", "aria-label": text.controls } }, [
       ...BEFORE_SPEED.map((action) => this.#button(action)),
       this.#speed.element,
-      ...AFTER_SPEED.map((action) => this.#button(action)),
+      ...AFTER_SPEED.filter((action) => action !== "save" || handlers.canSave).map((action) => this.#button(action)),
     ]);
     this.element = el("div", { class: "replay" }, [
       el("div", { class: "replay-tag" }, [el("span", { class: "replay-tag__dot" }), el("b", { text: text.title }), this.#time.element, this.#camera.element]),
@@ -43,6 +45,20 @@ export class ReplayPanel {
     this.#timeline.addEventListener("pointermove", this.#onScrub);
     window.addEventListener("pointermove", this.#wake);
     this.useDevice("keyboard");
+  }
+
+  get isSavable(): boolean {
+    return this.#saving === undefined || this.#saving === "failed";
+  }
+
+  showSaving(saving: Saving, reason = ""): void {
+    this.#saving = saving;
+    this.#wake();
+    const save = this.#buttons.get("save");
+    if (!save) return;
+    save.label.textContent = text.saving[saving];
+    save.button.title = reason;
+    save.button.disabled = !this.isSavable;
   }
 
   mark(marks: readonly ReplayMark[]): void {

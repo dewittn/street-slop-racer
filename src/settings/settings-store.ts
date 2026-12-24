@@ -50,6 +50,10 @@ export class SettingsStore {
     }
   }
 
+  toggleSound(): void {
+    this.change({ sound: !this.sound });
+  }
+
   onChange(listener: () => void): () => void {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);

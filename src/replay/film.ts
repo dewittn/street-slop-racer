@@ -1,6 +1,6 @@
 import settings from "../../config/replay.json";
 import type { RaceEvent, Racer, RaceView, TrafficCar, VehicleState } from "../sim/types";
-import { TrafficReel } from "./traffic-reel";
+import { TrafficReel, type TrafficRecord } from "./traffic-reel";
 
 export type FilmedEvent = { at: number; event: RaceEvent };
 export type FilmedPoint = { x: number; y: number; z: number };
@@ -17,6 +17,16 @@ const { trafficEvery, closeUpM } = settings.film;
 
 type Cast = Pick<Racer, "id" | "name" | "isPlayer" | "carId" | "paint">;
 type Extra = Pick<TrafficCar, "kind" | "paint">;
+export type FilmRecord = {
+  cast: readonly Cast[];
+  frameSeconds: number;
+  startsAt: number;
+  events: FilmedEvent[];
+  extras: [number, Extra][];
+  racers: Float32Array;
+  traffic: TrafficRecord;
+  closeUps: TrafficRecord;
+};
 
 export class Film {
   readonly cast: readonly Cast[];
@@ -24,19 +34,38 @@ export class Film {
   readonly events: FilmedEvent[] = [];
   readonly extras = new Map<number, Extra>();
   readonly travelled: Float64Array;
-  readonly traffic = new TrafficReel();
-  readonly closeUps = new TrafficReel();
+  readonly traffic: TrafficReel;
+  readonly closeUps: TrafficReel;
   frames = 0;
   #firstAt = 0;
   readonly #lastFrame: number;
   readonly #racers: Float32Array;
 
-  constructor(race: RaceView, capacity: number, frameSeconds: number) {
+  constructor(race: { racers: readonly Cast[] }, capacity: number, frameSeconds: number, traffic = new TrafficReel(), closeUps = new TrafficReel()) {
     this.cast = race.racers.map(({ id, name, isPlayer, carId, paint }) => ({ id, name, isPlayer, carId, paint }));
     this.frameSeconds = frameSeconds;
     this.travelled = new Float64Array(capacity);
     this.#racers = new Float32Array(capacity * this.cast.length * RACER_WIDTH);
     this.#lastFrame = capacity - 1;
+    this.traffic = traffic;
+    this.closeUps = closeUps;
+  }
+
+  static from({ cast, frameSeconds, startsAt, events, extras, racers, traffic, closeUps }: FilmRecord): Film {
+    const frames = racers.length / (cast.length * RACER_WIDTH);
+    const film = new Film({ racers: cast }, frames, frameSeconds, TrafficReel.from(traffic), TrafficReel.from(closeUps));
+    film.#racers.set(racers);
+    film.#firstAt = startsAt;
+    film.events.push(...events);
+    for (const [id, extra] of extras) film.extras.set(id, extra);
+    while (film.frames < frames) film.#advance();
+    return film;
+  }
+
+  record(): FilmRecord {
+    const { cast, frameSeconds, startsAt, events, extras, traffic, closeUps } = this;
+    const racers = this.#racers.subarray(0, this.racerRow(this.frames));
+    return { cast, frameSeconds, startsAt, events, extras: [...extras], racers, traffic: traffic.record(), closeUps: closeUps.record() };
   }
 
   get startsAt(): number {
@@ -56,8 +85,7 @@ export class Film {
     const frame = this.frames;
     race.racers.forEach((racer, i) => writeRacer(this.#racers, (frame * this.cast.length + i) * RACER_WIDTH, racer));
     this.#shootTraffic(race);
-    this.frames++;
-    this.travelled[frame] = frame === 0 ? 0 : this.travelled[frame - 1] + this.#stepLength(frame);
+    this.#advance();
   }
 
   note(at: number, events: readonly RaceEvent[]): void {
@@ -100,6 +128,11 @@ export class Film {
     const found: RaceEvent[] = [];
     for (let i = this.#firstEventAfter(after); i < this.events.length && this.events[i].at <= until; i++) found.push(this.events[i].event);
     return found;
+  }
+
+  #advance(): void {
+    const frame = this.frames++;
+    this.travelled[frame] = frame === 0 ? 0 : this.travelled[frame - 1] + this.#stepLength(frame);
   }
 
   #firstEventAfter(time: number): number {

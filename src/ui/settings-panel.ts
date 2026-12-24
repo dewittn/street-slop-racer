@@ -8,7 +8,7 @@ import { el, fill } from "./dom";
 const { min, max, step } = controls.sensitivity;
 const UNITS: readonly Units[] = ["mi", "km"];
 
-type SwitchName = { [Name in keyof Settings]: Settings[Name] extends boolean ? Name : never }[keyof Settings];
+export type SwitchName = { [Name in keyof Settings]: Settings[Name] extends boolean ? Name : never }[keyof Settings];
 type Switch = { name: SwitchName; label: string; on: string; off: string; hint: string };
 
 const SWITCHES: readonly Switch[] = [
@@ -28,7 +28,7 @@ export class SettingsPanel {
   readonly #switches: { name: SwitchName; isOn: boolean; button: HTMLButtonElement }[] = [];
   readonly #stopListening: () => void;
 
-  constructor(settings: SettingsStore) {
+  constructor(settings: SettingsStore, leftOut: readonly SwitchName[] = []) {
     this.#settings = settings;
     const nudge = (direction: number) => () => settings.change({ steering: settings.steering + direction * step });
     this.#less = settingButton("−", nudge(-1), text.less);
@@ -37,7 +37,7 @@ export class SettingsPanel {
     this.element = el("section", { class: "settings", attributes: { "aria-label": text.title } }, [
       group(text.steering, [el("div", { class: "stepper" }, [this.#less, this.#value, this.#more])], text.steeringHint),
       group(text.units, [el("div", { class: "settings__units" }, [...this.#units.values()])]),
-      ...SWITCHES.map((choice) => this.#switchGroup(choice)),
+      ...SWITCHES.filter(({ name }) => !leftOut.includes(name)).map((choice) => this.#switchGroup(choice)),
     ]);
     this.#stopListening = settings.onChange(() => this.#show());
     this.#show();

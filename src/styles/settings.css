@@ -66,7 +66,7 @@
   background: var(--color-asphalt-raised);
 }
 
-.settings-dialog {
+.map-dialog {
   width: min(44rem, calc(100% - 2rem));
   padding: 0;
   border: 3px solid var(--color-sign-white);
@@ -75,28 +75,28 @@
   color: var(--color-sign-white);
 }
 
-.settings-dialog::backdrop {
+.map-dialog::backdrop {
   background: rgb(15 17 19 / 0.7);
 }
 
-.settings-dialog__content {
+.map-dialog__content {
   padding: 1.4rem 1.5rem 1.6rem;
 }
 
-.settings-dialog__head {
+.map-dialog__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1rem;
 }
 
-.settings-dialog__head h2 {
+.map-dialog__head h2 {
   margin: 0;
   font-size: 1.62rem;
   font-weight: 800;
 }
 
-.settings-dialog__close {
+.map-dialog__close {
   width: 2.75rem;
   height: 2.75rem;
   border: 0;
@@ -107,7 +107,7 @@
   cursor: pointer;
 }
 
-.settings-dialog .settings {
+.map-dialog .settings {
   grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
   gap: 1.4rem 1.6rem;
 }

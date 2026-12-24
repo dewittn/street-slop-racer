@@ -6,8 +6,8 @@ const checkpoint = { x: 0, z: 0, edgeId: 0, s: 0 };
 const EVERYWHERE = ["speed", "traffic", "timeOfDay"] as const;
 
 test("laps show for circuits only", () => {
-  expect(shownDials("race", sprint)).toEqual(["rivals", ...EVERYWHERE]);
-  expect(shownDials("race", { ...sprint, isCircuit: true })).toEqual(["rivals", "laps", ...EVERYWHERE]);
+  expect(shownDials("race", sprint)).toEqual(["rivals", ...EVERYWHERE, "ghost"]);
+  expect(shownDials("race", { ...sprint, isCircuit: true })).toEqual(["rivals", "laps", ...EVERYWHERE, "ghost"]);
 });
 
 test("checkpoints can be turned off on open routes that have some", () => {

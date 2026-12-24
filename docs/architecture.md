@@ -25,7 +25,7 @@ Three tabs, and each one owns one kind of thing. Before adding a control, ask wh
 - Long lists don't go in a tab. A `PickRow` shows what's picked and opens a page (`CoursesPage`, `CarPage`) in the same panel. Esc or
   **Done** goes back, and the focus returns to the row.
 - The green sign belongs to whatever is open. In Race it's the game's name, what it's about and the best result (`bestLine`).
-- Settings that hold for every run, such as units and steering, are in `SettingsDialog` on the map and not in a tab.
+- Settings that hold for every run, such as units and steering, are in a `MapDialog` on the map and not in a tab. So are the saved replays.
 - `RaceChoices` keeps the game for as long as the page is open, and the car and settings in `streetview-racer.last-setup`. They belong
   to the player and not to the course, so switching courses doesn't change them. Saved courses still store the setup they were saved
   with, and the latest one is the first choice in a browser that has no `last-setup` yet.
@@ -380,7 +380,8 @@ stays hidden.
 
 `src/ghost/` records the player ten times a second while racing and packs it to about 95 characters a second, so a three-minute run
 takes 17,000. `GhostStore` keeps them under `streetview-racer.ghosts`, at most 1.5 million characters together, which leaves over
-half of the browser's storage free. One ghost is kept for each course, rule, traffic level and speed.
+half of the browser's storage free. One ghost is kept for each course, rule, traffic level and speed. The **Ghost** dial under **Race**
+and the switch in the pause menu both change `ghost` in `SettingsStore`. The map's settings dialog leaves it out.
 
 - When the ghosts outgrow their share, or the browser is full, the oldest go first. `CourseStore` asks for that room before it
   reports that a course or time couldn't be saved.
@@ -409,7 +410,16 @@ during the race. `tests/replay/race-tape.test.ts` proves that a re-run matches t
   there.
 - Aids for the driver (road arrows, beacon, street signs over the road, speed lines, ghost) are hidden in replays and photo mode.
   `CourseFurniture.showHints` switches the first three, so add new ones there.
-- The film exists only while the replay is open.
+- The film exists only while the replay is open, unless it's saved.
+- A saved replay keeps the film, not the tape. The tape needs the exact physics it was recorded with, so every change to `src/sim`
+  would break it.
+- `film-file.ts` rounds each value to `savedFilm` in `config/replay.json` (parts per unit, so 64 means 1/64 m), stores the numbers column
+  by column with their bytes sorted by position, and gzips that. That takes about a third of what gzip needs for the unrounded film. Columns are saved with
+  their names, so a film stays readable when columns are added or removed. A new column needs its rounding in `savedFilm`.
+- `ReplayStore` keeps summaries and films in separate IndexedDB stores, so the list opens without loading any film. The summary holds the
+  route and the closed streets too, because the course can change or be deleted.
+- `Screening` plays a film. `Replay` films the tape first and plays it on the race's renderer. `Cinema` plays a saved film from the map
+  and brings its own renderer and sound.
 - Photo mode draws the paused moment from `FreeCamera`, which stays above ground, out of buildings and within 80 m of the car. Saved
   pictures carry the map credit.
 

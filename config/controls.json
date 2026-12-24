@@ -57,9 +57,10 @@
       "faster": ["ArrowUp", "KeyW"],
       "camera": ["KeyC"],
       "photo": ["KeyF"],
+      "save": ["Enter"],
       "leave": ["Escape"]
     },
-    "gamepad": { "pause": [0, 9], "back": [14, 4], "ahead": [15, 5], "slower": [13, 6], "faster": [12, 7], "camera": [3], "photo": [2], "leave": [1] }
+    "gamepad": { "pause": [0, 9], "back": [14, 4], "ahead": [15, 5], "slower": [13, 6], "faster": [12, 7], "camera": [3], "photo": [2], "save": [8], "leave": [1] }
   },
   "photo": {
     "keyboard": {

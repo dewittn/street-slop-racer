@@ -35,6 +35,7 @@ export type SetupView = {
   problem: string | undefined;
   world: WorldStatus;
   units: Units;
+  ghost: { isShown: boolean; seconds: number | undefined };
 };
 
 export class SetupStep implements Step {
@@ -67,7 +68,7 @@ export class SetupStep implements Step {
     this.footer = el("div", { class: "actions" }, [this.#status, this.#race]);
   }
 
-  update({ gameId, setup, draft, course, start, network, problem, world, units }: SetupView): void {
+  update({ gameId, setup, draft, course, start, network, problem, world, units, ghost }: SetupView): void {
     const { startsOn, go } = GAMES[gameId];
     const car = findCar(setup.carId);
     this.#games.value = gameId;
@@ -77,11 +78,12 @@ export class SetupStep implements Step {
     this.#start.show(start, network);
     this.car.show({ name: car.name, note: hornNote(setup), icon: carIcon(car.paint, car.hasSiren) });
     this.#dials.show({
-      values: dialValues(setup, draft),
+      values: { ...dialValues(setup, draft), ghost: ghost.isShown ? "on" : "off" },
       shown: shownDials(gameId, draft),
       allows: (traffic) => GAMES[gameId].setupFor({ ...setup, traffic }).traffic === traffic,
       carId: setup.carId,
       units,
+      ghostSeconds: ghost.seconds,
     });
     this.#race.textContent = go;
     this.#race.disabled = problem !== undefined;
@@ -102,7 +104,7 @@ export function shownDials(gameId: GameId, { isCircuit, isOpen, stops }: Pick<Co
   return GAMES[gameId].dials.filter((name) => fits[name] ?? true);
 }
 
-function dialValues({ rivals, speed, traffic, timeOfDay }: RaceSetup, { laps, usesStops }: CourseDraft): DialValues {
+function dialValues({ rivals, speed, traffic, timeOfDay }: RaceSetup, { laps, usesStops }: CourseDraft): Omit<DialValues, "ghost"> {
   return { rivals, speed, traffic, timeOfDay: readTimeOfDay(timeOfDay), laps, checkpoints: usesStops ? "on" : "off" };
 }
 

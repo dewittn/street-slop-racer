@@ -82,10 +82,17 @@ export function chevron(): SVGElement {
 }
 
 export function slidersIcon(): SVGElement {
-  return shape("svg", { viewBox: "0 0 24 24", class: "sliders-icon", "aria-hidden": "true" }, [
+  return shape("svg", { viewBox: "0 0 24 24", class: "map-button__icon", "aria-hidden": "true" }, [
     shape("path", { d: "M4 7h9m5 0h2M4 17h2m5 0h9" }),
     shape("circle", { cx: 15.5, cy: 7, r: 2.5 }),
     shape("circle", { cx: 8.5, cy: 17, r: 2.5 }),
+  ]);
+}
+
+export function filmIcon(): SVGElement {
+  return shape("svg", { viewBox: "0 0 24 24", class: "map-button__icon", "aria-hidden": "true" }, [
+    shape("rect", { x: 3, y: 5, width: 18, height: 14, rx: 2 }),
+    shape("path", { d: "M10 9v6l5-3Z" }),
   ]);
 }
 

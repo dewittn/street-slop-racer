@@ -67,12 +67,17 @@ separately for each traffic level and speed.
 
 Your fastest run on a saved course is recorded. Race it again with the same rules, traffic and speed, and a see-through ghost of
 that run drives with you. At every checkpoint, or every few blocks in an open race without them, you see how far ahead (green) or
-behind (orange) you are. You can hide the ghost under **Settings**. A best time from before there were ghosts has none, so your next
-finished run becomes the ghost until you beat it.
+behind (orange) you are. The best run is kept between visits, one for each combination of rules, traffic and speed. **Ghost** under
+**Race** turns it on and off, and says which run you'd be chasing or that there's none yet. The pause menu has the same switch. A best
+time from before there were ghosts has none, so your next finished run becomes the ghost until you beat it.
 
 After the finish, **Watch replay** shows the whole race again, filmed like a TV broadcast: from the roadside, low behind or ahead
 of the car, from a helicopter and from beside a wheel. The marks on its timeline are crashes (orange), jumps (blue) and drifts
 (green). Click the timeline to go there.
+
+**Save** keeps the replay. The film button at the top right of the map lists the ones you saved, with the result, the car and the date.
+Click one to watch it, or rename or delete it with the **⋯** button. It stays watchable after you delete its course. Saved replays are
+kept in this browser and take about half a megabyte a minute, or one and a half in heavy traffic. A free drive has no replay.
 
 **Photo** pauses the replay and gives you a free camera. Move with W, A, S and D, go down and up with Q and E, drag to look around and
 use the wheel to zoom. On a gamepad, use the sticks, the triggers and the shoulder buttons. **Save picture** puts it in your downloads.
@@ -170,6 +175,7 @@ In a replay:
 | Slower or faster | Down and up arrows | LT and RT |
 | Next camera | C | Y |
 | Photo | F | X |
+| Save the replay | Enter | Back |
 | Leave | Esc | B |
 
 Let go of the steering and the car straightens out along the street. Steer and it does what you tell it. It only lines up with
@@ -195,9 +201,8 @@ Hitting other cars doesn't wreck you. You plough through and lose some speed, wh
 traffic with it. To lose no speed at all, set **Hitting another car** to **Drive straight through** in the settings. Rivals can still
 shove you.
 
-The steering gets sharper as you go faster. Sound, steering sensitivity, miles or kilometers, whether walls wreck cars, whether other cars knock you back and
-whether the ghost shows are under **Settings**, in the pause menu and behind the button with
-the sliders at the top right of the map.
+The steering gets sharper as you go faster. Sound, steering sensitivity, miles or kilometers, whether walls wreck cars and whether other cars knock you back
+are under **Settings**, in the pause menu and behind the button with the sliders at the top right of the map.
 
 ### Horns and the police car
 
@@ -249,7 +254,7 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | `config/horns.json` | How far each horn and the siren reach, how many drivers move over, and what panicking drivers do |
 | `config/bridges.json` | Room under bridges, how steep they get, and highway barriers |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |
-| `config/replay.json` | Replay speeds, which moments count as highlights, how long shots last and where the cameras stand |
+| `config/replay.json` | Replay speeds, which moments count as highlights, how long shots last, where the cameras stand and how finely saved replays are stored |
 | `config/ghost.json` | How the ghost looks, how long runs may be and how often the gap shows |
 | `config/minimap.json` | Size and reach of the minimap, and its street signs |
 | `config/big-map.json` | The large map: how far it zooms, which names show when, its marks, and how the best way is chosen |

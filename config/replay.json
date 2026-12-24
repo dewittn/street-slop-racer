@@ -1,6 +1,10 @@
 {
   "tape": { "longestSeconds": 1800, "afterFinishSeconds": 3.5 },
   "film": { "stepsPerFrame": 2, "trafficEvery": 4, "closeUpM": 40, "fullRateSeconds": 300, "leadInSeconds": 1.6 },
+  "savedFilm": {
+    "racer": { "x": 64, "y": 64, "z": 64, "heading": 512, "pitch": 512, "roll": 512, "vx": 32, "vy": 32, "vz": 32, "forwardSpeed": 32, "slipAngle": 512, "steer": 128, "airTime": 64, "slipstream": 64, "driftScore": 1, "sinceRespawn": 32, "place": 1, "lap": 1, "nextGate": 1, "flags": 1 },
+    "traffic": { "id": 1, "x": 32, "y": 32, "z": 32, "heading": 256, "pitch": 256, "roll": 256, "speed": 8, "flags": 1 }
+  },
   "playback": { "speeds": [0.1, 0.25, 0.5, 1, 2, 4], "skipSeconds": 10, "warmUpSeconds": 7, "warmUpStep": 0.04, "refillBeyondM": 700, "idleSeconds": 3, "sliceMs": 24 },
   "photo": {
     "moveMps": 8,

@@ -1,6 +1,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import "../../styles/map.css";
 import text from "../../../config/text/map.json";
+import settingsText from "../../../config/text/settings.json";
 import type { AreaBook, AreaGroup } from "../../course/area-book";
 import type { CourseStore, SavedCourse } from "../../course/course-store";
 import type { DerbyScores } from "../../course/derby-scores";
@@ -8,11 +9,15 @@ import type { RushScores } from "../../course/rush-scores";
 import { isSameArea } from "../../course/same-area";
 import type { RaceRequest, RunChoice } from "../../course/types";
 import type { Area, Point } from "../../geo/projection";
+import type { GhostStore } from "../../ghost/ghost-store";
+import type { ReplayStore } from "../../replay/replay-store";
+import type { SavedReplay } from "../../replay/saved-replay";
 import type { SettingsStore } from "../../settings/settings-store";
 import { findCar } from "../../sim/cars";
 import type { Place, WorldApi } from "../../world/api";
 import { buildRoadNetwork, type RoadNetwork } from "../../world/road-network";
 import { el, fill } from "../dom";
+import { SettingsPanel } from "../settings-panel";
 import { AreaNamer } from "./area-namer";
 import { BuildStep } from "./build-step";
 import type { MarkerRef, Tool } from "./course-editor";
@@ -25,12 +30,14 @@ import { GuidePanel, type SignMessage, type Step, type StepName } from "./guide-
 import { readLastArea, rememberArea } from "./last-area";
 import { LoadProgress } from "./load-progress";
 import settings from "../../../config/map.json";
+import { MapDialog } from "./map-dialog";
 import { Notice } from "./notice";
 import type { Page, PageName } from "./page";
 import type { PickRow } from "./pick-row";
 import { RaceTab } from "./race-tab";
-import { SettingsDialog } from "./settings-dialog";
+import { SavedReplays } from "./saved-replays";
 import type { WorldStatus } from "./setup-step";
+import { slidersIcon } from "./sign-shapes";
 import { StreetMap } from "./street-map";
 
 export type MapScreenOptions = {
@@ -39,7 +46,10 @@ export type MapScreenOptions = {
   areas: AreaBook;
   rushScores: RushScores;
   derbyScores: DerbyScores;
+  ghosts: GhostStore;
+  replays: ReplayStore;
   settings: SettingsStore;
+  onWatch: (replay: SavedReplay) => void;
   onRace: (request: RaceRequest) => void;
   runs: Record<RunId, (choice: RunChoice) => void>;
 };
@@ -60,7 +70,8 @@ export class MapScreen {
   readonly #build: BuildStep;
   readonly #race: RaceTab;
   readonly #courses: CoursesPage;
-  readonly #settings: SettingsDialog;
+  readonly #settings: MapDialog;
+  readonly #replays: SavedReplays;
   readonly #startArea = readLastArea(localStorage);
   #step: StepName = "find";
   #page?: PageName;
@@ -76,7 +87,9 @@ export class MapScreen {
   constructor(root: HTMLElement, options: MapScreenOptions) {
     this.#options = options;
     this.#desk = new CourseDesk(options.settings, () => this.#refresh());
-    this.#settings = new SettingsDialog(options.settings);
+    const settingsPanel = new SettingsPanel(options.settings, ["ghost"]);
+    this.#settings = new MapDialog({ id: "map-settings", title: settingsText.title, icon: slidersIcon(), content: settingsPanel.element });
+    this.#replays = new SavedReplays(options.replays, options.onWatch);
     this.#namer = new AreaNamer({ ...options, onNamed: () => this.#showAreas(), onProblem: (message) => this.#notice.show(message) });
     this.#panel = new GuidePanel((step) => this.#goTo(step));
     this.#progress = new LoadProgress({ onCancel: () => this.#cancelLoading(), onRetry: () => this.#retryLoading() });
@@ -87,10 +100,11 @@ export class MapScreen {
     const view = el("div", { class: "map-view" });
     const mapArea = el("main", { class: "map-area", attributes: { "aria-label": text.mapLabel } }, [
       view,
-      this.#settings.button,
+      el("div", { class: "map-buttons" }, [this.#settings.button, this.#replays.dialog.button]),
       this.#notice.element,
     ]);
-    this.#element = el("div", { class: "map-screen", attributes: { hidden: "" } }, [this.#panel.element, mapArea, this.#settings.element]);
+    const dialogs = [this.#settings.element, this.#replays.dialog.element];
+    this.#element = el("div", { class: "map-screen", attributes: { hidden: "" } }, [this.#panel.element, mapArea, ...dialogs]);
     root.append(this.#element);
     this.#map = this.#createMap(view);
     this.#find.size = this.#startArea.size;
@@ -121,6 +135,10 @@ export class MapScreen {
 
   showProblem(message: string): void {
     this.#notice.show(message);
+  }
+
+  showReplays(): void {
+    this.#replays.dialog.open();
   }
 
   #createMap(view: HTMLElement): StreetMap {
@@ -174,6 +192,7 @@ export class MapScreen {
     return new RaceTab({
       storage: localStorage,
       scores: this.#options,
+      ghosts: this.#options.ghosts,
       settings: this.#options.settings,
       sessionNow: () => this.#session,
       onChange: () => this.#refresh(),
@@ -523,7 +542,7 @@ export class MapScreen {
 
   readonly #onKey = (event: KeyboardEvent): void => {
     const editor = this.#session?.editor;
-    if (this.#loading || !editor || this.#settings.element.open) return;
+    if (this.#loading || !editor || this.#settings.isOpen || this.#replays.dialog.isOpen) return;
     if (event.target instanceof Element && event.target.matches(TYPING_TARGETS)) return;
     if (this.#page && event.key === "Escape") return this.#closePage();
     if (this.#step !== "build" || this.#page) return;

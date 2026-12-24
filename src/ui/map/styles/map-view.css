@@ -276,11 +276,16 @@
     color: var(--color-asphalt);
   }
 
-  .settings-button {
+  .map-buttons {
     position: absolute;
     z-index: 4;
     top: 10px;
     right: 10px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .map-button {
     display: grid;
     width: 2.75rem;
     height: 2.75rem;
@@ -291,11 +296,11 @@
     cursor: pointer;
   }
 
-  .settings-button:hover {
+  .map-button:hover {
     background: var(--color-asphalt-raised);
   }
 
-  .sliders-icon {
+  .map-button__icon {
     width: 1.4rem;
     fill: none;
     stroke: currentColor;
@@ -304,7 +309,7 @@
   }
 
   .map-view .maplibregl-ctrl-top-right {
-    top: calc(2.75rem + 10px);
+    top: calc(2 * (2.75rem + 10px));
   }
 
   .map-view .maplibregl-ctrl-group {

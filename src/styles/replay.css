@@ -153,6 +153,12 @@
   background: rgb(247 246 241 / 0.24);
 }
 
+.replay-button:disabled {
+  background: rgb(247 246 241 / 0.1);
+  cursor: default;
+  opacity: 0.7;
+}
+
 .replay-button kbd {
   color: var(--color-muted);
   font: 700 0.8rem var(--font-sign);

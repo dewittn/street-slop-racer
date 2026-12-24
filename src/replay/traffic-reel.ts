@@ -3,6 +3,7 @@ import type { TrafficCar } from "../sim/types";
 export const TRAFFIC_COLUMNS = ["id", "x", "y", "z", "heading", "pitch", "roll", "speed", "flags"] as const;
 export const TRAFFIC_FLAG = { isBraking: 1, isWrecked: 2 } as const;
 
+export type TrafficRecord = { starts: number[]; values: Float32Array };
 type Column = (typeof TRAFFIC_COLUMNS)[number];
 
 const COLUMN = Object.fromEntries(TRAFFIC_COLUMNS.map((name, i) => [name, i])) as Record<Column, number>;
@@ -11,9 +12,21 @@ const FIRST_ROWS = 4096;
 const GROWTH = 1.5;
 
 export class TrafficReel {
-  readonly #starts: number[] = [0];
-  #values = new Float32Array(FIRST_ROWS * WIDTH);
+  #starts: number[] = [0];
+  #values: Float32Array = new Float32Array(FIRST_ROWS * WIDTH);
   #rows = 0;
+
+  static from({ starts, values }: TrafficRecord): TrafficReel {
+    const reel = new TrafficReel();
+    reel.#starts = starts;
+    reel.#values = values;
+    reel.#rows = starts[starts.length - 1];
+    return reel;
+  }
+
+  record(): TrafficRecord {
+    return { starts: this.#starts, values: this.#values.subarray(0, this.#rows * WIDTH) };
+  }
 
   get frames(): number {
     return this.#starts.length - 1;

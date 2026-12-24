@@ -1,7 +1,7 @@
 {
   "steps": { "find": "Find", "build": "Build", "setup": "Race" },
   "games": {
-    "race": { "name": "Race", "pitch": "Your own course, against rivals and the clock." },
+    "race": { "name": "Race", "pitch": "Your course, your rivals, the clock." },
     "free": { "name": "Free drive", "pitch": "No finish and no clock. Just drive around." }
   },
   "pages": {
@@ -169,6 +169,13 @@
       "sunset": { "label": "Sunset", "detail": "Low sun, long shadows, and the first lights coming on." },
       "night": { "label": "Night", "detail": "Street lamps, lit windows and wet streets. Your headlights show the way." }
     },
+    "ghostLabel": "Ghost",
+    "ghost": {
+      "on": { "label": "Best run", "detail": "{ghost}" },
+      "off": { "label": "Off", "detail": "Nothing to chase. You still see the time gap to your best run." }
+    },
+    "ghostRun": "A see-through copy of your {time} run drives with you.",
+    "noGhostYet": "None recorded here yet at this speed and traffic. Your next finish becomes the ghost.",
     "trafficLabel": "Traffic",
     "traffic": {
       "none": { "label": "None", "detail": "Empty streets. No other traffic." },

@@ -44,14 +44,14 @@
     border-right: 4px solid var(--color-lane-yellow);
   }
 
-  :where(.panel :is(h1, h2, p, ul, ol, fieldset)) {
+  :where(.panel :is(h1, h2, p, ul, ol, fieldset), .saved-replays :is(ul, p)) {
     margin: 0;
     padding: 0;
     border: 0;
     min-width: 0;
   }
 
-  :where(.panel :is(ul, ol)) {
+  :where(.panel :is(ul, ol), .saved-replays ul) {
     list-style: none;
   }
 

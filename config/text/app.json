@@ -15,6 +15,7 @@
     "drivingSide": "Couldn't check which side of the road this country drives on, so traffic keeps right.",
     "noStart": "There's no open street to start on. Reopen a street or move the start marker.",
     "raceFailed": "The race couldn't start: {reason}",
+    "replayFailed": "The replay couldn't be shown: {reason}",
     "resultNotSaved": "Your time wasn't saved: {reason}"
   },
   "attribution": "Streets and buildings from OpenStreetMap contributors and OpenMapTiles. Elevation from Mapzen terrain tiles."

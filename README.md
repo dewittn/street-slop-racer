@@ -313,6 +313,7 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | `config/street-signs.json` | Size, reach and look of the street signs over the road |
 | `config/street-names.json` | How street names are shortened on the maps and signs |
 | `config/online.json` | Playing with other people: the port for guests, how many can join, how often the server sends news and how corrections are smoothed |
+| `config/bench.json` | The benchmark: its browser, picture size, number of frames and scenes |
 | `config/controls.json` | Key and gamepad bindings, and how steering responds |
 | `config/text/` | Wording |
 
@@ -324,6 +325,8 @@ bun run check
 
 This runs the type checker, ESLint and the tests. The tests race whole courses through a saved copy of Russian Hill in San
 Francisco, so they need no network. See [docs/architecture.md](docs/architecture.md) for how it fits together.
+
+`bun run bench` measures how fast the game draws, in about 40 seconds. See [docs/performance.md](docs/performance.md).
 
 Open <http://127.0.0.1:5180/?demo> to let the autopilot drive your car, which is handy for checking graphics and courses.
 

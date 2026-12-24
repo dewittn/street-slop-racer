@@ -1,0 +1,31 @@
+{
+  "browser": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "screen": { "width": 2560, "height": 1440, "pixelRatio": 2 },
+  "framesPerSecond": 60,
+  "warmUpFrames": 60,
+  "timedFrames": 480,
+  "countedFrames": 10,
+  "timeoutSeconds": 180,
+  "picture": { "width": 1280, "height": 720, "sameWithin": 2 },
+  "course": { "start": { "x": -400, "z": 300 }, "finish": { "x": 400, "z": -400 } },
+  "scenes": [
+    {
+      "name": "heavy-traffic",
+      "game": "race",
+      "skipSeconds": 28,
+      "setup": { "traffic": "heavy", "speed": "fast", "rivals": 5, "carId": "comet", "timeOfDay": "afternoon" }
+    },
+    {
+      "name": "wet-night",
+      "game": "race",
+      "skipSeconds": 28,
+      "setup": { "traffic": "heavy", "speed": "fast", "rivals": 5, "carId": "comet", "timeOfDay": "night" }
+    },
+    {
+      "name": "derby-pile-up",
+      "game": "derby",
+      "skipSeconds": 50,
+      "setup": { "traffic": "heavy", "speed": "fast", "rivals": 0, "carId": "comet", "timeOfDay": "sunset" }
+    }
+  ]
+}

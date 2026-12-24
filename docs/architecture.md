@@ -131,6 +131,7 @@ on the outside of the kerb, so the road ahead stays clear. Streets that cross ta
 - The levels and limits are under `renderer.sharpness` in `config/race-look.json`. One `Sharpness` lives as long as the page, so
   a restart keeps the level that worked.
 - Measure speed at 5K (2560x1440 at twice the pixels) with nothing else using the graphics chip. Small windows hide problems.
+  `bun run bench` does that. See [performance.md](performance.md).
 
 ## Traffic
 

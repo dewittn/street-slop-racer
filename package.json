@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "bun --hot server/index.ts",
     "play": "bun scripts/play.ts",
+    "bench": "bun scripts/bench.ts",
     "start": "NODE_ENV=production bun server/index.ts",
     "test": "bun test",
     "lint": "eslint .",

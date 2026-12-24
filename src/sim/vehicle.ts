@@ -12,6 +12,7 @@ import { stayUnderDecks } from "./under-deck";
 export type Footing = { ground: Ground; isOnRoad: boolean; roadHeading?: number };
 export type StepReport = { landedAfter: number };
 export type Daze = typeof physics.collision.shaken;
+export type VehicleMemory = { straightSeconds: number; driftSide: number; shakenFor: number; isDazed: boolean; floor: number; slopeFelt: number };
 export type Shove = { extra: number; turnPerSpeed: number; mostTurn: number };
 
 const KMH_PER_MS = 3.6;
@@ -71,6 +72,27 @@ export class Vehicle {
     this.#floor = this.state.y;
     this.#slopeFelt = 0;
     this.#tiltTo(ground, 1);
+  }
+
+  get memory(): VehicleMemory {
+    return {
+      straightSeconds: this.#straightSeconds,
+      driftSide: this.#driftSide,
+      shakenFor: this.#shakenFor,
+      isDazed: this.#daze !== shaken,
+      floor: this.#floor,
+      slopeFelt: this.#slopeFelt,
+    };
+  }
+
+  recall(state: VehicleState, { straightSeconds, driftSide, shakenFor, isDazed, floor, slopeFelt }: VehicleMemory): void {
+    Object.assign(this.state, state);
+    this.#straightSeconds = straightSeconds;
+    this.#driftSide = driftSide;
+    this.#shakenFor = shakenFor;
+    this.#daze = isDazed ? takedown.daze : shaken;
+    this.#floor = floor;
+    this.#slopeFelt = slopeFelt;
   }
 
   get isTumbling(): boolean {

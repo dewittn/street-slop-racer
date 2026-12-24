@@ -1,10 +1,10 @@
-import type { CourseLayout, SavedCourse } from "../../course/course-store";
-import { snapToRoad } from "../../course/planner";
-import { facingAlong, headingTowards } from "../../course/start-pose";
-import type { Anchor, CourseDraft, Route } from "../../course/types";
-import { distance, type Pose } from "../../geo/polyline";
-import type { Area, Point } from "../../geo/projection";
-import type { RoadNetwork } from "../../world/road-network";
+import type { CourseLayout, SavedCourse } from "./course-store";
+import { snapToRoad } from "./planner";
+import { facingAlong, headingTowards } from "./start-pose";
+import type { Anchor, CourseDraft, Route } from "./types";
+import { distance, type Pose } from "../geo/polyline";
+import type { Area, Point } from "../geo/projection";
+import type { RoadNetwork } from "../world/road-network";
 
 export type RestoredDraft = { draft: CourseDraft; lostPoints: number };
 export type CourseParts = {

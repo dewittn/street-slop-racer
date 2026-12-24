@@ -17,6 +17,20 @@ function drive(vehicle: Vehicle, seconds: number, input: Partial<DriveInput>, gr
 
 const newCar = (id = "comet", ground = flat, x = -900) => new Vehicle(findCar(id), { x, z: 0, heading: EAST }, ground);
 
+describe("recalling an earlier moment", () => {
+  test("drives on exactly as it did the first time", () => {
+    const first = newCar();
+    drive(first, 2, { throttle: 1 });
+    drive(first, 0.4, { throttle: 1, steer: 0.8, eBrake: true });
+    const [state, memory] = [{ ...first.state }, first.memory];
+    const second = newCar("comet", flat, 300);
+    second.recall(state, memory);
+    for (const car of [first, second]) drive(car, 1, { throttle: 1, steer: 0.5 });
+    expect(second.state).toEqual(first.state);
+    expect(second.memory).toEqual(first.memory);
+  });
+});
+
 describe("Vehicle", () => {
   test("accelerates along its heading and brakes to a stop", () => {
     const car = newCar();

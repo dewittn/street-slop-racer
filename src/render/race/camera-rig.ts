@@ -63,7 +63,7 @@ export class CameraRig {
     for (const event of events) {
       if (event.type === "crash" && event.isPlayer && event.isWreck) this.#watchWreck(event, vehicle);
       if (event.type === "crash" && event.isPlayer) this.#addShake(tuning.shake.crash * clamp(event.severity, 0.25, 1));
-      if (event.type === "takedown" && event.isByPlayer) this.#watchVictim(racers[event.victimId].vehicle);
+      if (event.type === "takedown" && event.isByPlayer) this.#watchVictim(racers.find(({ id }) => id === event.victimId));
       if (event.type === "landing" && event.isPlayer) this.#addShake(tuning.shake.landing * Math.min(1, event.airTime));
       if (event.type === "respawn" && event.isPlayer) this.#lastPosition.x = Infinity;
     }
@@ -112,10 +112,10 @@ export class CameraRig {
     return this.#openFraction;
   }
 
-  #watchVictim(victim: VehicleState): void {
-    if (this.#prefersCalm) return;
+  #watchVictim(victim: Racer | undefined): void {
+    if (!victim || this.#prefersCalm) return;
     if (this.#isInside) this.#lastPosition.x = Infinity;
-    this.#takedown.begin(victim);
+    this.#takedown.begin(victim.vehicle);
   }
 
   #addShake(amount: number): void {

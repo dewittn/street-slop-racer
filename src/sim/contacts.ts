@@ -1,0 +1,240 @@
+import duels from "../../config/duels.json";
+import horns from "../../config/horns.json";
+import physics from "../../config/physics.json";
+import rules from "../../config/scoring.json";
+import traffic from "../../config/traffic.json";
+import { wrapRouteS } from "../course/planner";
+import type { Point } from "../geo/projection";
+import type { SpatialGrid } from "../geo/spatial-grid";
+import type { City, Wall } from "../world/city";
+import { collideBodies, collideWithWalls, firstRams, type Heft, type Impact, type WallImpact } from "./collision";
+import type { Driver } from "./driver";
+import type { News } from "./news";
+import type { Seat } from "./seat";
+import { TakedownWatch } from "./takedowns";
+import type { Traffic } from "./traffic";
+import type { TrafficDriver } from "./traffic-driver";
+import type { VehicleState } from "./types";
+
+export type CrashRules = { canWreck: boolean; bouncesOffCars: boolean };
+type Weighting = { weight: number; steadiness: number };
+type Scene = {
+  city: City;
+  closures: SpatialGrid<Wall>;
+  racers: readonly Driver[];
+  seats: readonly Seat[];
+  traffic: Traffic;
+  brokenProps: Set<number>;
+  news: News;
+  rules: CrashRules;
+};
+
+const CAR_REACH_M = 2.3;
+const COLLISION_REACH_M = 6;
+const PROP_HEIGHT_M = 2.5;
+const WRECK_SPEED = 3.5;
+const UNSTOPPABLE: Heft = { mass: Infinity, steadiness: 1 };
+const { ram } = physics.collision;
+const { takedown } = duels;
+
+export class Contacts {
+  readonly #scene: Scene;
+  readonly #takedowns = new TakedownWatch();
+
+  constructor(scene: Scene) {
+    this.#scene = scene;
+  }
+
+  tick(dt: number): void {
+    this.#takedowns.tick(dt);
+  }
+
+  canWreck(racer: Driver): boolean {
+    const { canWreck } = this.#scene.rules;
+    if (racer.isWrecked || racer.finishTime !== undefined) return false;
+    if (racer.isPlayer) return canWreck && !this.#takedowns.isSafe(racer);
+    return canWreck || this.#takedowns.isKnocked(racer);
+  }
+
+  wreckInPlace(racer: Driver): void {
+    this.#wreck(racer, { ...racer.vehicle, speed: racer.car.speed }, velocityOf(racer.vehicle));
+  }
+
+  creditTakedown(victim: Driver): void {
+    const credit = this.#takedowns.claim(victim);
+    if (!credit) return;
+    const { news, racers } = this.#scene;
+    news.tell(credit);
+    if (credit.isByPlayer) racers[credit.byId].car.addBoost(takedown.boost);
+  }
+
+  hitWalls(racer: Driver): void {
+    const { city, closures } = this.#scene;
+    for (const walls of [city.walls, closures]) {
+      const velocity = velocityOf(racer.vehicle);
+      this.#hitWall(racer, collideWithWalls(racer.vehicle, walls), velocity);
+    }
+  }
+
+  breakProps(racer: Driver): void {
+    const { city, brokenProps, news } = this.#scene;
+    const { state } = racer.car;
+    city.props.forEachNear(state.x, state.z, CAR_REACH_M, (prop) => {
+      if (brokenProps.has(prop.id) || state.y > prop.y + PROP_HEIGHT_M) return;
+      const dx = prop.x - state.x;
+      const dz = prop.z - state.z;
+      const ahead = dx * Math.sin(state.heading) - dz * Math.cos(state.heading);
+      const side = dx * Math.cos(state.heading) + dz * Math.sin(state.heading);
+      if (Math.abs(ahead) > CAR_REACH_M || Math.abs(side) > physics.collision.bodyRadius + prop.radius) return;
+      brokenProps.add(prop.id);
+      news.tell({ type: "prop", propId: prop.id, at: { x: prop.x, y: prop.y + 0.5, z: prop.z }, speed: racer.car.speed });
+      state.vx *= physics.collision.propSpeedKept;
+      state.vz *= physics.collision.propSpeedKept;
+    });
+  }
+
+  collideCars(): void {
+    const { racers, traffic: street } = this.#scene;
+    racers.forEach((racer, i) => {
+      for (const other of racers.slice(i + 1)) this.#collideRacers(racer, other);
+      for (const car of street.near(racer.vehicle, COLLISION_REACH_M)) this.#collideWithTraffic(racer, car);
+    });
+    for (const car of street.wrecks) if (car.speed > traffic.wreck.pileUpSpeed) this.#pileUp(car);
+    for (const car of street.frightened) this.#bumpInto(car);
+  }
+
+  #wreck(racer: Driver, impact: Impact, velocity: Point): void {
+    racer.wreck(impact.speed);
+    this.#reportWreck(racer, impact, velocity);
+  }
+
+  #reportWreck(racer: Driver, impact: Impact, velocity: Point): void {
+    this.#scene.news.tell({ type: "crash", severity: 1, isWreck: true, velocity, ...describeImpact(racer, impact) });
+    this.creditTakedown(racer);
+  }
+
+  #hitWall(racer: Driver, impact: WallImpact | undefined, velocity: Point): void {
+    if (!impact || impact.speed < rules.scrapeMinSpeed) return;
+    const { minSpeed, minDirectness } = this.#takedowns.isKnocked(racer) ? takedown.knockedWall : physics.wreck;
+    const isHardHit = impact.speed >= minSpeed && impact.directness >= minDirectness;
+    if (isHardHit && this.canWreck(racer)) this.#wreck(racer, impact, velocity);
+    else this.#reportImpact(racer, impact, velocity);
+  }
+
+  #reportImpact(racer: Driver, impact: Impact, velocity: Point): void {
+    const { news } = this.#scene;
+    const { speed } = impact;
+    const shared = describeImpact(racer, impact);
+    if (speed < physics.collision.crashSpeed) {
+      news.tell({ type: "scrape", ...shared });
+      return;
+    }
+    racer.loseDrift();
+    if (racer.sinceCrash < rules.crashQuietSeconds) return;
+    racer.sinceCrash = 0;
+    news.tell({ type: "crash", severity: Math.min(1, speed / rules.crashFullSpeed), isWreck: false, velocity, ...shared });
+  }
+
+  #collideRacers(first: Driver, second: Driver): void {
+    if (first.isWrecked || second.isWrecked) {
+      if (first.isWrecked) this.#clipWreck(second, first);
+      else this.#clipWreck(first, second);
+      return;
+    }
+    const { dirX, dirZ } = second.route.line.at(wrapRouteS(second.route, second.progress.routeS));
+    const isFirst = firstRams(first.vehicle, second.vehicle, { x: dirX, z: dirZ });
+    const [rammer, rammed] = isFirst ? [first, second] : [second, first];
+    const [rammerBefore, rammedBefore] = [velocityOf(rammer.vehicle), velocityOf(rammed.vehicle)];
+    const canTakeDown = this.#takedowns.canTakeDown(rammer, rammed);
+    const heft = this.#ramHeft(rammer, canTakeDown ? ram.traffic : ram.rival);
+    const impact = collideBodies(rammer.vehicle, heft, rammed.vehicle, { mass: rammed.car.spec.massKg, steadiness: 0 });
+    if (!impact || impact.speed < rules.scrapeMinSpeed) return;
+    this.#takedowns.touch(rammer, rammed, impact.speed);
+    if (canTakeDown && impact.speed >= takedown.boosted.minSpeed) {
+      rammed.flip(impact.speed);
+      this.#reportWreck(rammed, impact, rammedBefore);
+      this.#reportImpact(rammer, impact, rammerBefore);
+      return;
+    }
+    this.#knock(rammer, rammed, impact.speed, rammedBefore);
+    this.#reportImpact(first, impact, first === rammer ? rammerBefore : rammedBefore);
+  }
+
+  #knock(rammer: Driver, rammed: Driver, impactSpeed: number, before: Point): void {
+    if (!rammer.isPlayer || impactSpeed < takedown.knockSpeed) {
+      rammed.car.shake(impactSpeed);
+      return;
+    }
+    rammed.car.shake(impactSpeed, takedown.daze);
+    rammed.car.shoveAside(before, takedown.shove);
+  }
+
+  #clipWreck(racer: Driver, wreck: Driver): void {
+    const velocity = velocityOf(racer.vehicle);
+    const impact = collideBodies(racer.vehicle, this.#ramHeft(racer, ram.traffic), wreck.vehicle, { mass: wreck.car.spec.massKg, steadiness: 0 });
+    if (impact && impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact, velocity);
+  }
+
+  #collideWithTraffic(racer: Driver, car: TrafficDriver): void {
+    const velocity = velocityOf(racer.vehicle);
+    const impact = collideBodies(racer.vehicle, this.#ramHeft(racer, ram.traffic), car, { mass: car.mass, steadiness: 0 });
+    if (!impact) return;
+    this.#seatOf(racer)?.nearMisses.touch(car.id);
+    this.#throwTraffic(car, impact, racer);
+    const isKnockedIn = impact.speed >= takedown.knockedTrafficSpeed && this.#takedowns.isKnocked(racer);
+    if (isKnockedIn && this.canWreck(racer)) this.#wreck(racer, impact, velocity);
+    else if (impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact, velocity);
+  }
+
+  #pileUp(wreck: TrafficDriver): void {
+    for (const car of this.#scene.traffic.near(wreck, COLLISION_REACH_M)) {
+      if (car === wreck) continue;
+      const impact = collideBodies(wreck, { mass: wreck.mass, steadiness: 0 }, car, { mass: car.mass, steadiness: 0 });
+      if (impact) this.#throwTraffic(car, impact);
+    }
+  }
+
+  #bumpInto(car: TrafficDriver): void {
+    if (car.reaction?.mood === "freeze") return;
+    for (const other of this.#scene.traffic.near(car, COLLISION_REACH_M)) {
+      if (other === car || car.isWrecked) continue;
+      const impact = collideBodies(car, { mass: car.mass, steadiness: 0 }, other, { mass: other.mass, steadiness: 0 });
+      if (!impact) continue;
+      const hit = { ...impact, speed: Math.max(impact.speed, horns.panic.hitSpeed) };
+      for (const each of [car, other]) this.#throwTraffic(each, hit);
+    }
+  }
+
+  #throwTraffic(car: TrafficDriver, impact: Impact, racer?: Driver): void {
+    if (impact.speed <= WRECK_SPEED || !car.wreck(impact.speed)) return;
+    const { news } = this.#scene;
+    news.tell({
+      type: "traffic-hit",
+      carId: car.id,
+      racerId: racer?.id,
+      at: { x: impact.x, y: impact.y, z: impact.z },
+      velocity: velocityOf(car),
+      severity: Math.min(1, impact.speed / rules.crashFullSpeed),
+      isPlayer: racer?.isPlayer ?? false,
+    });
+    const ramming = racer && this.#seatOf(racer)?.ram(car.id);
+    if (ramming) news.tell(ramming, racer.id);
+  }
+
+  #seatOf({ id }: Driver): Seat | undefined {
+    return this.#scene.seats[id];
+  }
+
+  #ramHeft({ car, isPlayer }: Driver, { weight, steadiness }: Weighting): Heft {
+    if (isPlayer && !this.#scene.rules.bouncesOffCars) return UNSTOPPABLE;
+    return { mass: car.spec.massKg * weight, steadiness };
+  }
+}
+
+function describeImpact({ id, isPlayer }: Driver, { x, y, z }: Impact) {
+  return { racerId: id, at: { x, y, z }, isPlayer };
+}
+
+function velocityOf({ vx, vz }: Pick<VehicleState, "vx" | "vz">): Point {
+  return { x: vx, z: vz };
+}

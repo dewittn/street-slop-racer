@@ -67,9 +67,9 @@ describe("who gets the credit", () => {
     expect(watch.isKnocked(player)).toBe(false);
     watch.touch(player, rival, 20);
     watch.claim(rival);
-    expect(watch.isPlayerSafe).toBe(true);
+    expect(watch.isSafe(player)).toBe(true);
     watch.tick(safeSeconds + 0.1);
-    expect(watch.isPlayerSafe).toBe(false);
+    expect(watch.isSafe(player)).toBe(false);
   });
 });
 

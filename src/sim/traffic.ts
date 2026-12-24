@@ -41,7 +41,7 @@ export class Traffic {
   #grid = new SpatialGrid<TrafficDriver>(GRID_CELL_M);
   #steps = 0;
 
-  constructor(city: City, level: TrafficLevel, closedEdges: ReadonlySet<number>, viewer: Viewer, racers: readonly Point[] = []) {
+  constructor(city: City, level: TrafficLevel, closedEdges: ReadonlySet<number>, viewers: readonly Viewer[], racers: readonly Point[] = []) {
     const random = createRandom(SEED);
     this.#city = city;
     this.#flow = new TrafficFlow(level, city);
@@ -51,21 +51,21 @@ export class Traffic {
     this.#supply = new TrafficSupply(this.cars, { city, lanes: this.#lanes, flow: this.#flow, queues: this.#queues, random });
     this.#changes = new LaneChanges(this.#lanes, this.#queues, random);
     this.#manners = new TrafficManners(city, this.#lanes);
-    if (this.#flow.maxCars > 0) this.#supply.refresh({ viewer, racers, time: 0, isStart: true });
+    if (this.#flow.maxCars > 0) this.#supply.refresh({ viewers, racers, time: 0, isStart: true });
     this.#mapCars();
   }
 
-  update(dt: number, worldTime: number, viewer: Viewer, racers: readonly Obstacle[], call?: Call): void {
+  update(dt: number, worldTime: number, viewers: readonly Viewer[], racers: readonly Obstacle[], calls: readonly Call[] = []): void {
     if (this.#flow.maxCars === 0) return;
     const step = this.#steps++;
     if (step % REFRESH_EVERY_STEPS === 0) {
-      this.#dropCars(viewer);
-      this.#supply.refresh({ viewer, racers, time: worldTime, isStart: false });
-      for (const lane of this.#queues.busy) lane.isFar = lane.isBeyond(viewer, FAR_M);
+      this.#dropCars(viewers);
+      this.#supply.refresh({ viewers, racers, time: worldTime, isStart: false });
+      for (const lane of this.#queues.busy) lane.isFar = viewers.every((viewer) => lane.isBeyond(viewer, FAR_M));
     }
     if (step % GRID_EVERY_STEPS === 0) this.#mapCars();
     if (step % SPOT_EVERY_STEPS === 0) this.#spotHazards(racers);
-    if (call && step % HEAR_EVERY_STEPS === 0) this.#manners.hear(this.cars, call, worldTime);
+    if (step % HEAR_EVERY_STEPS === 0) for (const call of calls) this.#manners.hear(this.cars, call, worldTime);
     for (const lane of this.#queues.busy) {
       const every = lane.isFar ? DECIDE_FAR_EVERY_STEPS : DECIDE_EVERY_STEPS;
       if ((lane.id + step) % every === 0) this.#direct(lane, dt * every, worldTime);
@@ -132,10 +132,10 @@ export class Traffic {
     for (const car of this.cars) if (car.isWrecked || car.isChangingLane) spot(car);
   }
 
-  #dropCars(viewer: Viewer): void {
+  #dropCars(viewers: readonly Viewer[]): void {
     let kept = 0;
     for (const car of this.cars) {
-      if (this.#isDone(car, viewer)) {
+      if (this.#isDone(car, viewers)) {
         this.#queues.leave(car);
         this.#manners.forget(car);
       } else this.cars[kept++] = car;
@@ -143,10 +143,10 @@ export class Traffic {
     this.cars.length = kept;
   }
 
-  #isDone(car: TrafficDriver, viewer: Viewer): boolean {
-    if (car.hasLeft || !isWithinReach(car, viewer, settings.reach.keepM)) return true;
+  #isDone(car: TrafficDriver, viewers: readonly Viewer[]): boolean {
+    if (car.hasLeft || !isWithinReach(car, viewers, settings.reach.keepM)) return true;
     const isTiresome = car.wreckedFor > settings.wreckSeconds || car.waited > settings.forgetStuckSeconds;
-    return isTiresome && !isInView(viewer, car);
+    return isTiresome && !viewers.some((viewer) => isInView(viewer, car));
   }
 
   #mapCars(): void {

@@ -9,7 +9,7 @@ export type Impact = Point & { y: number; speed: number };
 export type Heft = { mass: number; steadiness: number };
 export type WallImpact = Impact & { directness: number };
 
-const { bodyRadius, bodyOffsets, wallBounce, wallScrub, wallAlign, carBounce, carSpin } = physics.collision;
+const { bodyRadius, bodyOffsets, wallBounce, wallScrub, wallAlign, carBounce, carSpin, maxTravelM } = physics.collision;
 const REACH_M = bodyRadius + Math.max(...bodyOffsets);
 const BODY_BOTTOM_M = 0.35;
 const BODY_TOP_M = 1.3;
@@ -17,6 +17,10 @@ const MAX_HEIGHT_GAP_M = 1.7;
 const CONTACT_HEIGHT_M = 0.6;
 const SCRUB_FULL_SPEED = 22;
 const SPIN_FULL_SPEED = 14;
+
+export function travelParts(speed: number, dt: number): number {
+  return Math.max(1, Math.ceil((speed * dt) / maxTravelM));
+}
 
 export function collideWithWalls(body: Body, grid: SpatialGrid<Wall>): WallImpact | undefined {
   let hardest: WallImpact | undefined;

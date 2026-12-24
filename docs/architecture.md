@@ -368,6 +368,19 @@ A derby is a free drive with `isDerby` set, plus a countdown and a clock. `reque
 - A derby is recorded, unlike a free drive. It has no ghost.
 - In a derby a wreck banks the style chain, and so does the end of the run.
 
+## Several drivers
+
+A `Race` can hold more than one person. `RaceOptions.guests` adds them, and they take the first ids, in order.
+
+- `Seat` holds what belongs to one person: style points, clean run, horn and near misses. `Race.style` and `Race.cleanRun` are the first
+  seat's, so single player doesn't have to know about seats.
+- `Race.step(inputs)` moves everything one step. `inputs[id]` belongs to racer `id`, and `undefined` lets the autopilot drive that
+  car. `Race.update(dt, input)` is the single-player way in.
+- `News` keeps the events of a step. `readFor(id)` tells them from that person's side, so `isPlayer` and `isByPlayer` are true only for
+  them, and leaves out what only concerns someone else.
+- `StartingGrid` lines the cars up and `Contacts` settles every collision.
+- The race is finished when everyone in a seat is. Rivals set their pace by the nearest person.
+
 ## Duels and style
 
 The rules live in `src/sim/`, tuned by `config/duels.json` and `chain` in `config/scoring.json`:

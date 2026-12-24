@@ -9,14 +9,14 @@ const { takedown: tuning } = duels;
 
 export class TakedownWatch {
   readonly #knocks = new Map<number, Knock>();
-  #sinceTakedown = Infinity;
+  readonly #safeFor = new Map<number, number>();
 
-  get isPlayerSafe(): boolean {
-    return this.#sinceTakedown < tuning.safeSeconds;
+  isSafe({ id }: Pick<Racer, "id">): boolean {
+    return (this.#safeFor.get(id) ?? 0) > 0;
   }
 
   tick(dt: number): void {
-    this.#sinceTakedown += dt;
+    for (const [id, seconds] of this.#safeFor) this.#safeFor.set(id, seconds - dt);
     for (const [id, knock] of this.#knocks) {
       knock.age += dt;
       if (knock.age > tuning.creditSeconds) this.#knocks.delete(id);
@@ -24,14 +24,14 @@ export class TakedownWatch {
   }
 
   touch(rammer: Fighter, rammed: Fighter, impactSpeed: number): void {
-    if (impactSpeed < tuning.touchSpeed || rammer.isPlayer === rammed.isPlayer) return;
+    if (impactSpeed < tuning.touchSpeed || areBothRivals(rammer, rammed)) return;
     this.#knock(rammed, rammer, impactSpeed);
     if (rammed.isPlayer) this.#knock(rammer, rammed, impactSpeed);
   }
 
   canTakeDown(rammer: Combatant, rammed: Combatant): boolean {
-    if (!rammer.vehicle.isBoosting || rammer.isPlayer === rammed.isPlayer) return false;
-    if (rammed.isPlayer && this.isPlayerSafe) return false;
+    if (!rammer.vehicle.isBoosting || areBothRivals(rammer, rammed)) return false;
+    if (this.isSafe(rammed)) return false;
     return rammed.finishTime === undefined && rammed.sinceRespawn >= tuning.freshSeconds;
   }
 
@@ -46,7 +46,7 @@ export class TakedownWatch {
     if (!knock) return undefined;
     this.#knocks.delete(victim.id);
     const { by } = knock;
-    if (by.isPlayer) this.#sinceTakedown = 0;
+    if (by.isPlayer) this.#safeFor.set(by.id, tuning.safeSeconds);
     return { type: "takedown", byId: by.id, by: by.name, victimId: victim.id, victim: victim.name, isByPlayer: by.isPlayer, isOfPlayer: victim.isPlayer };
   }
 
@@ -55,4 +55,8 @@ export class TakedownWatch {
     const wasHard = last !== undefined && last.isHard && last.age < tuning.knockedFor;
     this.#knocks.set(rammed.id, { by, isHard: wasHard || impactSpeed >= tuning.knockSpeed, age: 0 });
   }
+}
+
+function areBothRivals(first: Fighter, second: Fighter): boolean {
+  return !first.isPlayer && !second.isPlayer;
 }

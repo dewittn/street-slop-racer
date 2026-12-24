@@ -4,7 +4,7 @@ import { snapToRoad } from "../src/course/planner";
 import type { Anchor, RaceSetup } from "../src/course/types";
 import { CourseEditor, emptyDraft, type Tool } from "../src/ui/map/course-editor";
 import { CourseSession } from "../src/ui/map/course-session";
-import { toCourseLayout } from "../src/ui/map/saved-draft";
+import { toCourseLayout } from "../src/course/saved-draft";
 import { buildRoadNetwork } from "../src/world/road-network";
 import { AREA, crossroads } from "./flat-world";
 import { SettingsStore } from "../src/settings/settings-store";

@@ -2,6 +2,7 @@ import text from "../../config/text/map.json";
 import type { Area, Point } from "../geo/projection";
 import { fill } from "../ui/dom";
 import { readHorn, USUAL_HORN } from "./horns";
+import { readFields, readFlag, readList, readNumber, readPositive, readText } from "./read-fields";
 import { readTimeOfDay, USUAL_TIME } from "./time-of-day";
 import type { RaceRules, RaceSetup, SpeedClass, TrafficLevel } from "./types";
 
@@ -40,8 +41,6 @@ export const SPEED_CLASSES: readonly SpeedClass[] = ["street", "fast", "extreme"
 export const RACE_STYLES: readonly RaceStyle[] = SPEED_CLASSES.flatMap((speed) => TRAFFIC_LEVELS.map((traffic) => ({ speed, traffic })));
 
 const TIMES_FIELDS: Record<RaceRules, TimesField> = { route: "bestTimes", open: "openTimes", direct: "directTimes" };
-
-type Fields = Record<string, unknown>;
 
 export type Companions = { makeRoom: () => boolean; forget: (courseId: string) => void };
 
@@ -156,7 +155,7 @@ function readCourses(value: unknown): SavedCourse[] {
   return readList(courses, "courses", readCourse);
 }
 
-function readCourse(value: unknown, path: string): SavedCourse {
+export function readCourse(value: unknown, path: string): SavedCourse {
   const fields = readFields(value, path);
   const isCircuit = readFlag(fields.isCircuit, `${path}.isCircuit`);
   const isOpen = fields.isOpen !== undefined && readFlag(fields.isOpen, `${path}.isOpen`);
@@ -185,7 +184,7 @@ function readCourse(value: unknown, path: string): SavedCourse {
   };
 }
 
-function readArea(value: unknown, path: string): Area {
+export function readArea(value: unknown, path: string): Area {
   const { lat, lon, size } = readFields(value, path);
   return {
     lat: readNumber(lat, `${path}.lat`),
@@ -226,35 +225,4 @@ function readBestTimes(value: unknown, path: string): BestTimes {
     if (fields[key] !== undefined) times[key] = readPositive(fields[key], `${path}.${key}`);
   }
   return times;
-}
-
-function readFields(value: unknown, path: string): Fields {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error(`${path} is not an object`);
-  return value as Fields;
-}
-
-function readList<T>(value: unknown, path: string, read: (item: unknown, path: string) => T): T[] {
-  if (!Array.isArray(value)) throw new Error(`${path} is not a list`);
-  return value.map((item, i) => read(item, `${path}[${i}]`));
-}
-
-function readText(value: unknown, path: string): string {
-  if (typeof value !== "string" || value.trim() === "") throw new Error(`${path} is missing`);
-  return value;
-}
-
-function readFlag(value: unknown, path: string): boolean {
-  if (typeof value !== "boolean") throw new Error(`${path} is not true or false`);
-  return value;
-}
-
-function readNumber(value: unknown, path: string): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${path} is not a number`);
-  return value;
-}
-
-function readPositive(value: unknown, path: string): number {
-  const number = readNumber(value, path);
-  if (number <= 0) throw new Error(`${path} is not above zero`);
-  return number;
 }

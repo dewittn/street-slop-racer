@@ -35,11 +35,11 @@ function northbound(z: number, signal: Signal | undefined, x = 0, blast = 1) {
 
 function sidesTaken(xAt: (seconds: number) => number, blastAt: (seconds: number) => number = () => 1): Map<number, Set<number>> {
   const sides = new Map<number, Set<number>>();
-  const traffic = new Traffic(highway, "heavy", NO_CLOSURES, northbound(200, "siren").car);
+  const traffic = new Traffic(highway, "heavy", NO_CLOSURES, [northbound(200, "siren").car]);
   for (let step = 0; step * STEP * SPEED < 350; step++) {
     const seconds = step * STEP;
     const { car, call } = northbound(200 - seconds * SPEED, "siren", xAt(seconds), blastAt(seconds));
-    traffic.update(STEP, seconds, car, [], call);
+    traffic.update(STEP, seconds, [car], [], call && [call]);
     for (const { id, reaction } of traffic.cars) {
       const side = reaction?.mood === "way" ? Math.sign(Math.round(reaction.lean * 10)) : 0;
       if (side !== 0) sides.set(id, (sides.get(id) ?? new Set()).add(side));
@@ -49,11 +49,11 @@ function sidesTaken(xAt: (seconds: number) => number, blastAt: (seconds: number)
 }
 
 function driveNorth(city: City, signal: Signal | undefined, each: (cars: readonly TrafficDriver[], z: number) => void): Traffic {
-  const traffic = new Traffic(city, "heavy", NO_CLOSURES, northbound(200, signal).car);
+  const traffic = new Traffic(city, "heavy", NO_CLOSURES, [northbound(200, signal).car]);
   for (let step = 0; step * STEP * SPEED < 350; step++) {
     const z = 200 - step * STEP * SPEED;
     const { car, call } = northbound(z, signal);
-    traffic.update(STEP, step * STEP, car, [], call);
+    traffic.update(STEP, step * STEP, [car], [], call && [call]);
     if (step * STEP > 3) each(traffic.cars, z);
   }
   return traffic;
@@ -141,7 +141,7 @@ describe("drivers who hear it", () => {
     const traffic = driveNorth(highway, "classic", () => undefined);
     expect(traffic.cars.some(({ reaction }) => reaction)).toBe(true);
     const { car } = northbound(-150, undefined);
-    for (let step = 0; step * STEP < 9; step++) traffic.update(STEP, 14 + step * STEP, car, []);
+    for (let step = 0; step * STEP < 9; step++) traffic.update(STEP, 14 + step * STEP, [car], []);
     expect(traffic.cars.filter(({ reaction }) => reaction)).toEqual([]);
   });
 

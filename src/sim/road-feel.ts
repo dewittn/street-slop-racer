@@ -1,0 +1,29 @@
+import type { City } from "../world/city";
+import type { RoadHold } from "./road-hold";
+import type { VehicleState } from "./types";
+
+const EVERY_STEPS = 6;
+const SEARCH_M = 16;
+const KERB_M = 3;
+const USUAL_HALF_WIDTH_M = 5;
+
+export class RoadFeel {
+  isOnRoad = true;
+  halfWidth = USUAL_HALF_WIDTH_M;
+  heading?: number;
+  readonly #hold?: RoadHold;
+  #steps: number;
+
+  constructor(hold?: RoadHold, firstStep = 0) {
+    this.#hold = hold;
+    this.#steps = firstStep;
+  }
+
+  feel(vehicle: VehicleState, { roads }: Pick<City, "roads">): void {
+    if (this.#steps++ % EVERY_STEPS !== 0) return;
+    const hits = roads.hitsNear(vehicle, SEARCH_M);
+    this.isOnRoad = hits.some(({ edge, distance }) => distance <= edge.halfWidth + KERB_M);
+    if (hits.length > 0) this.halfWidth = hits[0].edge.halfWidth;
+    this.heading = this.#hold?.headingFor(vehicle);
+  }
+}

@@ -15,7 +15,7 @@ export type Viewer = Point & { heading: number };
 type Span = { from: number; to: number };
 type Stretch = { edge: RoadEdge; span: Span };
 type Spot = { s: number; pace: number; room: number };
-type Moment = { viewer: Viewer; racers: readonly Point[]; time: number; isStart: boolean };
+type Moment = { viewers: readonly Viewer[]; racers: readonly Point[]; time: number; isStart: boolean };
 type Parts = { city: City; lanes: LaneMap; flow: TrafficFlow; queues: LaneQueues; random: Random };
 
 const SAMPLE_M = 20;
@@ -41,13 +41,14 @@ export class TrafficSupply {
   }
 
   refresh(moment: Moment): void {
-    const { viewer } = moment;
-    this.#forgetFarRoads(viewer);
+    const { viewers } = moment;
+    this.#forgetFarRoads(viewers);
     const { city, lanes, flow } = this.#parts;
     const fresh: Stretch[] = [];
-    for (const edge of city.roads.edgesNear(viewer, reach.aheadM)) {
+    const nearby = new Set(viewers.flatMap((viewer) => [...city.roads.edgesNear(viewer, reach.aheadM)]));
+    for (const edge of nearby) {
       if (!lanes.isOpen(edge) || lanes.leadsNowhere(edge)) continue;
-      const span = spanWithin(edge, viewer, 0);
+      const span = spanWithin(edge, viewers, 0);
       if (span) this.#extend(edge, span, fresh);
     }
     const wanted = this.#carsWanted();
@@ -65,9 +66,9 @@ export class TrafficSupply {
     return wanted;
   }
 
-  #forgetFarRoads(viewer: Viewer): void {
+  #forgetFarRoads(viewers: readonly Viewer[]): void {
     for (const [edge, span] of this.#filled) {
-      const kept = spanWithin(edge, viewer, reach.keepM);
+      const kept = spanWithin(edge, viewers, reach.keepM);
       const from = kept ? Math.max(span.from, kept.from) : 0;
       const to = kept ? Math.min(span.to, kept.to) : 0;
       if (from >= to) this.#filled.delete(edge);
@@ -122,7 +123,7 @@ export class TrafficSupply {
   #feedLane(lane: Lane, s: number, moment: Moment): void {
     const { flow } = this.#parts;
     const at = lane.line.at(s);
-    if (isInPlainSight(at, moment.viewer)) return;
+    if (moment.viewers.some((viewer) => isInPlainSight(at, viewer))) return;
     const pace = flow.paceAt(lane, at, moment.time);
     const wanted = this.#nextGaps.get(lane) ?? this.#spacingAt(lane, pace);
     this.#nextGaps.set(lane, wanted);
@@ -139,11 +140,11 @@ export class TrafficSupply {
     });
   }
 
-  #place(lane: Lane, spot: Spot, { viewer, racers, isStart }: Moment): boolean {
+  #place(lane: Lane, spot: Spot, { viewers, racers, isStart }: Moment): boolean {
     const { lanes, flow, random } = this.#parts;
     const { s, pace } = spot;
     const at = lane.line.at(s);
-    if (this.cars.length >= flow.maxCars || (isStart && gapTo(at, viewer) < startClearanceM)) return false;
+    if (this.cars.length >= flow.maxCars || (isStart && viewers.some((viewer) => gapTo(at, viewer) < startClearanceM))) return false;
     if (racers.some((racer) => gapTo(at, racer) < racerClearanceM)) return false;
     const behind = lane.cars.find((car) => car.s < s);
     if (behind && s - behind.s < PLACE_M) return false;
@@ -174,7 +175,11 @@ export class TrafficSupply {
   }
 }
 
-export function isWithinReach(point: Point, viewer: Viewer, extraM: number): boolean {
+export function isWithinReach(point: Point, viewers: readonly Viewer[], extraM: number): boolean {
+  return viewers.some((viewer) => isReachedBy(viewer, point, extraM));
+}
+
+function isReachedBy(viewer: Viewer, point: Point, extraM: number): boolean {
   const gap = gapTo(point, viewer);
   if (gap <= reach.aroundM + extraM) return true;
   if (gap > reach.aheadM + extraM) return false;
@@ -204,12 +209,12 @@ function gapTo(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
-function spanWithin({ line }: RoadEdge, viewer: Viewer, extraM: number): Span | undefined {
+function spanWithin({ line }: RoadEdge, viewers: readonly Viewer[], extraM: number): Span | undefined {
   const count = Math.max(1, Math.ceil(line.length / SAMPLE_M));
   let span: Span | undefined;
   for (let i = 0; i <= count; i++) {
     const s = i === count ? line.length : (line.length * i) / count;
-    if (!isWithinReach(line.at(s), viewer, extraM)) continue;
+    if (!isWithinReach(line.at(s), viewers, extraM)) continue;
     span = { from: span?.from ?? s, to: s };
   }
   return span && span.from === span.to ? undefined : span;

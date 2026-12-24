@@ -8,6 +8,7 @@ import type { CarSpec } from "./cars";
 import type { Route } from "../course/types";
 import type { Place } from "./open-course";
 import type { CourseProgress } from "./progress";
+import { RoadFeel } from "./road-feel";
 import type { RoadHold } from "./road-hold";
 import { Slipstream } from "./slipstream";
 import type { Obstacle } from "./traffic";
@@ -28,9 +29,6 @@ type DriverOptions = {
   roadHold?: RoadHold;
 };
 
-const FOOTING_EVERY_STEPS = 6;
-const ROAD_SEARCH_M = 16;
-const KERB_M = 3;
 const SAME_SPOT_M = 45;
 const RESCUE_STEP_M = 14;
 const { longDrift } = rules;
@@ -55,17 +53,13 @@ export class Driver implements Racer {
   stuckFor = 0;
   sinceCrash = Infinity;
   sinceRespawn = Infinity;
-  roadHalfWidth: number;
   readonly #slipstream = new Slipstream();
   #wreckLeft = 0;
   #rescuedAt = -Infinity;
   #rescues = 0;
   #restedAt = { x: Infinity, z: Infinity };
   #driftSeconds = 0;
-  #isOnRoad = true;
-  readonly #roadHold?: RoadHold;
-  #roadHeading?: number;
-  #steps: number;
+  readonly #road: RoadFeel;
 
   constructor(options: DriverOptions, city: City) {
     this.id = options.id;
@@ -77,14 +71,16 @@ export class Driver implements Racer {
     this.autopilot = options.autopilot;
     this.car = new Vehicle(options.spec, options.place, city.ground);
     this.route = options.route;
-    this.#roadHold = options.roadHold;
+    this.#road = new RoadFeel(options.roadHold, options.id);
     this.progress = options.trackProgress(this.car.state);
-    this.#steps = options.id;
-    this.roadHalfWidth = 5;
   }
 
   get vehicle(): VehicleState {
     return this.car.state;
+  }
+
+  get roadHalfWidth(): number {
+    return this.#road.halfWidth;
   }
 
   get travelled(): number {
@@ -120,8 +116,8 @@ export class Driver implements Racer {
   }
 
   drive(input: DriveInput, city: City, dt: number, events: RaceEvent[]): void {
-    if (this.#steps++ % FOOTING_EVERY_STEPS === 0) this.#feelRoad(city);
-    const { landedAfter } = this.car.step(input, { ground: city.ground, isOnRoad: this.#isOnRoad, roadHeading: this.#roadHeading }, dt);
+    this.#road.feel(this.vehicle, city);
+    const { landedAfter } = this.car.step(input, { ground: city.ground, isOnRoad: this.#road.isOnRoad, roadHeading: this.#road.heading }, dt);
     if (landedAfter > rules.minAirSeconds) {
       this.car.addBoost(landedAfter * rules.boostPerAirSecond);
       events.push({ type: "landing", racerId: this.id, airTime: landedAfter, isPlayer: this.isPlayer });
@@ -193,13 +189,6 @@ export class Driver implements Racer {
   #tickClocks(dt: number): void {
     this.sinceCrash += dt;
     this.sinceRespawn += dt;
-  }
-
-  #feelRoad(city: City): void {
-    const hits = city.roads.hitsNear(this.vehicle, ROAD_SEARCH_M);
-    this.#isOnRoad = hits.some(({ edge, distance }) => distance <= edge.halfWidth + KERB_M);
-    if (hits.length > 0) this.roadHalfWidth = hits[0].edge.halfWidth;
-    this.#roadHeading = this.#roadHold?.headingFor(this.vehicle);
   }
 
   #scoreDrift(dt: number, events: RaceEvent[]): void {

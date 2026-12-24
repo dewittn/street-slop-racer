@@ -31,7 +31,7 @@ beforeAll(async () => {
 
 function drive(traffic: Traffic, seconds: number, each: (time: number) => void = () => undefined, viewer = VIEWER): void {
   for (let step = 0; step * STEP < seconds; step++) {
-    traffic.update(STEP, step * STEP, viewer, []);
+    traffic.update(STEP, step * STEP, [viewer], []);
     each(step * STEP);
   }
 }
@@ -52,6 +52,17 @@ function overlapping(cars: readonly TrafficDriver[]): number {
   return pairs;
 }
 
+describe("traffic for two people far apart", () => {
+  test("fills the streets around both of them", () => {
+    const viewers = [VIEWER, { x: -420, z: -380, heading: 0 }];
+    const traffic = new Traffic(hill, "heavy", NO_CLOSURES, viewers);
+    for (let step = 0; step < 5 / STEP; step++) traffic.update(STEP, step * STEP, viewers, []);
+    for (const viewer of viewers) {
+      expect(traffic.cars.filter(({ x, z }) => Math.hypot(x - viewer.x, z - viewer.z) < CLOSE_M).length).toBeGreaterThan(3);
+    }
+  });
+});
+
 describe("how many cars a road holds", () => {
   const SIZES = ["residential", "tertiary", "secondary", "primary"] as const;
 
@@ -64,7 +75,7 @@ describe("how many cars a road holds", () => {
 
   test("no level goes over its limit, and none is empty", () => {
     for (const level of ["none", "light", "heavy"] as TrafficLevel[]) {
-      const { cars } = new Traffic(highway, level, NO_CLOSURES, VIEWER);
+      const { cars } = new Traffic(highway, level, NO_CLOSURES, [VIEWER]);
       expect(cars.length).toBeLessThanOrEqual(settings.levels[level].maxCars);
       expect(cars.length > 0).toBe(level !== "none");
     }
@@ -75,7 +86,7 @@ describe("rush hour on a highway", () => {
   const viewer = { x: 0, z: 200, heading: 0 };
 
   test("is slow and dense, with some lanes faster than others", () => {
-    const traffic = new Traffic(highway, "heavy", NO_CLOSURES, viewer);
+    const traffic = new Traffic(highway, "heavy", NO_CLOSURES, [viewer]);
     drive(traffic, 20, undefined, viewer);
     const { cars } = traffic;
     const speeds = cars.map(({ speed }) => speed).sort((a, b) => a - b);
@@ -86,7 +97,7 @@ describe("rush hour on a highway", () => {
   });
 
   test("flows freely in light traffic", () => {
-    const traffic = new Traffic(highway, "light", NO_CLOSURES, viewer);
+    const traffic = new Traffic(highway, "light", NO_CLOSURES, [viewer]);
     drive(traffic, 20, undefined, viewer);
     const { cars } = traffic;
     expect(cars.length).toBeLessThan(120);
@@ -94,7 +105,7 @@ describe("rush hour on a highway", () => {
   });
 
   test("leaves a way through for a car", () => {
-    const traffic = new Traffic(highway, "heavy", NO_CLOSURES, viewer);
+    const traffic = new Traffic(highway, "heavy", NO_CLOSURES, [viewer]);
     const { halfWidth } = highway.network.edges[0];
     let [open, sections] = [0, 0];
     const look = () => {
@@ -144,7 +155,7 @@ test("cars under a bridge stay on their street, and cars on it stay on the deck"
   );
   const locator = new RoadLocator(city);
   const viewer = { x: 60, z: 0, heading: -Math.PI / 2 };
-  const traffic = new Traffic(city, "heavy", NO_CLOSURES, viewer);
+  const traffic = new Traffic(city, "heavy", NO_CLOSURES, [viewer]);
   const under = new Set<number>();
   const above = new Set<number>();
   let farthestOff = 0;
@@ -173,7 +184,7 @@ test("a one-way road too narrow for its lanes keeps the inner one free", () => {
 
 describe("rush hour in the streets", () => {
   test("queues are already waiting at red lights when you arrive", () => {
-    const { cars } = new Traffic(hill, "heavy", NO_CLOSURES, VIEWER);
+    const { cars } = new Traffic(hill, "heavy", NO_CLOSURES, [VIEWER]);
     const waiting = cars.filter((car) => car.speed < 1 && hill.signals.junctions.has(car.leg.lane.endNode));
     const queues = new Map<number, number>();
     for (const { leg } of waiting) queues.set(leg.lane.id, (queues.get(leg.lane.id) ?? 0) + 1);
@@ -181,7 +192,7 @@ describe("rush hour in the streets", () => {
   });
 
   test("main streets hold more cars than side streets", () => {
-    const { cars } = new Traffic(hill, "heavy", NO_CLOSURES, VIEWER);
+    const { cars } = new Traffic(hill, "heavy", NO_CLOSURES, [VIEWER]);
     const lengthOf = (kinds: readonly string[]) =>
       hill.network.edges
         .filter(({ kind, line }) => kinds.includes(kind) && Math.hypot(line.at(line.length / 2).x - VIEWER.x, line.at(line.length / 2).z - VIEWER.z) < 260)
@@ -191,7 +202,7 @@ describe("rush hour in the streets", () => {
   });
 
   test("cars never overlap, never appear in view, and nobody waits for ever", () => {
-    const traffic = new Traffic(hill, "heavy", NO_CLOSURES, VIEWER);
+    const traffic = new Traffic(hill, "heavy", NO_CLOSURES, [VIEWER]);
     let known = new Set(traffic.cars.map(({ id }) => id));
     let [appeared, overlaps, samples] = [0, 0, 0];
     drive(traffic, 90, (time) => {
@@ -208,7 +219,7 @@ describe("rush hour in the streets", () => {
 
   test("comes out the same every time", () => {
     const places = () => {
-      const traffic = new Traffic(hill, "heavy", NO_CLOSURES, VIEWER);
+      const traffic = new Traffic(hill, "heavy", NO_CLOSURES, [VIEWER]);
       drive(traffic, 6);
       return traffic.cars.map(({ id, x, z }) => [id, x, z]);
     };
@@ -220,7 +231,7 @@ describe("a crossing without signals", () => {
   test("lets everybody through", () => {
     const city = flatCity(crossroads().elements as ReturnType<typeof way>[], []);
     const viewer = { x: 0, z: 120, heading: 0 };
-    const traffic = new Traffic(city, "heavy", NO_CLOSURES, viewer);
+    const traffic = new Traffic(city, "heavy", NO_CLOSURES, [viewer]);
     const crossed = new Set<number>();
     const startedSouth = new Set(traffic.cars.filter(({ z }) => z > 20).map(({ id }) => id));
     drive(traffic, 60, () => {

@@ -2,13 +2,14 @@ import { planRoute, snapToRoad } from "../src/course/planner";
 import { planRivalRoutes } from "../src/course/rival-routes";
 import type { Anchor, CourseDraft, RaceSetup, Route } from "../src/course/types";
 import { Race } from "../src/sim/race";
+import type { Entrant } from "../src/sim/starting-grid";
 import type { TrafficCar } from "../src/sim/types";
 import type { City } from "../src/world/city";
 
 export const FRAME = 1 / 60;
 const LEVEL_PITCH = 0.03;
 
-export type HillCourse = { city: City; route: Route; makeRace: (setup?: Partial<RaceSetup>) => Race };
+export type HillCourse = { city: City; route: Route; makeRace: (setup?: Partial<RaceSetup>, guests?: readonly Entrant[]) => Race };
 
 export function loneSedan(race: Race, clearM = 14): TrafficCar {
   const others = [...race.traffic, ...race.racers.map(({ vehicle }) => vehicle)];
@@ -25,10 +26,10 @@ export function hillCourse(city: City, isOpen: boolean): HillCourse {
   };
   const { route, problem } = planRoute(city.network, draft);
   if (!route) throw new Error(problem);
-  const makeRace = (changes: Partial<RaceSetup> = {}): Race => {
+  const makeRace = (changes: Partial<RaceSetup> = {}, guests: readonly Entrant[] = []): Race => {
     const setup: RaceSetup = { traffic: "none", rivals: 0, carId: "comet", speed: "street", ...changes };
     const rivalRoutes = isOpen ? planRivalRoutes(city.network, draft, setup.rivals) : [];
-    return new Race({ city, route, rivalRoutes, setup, closedEdges: draft.closedEdges, playerName: "You" });
+    return new Race({ city, route, rivalRoutes, setup, closedEdges: draft.closedEdges, playerName: "You", guests });
   };
   return { city, route, makeRace };
 }

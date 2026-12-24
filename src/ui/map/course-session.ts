@@ -16,7 +16,7 @@ import { fill } from "../dom";
 import { CourseEditor, emptyDraft } from "./course-editor";
 import { countOf, unusedName } from "./format";
 import type { SignMessage } from "./guide-panel";
-import { hasSameLayout, restoreDraft, toCourseLayout } from "./saved-draft";
+import { hasSameLayout, restoreDraft, toCourseLayout } from "../../course/saved-draft";
 import { defaultCourseName, streetName } from "./street-names";
 
 type SessionOptions = {

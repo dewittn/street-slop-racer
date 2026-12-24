@@ -131,6 +131,9 @@ on the outside of the kerb, so the road ahead stays clear. Streets that cross ta
 - Every change to Three.js's shader text goes through `src/render/shader-text.ts`. If an update of Three.js drops the text we look for,
   it throws an error that names it, so rain or lamps can't go missing unnoticed. `tests/render/material-shaders.test.ts` compiles
   the materials against the installed Three.js, so `bun test` finds that before a race does. Numbers go into shader text with `float`.
+- Shader functions that several unrelated parts need (`screenNoise`, `isSound`) are in `src/render/shader-functions.ts`.
+- Signs, name tags, number plates and patterns are painted with `paintedTexture` (`src/render/painted-texture.ts`). It throws when the
+  browser gives no canvas. `onceFontLoads` paints lettering again when its font is there, and reports a font that doesn't load.
 - The sun's shadow lookup in the materials is our own (`src/render/race/stage/sun-shadow.ts`). It replaces part of Three.js's shader text and
   gives the same picture, but finds the place in the shadow map per corner of a triangle instead of per pixel. When an
   update of Three.js breaks it, compare the new text with ours before changing the pattern.

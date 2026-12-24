@@ -5,6 +5,7 @@ import type { Point } from "../../../geo/projection";
 import { bitOf, hasPanel, type PanelName } from "../car-shape/panels";
 import type { WheelSpec } from "../car-shape/body-spec";
 import { clamp } from "../easing";
+import { WHEELS, wheelPlace } from "./wheels";
 
 export type Outline = { halfWidth: number; front: number; rear: number };
 export type Blow = { at: Point; push: Point; severity: number; isWreck: boolean };
@@ -12,7 +13,6 @@ export type Losses = { panels: PanelName[]; wheels: number[] };
 type Places = ReadonlyMap<PanelName, { center: { x: number; z: number } }>;
 
 const { damage: tuning } = look;
-const WHEELS = [0, 1, 2, 3];
 
 export class CarDamage {
   readonly dent = new THREE.Vector4(0, 0, 0, 0);
@@ -44,8 +44,9 @@ export class CarDamage {
     for (const panel of panels) this.gone |= bitOf(panel);
     for (const wheel of wheels) {
       this.wheelsGone |= 1 << wheel;
-      this.sagPitch += wheel < 2 ? -tuning.sag : tuning.sag;
-      this.sagLean += wheel % 2 === 0 ? tuning.sag : -tuning.sag;
+      const { side, isFront } = WHEELS[wheel];
+      this.sagPitch += isFront ? -tuning.sag : tuning.sag;
+      this.sagLean += side * tuning.sag;
     }
   }
 
@@ -65,14 +66,11 @@ export function lossesFor(blow: Blow, damage: CarDamage, places: Places, wheel: 
     .filter(([name]) => !hasPanel(damage.gone, name))
     .sort(([, a], [, b]) => gapTo(blow.at, a.center) - gapTo(blow.at, b.center))
     .flatMap(([name], i) => (i < sure || random() < chance ? [name] : []));
-  const wheels = WHEELS.filter((index) => damage.hasWheel(index))
+  const wheels = [...WHEELS.keys()]
+    .filter((index) => damage.hasWheel(index))
     .sort((a, b) => gapTo(blow.at, wheelPlace(wheel, a)) - gapTo(blow.at, wheelPlace(wheel, b)))
     .filter((_, i) => blow.severity >= wheelFrom && random() < (wheelChances[i] ?? 0));
   return { panels, wheels };
-}
-
-export function wheelPlace({ trackX, frontZ, rearZ }: WheelSpec, index: number): Point {
-  return { x: index % 2 === 0 ? trackX : -trackX, z: index < 2 ? frontZ : rearZ };
 }
 
 export function onOutline({ at, push }: Pick<Blow, "at" | "push">, { halfWidth, front, rear }: Outline): Point {

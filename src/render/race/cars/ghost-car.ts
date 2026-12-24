@@ -10,12 +10,12 @@ import { buildCarModel } from "../car-shape/car-geometry";
 import { buildWheelGeometry } from "../car-shape/wheel-geometry";
 import { blend, clamp } from "../easing";
 import { VEIL } from "../veil";
-import { CarRig, type CarSample } from "./car-rig";
+import { CarRig, createCarSample } from "./car-rig";
+import { WHEELS } from "./wheels";
 
 type Range = { hiddenWithin: number; fullBeyond: number };
 
 const { look } = settings;
-const WHEELS = [0, 1, 2, 3];
 const HIDDEN_BELOW = 0.01;
 const FASTEST = 200;
 
@@ -55,9 +55,7 @@ export class GhostCar {
   readonly #material: THREE.ShaderMaterial;
   readonly #body: THREE.Mesh;
   readonly #wheels: THREE.Mesh[];
-  readonly #sample: CarSample = {
-    x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, speed: 0, vy: 0, steer: 0, isGrounded: true, isBraking: false, size: 1, isTumbling: false,
-  };
+  readonly #sample = createCarSample();
   #presence = 0;
 
   constructor(carId: string) {

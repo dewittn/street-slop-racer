@@ -14,16 +14,16 @@ import { beaconAt } from "./beacon";
 import { CarBatch, type CarMaterials } from "./car-batch";
 import { CarLights, findLampPlaces, type LampPlaces } from "./car-lights";
 import { createCarMaterial, createCarShadowMaterial } from "./car-material";
-import { CarRig, type CarPose, type CarSample } from "./car-rig";
+import { CarRig, createCarSample, type CarPose, type CarSample } from "./car-rig";
 import { FarTraffic } from "./far-traffic";
 import { Sight } from "./sight";
 import { clamp } from "../easing";
 import { ContactShadows } from "./contact-shadows";
 import type { LooseParts } from "./loose-parts";
 import { createPlateGlyphs } from "./plate-glyphs";
+import { WHEELS } from "./wheels";
 import { WreckYard } from "./wreck-yard";
 
-const WHEELS_PER_CAR = 4;
 const HAZARD_RATE = 5;
 const SMALLEST_SHARE = 0.02;
 const { traffic: limits } = look.cars;
@@ -50,9 +50,7 @@ export class CarFleet {
   #mostRigs = SPARE_RIGS;
   readonly #far: FarTraffic;
   readonly #sight = new Sight();
-  readonly #sample: CarSample = {
-    x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, speed: 0, vy: 0, steer: 0, isGrounded: true, isBraking: false, size: 1, isTumbling: false,
-  };
+  readonly #sample = createCarSample();
   readonly #matrix = new THREE.Matrix4();
 
   constructor(race: RaceView, city: Pick<City, "ground" | "walls">, raceLook: RaceLook, lights: CityLights) {
@@ -177,7 +175,7 @@ export class CarFleet {
     }
     const { style } = spec.wheel;
     if (!this.#wheels.has(style)) {
-      const batch = new CarBatch(buildWheelGeometry(style), this.#materials, this.#capacity * WHEELS_PER_CAR);
+      const batch = new CarBatch(buildWheelGeometry(style), this.#materials, this.#capacity * WHEELS.length);
       this.#wheels.set(style, batch);
       this.group.add(batch.mesh);
     }
@@ -282,7 +280,7 @@ export class CarFleet {
   #drawWheels(rig: CarRig): void {
     const batch = this.#wheels.get(rig.spec.wheel.style);
     if (!batch) return;
-    for (let i = 0; i < WHEELS_PER_CAR; i++) {
+    for (let i = 0; i < WHEELS.length; i++) {
       if (rig.damage.hasWheel(i)) batch.add(rig.placeWheel(i, this.#matrix));
     }
   }

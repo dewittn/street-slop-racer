@@ -5,6 +5,7 @@ import type { BodySpec } from "../car-shape/body-spec";
 import { blend, clamp } from "../easing";
 import { BodyMotion, type MotionSample } from "./body-motion";
 import { CarDamage, type Outline } from "./car-damage";
+import { WHEELS, wheelPlace } from "./wheels";
 
 export type CarPose = { readonly body: THREE.Matrix4; readonly chassis: THREE.Matrix4; brake: number };
 export type CarSample = MotionSample & { x: number; y: number; z: number; steer: number; isBraking: boolean; size: number; isTumbling: boolean };
@@ -70,12 +71,12 @@ export class CarRig {
   }
 
   placeWheel(index: number, out: THREE.Matrix4): THREE.Matrix4 {
-    const { radius, width, trackX, frontZ, rearZ } = this.spec.wheel;
-    const side = index % 2 === 0 ? 1 : -1;
-    const isFront = index < 2;
+    const { radius, width } = this.spec.wheel;
+    const { side, isFront } = WHEELS[index];
+    const { x, z } = wheelPlace(this.spec.wheel, index);
     const outwards = side === 1 ? 0 : Math.PI;
     this.#turn.setFromEuler(this.#euler.set(-this.spin * side, outwards - (isFront ? this.steer : 0), 0));
-    this.#lift.set(side * trackX, radius, isFront ? frontZ : rearZ);
+    this.#lift.set(x, radius, z);
     return out.compose(this.#lift, this.#turn, this.#size.set(width, radius, radius)).premultiply(this.chassis);
   }
 
@@ -97,6 +98,12 @@ export class CarRig {
     const { trackX, rearZ } = this.spec.wheel;
     return out.set(side * trackX, 0, rearZ).applyMatrix4(this.chassis);
   }
+}
+
+export function createCarSample(): CarSample {
+  return {
+    x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, speed: 0, vy: 0, steer: 0, isGrounded: true, isBraking: false, size: 1, isTumbling: false,
+  };
 }
 
 export function carSeed(id: number): number {

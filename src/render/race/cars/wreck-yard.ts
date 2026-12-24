@@ -7,9 +7,10 @@ import type { City } from "../../../world/city";
 import type { CarPart } from "../car-shape/car-geometry";
 import type { PanelName } from "../car-shape/panels";
 import { CarBatch, type CarMaterials } from "./car-batch";
-import { lossesFor, wheelPlace, type Blow } from "./car-damage";
+import { lossesFor, type Blow } from "./car-damage";
 import type { CarRig } from "./car-rig";
 import { LooseParts, type Origin } from "./loose-parts";
+import { wheelPlace } from "./wheels";
 
 type Shelf = Map<PanelName, CarPart & { batch: CarBatch }>;
 

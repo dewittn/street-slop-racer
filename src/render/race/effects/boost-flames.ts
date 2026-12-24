@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import { SEE_THROUGH_ORDER } from "../../draw-order";
+import { InstanceBatch } from "../instance-batch";
 
 const VERTEX = `
 attribute float strength;
@@ -35,17 +36,13 @@ void main() {
   gl_FragColor = vec4( color * shape * vStrength * 1.9, 1.0 );
 }`;
 
-export class BoostFlames {
-  readonly mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  readonly #strengths: THREE.InstancedBufferAttribute;
+export class BoostFlames extends InstanceBatch<THREE.ShaderMaterial> {
+  readonly #strengths = this.valuesFor("strength", 1);
   readonly #matrix = new THREE.Matrix4();
   readonly #offset = new THREE.Matrix4();
 
   constructor(capacity: number) {
     const { core, body, edge } = look.boostFlames;
-    const geometry = crossedPlanes();
-    this.#strengths = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute("strength", this.#strengths);
     const material = new THREE.ShaderMaterial({
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
@@ -61,15 +58,12 @@ export class BoostFlames {
       blending: THREE.AdditiveBlending,
       toneMapped: false,
     });
-    this.mesh = new THREE.InstancedMesh(geometry, material, capacity);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.frustumCulled = false;
+    super(crossedPlanes(), material, capacity);
     this.mesh.renderOrder = SEE_THROUGH_ORDER.boostFlames;
-    this.mesh.count = 0;
   }
 
-  begin(dt: number): void {
-    this.mesh.count = 0;
+  begin(dt = 0): void {
+    super.begin();
     this.mesh.material.uniforms.time.value += dt;
   }
 
@@ -77,21 +71,13 @@ export class BoostFlames {
     const { length, width } = look.boostFlames;
     this.#offset.makeScale(width, width, length * (0.45 + strength * 0.55)).setPosition(x, y, z);
     this.#matrix.multiplyMatrices(body, this.#offset);
-    this.mesh.setMatrixAt(this.mesh.count, this.#matrix);
-    this.#strengths.setX(this.mesh.count, strength);
-    this.mesh.count += 1;
-  }
-
-  commit(): void {
-    this.mesh.visible = this.mesh.count > 0;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.#strengths.needsUpdate = true;
+    const slot = this.place(this.#matrix);
+    if (slot !== undefined) this.#strengths.setX(slot, strength);
   }
 
   dispose(): void {
-    this.mesh.geometry.dispose();
+    super.dispose();
     this.mesh.material.dispose();
-    this.mesh.dispose();
   }
 }
 

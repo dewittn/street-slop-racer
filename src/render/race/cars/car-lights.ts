@@ -5,10 +5,10 @@ import { SEE_THROUGH_ORDER } from "../../draw-order";
 import { createGlowMaterial, createGlowQuad, setGlow } from "../../lights/glow-sprite";
 import type { LightsLook } from "../../mood";
 import { hasPattern, type Pattern } from "../car-shape/surfaces";
+import { InstanceBatch } from "../instance-batch";
 import type { BeaconPower } from "./beacon";
 import { BeamPools } from "./beam-pools";
 import type { CarPose } from "./car-rig";
-import { uploadFirst } from "./upload";
 
 export type LampPlaces = { head: THREE.Vector3; tail: THREE.Vector3; beacon?: THREE.Vector3 };
 type Shine = { head: number; tail: number };
@@ -23,7 +23,7 @@ const LAMP_HEIGHT_M = 0.4;
 export class CarLights {
   readonly group = new THREE.Group();
   readonly #look: LightsLook["cars"];
-  readonly #glows: THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  readonly #glows: InstanceBatch;
   readonly #pools: BeamPools;
   readonly #matrix = new THREE.Matrix4();
   readonly #local = new THREE.Matrix4();
@@ -39,17 +39,15 @@ export class CarLights {
     this.#tailColour = new THREE.Color(lights.tailColor);
     const material = createGlowMaterial(lights.glow, { isOneSided: true });
     setGlow(material, lights.glow);
-    this.#glows = new THREE.InstancedMesh(createGlowQuad(), material, capacity * LAMPS_PER_CAR + BEACON_GLOWS);
-    this.#glows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.#glows.setColorAt(0, this.#headColour);
-    this.#glows.frustumCulled = false;
-    this.#glows.renderOrder = SEE_THROUGH_ORDER.glows;
+    this.#glows = new InstanceBatch(createGlowQuad(), material, capacity * LAMPS_PER_CAR + BEACON_GLOWS);
+    this.#glows.mesh.setColorAt(0, this.#headColour);
+    this.#glows.mesh.renderOrder = SEE_THROUGH_ORDER.glows;
     this.#pools = new BeamPools(capacity, lights);
-    this.group.add(this.#pools.mesh, this.#glows);
+    this.group.add(this.#pools.mesh, this.#glows.mesh);
   }
 
   begin(): void {
-    this.#glows.count = 0;
+    this.#glows.begin();
     this.#pools.begin();
   }
 
@@ -75,23 +73,21 @@ export class CarLights {
   }
 
   commit(): void {
-    for (const attribute of [this.#glows.instanceMatrix, this.#glows.instanceColor]) uploadFirst(attribute, this.#glows.count);
+    this.#glows.commit();
     this.#pools.commit();
   }
 
   dispose(): void {
-    this.#glows.geometry.dispose();
-    this.#glows.material.dispose();
     this.#glows.dispose();
+    this.#glows.mesh.material.dispose();
     this.#pools.dispose();
   }
 
   #shine(body: THREE.Matrix4, { x, y, z }: THREE.Vector3, side: number, colour: THREE.Color, power: number, facesAhead: boolean): void {
     if (power <= 0) return;
     this.#local.makeRotationY(facesAhead ? Math.PI : 0).setPosition(side * x, y, z + (facesAhead ? -NOSE_GAP_M : NOSE_GAP_M));
-    const index = this.#glows.count++;
-    this.#glows.setMatrixAt(index, this.#matrix.multiplyMatrices(body, this.#local));
-    this.#glows.setColorAt(index, this.#colour.copy(colour).multiplyScalar(power));
+    const slot = this.#glows.place(this.#matrix.multiplyMatrices(body, this.#local));
+    if (slot !== undefined) this.#glows.mesh.setColorAt(slot, this.#colour.copy(colour).multiplyScalar(power));
   }
 }
 

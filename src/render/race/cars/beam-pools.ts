@@ -2,8 +2,8 @@ import * as THREE from "three";
 import settings from "../../../../config/city-lights.json";
 import { SEE_THROUGH_ORDER } from "../../draw-order";
 import type { LightsLook } from "../../mood";
+import { InstanceBatch } from "../instance-batch";
 import type { LampPlaces } from "./car-lights";
-import { uploadFirst } from "./upload";
 
 const { aheadM, behindM, halfWidthM, liftM } = settings.beamPool;
 
@@ -43,16 +43,12 @@ void main() {
   gl_FragColor = vec4( light, 1.0 );
 }`;
 
-export class BeamPools {
-  readonly mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  readonly #strengths: THREE.InstancedBufferAttribute;
+export class BeamPools extends InstanceBatch {
+  readonly #strengths = this.valuesFor("strength", 2);
   readonly #matrix = new THREE.Matrix4();
   readonly #local = new THREE.Matrix4();
 
   constructor(capacity: number, look: LightsLook["cars"]) {
-    const geometry = poolGeometry();
-    this.#strengths = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2).setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute("strength", this.#strengths);
     const material = new THREE.ShaderMaterial({
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
@@ -73,32 +69,19 @@ export class BeamPools {
       polygonOffsetFactor: -4,
       polygonOffsetUnits: -4,
     });
-    this.mesh = new THREE.InstancedMesh(geometry, material, capacity);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.frustumCulled = false;
+    super(poolGeometry(), material, capacity);
     this.mesh.renderOrder = SEE_THROUGH_ORDER.beamPools;
-    this.mesh.count = 0;
-  }
-
-  begin(): void {
-    this.mesh.count = 0;
   }
 
   add(chassis: THREE.Matrix4, { head, tail }: LampPlaces, headShare: number, tailShare: number): void {
-    const index = this.mesh.count++;
     this.#local.makeTranslation(0, liftM, (head.z + tail.z) / 2);
-    this.mesh.setMatrixAt(index, this.#matrix.multiplyMatrices(chassis, this.#local));
-    this.#strengths.setXY(index, headShare, tailShare);
-  }
-
-  commit(): void {
-    for (const attribute of [this.mesh.instanceMatrix, this.#strengths]) uploadFirst(attribute, this.mesh.count);
+    const slot = this.place(this.#matrix.multiplyMatrices(chassis, this.#local));
+    if (slot !== undefined) this.#strengths.setXY(slot, headShare, tailShare);
   }
 
   dispose(): void {
-    this.mesh.geometry.dispose();
+    super.dispose();
     this.mesh.material.dispose();
-    this.mesh.dispose();
   }
 }
 

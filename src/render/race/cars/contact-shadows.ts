@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import { SEE_THROUGH_ORDER } from "../../draw-order";
-import { uploadFirst } from "./upload";
+import { InstanceBatch } from "../instance-batch";
 
 const VERTEX = `
 varying vec2 vUv;
@@ -32,14 +32,10 @@ void main() {
   #endif
 }`;
 
-export class ContactShadows {
-  readonly mesh: THREE.InstancedMesh;
-  readonly #strengths: THREE.InstancedBufferAttribute;
+export class ContactShadows extends InstanceBatch {
+  readonly #strengths = this.valuesFor("strength", 1);
 
   constructor(capacity: number) {
-    const geometry = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-    this.#strengths = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute("strength", this.#strengths);
     const material = new THREE.ShaderMaterial({
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
@@ -51,30 +47,17 @@ export class ContactShadows {
       polygonOffsetFactor: -3,
       polygonOffsetUnits: -3,
     });
-    this.mesh = new THREE.InstancedMesh(geometry, material, capacity);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.frustumCulled = false;
+    super(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), material, capacity);
     this.mesh.renderOrder = SEE_THROUGH_ORDER.contactShadows;
-    this.mesh.count = 0;
-  }
-
-  begin(): void {
-    this.mesh.count = 0;
   }
 
   add(matrix: THREE.Matrix4, strength: number): void {
-    this.mesh.setMatrixAt(this.mesh.count, matrix);
-    this.#strengths.setX(this.mesh.count, strength);
-    this.mesh.count += 1;
-  }
-
-  commit(): void {
-    for (const attribute of [this.mesh.instanceMatrix, this.#strengths]) uploadFirst(attribute, this.mesh.count);
+    const slot = this.place(matrix);
+    if (slot !== undefined) this.#strengths.setX(slot, strength);
   }
 
   dispose(): void {
-    this.mesh.geometry.dispose();
-    (this.mesh.material as THREE.Material).dispose();
-    this.mesh.dispose();
+    super.dispose();
+    this.mesh.material.dispose();
   }
 }

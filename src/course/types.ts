@@ -6,6 +6,7 @@ import type { HornId } from "./horns";
 import type { TimeOfDay } from "./time-of-day";
 
 export type Anchor = Point & { edgeId: number; s: number };
+export type Heading = 1 | -1;
 
 export type CourseDraft = {
   isCircuit: boolean;
@@ -14,6 +15,7 @@ export type CourseDraft = {
   usesStops: boolean;
   laps: number;
   start?: Anchor;
+  startHeading?: Heading;
   finish?: Anchor;
   stops: Anchor[];
   closedEdges: Set<number>;
@@ -30,6 +32,7 @@ export type Route = {
   isOpen: boolean;
   isRush?: boolean;
   isFree?: boolean;
+  isDerby?: boolean;
   laps: number;
   startS: number;
   lapLength: number;
@@ -49,6 +52,8 @@ export type RaceSetup = { traffic: TrafficLevel; speed: SpeedClass; rivals: numb
 
 export type RushLeg = LegShape & { seconds: number };
 export type RushPlan = { seed: number; legs: RushLeg[] };
+
+export type RunChoice = { area: Area; network: RoadNetwork; setup: RaceSetup; closedEdges: ReadonlySet<number>; start?: Anchor; startHeading?: Heading };
 
 export type RaceRequest = {
   area: Area;

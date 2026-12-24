@@ -15,6 +15,7 @@
   "coastBraking": 2.2,
   "highSpeed": { "from": 28, "growth": 0.62 },
   "steerResponse": 18,
+  "straighten": { "minSpeed": 5, "response": 2.4, "mostAngle": 0.6, "gripShare": 0.25, "steerFade": 0.4, "aheadM": 4, "aheadSeconds": 0.2 },
   "yawResponse": 14,
   "gripRecovery": 10,
   "speedKeptInSlide": 0.8,

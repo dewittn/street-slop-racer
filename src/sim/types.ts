@@ -102,7 +102,7 @@ export type TakedownEvent = {
   isOfPlayer: boolean;
 };
 
-export type StyleMove = "drift" | "nearMiss" | "air" | "bigAir" | "slingshot" | "takedown";
+export type StyleMove = "drift" | "nearMiss" | "air" | "bigAir" | "slingshot" | "takedown" | "ram";
 export type StyleView = {
   readonly score: number;
   readonly bestChain: number;
@@ -125,6 +125,7 @@ export type RaceEvent =
   | { type: "scrape"; racerId: number; at: Point & { y: number }; isPlayer: boolean }
   | { type: "landing"; racerId: number; airTime: number; isPlayer: boolean }
   | { type: "near-miss"; count: number }
+  | { type: "ram"; count: number }
   | { type: "horn"; racerId: number }
   | { type: "honk-back"; carId: number; at: Point & { y: number } }
   | { type: "style-move"; move: StyleMove; points: number; multiplier: number }

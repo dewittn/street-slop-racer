@@ -154,6 +154,19 @@
     display: block;
   }
 
+  .start-line {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--space-s);
+  }
+
+  .start-line__where {
+    margin: 0;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
   .course-shape {
     display: grid;
     gap: var(--space-m);

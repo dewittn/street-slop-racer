@@ -64,6 +64,17 @@ describe("a free drive with a start marker", () => {
     expect(gates[0].dirX).toBeCloseTo(1);
   });
 
+  test("faces the way you pick, even against a one-way street", () => {
+    const start = snapToRoad(small, { x: -250, z: 0 }) as Anchor;
+    const facing = ([1, -1] as const).map((startHeading) => planFreeDrive(small, { start, startHeading, closedEdges: new Set() }).route!);
+    expect(facing.map(({ gates }) => Math.round(gates[0].dirX)).toSorted((a, b) => a - b)).toEqual([-1, 1]);
+    for (const { line, startS } of facing) expect(line.at(startS)).toMatchObject({ x: expect.closeTo(-250), z: expect.closeTo(0) });
+    const oneway = way(1, { highway: "primary", name: "One Way", oneway: "yes" }, [{ x: 300, z: 0, node: 1 }, { x: -300, z: 0, node: 2 }]);
+    const network = buildRoadNetwork({ elements: [oneway] }, AREA);
+    const against = { start: snapToRoad(network, { x: 0, z: 0 }), startHeading: -1 as const, closedEdges: new Set<number>() };
+    expect(planFreeDrive(network, against).route!.gates[0].dirX).toBeCloseTo(1);
+  });
+
   test("a marker on a closed street is reported", () => {
     const start = snapToRoad(small, { x: -250, z: 0 }) as Anchor;
     expect(planFreeDrive(small, { start, closedEdges: new Set([start.edgeId]) })).toEqual({ problem: "no-path" });

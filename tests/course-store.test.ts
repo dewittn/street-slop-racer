@@ -97,6 +97,13 @@ describe("saving", () => {
   });
 });
 
+test("the direction of the start is kept, and one that isn't a number is refused", () => {
+  const id = store.save({ ...HYDE_TO_LOMBARD, startFacing: -1.5 }).id;
+  expect(new CourseStore(storage).list().find((course) => course.id === id)?.startFacing).toBe(-1.5);
+  storage.setItem(KEY, storedCourse({ startFacing: "north" }));
+  expect(() => store.list()).toThrow(CourseStoreError);
+});
+
 test("a course saved before there were speeds races at street speed", () => {
   storage.setItem(KEY, storedCourse({ setup: { traffic: "heavy", rivals: 1, carId: "comet" }, bestTimes: { heavy: 71 } }));
   const [course] = store.list();

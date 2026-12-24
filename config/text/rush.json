@@ -4,8 +4,6 @@
     "pitch": "No course needed. Read the street signs and race the clock from corner to corner.",
     "start": "Play Street Rush",
     "best": "Best here: {points} points, {corners}",
-    "setup": "{car}, {speed} speed, {traffic}. Change",
-    "change": "Change car, speed and traffic",
     "corners": { "one": "1 corner", "other": "{count} corners" }
   },
   "problems": {
@@ -34,7 +32,6 @@
     "cleared": "You reached every corner",
     "points": "{points} points",
     "best": "Best {points}",
-    "newBest": "New best",
     "corners": "Corners",
     "distance": "Distance",
     "time": "Time",

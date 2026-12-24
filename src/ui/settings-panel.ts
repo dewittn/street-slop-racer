@@ -1,12 +1,21 @@
 import controls from "../../config/controls.json";
 import text from "../../config/text/settings.json";
 import unitNames from "../../config/text/units.json";
-import type { SettingsStore } from "../settings/settings-store";
+import type { Settings, SettingsStore } from "../settings/settings-store";
 import type { Units } from "../settings/units";
 import { el, fill } from "./dom";
 
 const { min, max, step } = controls.sensitivity;
 const UNITS: readonly Units[] = ["mi", "km"];
+
+type SwitchName = { [Name in keyof Settings]: Settings[Name] extends boolean ? Name : never }[keyof Settings];
+type Switch = { name: SwitchName; label: string; on: string; off: string; hint: string };
+
+const SWITCHES: readonly Switch[] = [
+  { name: "wallCrashes", label: text.wallCrashes, on: text.wrecks, off: text.bounces, hint: text.wallCrashesHint },
+  { name: "carBounces", label: text.carBounces, on: text.bouncesBack, off: text.ploughsThrough, hint: text.carBouncesHint },
+  { name: "ghost", label: text.ghost, on: text.ghostOn, off: text.ghostOff, hint: text.ghostHint },
+];
 
 export class SettingsPanel {
   readonly element: HTMLElement;
@@ -15,8 +24,7 @@ export class SettingsPanel {
   readonly #less: HTMLButtonElement;
   readonly #more: HTMLButtonElement;
   readonly #units: Map<Units, HTMLButtonElement>;
-  readonly #wallCrashes: Map<boolean, HTMLButtonElement>;
-  readonly #ghost: Map<boolean, HTMLButtonElement>;
+  readonly #switches: { name: SwitchName; isOn: boolean; button: HTMLButtonElement }[] = [];
   readonly #stopListening: () => void;
 
   constructor(settings: SettingsStore) {
@@ -25,19 +33,22 @@ export class SettingsPanel {
     this.#less = settingButton("−", nudge(-1), text.less);
     this.#more = settingButton("+", nudge(1), text.more);
     this.#units = new Map(UNITS.map((units) => [units, settingButton(unitNames[units].label, () => settings.change({ units }))]));
-    const wallCrash = (wallCrashes: boolean, label: string) =>
-      [wallCrashes, settingButton(label, () => settings.change({ wallCrashes }))] as const;
-    this.#wallCrashes = new Map([wallCrash(true, text.wrecks), wallCrash(false, text.bounces)]);
-    const ghostChoice = (ghost: boolean, label: string) => [ghost, settingButton(label, () => settings.change({ ghost }))] as const;
-    this.#ghost = new Map([ghostChoice(true, text.ghostOn), ghostChoice(false, text.ghostOff)]);
     this.element = el("section", { class: "settings", attributes: { "aria-label": text.title } }, [
       group(text.steering, [el("div", { class: "stepper" }, [this.#less, this.#value, this.#more])], text.steeringHint),
       group(text.units, [el("div", { class: "settings__units" }, [...this.#units.values()])]),
-      group(text.wallCrashes, [el("div", { class: "settings__units" }, [...this.#wallCrashes.values()])], text.wallCrashesHint),
-      group(text.ghost, [el("div", { class: "settings__units" }, [...this.#ghost.values()])], text.ghostHint),
+      ...SWITCHES.map((choice) => this.#switchGroup(choice)),
     ]);
     this.#stopListening = settings.onChange(() => this.#show());
     this.#show();
+  }
+
+  #switchGroup({ name, label, on, off, hint }: Switch): HTMLElement {
+    const choices = [{ isOn: true, label: on }, { isOn: false, label: off }].map(({ isOn, label: choice }) => {
+      const button = settingButton(choice, () => this.#settings.change({ [name]: isOn }));
+      this.#switches.push({ name, isOn, button });
+      return button;
+    });
+    return group(label, [el("div", { class: "settings__units" }, choices)], hint);
   }
 
   dispose(): void {
@@ -45,13 +56,12 @@ export class SettingsPanel {
   }
 
   #show(): void {
-    const { steering, units, wallCrashes, ghost } = this.#settings;
+    const { steering, units } = this.#settings;
     this.#value.textContent = fill(text.percent, { value: Math.round(steering * 100) });
     this.#less.setAttribute("aria-disabled", String(steering <= min));
     this.#more.setAttribute("aria-disabled", String(steering >= max));
     for (const [name, button] of this.#units) button.setAttribute("aria-pressed", String(name === units));
-    for (const [wrecks, button] of this.#wallCrashes) button.setAttribute("aria-pressed", String(wrecks === wallCrashes));
-    for (const [isOn, button] of this.#ghost) button.setAttribute("aria-pressed", String(isOn === ghost));
+    for (const { name, isOn, button } of this.#switches) button.setAttribute("aria-pressed", String(isOn === this.#settings[name]));
   }
 }
 

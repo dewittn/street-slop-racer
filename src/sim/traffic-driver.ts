@@ -4,7 +4,7 @@ import type { City } from "../world/city";
 import type { Ground } from "../world/ground";
 import type { Obstacle } from "./traffic";
 import type { Lane, Leg } from "./traffic-lanes";
-import type { Reaction } from "./traffic-manners";
+import type { Reaction, Side } from "./traffic-manners";
 import { Tumble } from "./tumble";
 import type { TrafficCar, TrafficKind } from "./types";
 
@@ -58,6 +58,7 @@ export class TrafficDriver implements TrafficCar {
   heardAt = -Infinity;
   isHeeding = false;
   reaction?: Reaction;
+  aside?: Side;
   #acceleration = 0;
   #turnRate = 0;
   #slope = 0;

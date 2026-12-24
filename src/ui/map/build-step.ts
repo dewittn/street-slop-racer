@@ -6,8 +6,9 @@ import { ChoiceGroup } from "./choice-group";
 import type { CourseEditor, CourseShape, MarkerRef, Tool } from "./course-editor";
 import { markerIcon, markerName } from "./course-markers";
 import type { Step } from "./guide-panel";
-import { RushCard, type RushHandlers } from "./rush-card";
+import { RunCards, type RunHandlers } from "./run-cards";
 import { signIcon } from "./sign-shapes";
+import { StartLine } from "./start-line";
 import { streetName } from "./street-names";
 
 export type BuildHandlers = {
@@ -20,8 +21,9 @@ export type BuildHandlers = {
   onReopen: (edgeId: number) => void;
   onNext: () => void;
   onDrive: () => void;
+  onTurnStart: () => void;
 } & AreaCoursesHandlers &
-  RushHandlers;
+  RunHandlers;
 
 const SHAPES: readonly CourseShape[] = ["sprint", "open", "circuit", "free"];
 const TOOLS: readonly Tool[] = ["start", "checkpoint", "finish", "erase"];
@@ -33,7 +35,7 @@ export function lapsChoice(name: string, onLaps: (laps: number) => void): Choice
 }
 
 export class BuildStep implements Step {
-  readonly rush: RushCard;
+  readonly runs: RunCards;
   readonly courses: AreaCourses;
   readonly body: HTMLElement;
   readonly footer: HTMLElement;
@@ -44,6 +46,7 @@ export class BuildStep implements Step {
   readonly #tools: ChoiceGroup<Tool>;
   readonly #toolHint = el("p", { class: "hint tool-hint" });
   readonly #doublesBack = el("p", { class: "doubles-back", attributes: { role: "status" } });
+  readonly #start: StartLine;
   readonly #itinerary = el("ol", { class: "itinerary" });
   readonly #stopsOff = el("p", { class: "hint", text: text.build.checkpointsOff, attributes: { role: "status" } });
   readonly #itinerarySection: HTMLElement;
@@ -66,7 +69,8 @@ export class BuildStep implements Step {
     this.#undo = button(text.build.undo, handlers.onUndo);
     this.#clear = button(text.build.clear, handlers.onClear);
     this.#itinerarySection = el("section", {}, [el("h2", { class: "field-label", text: text.build.itinerary }), this.#stopsOff, this.#itinerary]);
-    this.rush = new RushCard(handlers);
+    this.runs = new RunCards(handlers);
+    this.#start = new StartLine(handlers.onTurnStart);
     this.courses = new AreaCourses(handlers);
     this.body = el("div", { class: "step" }, [
       this.courses.element,
@@ -75,8 +79,9 @@ export class BuildStep implements Step {
         this.#laps.element,
       ]),
       el("section", {}, [this.#tools.element, this.#toolHint, this.#doublesBack]),
+      this.#start.element,
       this.#itinerarySection,
-      this.rush.element,
+      this.runs.element,
     ]);
     this.#next = button(text.build.next, handlers.onNext, "button--primary");
     this.#drive = button(text.setup.drive, handlers.onDrive, "button--primary");
@@ -99,7 +104,8 @@ export class BuildStep implements Step {
     this.#undo.disabled = !canUndo;
     this.#clear.disabled = isEmpty;
     this.#itinerarySection.hidden = markers.length + draft.closedEdges.size === 0;
-    this.rush.element.hidden = isFree || !isEmpty;
+    this.runs.element.hidden = isFree || !isEmpty;
+    this.#start.show(editor.start, editor.network);
     this.#next.textContent = isFree ? text.build.nextFree : text.build.next;
     this.#next.classList.toggle("button--primary", !isFree);
     this.#drive.hidden = !isFree;

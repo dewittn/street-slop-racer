@@ -9,7 +9,7 @@
     "mostMultiplier": 10,
     "minAirSeconds": 0.45,
     "bigAirSeconds": 1.1,
-    "points": { "nearMiss": 150, "slingshot": 300, "takedown": 1000, "airPerSecond": 400 },
+    "points": { "nearMiss": 150, "slingshot": 300, "takedown": 1000, "ram": 200, "airPerSecond": 400 },
     "boostPerExtraMove": 0.05,
     "mostBoost": 0.3
   },

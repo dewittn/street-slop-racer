@@ -23,6 +23,7 @@ import {
   type SourceName,
 } from "./map-layers";
 import settings from "../../../config/map.json";
+import { StartCar, type StartView } from "./start-car";
 import { StreetBlade } from "./street-blade";
 
 export type StreetMapHandlers = MarkerHandlers & {
@@ -30,7 +31,9 @@ export type StreetMapHandlers = MarkerHandlers & {
   onHover: (point: Point | undefined) => void;
   onFrameMoved: () => void;
   onProblem: (message: string) => void;
+  onTurnStart: () => void;
 };
+export type CourseView = { markers: PlacedMarker[]; closedEdges: Set<number>; route?: Route; start?: StartView };
 
 type Ground = { area: Area; network: RoadNetwork; projection: Projection; shapes: MapShapes };
 
@@ -55,6 +58,7 @@ export class StreetMap {
   readonly #handlers: StreetMapHandlers;
   readonly #colors: MapColors;
   readonly #markers: CourseMarkers;
+  readonly #startCar: StartCar;
   readonly #blade = new StreetBlade();
   readonly #data = new Map<SourceName, GeoJSON.FeatureCollection>(SOURCES.map((name) => [name, EMPTY]));
   #ground?: Ground;
@@ -81,6 +85,7 @@ export class StreetMap {
     this.#map.keyboard.disableRotation();
     this.#map.addControl(new NavigationControl({ showCompass: false }), "top-right");
     this.#markers = new CourseMarkers(this.#map, handlers);
+    this.#startCar = new StartCar(this.#map, handlers.onTurnStart);
     this.frame = new AreaFrame(this.#map, startArea.size, settings);
     container.append(this.frame.element, this.#blade.element);
     this.#listen();
@@ -125,12 +130,13 @@ export class StreetMap {
     this.#map.fitBounds([west, south, east, north], { padding: settings.courseFitPaddingPx, maxDuration: settings.longestFlightMs });
   }
 
-  drawCourse(markers: PlacedMarker[], closedEdges: Set<number>, route: Route | undefined): void {
+  drawCourse({ markers, closedEdges, route, start }: CourseView): void {
     if (!this.#ground) return;
     const { shapes, network, projection } = this.#ground;
     this.#setData("closures", shapes.closures(network, closedEdges));
     this.#setData("route", shapes.route(route));
     this.#markers.draw(markers, network, projection);
+    this.#startCar.draw(start, network, projection);
   }
 
   highlight(edge: RoadEdge, at: Point, label: string, isClosure: boolean): void {

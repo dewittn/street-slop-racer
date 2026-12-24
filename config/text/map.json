@@ -97,6 +97,11 @@
     "freeStartHint": "Pick where you want to begin. Leave it out and you begin on a main street.",
     "openCheckpointHint": "Pick a street everyone has to pass, in order. On the dashed line, it lands between the markers around it.",
     "signs": { "start": "GO", "finish": "END" },
+    "startsOn": "Starts on {street}, heading {compass}.",
+    "turnAround": "Turn around",
+    "turnAroundHint": "You can also click the car on the map.",
+    "carLabel": "Your car on {street}, heading {compass}. Press Enter to turn it around.",
+    "compass": ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
     "undo": "Undo",
     "clear": "Clear course",
     "itinerary": "On this course",
@@ -199,6 +204,10 @@
     "unknown": "That course is no longer saved.",
     "invalid": "The course can't be saved ({detail}).",
     "blocked": "The browser refused to store it ({detail})."
+  },
+  "runs": {
+    "setup": "{car}, {speed} speed, {traffic}. Change",
+    "change": "Change car, speed and traffic"
   },
   "attribution": "Streets from OpenStreetMap",
   "mapLabel": "Map"

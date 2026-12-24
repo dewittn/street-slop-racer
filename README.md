@@ -36,6 +36,9 @@ There are four course types:
 - **Free drive:** no finish, clock or rivals. Drive around the area for as long as you like, with any car, speed, traffic and time of
   day. It needs no markers: you begin on a main street near the middle, or wherever you put a start marker.
 
+The little car on the map shows where you start and which way it faces. Click it, or press **Turn around**, to start the other way
+along the street. This works for every course type. In a marked race the route then leaves in that direction, even if it's longer.
+
 Miss a checkpoint or leave the route and an orange arrow points the way back. Press R to jump back on course.
 
 The street you're on is at the top of the screen. The streets you're about to cross have their names
@@ -96,6 +99,16 @@ A race against the clock that needs no course. Pick an area, then press **Play S
 start, put down a start marker and press **Street Rush** under **Race**. Closed streets stay closed. The car, speed and traffic
 come from **Race**, and there are no rivals. Each area keeps a best score for every speed and traffic level.
 
+## Demolition Derby
+
+Ram as many cars as you can in 90 seconds. Press **Play the derby** in **Build**, or **Demolition Derby** under **Race** to begin at
+your start marker.
+
+- Every new car you hit counts once and fills a quarter of your boost meter. Hitting the same car again doesn't count.
+- Hits build a style chain like drifts and near misses do. In a derby, a wreck banks the chain instead of losing it.
+- The car, speed and traffic come from **Race**. Heavy traffic means more to hit, and without traffic the derby uses heavy anyway.
+- Each area keeps the most cars you've hit for every speed and traffic level. You can watch the replay afterwards.
+
 ## The map
 
 Lost? Press Tab, or up on the D-pad, to stop and look at a map of the whole area. It opens around your car, with north at the top, and
@@ -147,6 +160,9 @@ In a replay:
 | Photo | F | X |
 | Leave | Esc | B |
 
+Let go of the steering and the car straightens out along the street. Steer and it does what you tell it. It only lines up with
+the street, so it keeps its place on the road, and it leaves you alone while you turn a corner, drift or drive off the road.
+
 To drift, turn in and pull the e-brake above about 15 mph (25 km/h). A tap loosens the tail and a hold swings it out. Steer
 the other way to catch it. Drifts, near misses, jumps, takedowns and chains fill the boost meter.
 
@@ -160,10 +176,11 @@ Wrecked cars come apart: wheels, doors, hoods and bumpers fly off, and the car i
 Traffic you hit loses parts too, and stays damaged.
 
 Hitting other cars doesn't wreck you. You plough through and lose some speed, while the other car is thrown and can take more
-traffic with it.
+traffic with it. To lose no speed at all, set **Hitting another car** to **Drive straight through** in the settings. Rivals can still
+shove you.
 
-The steering gets sharper as you go faster. Steering sensitivity, miles or kilometers, whether walls wreck cars and whether the ghost shows are under **Settings**, in the pause menu and in the
-Race step.
+The steering gets sharper as you go faster. Steering sensitivity, miles or kilometers, whether walls wreck cars, whether other cars knock you back and
+whether the ghost shows are under **Settings**, in the pause menu and in the Race step.
 
 ### Horns and the police car
 
@@ -171,7 +188,8 @@ Pick a horn under the cars in the Race step. The classic and musical horns make 
 honk back. The train horn reaches further, and some drivers panic: they swerve, brake hard or bolt, and often hit each other.
 
 **Patrol** is a police car. Its siren is on from the start, and nearly everyone ahead clears a way for you: they pull to both sides
-of the lanes in front of you, and cross traffic waits at the corner. Press the horn button to switch the siren off and on.
+of the lanes in front of you, and cross traffic waits at the corner. Each driver picks a side once and stays there, so you can weave without them cutting back
+in front of you. Press the horn button to switch the siren off and on. When it comes back on, they pick again.
 
 ## Racing hard
 
@@ -200,10 +218,11 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | File | What it controls |
 |---|---|
 | `config/cars.json` | Cars, rivals, their stats and which rivals are pushy |
-| `config/physics.json` | Gravity, grip, drifting, boost, jumps and wrecks |
+| `config/physics.json` | Gravity, grip, how the car straightens out, drifting, boost, jumps and wrecks |
 | `config/race.json` | Speeds, laps and rivals |
 | `config/areas.json` | When two squares are the same area, and how areas get their names |
 | `config/rush.json` | Street Rush: how far apart corners are, the clock, points and bonuses |
+| `config/derby.json` | Demolition Derby: the clock, boost per car and the traffic it uses when there is none |
 | `config/times-of-day.json` | Sun, sky, haze and strength of the lights at sunset and at night |
 | `config/city-lights.json` | Lamp colours, how many windows are lit in each kind of building, headlights and wet streets |
 | `config/rivals.json` | How rivals drive and find gaps in traffic, and how far their routes spread out in open races |

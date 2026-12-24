@@ -28,9 +28,24 @@ beforeAll(async () => {
   highway = flatCity([way(1, freeway, [a, b]), way(2, freeway, [c, d]), ...bends], []);
 });
 
-function northbound(z: number, signal: Signal | undefined) {
-  const car = { x: 0, y: 0, z, heading: 0, vx: 0, vz: -SPEED, yawRate: 0 };
-  return { car, call: signal && { from: car, rules: new Horn(signal).rules, blast: 1 } };
+function northbound(z: number, signal: Signal | undefined, x = 0, blast = 1) {
+  const car = { x, y: 0, z, heading: 0, vx: 0, vz: -SPEED, yawRate: 0 };
+  return { car, call: signal && { from: car, rules: new Horn(signal).rules, blast } };
+}
+
+function sidesTaken(xAt: (seconds: number) => number, blastAt: (seconds: number) => number = () => 1): Map<number, Set<number>> {
+  const sides = new Map<number, Set<number>>();
+  const traffic = new Traffic(highway, "heavy", NO_CLOSURES, northbound(200, "siren").car);
+  for (let step = 0; step * STEP * SPEED < 350; step++) {
+    const seconds = step * STEP;
+    const { car, call } = northbound(200 - seconds * SPEED, "siren", xAt(seconds), blastAt(seconds));
+    traffic.update(STEP, seconds, car, [], call);
+    for (const { id, reaction } of traffic.cars) {
+      const side = reaction?.mood === "way" ? Math.sign(Math.round(reaction.lean * 10)) : 0;
+      if (side !== 0) sides.set(id, (sides.get(id) ?? new Set()).add(side));
+    }
+  }
+  return sides;
 }
 
 function driveNorth(city: City, signal: Signal | undefined, each: (cars: readonly TrafficDriver[], z: number) => void): Traffic {
@@ -92,6 +107,19 @@ describe("drivers who hear it", () => {
     expect(carsInTheWay(highway, "siren")).toBeLessThan(carsInTheWay(highway, undefined) * 0.35);
   });
 
+  test("everyone picks a side once, however much the police car weaves", () => {
+    for (const period of [2, 7]) {
+      const sides = [...sidesTaken((seconds) => 4 * Math.sin((2 * Math.PI * seconds) / period)).values()];
+      expect(sides.length).toBeGreaterThan(30);
+      expect(sides.filter(({ size }) => size > 1)).toEqual([]);
+    }
+  });
+
+  test("switching the siren off and on lets them pick again", () => {
+    const sides = sidesTaken((seconds) => (seconds < 5 ? -4 : 4), (seconds) => (seconds < 5 ? 1 : 2));
+    expect([...sides.values()].some(({ size }) => size > 1)).toBe(true);
+  });
+
   test("everyone stays on the road and out of their neighbour's lane while they make way", () => {
     let closest = Infinity;
     let widest = -Infinity;
@@ -139,11 +167,13 @@ describe("in a race", () => {
     for (let i = 0; i < 1500; i++) events.push(...race.update(FRAME, { ...race.demoInput(FRAME), horn: isHeld && i % 200 > 150 }));
     return events;
   };
-  const accidents = (events: RaceEvent[]) => events.filter((event) => event.type === "traffic-hit" && event.racerId === undefined).length;
+  const isAccident = (event: RaceEvent) => event.type === "traffic-hit" && event.racerId === undefined;
 
   test("the train horn causes accidents and the classic one gets answers", () => {
-    const quiet = honkThrough({ horn: "train" }, false);
-    expect(accidents(honkThrough({ horn: "train" }))).toBeGreaterThan(accidents(quiet));
+    const drives = ["comet", "hauler"].flatMap((carId) => (["street", "fast", "extreme"] as const).map((speed) => ({ carId, speed, horn: "train" }) as const));
+    const quiet = drives.flatMap((setup) => honkThrough(setup, false));
+    const loud = drives.flatMap((setup) => honkThrough(setup));
+    expect(loud.filter(isAccident).length).toBeGreaterThan(quiet.filter(isAccident).length);
     expect(quiet.some(({ type }) => type === "honk-back")).toBe(false);
     expect(honkThrough({ horn: "classic" }).some(({ type }) => type === "honk-back")).toBe(true);
   });

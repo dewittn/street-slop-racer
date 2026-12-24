@@ -1,6 +1,7 @@
 import { planRoute } from "../../course/planner";
 import { racedDraft, rulesOf } from "../../course/race-rules";
-import type { Anchor, CourseDraft, RaceRules, RoutePlan } from "../../course/types";
+import { facingAlong, headingTowards, startPoseOf, type StartPose } from "../../course/start-pose";
+import type { Anchor, CourseDraft, Heading, RaceRules, RoutePlan } from "../../course/types";
 import type { RoadNetwork } from "../../world/road-network";
 import settings from "../../../config/map.json";
 
@@ -46,6 +47,11 @@ export class CourseEditor {
     return this.#plan;
   }
 
+  get start(): StartPose | undefined {
+    const { route } = this.#plan;
+    return route && startPoseOf(this.network, this.#draft, route);
+  }
+
   get shape(): CourseShape {
     if (this.#draft.isFree) return "free";
     if (this.#draft.isCircuit) return "circuit";
@@ -88,7 +94,7 @@ export class CourseEditor {
   }
 
   place(anchor: Anchor, onRouteWithin: number): void {
-    if (this.#tool === "start") this.#change({ start: anchor });
+    if (this.#tool === "start") this.#change({ start: anchor, startHeading: undefined });
     if (this.#tool === "finish") this.#change({ finish: anchor });
     if (this.#tool === "checkpoint") return this.#addStop(anchor, onRouteWithin);
     this.pickTool(this.#nextTool());
@@ -102,6 +108,7 @@ export class CourseEditor {
 
   remove(ref: MarkerRef): void {
     if (ref.kind === "checkpoint") this.#change({ stops: this.#draft.stops.toSpliced(ref.index, 1) });
+    else if (ref.kind === "start") this.#change({ start: undefined, startHeading: undefined });
     else this.#change({ [ref.kind]: undefined });
   }
 
@@ -111,7 +118,19 @@ export class CourseEditor {
 
   move(ref: MarkerRef, anchor: Anchor): void {
     if (ref.kind === "checkpoint") this.#apply({ stops: this.#draft.stops.with(ref.index, anchor) });
+    else if (ref.kind === "start") this.#apply({ start: anchor, startHeading: this.#headingKeptAt(anchor) });
     else this.#apply({ [ref.kind]: anchor });
+  }
+
+  turnStart(): void {
+    const pose = this.start;
+    if (!pose) return;
+    const start = this.#draft.start ?? { x: pose.x, z: pose.z, edgeId: pose.edgeId, s: this.network.edges[pose.edgeId].line.nearest(pose).s };
+    const wanted: Heading = pose.heading === 1 ? -1 : 1;
+    const usual = { ...this.#draft, start, startHeading: undefined };
+    const { route } = planRoute(this.network, racedDraft(usual));
+    const isUsual = route !== undefined && startPoseOf(this.network, usual, route).heading === wanted;
+    this.#change({ start, startHeading: isUsual ? undefined : wanted });
   }
 
   setShape(shape: CourseShape): void {
@@ -130,7 +149,7 @@ export class CourseEditor {
   }
 
   clear(): void {
-    this.#change({ start: undefined, finish: undefined, stops: [], closedEdges: new Set() });
+    this.#change({ start: undefined, startHeading: undefined, finish: undefined, stops: [], closedEdges: new Set() });
     this.pickTool(this.#nextTool());
   }
 
@@ -139,6 +158,13 @@ export class CourseEditor {
     if (!previous) return;
     this.#show(previous);
     if (this.#tool !== "erase") this.pickTool(this.#nextTool());
+  }
+
+  #headingKeptAt({ edgeId, s }: Anchor): Heading | undefined {
+    const { start, startHeading } = this.#draft;
+    if (!start || !startHeading) return undefined;
+    const { edges } = this.network;
+    return headingTowards(edges[edgeId].line.at(s), facingAlong(edges[start.edgeId].line.at(start.s), startHeading));
   }
 
   #nextTool(): Tool {

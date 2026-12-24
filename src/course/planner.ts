@@ -3,8 +3,8 @@ import { Polyline, distance } from "../geo/polyline";
 import type { Point } from "../geo/projection";
 import { nearestRoad, type RoadNetwork } from "../world/road-network";
 import { planFreeDrive } from "./free-drive";
-import { findPath, type Heading, type PathLimits, type Span } from "./path-search";
-import type { Anchor, CourseDraft, Gate, GateKind, Route, RoutePlan, RouteProblem, Turn } from "./types";
+import { findPath, type PathLimits, type Span } from "./path-search";
+import type { Anchor, CourseDraft, Gate, GateKind, Heading, Route, RoutePlan, RouteProblem, Turn } from "./types";
 
 export type Leg = { spans: Span[]; endsAt: number };
 export type LegStyle = { startHeading?: Heading; dislike?: (edgeId: number) => number; trunk?: Span[] };
@@ -70,7 +70,8 @@ function joinLegs(network: RoadNetwork, draft: CourseDraft, legs: Leg[]): Course
 }
 
 function shortestLoop(network: RoadNetwork, draft: CourseDraft): Leg[] | undefined {
-  const loops = ([1, -1] as const).flatMap((startHeading) => {
+  const headings: readonly Heading[] = draft.startHeading ? [draft.startHeading] : [1, -1];
+  const loops = headings.flatMap((startHeading) => {
     const legs = traceLegs(network, draft, { startHeading });
     return legs ? [legs] : [];
   });
@@ -92,7 +93,8 @@ export function traceLegs(network: RoadNetwork, draft: CourseDraft, style: LegSt
   let endsAt = 0;
   for (let i = 0; i < anchors.length - 1; i++) {
     const arriveHeading = i === anchors.length - 2 ? startHeading : undefined;
-    const limits = { closedEdges, leaveHeading, arriveHeading, dislike };
+    const mustLeave = i === 0 ? draft.startHeading : undefined;
+    const limits = { closedEdges, mustLeave, leaveHeading, arriveHeading, dislike };
     const spans = i === 0 && trunk ? extendTrunk(network, trunk, anchors[1], limits) : findPath(network, anchors[i], anchors[i + 1], limits);
     if (!spans) return undefined;
     endsAt += spans.reduce((total, { fromS, toS }) => total + Math.abs(toS - fromS), 0);
@@ -106,7 +108,7 @@ function extendTrunk(network: RoadNetwork, trunk: Span[], to: Anchor, limits: Pa
   const { edgeId, toS, heading } = trunk[trunk.length - 1];
   if (edgeId === to.edgeId && toS === to.s) return trunk;
   const from = { ...network.edges[edgeId].line.at(toS), edgeId, s: toS };
-  const rest = findPath(network, from, to, { ...limits, leaveHeading: heading });
+  const rest = findPath(network, from, to, { ...limits, mustLeave: undefined, leaveHeading: heading });
   return rest && [...trunk, ...rest.filter((span) => span.fromS !== span.toS)];
 }
 

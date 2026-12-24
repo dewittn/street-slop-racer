@@ -1,5 +1,6 @@
 import tuning from "../../config/rush.json";
 import type { RushPlan, SpeedClass } from "../course/types";
+import { RunClock } from "./run-clock";
 import type { CornerEvent, RaceEvent, RaceView } from "./types";
 
 export type RushScore = { points: number; corners: number; metres: number; seconds: number };
@@ -7,7 +8,7 @@ export type RushScore = { points: number; corners: number; metres: number; secon
 const { clock, points: pointRules, flatOut, multiplier: bonus } = tuning;
 
 export class RushRun {
-  secondsLeft: number;
+  readonly clock: RunClock;
   isOver = false;
   multiplier = 1;
   readonly #plan: RushPlan;
@@ -17,7 +18,11 @@ export class RushRun {
   constructor(plan: RushPlan, speed: SpeedClass) {
     this.#plan = plan;
     this.#flatOutSpeed = clock.cruise[speed] * flatOut.cruiseShare;
-    this.secondsLeft = clock.startSeconds + plan.legs[0].seconds;
+    this.clock = new RunClock({ seconds: clock.startSeconds + plan.legs[0].seconds, lowSeconds: clock.lowSeconds });
+  }
+
+  get secondsLeft(): number {
+    return this.clock.secondsLeft;
   }
 
   get score(): Readonly<RushScore> {
@@ -26,7 +31,6 @@ export class RushRun {
 
   follow(view: Pick<RaceView, "time" | "player">, events: readonly RaceEvent[]): RaceEvent[] {
     if (this.isOver) return [...events];
-    const before = Math.ceil(this.secondsLeft);
     this.#passTime(view);
     const news = events.flatMap((event) => {
       this.#raiseMultiplier(event);
@@ -36,16 +40,13 @@ export class RushRun {
     });
     this.isOver = this.secondsLeft <= 0 || this.#score.corners === this.#plan.legs.length;
     if (this.isOver) return [...news, { type: "time-up", isCleared: this.secondsLeft > 0 }];
-    const secondsLeft = Math.ceil(this.secondsLeft);
-    const isTicking = secondsLeft < before && secondsLeft <= clock.lowSeconds;
-    return isTicking ? [...news, { type: "clock-low", secondsLeft }] : news;
+    return [...news, ...this.clock.ticks()];
   }
 
   #passTime({ time, player }: Pick<RaceView, "time" | "player">): void {
-    const elapsed = time - this.#score.seconds;
+    const elapsed = this.clock.pass(time);
     this.#score.seconds = time;
     this.#score.metres += Math.hypot(player.vehicle.vx, player.vehicle.vz) * elapsed;
-    this.secondsLeft = Math.max(0, this.secondsLeft - elapsed);
   }
 
   #raiseMultiplier(event: RaceEvent): void {
@@ -68,7 +69,7 @@ export class RushRun {
     const seconds = (legs[number]?.seconds ?? 0) + (isFlatOut ? flatOut.seconds : 0);
     const earned = (metres * pointRules.perMetre + (isFlatOut ? flatOut.points : 0)) * multiplier;
     const points = Math.round(earned / pointRules.roundTo) * pointRules.roundTo;
-    this.secondsLeft += seconds;
+    this.clock.secondsLeft += seconds;
     this.#score.points += points;
     this.multiplier = 1;
     return { type: "corner", number, seconds, points, multiplier, isFlatOut };

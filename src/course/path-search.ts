@@ -1,9 +1,8 @@
 import { MinQueue } from "../geo/min-queue";
 import { distance } from "../geo/polyline";
 import type { RoadEdge, RoadNetwork } from "../world/road-network";
-import type { Anchor } from "./types";
+import type { Anchor, Heading } from "./types";
 
-export type Heading = 1 | -1;
 export type Span = { edgeId: number; fromS: number; toS: number; heading: Heading };
 
 const WRONG_WAY_FACTOR = 1.4;
@@ -15,6 +14,7 @@ type Step = { edgeId: number; heading: Heading; cost: number; previous?: Step };
 
 export type PathLimits = {
   closedEdges: ReadonlySet<number>;
+  mustLeave?: Heading;
   leaveHeading?: Heading;
   arriveHeading?: Heading;
   dislike?: (edgeId: number) => number;
@@ -26,14 +26,14 @@ export type PathLimits = {
 type ToGo = (nodeId: number) => number;
 
 export function findPath(network: RoadNetwork, from: Anchor, to: Anchor, limits: PathLimits): Span[] | undefined {
-  const { closedEdges, leaveHeading, isAimed = false } = limits;
+  const { closedEdges, mustLeave, leaveHeading, isAimed = false } = limits;
   const costFactor = costFactorFor(limits);
   const toGo: ToGo = isAimed ? (nodeId) => distance(network.nodes[nodeId], to) : () => 0;
   if (closedEdges.has(from.edgeId) || closedEdges.has(to.edgeId)) return undefined;
   const queue = new MinQueue<Step>();
   const settled = new Set<number>();
   let best = directStep(from, to, network, limits);
-  for (const heading of [1, -1] as const) {
+  for (const heading of mustLeave ? [mustLeave] : ([1, -1] as const)) {
     const edge = network.edges[from.edgeId];
     const remaining = heading === 1 ? edge.line.length - from.s : from.s;
     const cost = remaining * costFactor(edge, heading) + turnBackCost(heading, leaveHeading) + toGo(endOf(edge, heading));
@@ -55,6 +55,7 @@ export function findPath(network: RoadNetwork, from: Anchor, to: Anchor, limits:
 function directStep(from: Anchor, to: Anchor, network: RoadNetwork, limits: PathLimits): Step | undefined {
   if (from.edgeId !== to.edgeId || from.s === to.s) return undefined;
   const heading: Heading = to.s > from.s ? 1 : -1;
+  if (limits.mustLeave && limits.mustLeave !== heading) return undefined;
   const factor = costFactorFor(limits)(network.edges[from.edgeId], heading);
   const turnBacks = turnBackCost(heading, limits.leaveHeading) + turnBackCost(heading, limits.arriveHeading);
   return { edgeId: from.edgeId, heading, cost: Math.abs(to.s - from.s) * factor + turnBacks };

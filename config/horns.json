@@ -6,7 +6,7 @@
   },
   "siren": { "reachM": 70, "reachSeconds": 2.4, "holdSeconds": 2, "heeds": 0.96, "answers": 0, "panics": 0, "stopsCrossing": true },
   "corridor": { "halfWidthM": 14, "perMetre": 0.2, "crossingPerMetre": 0.5, "behindM": 6, "crossingHalfWidthM": 22 },
-  "makeWay": { "spacingM": 2.25, "besideM": 1.95, "edgeM": 1.1, "sidewaysSpeed": 3, "shuffleSpeed": 1.2, "pullOverPace": 4, "switchShare": 0.65, "reactionSeconds": { "from": 0.1, "to": 0.7 } },
+  "makeWay": { "spacingM": 2.25, "besideM": 1.95, "edgeM": 1.1, "sidewaysSpeed": 3, "shuffleSpeed": 1.2, "pullOverPace": 4, "reactionSeconds": { "from": 0.1, "to": 0.7 } },
   "panic": {
     "fastFrom": 7,
     "swerveShare": 0.6,

@@ -10,10 +10,12 @@ import { CAR_LENGTH_M, type Orders, type TrafficDriver } from "./traffic-driver"
 import { laneWidth, type Heading, type Lane, type LaneMap } from "./traffic-lanes";
 
 export type Call = { from: Obstacle; rules: SignalRules; blast: number };
+export type Side = "left" | "right";
 export type Reaction = { mood: "way" | "wait" | "swerve" | "bolt" | "freeze"; lean: number; from: number; until: number };
 
 type Place = { ahead: number; side: number; alike: number };
 type Room = { left: number; right: number };
+type Pick = { street: string; way: Point; blast: number };
 
 const SAME_WAY_COSINE = 0.5;
 const SAME_LEVEL_M = 4;
@@ -33,6 +35,7 @@ export class TrafficManners {
   readonly #locator: RoadLocator;
   readonly #random = createRandom(SEED);
   #gapAt = 0.5;
+  #picked?: Pick;
 
   constructor(city: City, lanes: LaneMap) {
     this.#city = city;
@@ -43,7 +46,7 @@ export class TrafficManners {
   hear(cars: readonly TrafficDriver[], call: Call, time: number): void {
     const { from, rules } = call;
     const reach = rules.reachM + Math.hypot(from.vx, from.vz) * rules.reachSeconds;
-    this.#chooseGap(from);
+    this.#chooseGap(call);
     for (const car of cars) {
       if (car.isWrecked || !car.isInLane) continue;
       const place = placeBefore(from, car);
@@ -84,6 +87,7 @@ export class TrafficManners {
       return { ...orders, lean: this.#roomFor(car, orders.lean), sideways: makeWay.sidewaysSpeed };
     }
     car.reaction = undefined;
+    car.aside = undefined;
     return orders;
   }
 
@@ -103,6 +107,7 @@ export class TrafficManners {
   #notice(car: TrafficDriver, { rules, blast }: Call, time: number): void {
     car.heard = blast;
     car.heardAt = time;
+    car.aside = undefined;
     car.isHeeding = this.#random() < rules.heeds;
     if (this.#random() < rules.answers) this.answers.push(car);
     if (this.#random() < rules.panics) this.#frighten(car, time);
@@ -133,7 +138,7 @@ export class TrafficManners {
     const isKnown = reaction !== undefined && time < reaction.until;
     car.reaction = {
       mood: waits ? "wait" : "way",
-      lean: waits ? 0 : this.#asideFor(car.leg.lane, place.alike < 0),
+      lean: waits ? 0 : this.#leanAside(car, place.alike < 0),
       from: isKnown ? reaction.from : time + reactionSeconds(car),
       until: time + rules.holdSeconds,
     };
@@ -145,14 +150,15 @@ export class TrafficManners {
     return ahead > 0 && place.ahead > 0 && Math.abs(place.side) < corridor.crossingHalfWidthM;
   }
 
-  #asideFor(lane: Lane, isOncoming: boolean): number {
+  #leanAside(car: TrafficDriver, isOncoming: boolean): number {
+    const { lane } = car.leg;
     const { edge, heading } = lane;
     const siblings = this.#lanes.lanesAlong(edge, heading);
     const rank = siblings.filter(({ side }) => side < lane.side).length;
     const { left, right } = this.#roomOn(edge, heading);
-    const goingLeft = this.#lanesLeftOfGap(edge, siblings.length, isOncoming);
     const { spacingM } = makeWay;
-    if (rank < goingLeft) return Math.min(lane.side, left + rank * spacingM) - lane.side;
+    car.aside ??= rank < this.#lanesLeftOfGap(edge, siblings.length, isOncoming) ? "left" : "right";
+    if (car.aside === "left") return Math.min(lane.side, left + rank * spacingM) - lane.side;
     return Math.max(lane.side, right - (siblings.length - 1 - rank) * spacingM) - lane.side;
   }
 
@@ -174,7 +180,7 @@ export class TrafficManners {
     return this.#lanes.lanesAlong(edge, heading).length < 2;
   }
 
-  #chooseGap(from: Obstacle): void {
+  #chooseGap({ from, blast }: Call): void {
     const ahead = { x: Math.sin(from.heading), z: -Math.cos(from.heading) };
     const alongRoad = ({ line }: RoadEdge) => {
       const { dirX, dirZ } = line.nearest(from).point;
@@ -187,10 +193,17 @@ export class TrafficManners {
     const lanes = this.#lanes.lanesAlong(edge, heading).length;
     if (lanes === 0) return;
     const pose = edge.line.at(s);
+    if (this.#hasPicked({ street: edge.name, way: { x: pose.dirX * heading, z: pose.dirZ * heading }, blast })) return;
     const offset = ((from.x - pose.x) * -pose.dirZ + (from.z - pose.z) * pose.dirX) * heading;
     const { left, right } = this.#roomOn(edge, heading);
     const share = Math.min(1, Math.max(0, (offset - left) / Math.max(1, right - left)));
-    if (Math.abs(share - this.#gapAt) * lanes > makeWay.switchShare) this.#gapAt = Math.round(share * lanes) / lanes;
+    this.#gapAt = Math.round(share * lanes) / lanes;
+  }
+
+  #hasPicked(now: Pick): boolean {
+    const last = this.#picked;
+    this.#picked = now;
+    return last !== undefined && last.street === now.street && last.blast === now.blast && last.way.x * now.way.x + last.way.z * now.way.z > 0;
   }
 }
 

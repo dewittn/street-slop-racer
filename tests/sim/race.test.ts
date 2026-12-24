@@ -197,6 +197,24 @@ test("rivals finish at every speed, and sooner in the faster ones", () => {
   expect(times[0]).toBeLessThan(Infinity);
 });
 
+test("with bouncing off cars turned off, a hit costs no speed and still throws the other car", () => {
+  const hit = (bouncesOffCars: boolean) => {
+    const race = startRace(route, { traffic: "heavy" });
+    while (race.phase === "countdown") race.update(FRAME, NO_INPUT);
+    const target = loneSedan(race);
+    const [dirX, dirZ] = [Math.sin(target.heading), -Math.cos(target.heading)];
+    const speed = target.speed + 15;
+    Object.assign(race.player.vehicle, { x: target.x - dirX * 7, z: target.z - dirZ * 7, y: target.y, heading: target.heading, vx: dirX * speed, vz: dirZ * speed });
+    race.bouncesOffCars = bouncesOffCars;
+    const events: RaceEvent[] = [];
+    for (let i = 0; i < 40 && !events.some(({ type }) => type === "traffic-hit"); i++) events.push(...race.update(FRAME, { ...NO_INPUT, throttle: 0.5 }));
+    expect(events.some((event) => event.type === "traffic-hit" && event.isPlayer)).toBe(true);
+    return race.player.car.speed / speed;
+  };
+  expect(hit(false)).toBeGreaterThan(0.97);
+  expect(hit(true)).toBeLessThan(hit(false));
+});
+
 test("ploughing into traffic throws the other car and keeps the player on line", () => {
   const race = startRace(route, { traffic: "heavy" });
   while (race.phase === "countdown") race.update(FRAME, NO_INPUT);

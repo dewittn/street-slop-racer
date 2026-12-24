@@ -3,7 +3,8 @@ import type { Route } from "../src/course/types";
 import { StreetGuide } from "../src/sim/street-guide";
 import type { Racer } from "../src/sim/types";
 import { headingFor } from "../src/ui/hud/course-pointer";
-import { formatClock, rushCallout } from "../src/ui/hud/rush-hud";
+import { formatClock } from "../src/ui/hud/clock-panel";
+import { rushCallout } from "../src/ui/hud/rush-hud";
 import { crossroads, flatCity } from "./flat-world";
 
 describe("the Street Rush display", () => {

@@ -58,7 +58,8 @@
       "air": "AIR TIME",
       "bigAir": "BIG AIR",
       "slingshot": "SLINGSHOT",
-      "takedown": "TAKEDOWN"
+      "takedown": "TAKEDOWN",
+      "ram": "RAM"
     },
     "move": "{name} +{points}",
     "multiplier": "x{n}",

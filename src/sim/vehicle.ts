@@ -7,7 +7,7 @@ import { leavesGround } from "./take-off";
 import type { DriveInput, VehicleState } from "./types";
 import { stayUnderDecks } from "./under-deck";
 
-export type Footing = { ground: Ground; isOnRoad: boolean };
+export type Footing = { ground: Ground; isOnRoad: boolean; roadHeading?: number };
 export type StepReport = { landedAfter: number };
 export type Daze = typeof physics.collision.shaken;
 export type Shove = { extra: number; turnPerSpeed: number; mostTurn: number };
@@ -21,7 +21,7 @@ const CLIMB_PROBE_S = 0.02;
 const STANDSTILL = 0.4;
 const LANDING_REACH_M = 1.05;
 const IN_CONTROL = { steering: 1, helm: 1 };
-const { drift, boost, offRoad, air, wreck, highSpeed } = physics;
+const { drift, boost, offRoad, air, wreck, highSpeed, straighten } = physics;
 const { shaken } = physics.collision;
 const { slipstream } = duels;
 
@@ -159,7 +159,7 @@ export class Vehicle {
     const { steering, helm } = this.#shakenFor > 0 ? this.#daze : IN_CONTROL;
     this.#shakenFor = Math.max(0, this.#shakenFor - dt);
     const response = physics.yawResponse * this.#sharpness(this.speed) * steering;
-    state.yawRate += (this.#targetYaw(input, forward, sideways) * helm - state.yawRate) * blend(response, dt);
+    state.yawRate += (this.#targetYaw(input, forward, sideways, footing.roadHeading) * helm - state.yawRate) * blend(response, dt);
     state.vx = sin * forward + cos * sideways;
     state.vz = -cos * forward + sin * sideways;
   }
@@ -225,11 +225,21 @@ export class Vehicle {
     this.state.yawRate += clamp(this.state.steer, -1, 1) * drift.kickYaw;
   }
 
-  #targetYaw(input: DriveInput, forward: number, sideways: number): number {
+  #targetYaw(input: DriveInput, forward: number, sideways: number, roadHeading?: number): number {
     const speed = Math.abs(forward);
     if (speed < STANDSTILL) return 0;
     if (this.state.isDrifting) return this.#slideYaw(input, forward, sideways);
-    return this.state.steer * this.#tightestTurn(speed) * Math.sign(forward);
+    return this.state.steer * this.#tightestTurn(speed) * Math.sign(forward) + this.#straightenUp(forward, roadHeading);
+  }
+
+  #straightenUp(forward: number, roadHeading: number | undefined): number {
+    if (roadHeading === undefined || forward < straighten.minSpeed) return 0;
+    const turn = roadHeading - this.state.heading;
+    const angle = Math.atan2(Math.sin(turn), Math.cos(turn));
+    const nearness = Math.max(0, 1 - (angle / straighten.mostAngle) ** 2);
+    const letGo = Math.max(0, 1 - Math.abs(this.state.steer) / straighten.steerFade);
+    const most = this.#tightestTurn(forward) * straighten.gripShare;
+    return clamp(angle * straighten.response * nearness, -most, most) * letGo;
   }
 
   #tightestTurn(speed: number): number {

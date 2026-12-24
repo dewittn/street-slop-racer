@@ -4,7 +4,9 @@ import raceText from "../../config/text/race.json";
 import rushText from "../../config/text/rush.json";
 import { RaceAudio } from "../audio/race-audio";
 import type { SoundCard } from "../audio/sound-card";
+import type { DerbyRecord } from "../course/derby-scores";
 import { planRivalRoutes } from "../course/rival-routes";
+import type { RushRecord } from "../course/rush-scores";
 import { readTimeOfDay } from "../course/time-of-day";
 import type { RaceRequest } from "../course/types";
 import type { Ghost, GhostRun } from "../ghost/ghost-run";
@@ -15,6 +17,7 @@ import { moodFor } from "../render/mood";
 import type { Sharpness } from "../render/race/picture/sharpness";
 import { RaceRenderer } from "../render/race/race-renderer";
 import { RaceTape } from "../replay/race-tape";
+import { DerbyRun, type DerbyScore } from "../sim/derby-run";
 import { signalFor } from "../sim/horn";
 import { Race } from "../sim/race";
 import { RushRun, type RushScore } from "../sim/rush-run";
@@ -24,7 +27,6 @@ import type { RaceEvent } from "../sim/types";
 import { BigMap } from "../ui/big-map/big-map";
 import { el } from "../ui/dom";
 import { RaceHud } from "../ui/hud/race-hud";
-import type { RushRecord } from "../ui/hud/rush-results";
 import { BestRun } from "./best-run";
 import type { LoadedCity } from "./city-loader";
 import { Replay } from "./replay";
@@ -32,6 +34,7 @@ import { SlowMotion } from "./slow-motion";
 
 export type BestResult = { seconds: number; isNew: boolean };
 export type RushHandlers = { onOver: (score: Readonly<RushScore>) => RushRecord | undefined; onSameCorners: () => void };
+export type DerbyHandlers = { onOver: (score: Readonly<DerbyScore>) => DerbyRecord | undefined };
 export type RaceSessionOptions = {
   root: HTMLElement;
   request: RaceRequest;
@@ -45,6 +48,7 @@ export type RaceSessionOptions = {
   onRestart: () => void;
   onQuit: () => void;
   rush?: RushHandlers;
+  derby?: DerbyHandlers;
 };
 
 const MAX_FRAME_SECONDS = 0.1;
@@ -66,6 +70,7 @@ export class RaceSession {
   readonly #menus: MenuNavigation;
   readonly #slowMotion = new SlowMotion();
   readonly #rush?: RushRun;
+  readonly #derby?: DerbyRun;
   readonly #bestRun: BestRun;
   readonly #tape: RaceTape;
   readonly #makeRace: () => Race;
@@ -95,7 +100,7 @@ export class RaceSession {
     const course = { city: loaded.city, route, rivalRoutes, closedEdges: draft.closedEdges };
     this.#makeRace = () => new Race({ ...course, setup, playerName: text.playerName });
     this.race = this.#makeRace();
-    this.#tape = new RaceTape(options.isDemo, route.isFree ? 0 : undefined);
+    this.#tape = new RaceTape(options.isDemo, route.isFree && !route.isDerby ? 0 : undefined);
     this.#bestRun = new BestRun(options.ghost, route);
     const guide = new StreetGuide(loaded.city, draft.closedEdges);
     guide.update(this.race.player.vehicle);
@@ -104,11 +109,12 @@ export class RaceSession {
     const stage = { city: loaded.city, route, scenery: loaded.view, race: this.race, guide, mood };
     this.#renderer = new RaceRenderer(canvas, { ...stage, sharpness, ghostCarId: this.#bestRun.carId });
     this.#rush = request.rush && new RushRun(request.rush, setup.speed);
+    this.#derby = route.isDerby ? new DerbyRun() : undefined;
     const restartLabel = route.isFree ? raceText.freeDrive.restart : this.#rush && rushText.results.restart;
     this.#trip = new Trip(loaded.city, route, draft.closedEdges);
     const menu = { onResume: () => this.#setPaused(false), onMap: () => this.#openMap(), onRestart, onQuit, restartLabel };
     const streets = { city: loaded.city, route, closedEdges: draft.closedEdges, trip: this.#trip, settings };
-    this.#hud = new RaceHud(hudRoot, { ...streets, guide, rush: this.#rush, ...menu });
+    this.#hud = new RaceHud(hudRoot, { ...streets, guide, run: this.#rush ?? this.#derby, ...menu });
     this.#map = new BigMap({ ...streets, root: hudRoot, race: this.race, onClose: () => this.#closeMap() });
     this.#controls = new Controls(window, (action) => this.#handleAction(action));
     this.#menus = new MenuNavigation(hudRoot);
@@ -150,8 +156,9 @@ export class RaceSession {
 
     this.#renderer.keepPace(sinceLastFrame);
     this.race.canWreck = this.#options.settings.wallCrashes;
+    this.race.bouncesOffCars = this.#options.settings.carBounces;
     const raceDt = this.#slowMotion.scale(dt);
-    const events = this.#followRush(this.#tape.drive(this.race, raceDt, input));
+    const events = this.#followRun(this.#tape.drive(this.race, raceDt, input));
     this.#slowMotion.watch(events);
     this.#rumble(events);
     this.#bestRun.update(this.race, events, this.#options.settings.ghost);
@@ -163,10 +170,11 @@ export class RaceSession {
     this.#showResultsWhenDone(dt);
   };
 
-  #followRush(events: RaceEvent[]): RaceEvent[] {
-    if (!this.#rush) return events;
-    const news = this.#rush.follow(this.race, events);
-    if (this.#rush.isOver) this.#tape.stop(this.race);
+  #followRun(events: RaceEvent[]): RaceEvent[] {
+    const run = this.#rush ?? this.#derby;
+    if (!run) return events;
+    const news = run.follow(this.race, events);
+    if (run.isOver) this.#tape.stop(this.race);
     const { route } = this.#options.request;
     this.#guide.wanted = route.gates.at(this.race.player.nextGate)?.corner?.streets ?? [];
     return news;
@@ -178,9 +186,10 @@ export class RaceSession {
     this.#sinceFinish += dt;
     if (this.#sinceFinish < RESULTS_DELAY_SECONDS) return;
     this.#hasResults = true;
-    const { rush, onFinish } = this.#options;
+    const { rush, derby, onFinish } = this.#options;
     const onReplay = this.#tape.isCutShort ? undefined : () => this.#watchReplay();
     if (this.#rush && rush) this.#hud.showRushResults(this.#rush, { onSameCorners: rush.onSameCorners, onReplay, record: rush.onOver(this.#rush.score) });
+    else if (this.#derby) this.#hud.showDerbyResults(this.#derby, this.race.style, { onReplay, record: derby?.onOver(this.#derby.score) });
     else this.#hud.showResults(this.race, { best: onFinish(player.finishTime, this.#bestRun.record(this.race)), onReplay });
   }
 

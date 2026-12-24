@@ -20,6 +20,7 @@ export type CourseDetails = {
   usesStops: boolean;
   laps: number;
   start: Point;
+  startFacing?: number;
   finish?: Point;
   stops: Point[];
   closures: Point[];
@@ -170,6 +171,7 @@ function readCourse(value: unknown, path: string): SavedCourse {
     usesStops: fields.usesStops === undefined || readFlag(fields.usesStops, `${path}.usesStops`),
     laps: readPositive(fields.laps, `${path}.laps`),
     start: readPoint(fields.start, `${path}.start`),
+    ...(fields.startFacing === undefined ? {} : { startFacing: readNumber(fields.startFacing, `${path}.startFacing`) }),
     ...(fields.finish === undefined ? {} : { finish: readPoint(fields.finish, `${path}.finish`) }),
     stops: readList(fields.stops, `${path}.stops`, readPoint),
     closures: readList(fields.closures, `${path}.closures`, readPoint),

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import physics from "../../config/physics.json";
 import { cars, findCar, tuneCar } from "../../src/sim/cars";
 import type { DriveInput } from "../../src/sim/types";
 import { NO_INPUT, Vehicle } from "../../src/sim/vehicle";
@@ -41,6 +42,47 @@ describe("Vehicle", () => {
   });
 
   test("refuses an unknown car", () => expect(() => findCar("tank")).toThrow("tank"));
+});
+
+describe("straightening up", () => {
+  const { mostAngle, steerFade } = physics.straighten;
+
+  function headingAfter(angle: number, seconds: number, input: Partial<DriveInput>, roadHeading?: number): number {
+    const car = newCar();
+    drive(car, 2, { throttle: 1 });
+    Object.assign(car.state, { heading: EAST + angle, vx: Math.cos(angle) * car.speed, vz: Math.sin(angle) * car.speed });
+    for (let i = 0; i < seconds / DT; i++) car.step({ ...NO_INPUT, throttle: 0.5, ...input }, { ground: flat, isOnRoad: true, roadHeading }, DT);
+    return car.state.heading - EAST;
+  }
+
+  test("the car comes back in line with the street once you let go of the wheel", () => {
+    for (const angle of [0.15, -0.15]) {
+      expect(headingAfter(angle, 1.5, {}, EAST)).toBeCloseTo(0, 1);
+      expect(headingAfter(angle, 1.5, {})).toBeCloseTo(angle, 2);
+    }
+  });
+
+  test("it works across north, where the heading wraps around", () => {
+    expect(headingAfter(0.15, 1.5, {}, EAST - Math.PI * 2)).toBeCloseTo(0, 1);
+  });
+
+  test("steering takes over from it", () => {
+    expect(headingAfter(0, 0.5, { steer: steerFade }, EAST)).toBeCloseTo(headingAfter(0, 0.5, { steer: steerFade }), 1);
+    expect(headingAfter(0, 0.5, { steer: 1 }, EAST)).toBeGreaterThan(0.2);
+  });
+
+  test("a car that points well away from the street, as in a turn, is left alone", () => {
+    expect(headingAfter(mostAngle + 0.05, 1, {}, EAST)).toBeCloseTo(mostAngle + 0.05, 2);
+  });
+
+  test("reversing isn't affected", () => {
+    const reverse = (roadHeading?: number) => {
+      const car = newCar();
+      for (let i = 0; i < 2 / DT; i++) car.step({ ...NO_INPUT, brake: 1 }, { ground: flat, isOnRoad: true, roadHeading }, DT);
+      return car.state.heading;
+    };
+    expect(reverse(EAST + 0.2)).toBe(reverse());
+  });
 });
 
 describe("drifting", () => {

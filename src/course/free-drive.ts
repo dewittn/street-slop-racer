@@ -4,11 +4,11 @@ import type { Anchor, CourseDraft, RoutePlan } from "./types";
 
 const { skippedKinds, distanceWeight, leastReachShare } = race.freeDrive;
 
-export function planFreeDrive(network: RoadNetwork, { start, closedEdges }: Pick<CourseDraft, "start" | "closedEdges">): RoutePlan {
+export function planFreeDrive(network: RoadNetwork, { start, startHeading, closedEdges }: Pick<CourseDraft, "start" | "startHeading" | "closedEdges">): RoutePlan {
   const place = start ?? mainStreetSpot(network, closedEdges);
   if (!place || closedEdges.has(place.edgeId)) return { problem: "no-path" };
   const edge = network.edges[place.edgeId];
-  const isForward = hasMoreRoadForward(network, edge, place.s);
+  const isForward = startHeading ? startHeading === 1 : hasMoreRoadForward(network, edge, place.s);
   const line = isForward ? edge.line : edge.line.reversed();
   const startS = isForward ? place.s : line.length - place.s;
   const gate = { ...line.at(startS), s: startS, kind: "start" as const, edgeId: edge.id, halfWidth: edge.halfWidth };

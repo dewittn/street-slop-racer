@@ -158,6 +158,70 @@ describe("undo", () => {
   });
 });
 
+describe("which way the car faces", () => {
+  const facing = () => editor.start!.facing;
+  const isOpposite = (a: number, b: number) => Math.cos(a - b) < -0.99;
+
+  test("turning around flips it, and doing it twice goes back to the usual way", () => {
+    editor.setShape("free");
+    place("start", START);
+    const usual = facing();
+    editor.turnStart();
+    expect(isOpposite(facing(), usual)).toBe(true);
+    expect(editor.draft.startHeading).toBeDefined();
+    editor.turnStart();
+    expect(facing()).toBeCloseTo(usual);
+    expect(editor.draft.startHeading).toBeUndefined();
+    editor.undo();
+    expect(isOpposite(facing(), usual)).toBe(true);
+  });
+
+  test("a free drive without a marker can be turned too, and stays where it was", () => {
+    editor.setShape("free");
+    const { x, z, facing: before } = editor.start!;
+    editor.turnStart();
+    expect(editor.start).toMatchObject({ x: expect.closeTo(x), z: expect.closeTo(z) });
+    expect(isOpposite(facing(), before)).toBe(true);
+  });
+
+  test("there is nothing to turn before a course has a route", () => {
+    expect(editor.start).toBeUndefined();
+    editor.turnStart();
+    expect(changes).toBe(0);
+  });
+
+  test("a new start marker goes back to the usual way, a dragged one keeps yours", () => {
+    editor.setShape("free");
+    place("start", START);
+    editor.turnStart();
+    const turned = facing();
+    editor.move({ kind: "start" }, at(-200, 0));
+    expect(facing()).toBeCloseTo(turned);
+    place("start", START);
+    expect(editor.draft.startHeading).toBeUndefined();
+  });
+
+  test("a saved course opens facing the same way, and turning it has to be saved", () => {
+    const store = new CourseStore(new MemoryStorage());
+    const settings = new SettingsStore(new MemoryStorage(), "en-US");
+    const openSession = (course?: SavedCourse) => new CourseSession({ area: AREA, network, setup: SETUP, settings, course, onChange: () => undefined });
+    const first = openSession();
+    first.editor.setShape("free");
+    first.editor.pickTool("start");
+    first.editor.place(START, 10);
+    first.save(store);
+    first.editor.turnStart();
+    expect(first.isSaved).toBe(false);
+    first.save(store);
+
+    const second = openSession(store.list()[0]);
+    expect(second.isSaved).toBe(true);
+    expect(second.editor.start!.facing).toBeCloseTo(first.editor.start!.facing);
+    second.editor.turnStart();
+    expect(second.isSaved).toBe(false);
+  });
+});
+
 describe("checkpoints on an open course", () => {
   const OFF_THE_WAY = at(250, 0);
 

@@ -1,10 +1,13 @@
 import rules from "../../../config/scoring.json";
 import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
-import type { RushRun } from "../../sim/rush-run";
+import type { DerbyRecord } from "../../course/derby-scores";
+import type { RushRecord } from "../../course/rush-scores";
+import { DerbyRun } from "../../sim/derby-run";
+import { RushRun } from "../../sim/rush-run";
 import type { Point } from "../../geo/projection";
 import type { Trip } from "../../navigation/trip";
-import type { RaceEvent, RaceView, ScoredRaceView } from "../../sim/types";
+import type { RaceEvent, RaceView, ScoredRaceView, StyleView } from "../../sim/types";
 import type { SettingsStore } from "../../settings/settings-store";
 import type { StreetGuide } from "../../sim/street-guide";
 import type { City } from "../../world/city";
@@ -15,17 +18,20 @@ import { CalloutBanner, calloutFor } from "./callouts";
 import { ChainPanel } from "./chain-panel";
 import { field } from "./fields";
 import { CoursePointer, headingFor } from "./course-pointer";
+import { DerbyHud } from "./derby-hud";
+import { derbyResults } from "./derby-results";
 import { LeanCue } from "./lean-cue";
 import { GapReadout } from "./gap-readout";
 import { Minimap } from "./minimap";
 import { pauseMenu, resultsScreen, type MenuCallbacks, type Outcome } from "./overlays";
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
 import { RushHud, rushCallout } from "./rush-hud";
-import { rushResults, type RushRecord } from "./rush-results";
+import { rushResults } from "./rush-results";
 import { styleSummary } from "./style-summary";
 import { StreetBlade } from "./street-blade";
 import { draftReadout, StuntReadout } from "./stunt-readout";
 
+export type TimedRun = RushRun | DerbyRun;
 export type Rivalry = { pose?: Point; gap?: number };
 type Options = {
   city: City;
@@ -34,8 +40,9 @@ type Options = {
   guide: StreetGuide;
   trip: Trip;
   settings: SettingsStore;
-  rush?: RushRun;
+  run?: TimedRun;
 } & MenuCallbacks;
+type DerbyEnding = { onReplay?: () => void; record?: DerbyRecord };
 type RushEnding = { onSameCorners: () => void; onReplay?: () => void; record?: RushRecord };
 
 export class RaceHud {
@@ -45,7 +52,7 @@ export class RaceHud {
   readonly #speed = new SpeedPanel();
   readonly #standing: StandingPanel;
   readonly #timing = new TimingPanel();
-  readonly #rush?: RushHud;
+  readonly #run?: RushHud | DerbyHud;
   readonly #blade = new StreetBlade();
   readonly #minimap: Minimap;
   readonly #pointer = new CoursePointer();
@@ -67,12 +74,12 @@ export class RaceHud {
     this.#options = options;
     this.#standing = new StandingPanel(options.route);
     this.#minimap = new Minimap(options.city, options.route, options.closedEdges, options.guide, options.trip);
-    this.#rush = options.rush && new RushHud(options.rush);
+    if (options.run) this.#run = options.run instanceof RushRun ? new RushHud(options.run) : new DerbyHud(options.run);
     this.#count.show(false);
     this.#wrongWay.show(false);
     this.#settingsPanel = new SettingsPanel(options.settings);
     this.#element = el("div", { class: "hud" }, [
-      ...(this.#rush?.elements ?? (options.route.isFree ? [] : [this.#standing.element, this.#timing.element])),
+      ...(this.#run?.elements ?? (options.route.isFree ? [] : [this.#standing.element, this.#timing.element])),
       this.#blade.element,
       this.#pointer.element,
       this.#minimap.element,
@@ -101,7 +108,7 @@ export class RaceHud {
     this.#gap.tick(dt);
     if (gap !== undefined) this.#gap.show(gap);
     this.#updateStunts(view);
-    this.#rush?.update(events);
+    this.#run?.update(events);
     this.#chain.update(view.style, events, dt);
     this.#lean.update(view, events, dt);
     for (const event of events) this.#handle(event);
@@ -128,6 +135,11 @@ export class RaceHud {
   showRushResults({ score, secondsLeft }: RushRun, { record, ...actions }: RushEnding): void {
     const { settings, onRestart, onQuit } = this.#options;
     this.#finishWith(rushResults({ score, isCleared: secondsLeft > 0, record, units: settings.units }, { onRestart, onQuit, ...actions }));
+  }
+
+  showDerbyResults({ score }: DerbyRun, style: StyleView, { record, onReplay }: DerbyEnding): void {
+    const { settings, onRestart, onQuit } = this.#options;
+    this.#finishWith(derbyResults({ score, style, record, units: settings.units }, { onRestart, onReplay, onQuit }));
   }
 
   setHidden(isHidden: boolean): void {

@@ -5,16 +5,16 @@ import { createRandom, pick, type Random } from "../geo/random";
 import type { RoadNetwork } from "../world/road-network";
 import { findCorners, type StreetCorner } from "./corners";
 import { DistanceField } from "./distance-field";
-import { findPath, type Heading, type Span } from "./path-search";
+import { findPath, type Span } from "./path-search";
 import { findTurns, routeAlong } from "./planner";
 import { legSeconds, type RushPace } from "./rush-clock";
 import { bearingTo, bendCost, bendTowards, deadEndCost, goesStraightOn, straightRun, type Way } from "./rush-flow";
-import type { Anchor, CourseDraft, Gate, Route, RushLeg, RushPlan } from "./types";
+import type { Anchor, CourseDraft, Gate, Heading, Route, RushLeg, RushPlan } from "./types";
 
-export type RushOptions = RushPace & { closedEdges: ReadonlySet<number>; seed: number; start?: Anchor };
+export type RushOptions = RushPace & { closedEdges: ReadonlySet<number>; seed: number; start?: Anchor; startHeading?: Heading };
 export type RushCourse = { draft: CourseDraft; route: Route; plan: RushPlan };
 
-type Place = { anchor: Anchor; heading?: Heading; way?: Way };
+type Place = { anchor: Anchor; mustLeave?: Heading; heading?: Heading; way?: Way };
 type Option = { corner: StreetCorner; cost: number };
 type Stop = { corner: StreetCorner; spans: Span[]; metres: number };
 
@@ -62,7 +62,8 @@ class ChainBuilder {
   }
 
   build(start: Anchor): Stop[] {
-    let place: Place = { anchor: start };
+    const isChosen = start === this.#options.start;
+    let place: Place = { anchor: start, mustLeave: isChosen ? this.#options.startHeading : undefined };
     while (this.#stops.length < chain.count) {
       const stop = this.#nextStop(place);
       if (!stop) break;
@@ -98,10 +99,10 @@ class ChainBuilder {
     return options.sort(cheapestFirst);
   }
 
-  #drive({ anchor, heading, way }: Place, { corner, cost }: Option): { stop: Stop; cost: number }[] {
+  #drive({ anchor, mustLeave, heading, way }: Place, { corner, cost }: Option): { stop: Stop; cost: number }[] {
     const { closedEdges, speed } = this.#options;
     const to = anchorAt(this.#network, corner.nodeId, closedEdges);
-    const spans = findPath(this.#network, anchor, to, { closedEdges, leaveHeading: heading, turnCostM: flow.turnCostM })?.filter(({ fromS, toS }) => fromS !== toS);
+    const spans = findPath(this.#network, anchor, to, { closedEdges, mustLeave, leaveHeading: heading, turnCostM: flow.turnCostM })?.filter(({ fromS, toS }) => fromS !== toS);
     if (!spans?.length) return [];
     const wantedRun = flow.straightM * race.speedClasses[speed].topSpeed;
     const run = way ? straightRun(this.#network, spans, way.facing) : wantedRun;

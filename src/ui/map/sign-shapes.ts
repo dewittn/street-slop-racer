@@ -66,6 +66,10 @@ export function carIcon(paint: string, hasSiren = false): SVGElement {
   ]);
 }
 
+export function headingArrow(): SVGElement {
+  return shape("svg", { viewBox: "0 0 20 32", class: "heading-arrow", "aria-hidden": "true" }, [shape("path", { d: "M3 4 L17 16 L3 28 Z" })]);
+}
+
 function sirenMarks(): SVGElement[] {
   return [
     shape("rect", { x: 17, y: 4, width: 21, height: 24, class: "car-icon__doors" }),

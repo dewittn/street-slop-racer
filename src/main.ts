@@ -1,31 +1,35 @@
 import text from "../config/text/app.json";
+import derbyText from "../config/text/derby.json";
 import rushText from "../config/text/rush.json";
 import { CityLoader } from "./app/city-loader";
 import { LoadingScreen } from "./app/loading-screen";
 import { RaceSession, type BestResult, type RaceSessionOptions } from "./app/race-session";
-import { newSeed, requestRush, type RushChoice } from "./app/rush-request";
+import { newSeed, requestRush } from "./app/rush-request";
 import { SoundCard } from "./audio/sound-card";
 import { AreaBook } from "./course/area-book";
 import { CourseStore } from "./course/course-store";
-import { RushScores } from "./course/rush-scores";
-import type { RaceRequest } from "./course/types";
+import { requestDerby } from "./course/derby";
+import { DerbyScores, type DerbyRecord } from "./course/derby-scores";
+import { RushScores, type RushRecord } from "./course/rush-scores";
+import type { RaceRequest, RunChoice } from "./course/types";
 import type { Ghost } from "./ghost/ghost-run";
 import { GhostStore } from "./ghost/ghost-store";
 import { Sharpness } from "./render/race/picture/sharpness";
 import { SettingsStore } from "./settings/settings-store";
+import type { DerbyScore } from "./sim/derby-run";
 import type { RushScore } from "./sim/rush-run";
 import { fill } from "./ui/dom";
-import type { RushRecord } from "./ui/hud/rush-results";
 import { MapScreen } from "./ui/map/map-screen";
 import { WorldApi } from "./world/api";
 
-type RerunOptions = Partial<Pick<RaceSessionOptions, "onRestart" | "rush">>;
+type RerunOptions = Partial<Pick<RaceSessionOptions, "onRestart" | "rush" | "derby">>;
 
 const IS_DEMO = new URLSearchParams(location.search).has("demo");
 
 class Game {
   readonly #raceRoot = findRoot("race-screen");
   readonly #rushScores = new RushScores(localStorage);
+  readonly #derbyScores = new DerbyScores(localStorage);
   readonly #ghosts = new GhostStore(localStorage);
   readonly #store = new CourseStore(localStorage, undefined, this.#ghosts);
   readonly #areas = new AreaBook(localStorage, { courses: this.#store, rushScores: this.#rushScores });
@@ -41,8 +45,10 @@ class Game {
     areas: this.#areas,
     settings: this.#settings,
     rushScores: this.#rushScores,
+    derbyScores: this.#derbyScores,
     onRace: (request) => void this.#startRace(request),
     onRush: (choice) => this.#startRush(choice),
+    onDerby: (choice) => this.#startDerby(choice),
   });
   #session?: RaceSession;
   #attempt = 0;
@@ -51,7 +57,7 @@ class Game {
     this.#map.show();
   }
 
-  #startRush(choice: RushChoice, seed = newSeed()): void {
+  #startRush(choice: RunChoice, seed = newSeed()): void {
     const request = requestRush(choice, seed);
     if (!request) {
       this.#backToMap();
@@ -64,7 +70,17 @@ class Game {
     });
   }
 
-  async #startRace(request: RaceRequest, { onRestart = () => void this.#startRace(request), rush }: RerunOptions = {}): Promise<void> {
+  #startDerby(choice: RunChoice): void {
+    const request = requestDerby(choice);
+    if (!request) {
+      this.#map.showProblem(derbyText.problems.noStart);
+      return;
+    }
+    void this.#startRace(request, { derby: { onOver: (score) => this.#recordDerby(request, score) } });
+  }
+
+  async #startRace(request: RaceRequest, rerun: RerunOptions = {}): Promise<void> {
+    const { onRestart = () => void this.#startRace(request, rerun), rush, derby } = rerun;
     const attempt = ++this.#attempt;
     this.#session?.dispose();
     this.#session = undefined;
@@ -89,6 +105,7 @@ class Game {
         onFinish: (seconds, run) => this.#recordResult(request, seconds, run),
         onRestart,
         rush,
+        derby,
         onQuit: () => this.#backToMap(),
       });
       this.#loading.hide();
@@ -114,11 +131,20 @@ class Game {
     }
   }
 
-  #recordRush({ area, setup }: RushChoice, score: Readonly<RushScore>): RushRecord | undefined {
+  #recordRush({ area, setup }: RunChoice, score: Readonly<RushScore>): RushRecord | undefined {
     try {
       return this.#rushScores.record(area, setup, score);
     } catch (error) {
       this.#map.showProblem(fill(rushText.problems.scoreNotSaved, { reason: reasonFor(error) }));
+      return undefined;
+    }
+  }
+
+  #recordDerby({ area, setup }: RaceRequest, score: Readonly<DerbyScore>): DerbyRecord | undefined {
+    try {
+      return this.#derbyScores.record(area, setup, score);
+    } catch (error) {
+      this.#map.showProblem(fill(derbyText.problems.scoreNotSaved, { reason: reasonFor(error) }));
       return undefined;
     }
   }

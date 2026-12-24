@@ -1,14 +1,17 @@
 import cars from "../../../config/cars.json";
 import race from "../../../config/race.json";
 import text from "../../../config/text/map.json";
+import derby from "../../../config/text/derby.json";
 import rush from "../../../config/text/rush.json";
 import { SPEED_CLASSES, TRAFFIC_LEVELS } from "../../course/course-store";
 import { HORNS, readHorn, type HornId } from "../../course/horns";
 import { readTimeOfDay, TIMES_OF_DAY, type TimeOfDay } from "../../course/time-of-day";
+import type { StartPose } from "../../course/start-pose";
 import type { CourseDraft, RaceSetup, SpeedClass, TrafficLevel } from "../../course/types";
 import type { SettingsStore } from "../../settings/settings-store";
 import { speedIn } from "../../settings/units";
 import { findCar, tuneCar } from "../../sim/cars";
+import type { RoadNetwork } from "../../world/road-network";
 import { el, fill } from "../dom";
 import { SettingsPanel } from "../settings-panel";
 import { lapsChoice } from "./build-step";
@@ -16,6 +19,7 @@ import { ChoiceGroup } from "./choice-group";
 import type { Step } from "./guide-panel";
 import settings from "../../../config/map.json";
 import { carIcon } from "./sign-shapes";
+import { StartLine } from "./start-line";
 
 export type WorldStatus = "loading" | "ready" | "failed";
 export type SetupHandlers = {
@@ -26,10 +30,14 @@ export type SetupHandlers = {
   onSave: () => void;
   onRace: () => void;
   onRush: () => void;
+  onDerby: () => void;
+  onTurnStart: () => void;
 };
 export type SetupView = {
   setup: RaceSetup;
   draft: CourseDraft;
+  start: StartPose | undefined;
+  network: RoadNetwork;
   typedName: string;
   defaultName: string;
   problem: string | undefined;
@@ -61,6 +69,7 @@ export class SetupStep implements Step {
   readonly #checkpoints: ChoiceGroup<Toggle>;
   readonly #cars: ChoiceGroup<string>;
   readonly #horn: ChoiceGroup<HornId>;
+  readonly #start: StartLine;
   readonly #world = el("p", { class: "hint", attributes: { role: "status" } });
   readonly #reason = el("p", { class: "problem", attributes: { id: "race-problem", role: "status" } });
   readonly #save: HTMLButtonElement;
@@ -85,7 +94,9 @@ export class SetupStep implements Step {
       attributes: { type: "button", "aria-describedby": "race-problem" },
       on: { click: handlers.onRace },
     });
+    this.#start = new StartLine(handlers.onTurnStart);
     this.body = el("div", { class: "step" }, [
+      this.#start.element,
       this.#checkpoints.element,
       this.#time.element,
       this.#traffic.element,
@@ -100,13 +111,18 @@ export class SetupStep implements Step {
       ]),
       this.#world,
     ]);
-    const playRush = el("button", { class: "button button--rush", text: rush.name, attributes: { type: "button", title: rush.card.pitch }, on: { click: handlers.onRush } });
-    this.footer = el("div", { class: "actions" }, [this.#reason, this.#race, el("div", { class: "actions__pair" }, [playRush, this.#save])]);
+    this.footer = el("div", { class: "actions" }, [
+      this.#reason,
+      this.#race,
+      el("div", { class: "actions__pair" }, [runButton(rush, handlers.onRush), runButton(derby, handlers.onDerby)]),
+      this.#save,
+    ]);
   }
 
-  update({ setup, draft, typedName, defaultName, problem, world, isSaved }: SetupView): void {
+  update({ setup, draft, start: pose, network, typedName, defaultName, problem, world, isSaved }: SetupView): void {
     const isFree = draft.isFree === true;
     const start = isFree ? text.setup.drive : text.setup.race;
+    this.#start.show(pose, network);
     this.#time.value = readTimeOfDay(setup.timeOfDay);
     this.#traffic.value = setup.traffic;
     this.#speed.value = setup.speed;
@@ -140,6 +156,10 @@ export class SetupStep implements Step {
       element.textContent = fill(text.setup.speed[speed].detail, { speed: `${rounded} ${label.toLowerCase()}` });
     }
   }
+}
+
+function runButton({ name, card }: { name: string; card: { pitch: string } }, onClick: () => void): HTMLButtonElement {
+  return el("button", { class: "button button--rush", text: name, attributes: { type: "button", title: card.pitch }, on: { click: onClick } });
 }
 
 function timeChoice(onPick: (timeOfDay: TimeOfDay) => void): ChoiceGroup<TimeOfDay> {

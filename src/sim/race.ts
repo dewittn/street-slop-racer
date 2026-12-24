@@ -1,3 +1,4 @@
+import derby from "../../config/derby.json";
 import duels from "../../config/duels.json";
 import horns from "../../config/horns.json";
 import physics from "../../config/physics.json";
@@ -23,6 +24,7 @@ import { NearMissWatch } from "./near-miss";
 import { OpenCourse, type Place } from "./open-course";
 import { FreeProgress, OpenProgress } from "./open-progress";
 import { Progress, type CourseProgress } from "./progress";
+import { RoadHold } from "./road-hold";
 import { RoadLocator } from "./road-locator";
 import { Roaming } from "./roaming";
 import { StyleChain } from "./style-chain";
@@ -42,6 +44,8 @@ export type RaceOptions = {
   playerName: string;
 };
 
+type Weighting = { weight: number; steadiness: number };
+
 const GRID_ROW_M = 7.5;
 const GRID_FRONT_M = 5;
 const RESPAWN_BACK_M = 4;
@@ -51,6 +55,7 @@ const DRAFT_REACH_M = 60;
 const NEAR_MISS_REACH_M = 30;
 const WRECK_SPEED = 3.5;
 const PLAYER_SKILL = 0.95;
+const UNSTOPPABLE: Heft = { mass: Infinity, steadiness: 1 };
 const { ram } = physics.collision;
 const { takedown } = duels;
 const ROOF_CHECK_STEPS = 12;
@@ -61,9 +66,10 @@ export class Race implements ScoredRaceView {
   time = 0;
   worldTime = 0;
   canWreck = true;
+  bouncesOffCars = true;
   readonly racers: Driver[];
   readonly brokenProps = new Set<number>();
-  readonly style = new StyleChain();
+  readonly style: StyleChain;
   readonly #options: RaceOptions;
   readonly #plans = new Map<Route, SpeedPlan>();
   readonly #locator: RoadLocator;
@@ -75,6 +81,7 @@ export class Race implements ScoredRaceView {
   readonly #takedowns = new TakedownWatch();
   readonly #leaning = new LeanWatch();
   readonly #horn: Horn;
+  readonly #rammed = new Set<number>();
   #events: RaceEvent[] = [];
   #heard = 0;
   #countdown = race.countdownSeconds;
@@ -84,14 +91,15 @@ export class Race implements ScoredRaceView {
   constructor(options: RaceOptions) {
     this.#options = options;
     this.#locator = new RoadLocator(options.city);
-    const { isOpen, isFree } = options.route;
+    const { isOpen, isFree, isDerby } = options.route;
     if (isOpen && !isFree) this.#openCourse = new OpenCourse(options.city, options.route, options.closedEdges);
+    this.style = new StyleChain(isDerby);
     this.#closures = closureWalls(options.city, options.closedEdges);
     this.#buildings = new BuildingIndex(options.city.buildings);
     this.racers = this.#lineUp();
     this.#horn = new Horn(signalFor(options.setup));
     this.#traffic = new Traffic(options.city, options.setup.traffic, options.closedEdges, this.player.vehicle);
-    if (isFree) this.phase = "racing";
+    if (isFree && !isDerby) this.phase = "racing";
     else this.#events.push({ type: "count", secondsLeft: this.#countdown });
     this.#rankRacers();
   }
@@ -126,6 +134,7 @@ export class Race implements ScoredRaceView {
     if (this.phase === "finished") return;
     this.player.finishTime = this.time;
     this.phase = "finished";
+    if (this.#options.route.isDerby) this.#events.push(...this.style.finish());
   }
 
   respawnPlayer(): void {
@@ -360,7 +369,7 @@ export class Race implements ScoredRaceView {
     }
     const velocities = [velocityOf(first.vehicle), velocityOf(second.vehicle)];
     const [rammer, rammed] = whoRams(first.vehicle, second.vehicle) ? [first, second] : [second, first];
-    const impact = collideBodies(rammer.vehicle, ramHeft(rammer, ram.rival), rammed.vehicle, { mass: rammed.car.spec.massKg, steadiness: 0 });
+    const impact = collideBodies(rammer.vehicle, this.#ramHeft(rammer, ram.rival), rammed.vehicle, { mass: rammed.car.spec.massKg, steadiness: 0 });
     if (!impact || impact.speed < rules.scrapeMinSpeed) return;
     this.#knock(rammer, rammed, impact.speed, rammed === first ? velocities[0] : velocities[1]);
     this.#reportImpact(first, impact, velocities[0]);
@@ -379,13 +388,13 @@ export class Race implements ScoredRaceView {
 
   #clipWreck(racer: Driver, wreck: Driver): void {
     const velocity = velocityOf(racer.vehicle);
-    const impact = collideBodies(racer.vehicle, ramHeft(racer, ram.traffic), wreck.vehicle, { mass: wreck.car.spec.massKg, steadiness: 0 });
+    const impact = collideBodies(racer.vehicle, this.#ramHeft(racer, ram.traffic), wreck.vehicle, { mass: wreck.car.spec.massKg, steadiness: 0 });
     if (impact && impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact, velocity);
   }
 
   #collideWithTraffic(racer: Driver, car: TrafficDriver): void {
     const velocity = velocityOf(racer.vehicle);
-    const impact = collideBodies(racer.vehicle, ramHeft(racer, ram.traffic), car, { mass: car.mass, steadiness: 0 });
+    const impact = collideBodies(racer.vehicle, this.#ramHeft(racer, ram.traffic), car, { mass: car.mass, steadiness: 0 });
     if (!impact) return;
     if (racer.isPlayer) this.#nearMisses.touch(car.id);
     this.#throwTraffic(car, impact, racer);
@@ -424,6 +433,19 @@ export class Race implements ScoredRaceView {
       severity: Math.min(1, impact.speed / rules.crashFullSpeed),
       isPlayer: racer?.isPlayer ?? false,
     });
+    if (racer?.isPlayer && this.#options.route.isDerby) this.#countRam(car);
+  }
+
+  #countRam({ id }: TrafficDriver): void {
+    if (this.phase !== "racing" || this.#rammed.has(id)) return;
+    this.#rammed.add(id);
+    this.player.car.addBoost(derby.ram.boost);
+    this.#events.push({ type: "ram", count: this.#rammed.size });
+  }
+
+  #ramHeft({ car, isPlayer }: Driver, { weight, steadiness }: Weighting): Heft {
+    if (isPlayer && !this.bouncesOffCars) return UNSTOPPABLE;
+    return { mass: car.spec.massKg * weight, steadiness };
   }
 
   #watchNearMisses(dt: number): void {
@@ -485,7 +507,9 @@ export class Race implements ScoredRaceView {
       const place = this.#startPlace(route, s, side);
       const autopilot = new Autopilot(route, this.#planFor(route), skill, side * 0.6);
       const trackProgress = (start: VehicleState) => this.#trackProgress(route, s, isPlayer, start);
-      return new Driver({ id, name, isPlayer, leans, spec: tuneCar(findCar(carId), setup.speed), paint, place, route, autopilot, trackProgress }, this.#options.city);
+      const roadHold = isPlayer ? new RoadHold(this.#locator) : undefined;
+      const spec = tuneCar(findCar(carId), setup.speed);
+      return new Driver({ id, name, isPlayer, leans, spec, paint, place, route, autopilot, trackProgress, roadHold }, this.#options.city);
     });
   }
 
@@ -514,10 +538,6 @@ function describeImpact({ id, isPlayer }: Driver, { x, y, z }: Impact) {
 
 function velocityOf({ vx, vz }: Pick<VehicleState, "vx" | "vz">): Point {
   return { x: vx, z: vz };
-}
-
-function ramHeft({ car }: Driver, { weight, steadiness }: { weight: number; steadiness: number }): Heft {
-  return { mass: car.spec.massKg * weight, steadiness };
 }
 
 function whoRams(first: VehicleState, second: VehicleState): boolean {

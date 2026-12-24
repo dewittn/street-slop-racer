@@ -1,7 +1,8 @@
 import type { CourseDetails, SavedCourse } from "../../course/course-store";
 import { snapToRoad } from "../../course/planner";
+import { facingAlong, headingTowards } from "../../course/start-pose";
 import type { Anchor, CourseDraft, RaceSetup, Route } from "../../course/types";
-import { distance } from "../../geo/polyline";
+import { distance, type Pose } from "../../geo/polyline";
 import type { Area, Point } from "../../geo/projection";
 import type { RoadNetwork } from "../../world/road-network";
 
@@ -18,7 +19,7 @@ export type CourseParts = {
 const SAME_PLACE_M = 1;
 
 export function toCourseDetails({ name, area, network, draft, route, setup }: CourseParts): CourseDetails {
-  const { start, finish, stops, closedEdges, isCircuit, isOpen, isFree, usesStops, laps } = draft;
+  const { start, startHeading, finish, stops, closedEdges, isCircuit, isOpen, isFree, usesStops, laps } = draft;
   return {
     name,
     area,
@@ -28,6 +29,7 @@ export function toCourseDetails({ name, area, network, draft, route, setup }: Co
     usesStops,
     laps,
     start: toPoint(start ?? route.gates[0]),
+    ...(start && startHeading ? { startFacing: facingAlong(poseAt(network, start), startHeading) } : {}),
     ...(finish ? { finish: toPoint(finish) } : {}),
     stops: stops.map(toPoint),
     closures: [...closedEdges].map((id) => middleOf(network, id)),
@@ -52,6 +54,7 @@ export function restoreDraft(network: RoadNetwork, course: SavedCourse): Restore
       usesStops: course.usesStops,
       laps: course.laps,
       start,
+      ...(start && course.startFacing !== undefined ? { startHeading: headingTowards(poseAt(network, start), course.startFacing) } : {}),
       finish,
       stops,
       closedEdges: new Set(closures.map(({ edgeId }) => edgeId)),
@@ -66,6 +69,7 @@ export function hasSameLayout(a: CourseDetails, b: CourseDetails): boolean {
     Boolean(a.isFree) === Boolean(b.isFree) &&
     Boolean(a.isStartAutomatic) === Boolean(b.isStartAutomatic) &&
     (!a.isCircuit || a.laps === b.laps) &&
+    faceSameWay(a.startFacing, b.startFacing) &&
     a.area.lat === b.area.lat &&
     a.area.lon === b.area.lon &&
     a.area.size === b.area.size &&
@@ -73,6 +77,14 @@ export function hasSameLayout(a: CourseDetails, b: CourseDetails): boolean {
     a.closures.length === b.closures.length &&
     a.closures.every((closure) => b.closures.some((other) => distance(closure, other) < SAME_PLACE_M))
   );
+}
+
+function faceSameWay(a: number | undefined, b: number | undefined): boolean {
+  return a === undefined || b === undefined ? a === b : Math.cos(a - b) > 0;
+}
+
+function poseAt({ edges }: RoadNetwork, { edgeId, s }: Anchor): Pose {
+  return edges[edgeId].line.at(s);
 }
 
 function layoutPoints({ start, stops, finish }: CourseDetails): Point[] {

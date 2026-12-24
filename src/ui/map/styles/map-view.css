@@ -179,8 +179,51 @@
     opacity: 0.55;
   }
 
-  .map-view:not(.is-building) .course-marker {
+  .course-marker--start {
+    pointer-events: none;
+  }
+
+  .course-marker--start .sign {
+    pointer-events: auto;
+  }
+
+  .course-marker--start .course-marker__post {
+    height: 3rem;
+  }
+
+  .start-car {
+    z-index: 1;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .start-car__body {
+    position: relative;
+    width: 2.8rem;
+    transition: rotate 220ms ease-out;
+    filter: drop-shadow(0 0 2px var(--color-sign-white)) drop-shadow(0 1px 2px rgb(15 17 19 / 0.6));
+  }
+
+  .heading-arrow {
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: 1.2rem;
+    translate: 0.1rem -50%;
+    fill: var(--color-lane-yellow);
+    stroke: var(--color-asphalt);
+    stroke-linejoin: round;
+    stroke-width: 3;
+  }
+
+  .map-view:not(.is-building) :is(.course-marker, .start-car) {
     display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .start-car__body {
+      transition: none;
+    }
   }
 
   &[data-step="build"] .maplibregl-canvas {

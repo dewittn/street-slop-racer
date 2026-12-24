@@ -43,6 +43,22 @@ describe("a style chain", () => {
     }
   });
 
+  test("can be set to bank in a wreck, but not when put back on the course", () => {
+    const chain = new StyleChain(true);
+    chain.hear([{ type: "ram", count: 1 }, { type: "ram", count: 2 }]);
+    expect(endOf(chain.hear([wreck]))).toMatchObject({ isBanked: true, moves: 2, score: points.ram * 4 });
+    chain.hear([nearMiss]);
+    expect(endOf(chain.hear([{ type: "respawn", racerId: 0, isPlayer: true } as RaceEvent]))).toMatchObject({ isBanked: false });
+  });
+
+  test("banks when the run is stopped, and hears nothing after that", () => {
+    const chain = new StyleChain();
+    chain.hear([nearMiss]);
+    expect(endOf(chain.finish())).toMatchObject({ isBanked: true, score: points.nearMiss });
+    expect(chain.hear([nearMiss])).toEqual([]);
+    expect(chain.finish()).toEqual([]);
+  });
+
   test("ignores rivals and small bumps", () => {
     const chain = new StyleChain();
     chain.hear([nearMiss]);

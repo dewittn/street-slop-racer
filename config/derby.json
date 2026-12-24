@@ -1,0 +1,6 @@
+{
+  "clock": { "seconds": 90, "lowSeconds": 10 },
+  "ram": { "boost": 0.25 },
+  "trafficInsteadOfNone": "heavy",
+  "scores": { "storageKey": "streetview-racer.derby", "most": 300 }
+}

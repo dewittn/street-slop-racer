@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, test } from "bun:test";
+import { requestDerby } from "../../src/course/derby";
 import type { RaceSetup } from "../../src/course/types";
 import { createRandom } from "../../src/geo/random";
 import { RaceTape, TapeDeck } from "../../src/replay/race-tape";
-import type { Race } from "../../src/sim/race";
+import { Race } from "../../src/sim/race";
 import type { DriveInput, RaceEvent } from "../../src/sim/types";
 import { NO_INPUT } from "../../src/sim/vehicle";
 import type { City } from "../../src/world/city";
@@ -63,6 +64,7 @@ describe("re-running a race from its recorded inputs", () => {
     for (let i = 0; i < 2400; i++) {
       if (i === 900) tape.respawn(race);
       race.canWreck = i < 1500;
+      race.bouncesOffCars = i % 800 < 400;
       events.push(...tape.drive(race, unevenFrame(random), race.phase === "countdown" ? NO_INPUT : steer()));
       Object.assign(helper.player.vehicle, race.player.vehicle);
     }
@@ -85,6 +87,22 @@ describe("re-running a race from its recorded inputs", () => {
 });
 
 describe("the tape", () => {
+  test("replays a Demolition Derby with the same hits and boost", () => {
+    const { route, setup } = requestDerby({ area: city.area, network: city.network, setup: { traffic: "heavy", speed: "extreme", rivals: 0, carId: "comet" }, closedEdges: new Set() })!;
+    const makeDerby = () => new Race({ city, route, setup, closedEdges: new Set(), playerName: "You" });
+    const race = makeDerby();
+    const tape = new RaceTape();
+    const events: RaceEvent[] = [];
+    for (let i = 0; i < 2400; i++) {
+      race.bouncesOffCars = i < 1200;
+      events.push(...tape.drive(race, 1 / 60, { ...race.demoInput(0), throttle: 1, boost: true, brake: 0 }));
+    }
+    tape.stop(race);
+    for (let i = 0; i < 30; i++) events.push(...tape.drive(race, 1 / 60, NO_INPUT));
+    expect(events.filter(({ type }) => type === "ram").length).toBeGreaterThan(0);
+    expectSameRace(tape, race, makeDerby(), events);
+  });
+
   test("stops the player at the same moment when a Street Rush clock runs out", () => {
     const { makeRace } = hillCourse(city, true);
     const setup: Partial<RaceSetup> = { traffic: "light", speed: "fast" };
@@ -115,7 +133,7 @@ describe("the tape", () => {
 
   test("gives up on a race that never ends", () => {
     const tape = new RaceTape();
-    const idle = { worldTime: 0, phase: "racing", canWreck: true, update: (dt: number) => ((idle.worldTime += dt), []) };
+    const idle = { worldTime: 0, phase: "racing", canWreck: true, bouncesOffCars: true, update: (dt: number) => ((idle.worldTime += dt), []) };
     for (let i = 0; i < 20000; i++) tape.drive(idle as unknown as Race, 0.1, NO_INPUT);
     expect(tape.isCutShort).toBe(true);
     expect(tape.seconds).toBeLessThan(1801);

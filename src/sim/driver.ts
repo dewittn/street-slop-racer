@@ -8,6 +8,7 @@ import type { CarSpec } from "./cars";
 import type { Route } from "../course/types";
 import type { Place } from "./open-course";
 import type { CourseProgress } from "./progress";
+import type { RoadHold } from "./road-hold";
 import { Slipstream } from "./slipstream";
 import type { Obstacle } from "./traffic";
 import type { CourseAlert, DriveInput, Racer, RaceEvent, VehicleState } from "./types";
@@ -24,6 +25,7 @@ type DriverOptions = {
   route: Route;
   trackProgress: (start: VehicleState) => CourseProgress;
   autopilot: Autopilot;
+  roadHold?: RoadHold;
 };
 
 const FOOTING_EVERY_STEPS = 6;
@@ -59,6 +61,8 @@ export class Driver implements Racer {
   #restedAt = { x: Infinity, z: Infinity };
   #driftSeconds = 0;
   #isOnRoad = true;
+  readonly #roadHold?: RoadHold;
+  #roadHeading?: number;
   #steps: number;
 
   constructor(options: DriverOptions, city: City) {
@@ -71,6 +75,7 @@ export class Driver implements Racer {
     this.autopilot = options.autopilot;
     this.car = new Vehicle(options.spec, options.place, city.ground);
     this.route = options.route;
+    this.#roadHold = options.roadHold;
     this.progress = options.trackProgress(this.car.state);
     this.#steps = options.id;
     this.roadHalfWidth = 5;
@@ -110,7 +115,7 @@ export class Driver implements Racer {
 
   drive(input: DriveInput, city: City, dt: number, events: RaceEvent[]): void {
     if (this.#steps++ % FOOTING_EVERY_STEPS === 0) this.#feelRoad(city);
-    const { landedAfter } = this.car.step(input, { ground: city.ground, isOnRoad: this.#isOnRoad }, dt);
+    const { landedAfter } = this.car.step(input, { ground: city.ground, isOnRoad: this.#isOnRoad, roadHeading: this.#roadHeading }, dt);
     if (landedAfter > rules.minAirSeconds) {
       this.car.addBoost(landedAfter * rules.boostPerAirSecond);
       events.push({ type: "landing", racerId: this.id, airTime: landedAfter, isPlayer: this.isPlayer });
@@ -178,6 +183,7 @@ export class Driver implements Racer {
     const hits = city.roads.hitsNear(this.vehicle, ROAD_SEARCH_M);
     this.#isOnRoad = hits.some(({ edge, distance }) => distance <= edge.halfWidth + KERB_M);
     if (hits.length > 0) this.roadHalfWidth = hits[0].edge.halfWidth;
+    this.#roadHeading = this.#roadHold?.headingFor(this.vehicle);
   }
 
   #scoreDrift(dt: number, events: RaceEvent[]): void {

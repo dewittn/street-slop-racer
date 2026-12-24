@@ -13,6 +13,11 @@ export class StyleChain implements StyleView {
   lastMove: StyleView["lastMove"];
   #secondsLeft = 0;
   #isOver = false;
+  readonly #banksInWrecks: boolean;
+
+  constructor(banksInWrecks = false) {
+    this.#banksInWrecks = banksInWrecks;
+  }
 
   get multiplier(): number {
     return Math.min(tuning.mostMultiplier, this.moves);
@@ -27,12 +32,17 @@ export class StyleChain implements StyleView {
       if (this.#isOver) return [];
       if (event.type === "takedown" && event.isByPlayer) this.takedowns++;
       if (endsChain(event)) {
-        this.#isOver = event.type === "finish";
-        return this.#end(this.#isOver);
+        if (event.type === "finish") return this.finish();
+        return this.#end(event.type === "crash" && this.#banksInWrecks);
       }
       const move = moveFrom(event);
       return move ? [this.#add(...move)] : [];
     });
+  }
+
+  finish(): RaceEvent[] {
+    this.#isOver = true;
+    return this.#end(true);
   }
 
   tick(dt: number, isBusy: boolean): RaceEvent[] {
@@ -74,7 +84,7 @@ function endsChain(event: RaceEvent): boolean {
 }
 
 function moveFrom(event: RaceEvent): [StyleMove, number] | undefined {
-  const { nearMiss, slingshot, takedown, airPerSecond } = tuning.points;
+  const { nearMiss, slingshot, takedown, ram, airPerSecond } = tuning.points;
   switch (event.type) {
     case "drift-end":
       return ["drift", event.score];
@@ -84,6 +94,8 @@ function moveFrom(event: RaceEvent): [StyleMove, number] | undefined {
       return event.isPlayer ? ["slingshot", slingshot] : undefined;
     case "takedown":
       return event.isByPlayer ? ["takedown", takedown] : undefined;
+    case "ram":
+      return ["ram", ram];
     case "landing":
       if (!event.isPlayer || event.airTime < tuning.minAirSeconds) return undefined;
       return [event.airTime >= tuning.bigAirSeconds ? "bigAir" : "air", Math.round(event.airTime * airPerSecond)];

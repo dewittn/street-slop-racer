@@ -126,6 +126,10 @@ then changes the orders it would have had: another place in its lane, a wait at 
 to its neighbour than `besideM`. Panicking cars are the only ones checked for hitting other traffic. The horn is part of the
 recorded input and the chosen horn part of `RaceSetup`, so replays hear the same calls.
 
+Drivers making way for a siren leave a gap that's chosen once per street, from where the player is at that moment. It's chosen again
+only on a new blast, on another street or when the player turns round. Each car also remembers its own side (`aside`) until its
+reaction ends. Without both, traffic follows the police car from side to side.
+
 - To ask which cars are near a point, use `traffic.near` or `forEachNear`. Looping over `traffic.cars` for each racer is slow.
 - Cars far from the player think half as often. Everything still depends only on the seed and the steps, or replays break.
 - `CarFleet` draws cars within `upCloseWithinM` in full, and others with `buildFarCar`, which has a tenth of the triangles. Cars
@@ -171,6 +175,16 @@ recorded input and the chosen horn part of `RaceSetup`, so replays hear the same
 - Terrain vertices under roads have `terrain.roadBed[i] > 0`. Draw those vertices lower by that amount so the road
   surface, which follows `heightAt`, covers them.
 
+## Steering
+
+`Vehicle` only knows its own heading. Every six steps `RoadHold` (`src/sim/road-hold.ts`) gives the player's car the direction of the
+street under it, a little ahead at speed, as `Footing.roadHeading`. While the stick is near the middle, `Vehicle` adds a weak turn
+towards that direction. The numbers are under `straighten` in `config/physics.json`.
+
+- It fades out as you steer (`steerFade`) and as the car points further from the street (`mostAngle`), so it never fights a turn. It
+  never uses more than `gripShare` of the grip, and does nothing in a drift, in the air, in reverse or off the road.
+- It lines the car up with the street but doesn't move it to a lane. Rivals steer themselves and don't use it.
+
 ## Highways and barriers
 
 - `RoadEdge.isHighway` marks motorways, their ramps, and trunk roads that run a long way without crossings or traffic
@@ -206,6 +220,11 @@ always `route.gates[racer.nextGate]`.
 street is the shorter drive. Rivals get their own routes from `planRivalRoutes`, tuned by `openRoutes` in
 `config/rivals.json`. The fastest rivals take the longest routes. Where no good alternative exists, rivals share the
 shortest way.
+
+`draft.startHeading` is the way the car leaves the start: 1 or -1 along the street, or nothing for the planner's own choice. The planner
+passes it to `findPath` as `mustLeave`, which rules the other way out, for the first leg only. `startPoseOf` in
+`src/course/start-pose.ts` works out the place and heading the map shows, from the planned route. Courses save it as `startFacing`,
+a compass heading, because the direction of a street in the map data can change.
 
 ### Free drive
 
@@ -292,6 +311,16 @@ After changing `clock` in `config/rush.json`, let the autopilot play several see
 7.5 minutes, and people last less. `clock.trafficShare` stretches every allowance in heavy traffic, so runs last about as long as in light
 traffic.
 
+## Demolition Derby
+
+A derby is a free drive with `isDerby` set, plus a countdown and a clock. `requestDerby` is in `src/course/derby.ts`.
+
+- `Race` counts the cars itself, because each hit gives boost, and boost changes the race. It sends a `ram` event for every car that's
+  hit for the first time. `DerbyRun` only keeps the clock and the score, so replays see the same hits.
+- `RunClock`, `ClockPanel`, `runResults` and `AreaScores` are shared with Street Rush.
+- A derby is recorded, unlike a free drive. It has no ghost.
+- In a derby a wreck banks the style chain, and so does the end of the run.
+
 ## Duels and style
 
 The rules live in `src/sim/`, tuned by `config/duels.json` and `chain` in `config/scoring.json`:
@@ -326,7 +355,7 @@ half of the browser's storage free. One ghost is kept for each course, rule, tra
 ## Replays
 
 The race runs in fixed steps from seeded randomness, so the same inputs give exactly the same race. `RaceTape` therefore only
-records each frame's inputs, step count, wall-crash setting and jumps back to the course: about 21 bytes a frame, with no other work
+records each frame's inputs, step count, crash settings and jumps back to the course: about 21 bytes a frame, with no other work
 during the race. `tests/replay/race-tape.test.ts` proves that a re-run matches to the last digit.
 
 1. **Watch replay** makes a second `Race` and runs the tape through it, at over 100 times normal speed, in slices that leave the

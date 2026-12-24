@@ -115,6 +115,22 @@ describe("on a long straight without traffic", () => {
     expect(back[back.length - 1]).toBe(back[0]);
   });
 
+  test("drifting off the course scores points but doesn't refill the meter", () => {
+    const race = new Race({ city, route, setup: { traffic: "none", rivals: 0, carId: "comet", speed: "street" }, closedEdges: new Set(), playerName: "You" });
+    while (race.time < 1) race.update(FRAME, NO_INPUT);
+    const { vehicle } = race.player;
+    Object.assign(vehicle, { z: 150, vx: 25, vz: 0, heading: Math.PI / 2 });
+    while (!race.player.courseAlert) race.update(FRAME, { ...NO_INPUT, throttle: 1 });
+    vehicle.boostCharge = 0.8;
+    for (let frame = 0; frame < 180; frame++) {
+      const before = vehicle.boostCharge;
+      race.update(FRAME, { ...NO_INPUT, throttle: 1, steer: 1, eBrake: frame < 20 });
+      expect(vehicle.boostCharge).toBeLessThan(before);
+    }
+    expect(race.player.courseAlert).toBeDefined();
+    expect(race.player.driftScore).toBeGreaterThan(rules.minDriftScore);
+  });
+
   test("a derby only pays for hitting cars", () => {
     const { race, charges } = drive({ ...route, isDerby: true, gates: [route.gates[0], route.gates[route.gates.length - 1]] });
     expect(race.cleanRun).toBe(0);

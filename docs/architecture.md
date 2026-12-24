@@ -388,7 +388,7 @@ street name at the top. A callout with `holdSeconds` stays that long. Smaller on
 stays hidden.
 - Boost comes from style, from clean driving and from checkpoints. `CleanRun` counts the seconds since the player last touched something
   and pays more the longer that is. While the player has a `courseAlert`, the same rate is taken away instead and the clean run stands still,
-  so the penalty lasts exactly as long as the warning. The player's `gate` event pays `checkpointBoost`. A derby has neither, because there you're meant to hit
+  so the penalty lasts exactly as long as the warning. Drifts pay no boost during it, because they'd fill the meter faster than it drains. The player's `gate` event pays `checkpointBoost`. A derby has neither, because there you're meant to hit
   things. Rivals get a flat `rivalBoostPerSecond`.
 
 ## Ghosts

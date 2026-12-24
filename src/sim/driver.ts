@@ -195,7 +195,7 @@ export class Driver implements Racer {
       this.#driftSeconds += dt;
       const worth = depth * (this.#driftSeconds > longDrift.fullPaySeconds ? longDrift.payAfter : 1);
       this.driftScore += worth * scorePerSecond * dt;
-      this.car.addBoost(worth * boostPerSecond * dt);
+      if (!this.courseAlert) this.car.addBoost(worth * boostPerSecond * dt);
       return;
     }
     if (this.driftScore > rules.minDriftScore) {

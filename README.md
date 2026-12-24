@@ -195,7 +195,7 @@ Every checkpoint, and every corner in Street Rush, adds a little more.
 
 Leave a marked course or miss a checkpoint, and the meter drains as fast as your clean driving was filling it, until you're back on course or
 have passed the checkpoint. It says **Losing boost** while it does. In an open race any way is fine, so it only drains for a few seconds when
-you reach a checkpoint before its turn. Stunts still pay while you're off course.
+you reach a checkpoint before its turn. Drifts score points but add no boost until it's over. Jumps, near misses and chains still do.
 
 Cars fly when they crest a hill faster than the road falls away, so jumps come from steep blocks that level out or drop, not
 from bumps. You can steer in the air, and the longer you fly, the more boost you land with.

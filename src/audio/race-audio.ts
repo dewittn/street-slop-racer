@@ -17,6 +17,7 @@ export class RaceAudio {
   #desk: SoundDesk;
   #distance = 0;
   #isPaused = false;
+  #pace = 1;
 
   constructor(card: SoundCard, signal: Signal, settings: SettingsStore) {
     this.#card = card;
@@ -42,6 +43,12 @@ export class RaceAudio {
     this.#desk.balance(this.#levels, PAUSE_S);
   }
 
+  followPace(pace: number): void {
+    if (pace === this.#pace) return;
+    this.#pace = pace;
+    this.#desk.balance(this.#levels, MOVE_S);
+  }
+
   listenFrom(metres: number): void {
     this.#distance = metres;
     this.#desk.balance(this.#levels, MOVE_S);
@@ -53,9 +60,11 @@ export class RaceAudio {
   }
 
   get #levels(): Levels {
+    const { slowMotionVolume, halfVolumeM, masterVolume } = audio;
+    const hush = slowMotionVolume + (1 - slowMotionVolume) * this.#pace;
     return {
-      master: this.#settings.sound ? audio.masterVolume : 0,
-      running: this.#isPaused ? 0 : 1 / (1 + this.#distance / audio.halfVolumeM),
+      master: this.#settings.sound ? masterVolume : 0,
+      running: this.#isPaused ? 0 : hush / (1 + this.#distance / halfVolumeM),
     };
   }
 

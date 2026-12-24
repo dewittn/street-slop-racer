@@ -104,6 +104,7 @@ export class Screening {
     this.#slowMotion.watch(events);
     this.#pointCamera();
     renderer.frame(step, events);
+    audio.followPace(isTv ? this.#slowMotion.pace : 1);
     this.#sound(audio, events, dt);
     const { share, speed, isPaused, time } = this.#playback;
     this.#panel.update({ share, speed, isPaused, seconds: Math.max(0, time - this.#raceStart), camera: this.#plan.choice }, dt);

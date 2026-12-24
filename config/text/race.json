@@ -81,8 +81,8 @@
     "detail": "{name} wrecked, +{boost}% boost",
     "sufferedTitle": "TAKEN DOWN",
     "sufferedDetail": "by {name}",
-    "seconds": 1.8,
-    "holdSeconds": 1.2
+    "seconds": 2.4,
+    "holdSeconds": 1.8
   },
   "sirenHint": "siren on or off",
   "hints": {

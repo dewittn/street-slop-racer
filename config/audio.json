@@ -1,6 +1,7 @@
 {
   "halfVolumeM": 22,
   "masterVolume": 0.6,
+  "slowMotionVolume": 0.25,
   "recovery": { "askAgainSeconds": 1, "stuckSeconds": 1.5 },
   "engine": {
     "volume": 0.2,

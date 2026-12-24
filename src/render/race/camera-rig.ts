@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import look from "../../../config/race-look.json";
 import { projectOnSegment, segmentsCross } from "../../geo/polyline";
-import type { CrashEvent, RaceEvent, Racer, VehicleState } from "../../sim/types";
+import type { CrashEvent, RaceEvent, Racer, RaceView, VehicleState } from "../../sim/types";
 import type { City, Prop, Wall } from "../../world/city";
 import type { CarRig } from "./cars/car-rig";
 import { highestEye } from "./deck-ceiling";
 import { blend, clamp, wrapAngle } from "./easing";
 import { prefersCalm } from "./prefers-calm";
+import { TakedownShot } from "./takedown-shot";
 import { WreckShot } from "./wreck-shot";
 
 type ChaseView = { distance: number; height: number; aimHeight: number; aimAhead: number };
@@ -23,6 +24,7 @@ export class CameraRig {
   readonly #city: City;
   readonly #prefersCalm = prefersCalm();
   readonly #shot = new WreckShot();
+  readonly #takedown = new TakedownShot();
   #viewIndex = 0;
   #yaw = 0;
   #slope = 0;
@@ -48,16 +50,20 @@ export class CameraRig {
     this.camera = new THREE.PerspectiveCamera(tuning.fov.resting, aspect, tuning.near, tuning.far);
   }
 
+  get isLookingAside(): boolean {
+    return this.#takedown.turn !== 0;
+  }
+
   cycle(): void {
     this.#viewIndex = (this.#viewIndex + 1) % VIEWS.length;
     this.#lastPosition.x = Infinity;
   }
 
-  react(events: readonly RaceEvent[], vehicle: VehicleState): void {
+  react(events: readonly RaceEvent[], { player: { vehicle }, racers }: Pick<RaceView, "player" | "racers">): void {
     for (const event of events) {
       if (event.type === "crash" && event.isPlayer && event.isWreck) this.#watchWreck(event, vehicle);
       if (event.type === "crash" && event.isPlayer) this.#addShake(tuning.shake.crash * clamp(event.severity, 0.25, 1));
-      if (event.type === "takedown" && event.isByPlayer) this.#punch(tuning.takedownPunch);
+      if (event.type === "takedown" && event.isByPlayer) this.#watchVictim(racers[event.victimId].vehicle);
       if (event.type === "landing" && event.isPlayer) this.#addShake(tuning.shake.landing * Math.min(1, event.airTime));
       if (event.type === "respawn" && event.isPlayer) this.#lastPosition.x = Infinity;
     }
@@ -71,16 +77,16 @@ export class CameraRig {
     this.#time += dt;
     this.#boost += ((vehicle.isBoosting ? 1 : 0) - this.#boost) * blend(tuning.boostResponse, dt);
     this.#widen(vehicle, jumped ? 1 : blend(tuning.fov.response, dt));
-    if (VIEWS[this.#viewIndex] === "bonnet" && !isWrecked) this.#rideBonnet(car);
+    if (isWrecked) this.#takedown.end();
+    if (this.#isInside && !isWrecked && !this.#takedown.isOn) this.#rideBonnet(car);
     else this.#chase(vehicle, jumped, dt);
     this.#applyShake(vehicle, dt);
     this.camera.updateMatrixWorld();
   }
 
   #watchWreck({ velocity }: CrashEvent, vehicle: VehicleState): void {
-    const isInside = VIEWS[this.#viewIndex] === "bonnet";
-    const facing = isInside ? Math.atan2(velocity.x, -velocity.z) : this.#yaw;
-    if (isInside) this.#lastPosition.x = Infinity;
+    const facing = this.#isInside ? Math.atan2(velocity.x, -velocity.z) : this.#yaw;
+    if (this.#isInside) this.#lastPosition.x = Infinity;
     if (this.#prefersCalm) {
       this.#shot.hold(facing);
       return;
@@ -88,6 +94,10 @@ export class CameraRig {
     this.#shake = tuning.shake.wreck;
     const impulse = { x: vehicle.vx - velocity.x, z: vehicle.vz - velocity.z };
     this.#shot.begin(impulse, facing, (yaw) => this.#roomBehind(vehicle, yaw));
+  }
+
+  get #isInside(): boolean {
+    return VIEWS[this.#viewIndex] === "bonnet";
   }
 
   #roomBehind(vehicle: VehicleState, yaw: number): number {
@@ -98,14 +108,14 @@ export class CameraRig {
     this.#wanted.z = vehicle.z + Math.cos(yaw) * distance;
     this.#wantedY = vehicle.y + height;
     this.#measureRoom(vehicle.y + aimHeight);
-    this.#city.props.forEachNear(vehicle.x, vehicle.z, distance, this.#checkTree);
+    this.#findTrees();
     return this.#openFraction;
   }
 
-  #punch(amount: number): void {
+  #watchVictim(victim: VehicleState): void {
     if (this.#prefersCalm) return;
-    this.#shot.punch(amount);
-    this.#addShake(amount);
+    if (this.#isInside) this.#lastPosition.x = Infinity;
+    this.#takedown.begin(victim);
   }
 
   #addShake(amount: number): void {
@@ -134,6 +144,7 @@ export class CameraRig {
 
   #chase(vehicle: VehicleState, jumped: boolean, dt: number): void {
     const view = mixViews(this.#viewIndex === 1 ? tuning.farChase : tuning.chase, tuning.wreckShot, this.#shot.amount, this.#view);
+    mixViews(view, tuning.takedownShot, this.#takedown.amount, view);
     const isReversing = vehicle.forwardSpeed < -1;
     const slide = isReversing ? 0 : clamp(vehicle.slipAngle, -tuning.maxSlide, tuning.maxSlide) * tuning.followVelocity;
     const targetYaw = this.#shot.isOn ? this.#shot.yaw : vehicle.heading + slide;
@@ -145,10 +156,12 @@ export class CameraRig {
     this.#height = clamp(this.#height, vehicle.y - tuning.maxHeightLag, vehicle.y + tuning.maxHeightLag);
     this.#clearance = jumped ? 1 : this.#clearance;
 
-    const forwardX = Math.sin(this.#yaw);
-    const forwardZ = -Math.cos(this.#yaw);
+    this.#takedown.update(vehicle, this.#yaw, dt);
+    const { turn } = this.#takedown;
+    const forwardX = Math.sin(this.#yaw + turn);
+    const forwardZ = -Math.cos(this.#yaw + turn);
     const distance = view.distance * (1 + this.#boost * tuning.boostPullBack);
-    const tilt = this.#slope * tuning.followSlope;
+    const tilt = this.#slope * tuning.followSlope * Math.cos(turn);
     this.#pivot.x = vehicle.x;
     this.#pivot.z = vehicle.z;
     this.#wanted.x = vehicle.x - forwardX * distance * Math.cos(tilt);
@@ -181,8 +194,13 @@ export class CameraRig {
     this.#city.walls.forEachNear(this.#pivot.x, this.#pivot.z, WALL_SEARCH_M, this.#checkWall);
   }
 
+  #findTrees(): void {
+    this.#city.props.forEachNear(this.#pivot.x, this.#pivot.z, tuning.wreckShot.distance, this.#checkTree);
+  }
+
   #avoidWalls(pivotY: number, dt: number): void {
     this.#measureRoom(pivotY);
+    if (this.#shot.isOn) this.#findTrees();
     const isTighter = this.#openFraction < this.#clearance;
     const response = isTighter ? tuning.wallPullIn : tuning.wallRelease;
     this.#clearance += (this.#openFraction - this.#clearance) * blend(response, dt);
@@ -202,7 +220,7 @@ export class CameraRig {
   readonly #checkTree = (prop: Prop): void => {
     if (prop.kind !== "tree") return;
     const { t, distanceSquared } = projectOnSegment(prop, this.#pivot, this.#wanted);
-    if (t > 0 && distanceSquared < (prop.radius + tuning.treeMargin) ** 2) this.#openFraction = Math.min(this.#openFraction, t);
+    if (t > 0 && distanceSquared < (prop.radius + tuning.treeMargin) ** 2) this.#openFraction = Math.min(this.#openFraction, Math.max(tuning.closestFraction, t));
   };
 
   #applyShake({ forwardSpeed }: VehicleState, dt: number): void {

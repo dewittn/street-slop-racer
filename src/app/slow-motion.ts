@@ -8,15 +8,19 @@ export class SlowMotion {
   #elapsed = Infinity;
 
   watch(events: readonly RaceEvent[]): void {
-    if (events.some((event) => event.type === "crash" && event.isWreck && event.isPlayer)) this.#begin(wreckSlowMotion);
-    else if (events.some((event) => event.type === "takedown" && event.isByPlayer)) this.#begin(takedownSlowMotion);
+    if (events.some((event) => event.type === "takedown" && (event.isByPlayer || event.isOfPlayer))) this.#begin(takedownSlowMotion);
+    else if (events.some((event) => event.type === "crash" && event.isWreck && event.isPlayer)) this.#begin(wreckSlowMotion);
+  }
+
+  get pace(): number {
+    const { slowest, holdSeconds, easeSeconds } = this.#beat;
+    const eased = Math.min(1, Math.max(0, (this.#elapsed - holdSeconds) / easeSeconds));
+    return slowest + (1 - slowest) * eased;
   }
 
   scale(dt: number): number {
-    const { slowest, holdSeconds, easeSeconds } = this.#beat;
     this.#elapsed += dt;
-    const eased = Math.min(1, Math.max(0, (this.#elapsed - holdSeconds) / easeSeconds));
-    return dt * (slowest + (1 - slowest) * eased);
+    return dt * this.pace;
   }
 
   #begin(beat: typeof wreckSlowMotion): void {

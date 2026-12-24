@@ -377,6 +377,9 @@ The rules live in `src/sim/`, tuned by `config/duels.json` and `chain` in `confi
 - A car that boosts into another takes it down at once (`canTakeDown`, tuned by `takedown.boosted`). This works the same for the
   player and for rivals. The victim rolls over with the same `Tumble` as wrecked traffic, and `isTumbling` tells the renderer and
   the film. Wall wrecks don't use it.
+- `SlowMotion` stretches a takedown, and `TakedownShot` turns the chase camera towards the rival while it lasts. The camera runs on race
+  time, so its timing is worked out from `takedownSlowMotion` in `config/race.json`: change the one and the other follows. The engine
+  and the wind go quiet with it (`followPace`). With reduced motion the camera stays where it is.
 - `takedowns.ts` remembers who touched whom. Only contact with the player counts. A solid hit without boost marks a rival as knocked,
   and `Race` then uses the easier limits in `takedown.knockedWall`. The player's own limits never change.
 - A knocked rival loses its helm as well as its grip (`takedown.daze`). Without that, its autopilot steers it back within a

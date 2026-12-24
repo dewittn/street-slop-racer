@@ -93,12 +93,12 @@ export class RaceRenderer {
     const camera = this.#camera;
     this.#fleet.update(this.#race, events, camera, dt);
     if (!this.#guestCamera) {
-      this.#cameraRig.react(events, vehicle);
+      this.#cameraRig.react(events, this.#race);
       this.#cameraRig.update(player, this.#fleet.rigFor(player), dt);
     }
     this.#ghost?.update(ghost, vehicle, camera.position, dt);
     this.#effects.update(this.#race, events, this.#fleet, camera, dt);
-    this.#speedLines.update(vehicle.isBoosting && !this.#guestCamera, camera.aspect, dt);
+    this.#speedLines.update(vehicle.isBoosting && !this.#guestCamera && !this.#cameraRig.isLookingAside, camera.aspect, dt);
     this.#furniture.update(this.#race, camera, dt);
     this.#scenery.update(this.#race, dt);
     this.#sky.light(this.#scene, this.#renderer);

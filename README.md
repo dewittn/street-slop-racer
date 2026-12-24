@@ -226,8 +226,9 @@ in front of you. Press the horn button to switch the siren off and on. When it c
 
 ### Takedowns
 
-Boost into a rival, from behind or from the side, and it rolls over like the street cars do. That's a takedown: half a boost meter
-and a short slow-motion beat. A light touch does nothing, and a car that's just back on the course can't be taken down for two seconds.
+Boost into a rival, from behind or from the side, and it rolls over like the street cars do. That's a takedown, worth half a boost meter.
+Time slows down for about two seconds while the camera swings around to watch, and it's looking at the road again before you're back
+at full speed. A light touch does nothing, and a car that's just back on the course can't be taken down for two seconds.
 
 Without boost you need a wall. Swerve into a rival next to one: a solid hit throws it sideways and leaves it without grip for a
 moment, and while it slides, a wall or a car in traffic wrecks it.

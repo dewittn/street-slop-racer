@@ -174,6 +174,7 @@ export class RaceSession {
     this.#followTrip(dt);
     this.#renderer.frame(raceDt, events, this.#bestRun.pose);
     this.#hud.update(this.race, events, dt, this.#bestRun);
+    this.#audio.followPace(this.#slowMotion.pace);
     this.#audio.update(this.race, events, dt);
     this.#showResultsWhenDone(dt);
   };

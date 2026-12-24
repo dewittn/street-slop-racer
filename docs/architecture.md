@@ -387,7 +387,8 @@ warnings and wrecks. Your own takedowns appear on the left, because the street s
 street name at the top. A callout with `holdSeconds` stays that long. Smaller ones wait for it, and the slipstream readout
 stays hidden.
 - Boost comes from style, from clean driving and from checkpoints. `CleanRun` counts the seconds since the player last touched something
-  and pays more the longer that is. The player's `gate` event pays `checkpointBoost`. A derby has neither, because there you're meant to hit
+  and pays more the longer that is. While the player has a `courseAlert`, the same rate is taken away instead and the clean run stands still,
+  so the penalty lasts exactly as long as the warning. The player's `gate` event pays `checkpointBoost`. A derby has neither, because there you're meant to hit
   things. Rivals get a flat `rivalBoostPerSecond`.
 
 ## Ghosts

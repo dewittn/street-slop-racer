@@ -90,6 +90,7 @@
 }
 
 .hud-boost {
+  --charge-color: var(--color-lane-yellow);
   display: flex;
   gap: 7px;
   transform: skewX(-18deg);
@@ -99,12 +100,20 @@
   --fill: 0;
   width: clamp(16px, 1.7vw, 26px);
   height: 12px;
-  background: linear-gradient(90deg, var(--color-lane-yellow) calc(var(--fill) * 100%), rgb(23 25 28 / 0.6) 0);
+  background: linear-gradient(90deg, var(--charge-color) calc(var(--fill) * 100%), rgb(23 25 28 / 0.6) 0);
   box-shadow: 0 0 0 1.5px rgb(247 246 241 / 0.7), 0 2px 6px rgb(0 0 0 / 0.4);
 }
 
 .hud-speed.is-clean > .hud-label {
   color: var(--color-lane-yellow);
+}
+
+.hud-speed.is-losing > .hud-label {
+  color: var(--color-detour-orange);
+}
+
+.hud-speed.is-losing > .hud-boost {
+  --charge-color: var(--color-detour-orange);
 }
 
 .hud-speed.is-boosting .hud-speed-value {

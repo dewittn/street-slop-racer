@@ -5,6 +5,7 @@ import type { Anchor, Route } from "../../src/course/types";
 import { CleanRun } from "../../src/sim/clean-run";
 import { Race } from "../../src/sim/race";
 import type { RaceEvent } from "../../src/sim/types";
+import { NO_INPUT } from "../../src/sim/vehicle";
 import type { City } from "../../src/world/city";
 import { flatCity, way } from "../flat-world";
 
@@ -47,6 +48,17 @@ describe("a clean run", () => {
   });
 });
 
+describe("off the course", () => {
+  test("costs as much as the run was earning, and doesn't count as clean driving", () => {
+    const run = new CleanRun();
+    driveFor(run, 4);
+    const { share } = run;
+    const cost = run.forfeit(FRAME);
+    expect(run.share).toBe(share);
+    expect(run.earn(FAST, FRAME)).toBeCloseTo(cost, 5);
+  });
+});
+
 describe("on a long straight without traffic", () => {
   let city: City;
   let route: Route;
@@ -79,6 +91,28 @@ describe("on a long straight without traffic", () => {
     expect(pieces.length).toBeGreaterThan(1);
     for (const piece of pieces) expect(piece).toBeGreaterThanOrEqual(rules.checkpointBoost - 1e-6);
     expect(race.cleanRun).toBe(1);
+  });
+
+  test("leaving the course drains the meter until you're back", () => {
+    const race = new Race({ city, route, setup: { traffic: "none", rivals: 0, carId: "comet", speed: "street" }, closedEdges: new Set(), playerName: "You" });
+    while (race.time < 5) race.update(FRAME, race.demoInput(FRAME));
+    const { vehicle } = race.player;
+    const park = (z: number, seconds: number): number[] => {
+      Object.assign(vehicle, { z, vx: 0, vz: 0 });
+      return Array.from({ length: seconds / FRAME }, () => {
+        race.update(FRAME, NO_INPUT);
+        return vehicle.boostCharge;
+      });
+    };
+    vehicle.boostCharge = 0.8;
+    const lost = park(80, 4);
+    expect(race.player.courseAlert).toBeDefined();
+    expect(lost[lost.length - 1]).toBeLessThan(0.8 - 2 * boostPerSecond.first);
+    expect(lost[lost.length - 1]).toBeGreaterThan(0.8 - 4 * boostPerSecond.full);
+    park(0, 1);
+    expect(race.player.courseAlert).toBeUndefined();
+    const back = park(0, 2);
+    expect(back[back.length - 1]).toBe(back[0]);
   });
 
   test("a derby only pays for hitting cars", () => {

@@ -35,7 +35,8 @@
     "lapTimes": "Lap {n}",
     "gates": "Checkpoints",
     "boost": "Boost",
-    "cleanRun": "Clean run"
+    "cleanRun": "Clean run",
+    "losing": "Losing boost"
   },
   "callouts": {
     "go": "GO!",

@@ -168,7 +168,7 @@ export class Race implements ScoredRaceView {
     this.#draft(dt);
     if (this.#steps++ % ROOF_CHECK_STEPS === 0) this.#removeFromBuildings();
     this.#watchNearMisses(dt);
-    this.#rewardCleanDriving(dt);
+    this.#payForDriving(dt);
     this.#keepStyle(dt);
   }
 
@@ -182,11 +182,11 @@ export class Race implements ScoredRaceView {
     this.player.vehicle.isSounding = this.#horn.isSounding && this.phase !== "finished";
   }
 
-  #rewardCleanDriving(dt: number): void {
-    const { car, isWrecked } = this.player;
+  #payForDriving(dt: number): void {
+    const { car, courseAlert, isWrecked } = this.player;
     this.#cleanRun.hear(this.#events.slice(this.#heard));
     if (this.phase !== "racing" || isWrecked || this.#options.route.isDerby) return;
-    car.addBoost(this.#cleanRun.earn(car.speed, dt));
+    car.addBoost(courseAlert ? -this.#cleanRun.forfeit(dt) : this.#cleanRun.earn(car.speed, dt));
   }
 
   #keepStyle(dt: number): void {

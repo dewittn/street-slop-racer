@@ -17,8 +17,16 @@ export class CleanRun {
   earn(speed: number, dt: number): number {
     if (speed < minSpeed) return 0;
     this.#seconds += dt;
+    return this.#rate * dt;
+  }
+
+  forfeit(dt: number): number {
+    return this.#rate * dt;
+  }
+
+  get #rate(): number {
     const { first, full } = boostPerSecond;
-    return (first + (full - first) * this.share) * dt;
+    return first + (full - first) * this.share;
   }
 }
 

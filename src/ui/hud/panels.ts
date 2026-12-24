@@ -11,6 +11,8 @@ import { currentLap, currentLapSeconds, gateProgress } from "./race-state";
 
 const { labels, settings } = text;
 
+type MeterMood = "boost" | "cleanRun" | "losing";
+
 export class SpeedPanel {
   readonly #speed = field("hud-speed-value", "0");
   readonly #unit = field("hud-label");
@@ -24,7 +26,7 @@ export class SpeedPanel {
     this.#label.element,
   ]);
   #isBoosting = false;
-  #isClean = false;
+  #mood: MeterMood = "boost";
 
   update({ player, cleanRun }: ScoredRaceView, units: Units): void {
     const { forwardSpeed, boostCharge, isBoosting } = player.vehicle;
@@ -37,7 +39,7 @@ export class SpeedPanel {
       this.#fills[i] = amount;
       dash.style.setProperty("--fill", String(amount));
     });
-    this.#showCleanRun(cleanRun === 1);
+    this.#showMood(moodOf(player, cleanRun));
     if (isBoosting === this.#isBoosting) return;
     this.#isBoosting = isBoosting;
     this.element.classList.toggle("is-boosting", isBoosting);
@@ -47,12 +49,18 @@ export class SpeedPanel {
     this.#meter.animate?.([{ scale: "1.18", filter: "brightness(1.8)" }, { scale: "1", filter: "none" }], { duration: 450, easing: "ease-out" });
   }
 
-  #showCleanRun(isClean: boolean): void {
-    if (isClean === this.#isClean) return;
-    this.#isClean = isClean;
-    this.#label.set(isClean ? labels.cleanRun : labels.boost);
-    this.element.classList.toggle("is-clean", isClean);
+  #showMood(mood: MeterMood): void {
+    if (mood === this.#mood) return;
+    this.#mood = mood;
+    this.#label.set(labels[mood]);
+    this.element.classList.toggle("is-clean", mood === "cleanRun");
+    this.element.classList.toggle("is-losing", mood === "losing");
   }
+}
+
+function moodOf({ courseAlert }: Racer, cleanRun: number): MeterMood {
+  if (courseAlert) return "losing";
+  return cleanRun === 1 ? "cleanRun" : "boost";
 }
 
 export class StandingPanel {

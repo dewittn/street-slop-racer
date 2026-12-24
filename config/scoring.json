@@ -4,6 +4,8 @@
   "minAirSeconds": 0.3,
   "boostPerAirSecond": 0.12,
   "nearMiss": { "maxGapM": 3.4, "minSpeed": 16, "boost": 0.11, "restSeconds": 1.2 },
+  "cleanRun": { "minSpeed": 16, "fullAfterSeconds": 10, "boostPerSecond": { "first": 0.015, "full": 0.04 } },
+  "checkpointBoost": 0.08,
   "chain": {
     "windowSeconds": 4,
     "mostMultiplier": 10,

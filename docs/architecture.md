@@ -372,6 +372,9 @@ Small moves appear only in the chain readout beside the car. The banner in the m
 warnings and wrecks. Your own takedowns appear on the left, because the street signs over the road can reach almost up to the
 street name at the top. A callout with `holdSeconds` stays that long. Smaller ones wait for it, and the slipstream readout
 stays hidden.
+- Boost comes from style, from clean driving and from checkpoints. `CleanRun` counts the seconds since the player last touched something
+  and pays more the longer that is. The player's `gate` event pays `checkpointBoost`. A derby has neither, because there you're meant to hit
+  things. Rivals get a flat `rivalBoostPerSecond`.
 
 ## Ghosts
 

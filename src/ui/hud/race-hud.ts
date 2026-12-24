@@ -162,6 +162,7 @@ export class RaceHud {
   }
 
   #handle(event: RaceEvent): void {
+    if (event.type === "gate" || event.type === "corner") this.#speed.celebrate();
     if (event.type !== "count") {
       const callout = rushCallout(event) ?? calloutFor(event, this.#options.route);
       if (callout) this.#banner.show(callout);

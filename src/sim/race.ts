@@ -15,6 +15,7 @@ import type { City, PlacedBuilding, Wall } from "../world/city";
 import { canDriveUnder } from "../world/walls";
 import { Autopilot, planSpeeds, type SpeedPlan } from "./autopilot";
 import { findCar, rivals, tuneCar } from "./cars";
+import { CleanRun } from "./clean-run";
 import { closureWalls } from "./closures";
 import { collideBodies, collideWithWalls, type Heft, type Impact, type WallImpact } from "./collision";
 import { Driver } from "./driver";
@@ -81,6 +82,7 @@ export class Race implements ScoredRaceView {
   readonly #takedowns = new TakedownWatch();
   readonly #leaning = new LeanWatch();
   readonly #horn: Horn;
+  readonly #cleanRun = new CleanRun();
   readonly #rammed = new Set<number>();
   #events: RaceEvent[] = [];
   #heard = 0;
@@ -106,6 +108,10 @@ export class Race implements ScoredRaceView {
 
   get player(): Driver {
     return this.racers[0];
+  }
+
+  get cleanRun(): number {
+    return this.#cleanRun.share;
   }
 
   get traffic(): readonly TrafficCar[] {
@@ -162,6 +168,7 @@ export class Race implements ScoredRaceView {
     this.#draft(dt);
     if (this.#steps++ % ROOF_CHECK_STEPS === 0) this.#removeFromBuildings();
     this.#watchNearMisses(dt);
+    this.#rewardCleanDriving(dt);
     this.#keepStyle(dt);
   }
 
@@ -173,6 +180,13 @@ export class Race implements ScoredRaceView {
   #sound({ horn }: DriveInput): void {
     this.#horn.press(horn && this.phase !== "finished" && !this.player.isWrecked);
     this.player.vehicle.isSounding = this.#horn.isSounding && this.phase !== "finished";
+  }
+
+  #rewardCleanDriving(dt: number): void {
+    const { car, isWrecked } = this.player;
+    this.#cleanRun.hear(this.#events.slice(this.#heard));
+    if (this.phase !== "racing" || isWrecked || this.#options.route.isDerby) return;
+    car.addBoost(this.#cleanRun.earn(car.speed, dt));
   }
 
   #keepStyle(dt: number): void {
@@ -301,7 +315,10 @@ export class Race implements ScoredRaceView {
     const { gate, lapFinished, raceFinished } = racer.progress.update(racer.vehicle, dt);
     const { courseAlert: alert, nextGate } = racer;
     if (racer.isPlayer && alert && alert !== alertBefore) this.#events.push({ type: "course-alert", alert, nextGate });
-    if (gate && racer.isPlayer) this.#events.push({ type: "gate", ...gate });
+    if (gate && racer.isPlayer) {
+      racer.car.addBoost(rules.checkpointBoost);
+      this.#events.push({ type: "gate", ...gate });
+    }
     if (lapFinished) {
       const seconds = this.time - racer.lapTimes.reduce((total, lap) => total + lap, 0);
       racer.lapTimes.push(seconds);

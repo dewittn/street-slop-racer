@@ -2,7 +2,7 @@ import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
 import { speedIn, type Units } from "../../settings/units";
 import { findCar } from "../../sim/cars";
-import type { Racer, RaceView } from "../../sim/types";
+import type { Racer, RaceView, ScoredRaceView } from "../../sim/types";
 import { el, fill } from "../dom";
 import { field, type Field } from "./fields";
 import { dashFill, formatTime } from "./format";
@@ -16,14 +16,17 @@ export class SpeedPanel {
   readonly #unit = field("hud-label");
   readonly #dashes = Array.from({ length: settings.boostDashes }, () => el("i", { class: "hud-dash" }));
   readonly #fills: number[] = this.#dashes.map(() => 0);
+  readonly #meter = el("div", { class: "hud-boost", attributes: { role: "img", "aria-label": labels.boost } }, this.#dashes);
+  readonly #label = field("hud-label", labels.boost);
   readonly element = el("div", { class: "hud-corner hud-speed" }, [
     el("div", { class: "hud-speed-row" }, [this.#speed.element, this.#unit.element]),
-    el("div", { class: "hud-boost", attributes: { role: "img", "aria-label": labels.boost } }, this.#dashes),
-    el("div", { class: "hud-label", text: labels.boost }),
+    this.#meter,
+    this.#label.element,
   ]);
   #isBoosting = false;
+  #isClean = false;
 
-  update({ player }: RaceView, units: Units): void {
+  update({ player, cleanRun }: ScoredRaceView, units: Units): void {
     const { forwardSpeed, boostCharge, isBoosting } = player.vehicle;
     const { value, label } = speedIn(units, forwardSpeed);
     this.#speed.set(String(value));
@@ -34,9 +37,21 @@ export class SpeedPanel {
       this.#fills[i] = amount;
       dash.style.setProperty("--fill", String(amount));
     });
+    this.#showCleanRun(cleanRun === 1);
     if (isBoosting === this.#isBoosting) return;
     this.#isBoosting = isBoosting;
     this.element.classList.toggle("is-boosting", isBoosting);
+  }
+
+  celebrate(): void {
+    this.#meter.animate?.([{ scale: "1.18", filter: "brightness(1.8)" }, { scale: "1", filter: "none" }], { duration: 450, easing: "ease-out" });
+  }
+
+  #showCleanRun(isClean: boolean): void {
+    if (isClean === this.#isClean) return;
+    this.#isClean = isClean;
+    this.#label.set(isClean ? labels.cleanRun : labels.boost);
+    this.element.classList.toggle("is-clean", isClean);
   }
 }
 

@@ -178,6 +178,10 @@ the street, so it keeps its place on the road, and it leaves you alone while you
 To drift, turn in and pull the e-brake above about 15 mph (25 km/h). A tap loosens the tail and a hold swings it out. Steer
 the other way to catch it. Drifts, near misses, jumps, takedowns and chains fill the boost meter.
 
+Clean driving fills it too, so long straights pay off as well as corners. The meter rises on its own while you drive fast, and quicker the
+longer you go without touching a wall or a car. After ten clean seconds it says **Clean run** and fills at full rate until your next bump.
+Every checkpoint, and every corner in Street Rush, adds a little more.
+
 Cars fly when they crest a hill faster than the road falls away, so jumps come from steep blocks that level out or drop, not
 from bumps. You can steer in the air, and the longer you fly, the more boost you land with.
 
@@ -240,7 +244,7 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | `config/city-lights.json` | Lamp colours, how many windows are lit in each kind of building, headlights and wet streets |
 | `config/rivals.json` | How rivals drive and find gaps in traffic, and how far their routes spread out in open races |
 | `config/duels.json` | Takedowns, the slipstream, and how pushy rivals lean on you |
-| `config/scoring.json` | Points and boost for drifts, near misses, jumps and chains |
+| `config/scoring.json` | Points and boost for drifts, near misses, jumps and chains, and boost for clean runs and checkpoints |
 | `config/traffic.json` | How many cars each size of road holds in light and heavy traffic, how other drivers behave, and how struck cars tumble |
 | `config/horns.json` | How far each horn and the siren reach, how many drivers move over, and what panicking drivers do |
 | `config/bridges.json` | Room under bridges, how steep they get, and highway barriers |

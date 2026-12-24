@@ -8,7 +8,6 @@ import { PlayerPath } from "../../src/replay/player-path";
 import { RaceTape } from "../../src/replay/race-tape";
 import { poseFor, type Shot } from "../../src/replay/shots";
 import { Sight } from "../../src/replay/sight";
-import { createRandom } from "../../src/geo/random";
 import type { City } from "../../src/world/city";
 import { NO_INPUT } from "../../src/sim/vehicle";
 import { FRAME, hillCourse } from "../hill-race";
@@ -34,11 +33,10 @@ function filmWildRace(place: City): Film {
   const setup = { traffic: "light", rivals: 3, speed: "extreme" } as const;
   const [race, helper] = [makeRace(setup), makeRace(setup)];
   const tape = new RaceTape();
-  const random = createRandom(3);
   while (race.phase !== "finished" && race.time < 90) {
     const input = race.phase === "countdown" ? NO_INPUT : helper.demoInput(0);
-    const isWild = race.time % 14 > 11;
-    tape.drive(race, FRAME, isWild ? { ...input, throttle: 1, brake: 0, steer: random() - 0.4 } : input);
+    const steersIntoWall = race.time % 14 > 11 && !race.player.isWrecked;
+    tape.drive(race, FRAME, steersIntoWall ? { ...input, throttle: 1, brake: 0, steer: 0.7 } : input);
     helper.update(FRAME, NO_INPUT);
     Object.assign(helper.player.vehicle, race.player.vehicle);
   }

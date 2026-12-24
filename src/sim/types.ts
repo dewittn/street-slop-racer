@@ -154,4 +154,4 @@ export type RaceView = {
   readonly brokenProps: ReadonlySet<number>;
 };
 
-export type ScoredRaceView = RaceView & { readonly style: StyleView };
+export type ScoredRaceView = RaceView & { readonly style: StyleView; readonly cleanRun: number };

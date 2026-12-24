@@ -84,7 +84,7 @@ function endsChain(event: RaceEvent): boolean {
 }
 
 function moveFrom(event: RaceEvent): [StyleMove, number] | undefined {
-  const { nearMiss, slingshot, takedown, ram, airPerSecond } = tuning.points;
+  const { nearMiss, slingshot, takedown, ram, pileUp, airPerSecond } = tuning.points;
   switch (event.type) {
     case "drift-end":
       return ["drift", event.score];
@@ -95,7 +95,7 @@ function moveFrom(event: RaceEvent): [StyleMove, number] | undefined {
     case "takedown":
       return event.isByPlayer ? ["takedown", takedown] : undefined;
     case "ram":
-      return ["ram", ram];
+      return event.isPileUp ? ["pileUp", pileUp] : ["ram", ram];
     case "landing":
       if (!event.isPlayer || event.airTime < tuning.minAirSeconds) return undefined;
       return [event.airTime >= tuning.bigAirSeconds ? "bigAir" : "air", Math.round(event.airTime * airPerSecond)];

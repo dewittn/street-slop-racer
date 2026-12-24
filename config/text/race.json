@@ -61,7 +61,8 @@
       "bigAir": "BIG AIR",
       "slingshot": "SLINGSHOT",
       "takedown": "TAKEDOWN",
-      "ram": "RAM"
+      "ram": "RAM",
+      "pileUp": "PILE-UP"
     },
     "move": "{name} +{points}",
     "multiplier": "x{n}",

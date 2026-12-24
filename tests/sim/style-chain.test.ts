@@ -51,6 +51,15 @@ describe("a style chain", () => {
     expect(endOf(chain.hear([{ type: "respawn", racerId: 0, isPlayer: true } as RaceEvent]))).toMatchObject({ isBanked: false });
   });
 
+  test("a pile-up is a move of its own, worth more than a hit", () => {
+    const chain = new StyleChain(true);
+    chain.hear([{ type: "ram", count: 1, isPileUp: false }]);
+    expect(chain.lastMove).toEqual({ move: "ram", points: points.ram });
+    chain.hear([{ type: "ram", count: 2, isPileUp: true }]);
+    expect(chain.lastMove).toEqual({ move: "pileUp", points: points.pileUp });
+    expect(points.pileUp).toBeGreaterThan(points.ram);
+  });
+
   test("banks when the run is stopped, and hears nothing after that", () => {
     const chain = new StyleChain();
     chain.hear([nearMiss]);

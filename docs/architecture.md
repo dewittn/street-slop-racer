@@ -380,6 +380,8 @@ A derby is a free drive with `isDerby` set, plus a countdown and a clock. `reque
 
 - `Race` counts the cars itself, because each hit gives boost, and boost changes the race. It sends a `ram` event for every car that's
   hit for the first time. `DerbyRun` only keeps the clock and the score, so replays see the same hits.
+- `wreckedBy` on a wreck is the last racer who hit it. A car that's wrecked by a wreck gets the same `wreckedBy` and a `ram` event
+  with `isPileUp`, so a chain of any length counts for whoever started it. A driver who panics at a horn makes a wreck that's nobody's.
 - `RunClock`, `ClockPanel`, `runResults` and `AreaScores` are shared with Street Rush.
 - With several people, a takedown counts as a car. `DerbyRun` adds it, because it changes the score and not the race.
 - A derby is recorded, unlike a free drive. It has no ghost.

@@ -156,6 +156,8 @@ start, put down a start marker in **Build**. Closed streets stay closed, and the
 Ram as many cars as you can in 90 seconds. Pick **Demolition Derby** under **Race**. It needs no course either.
 
 - Every new car you hit counts once and fills a quarter of your boost meter. Hitting the same car again doesn't count.
+- Pile-ups count for you as well: when a car you hit is thrown into another, or a driver runs into a wreck of yours, that car is one
+  more. So are the cars it takes with it.
 - Hits build a style chain like drifts and near misses do. In a derby, a wreck banks the chain instead of losing it.
 - Heavy traffic means more to hit. If you had traffic off, the derby uses heavy.
 - Each area keeps the most cars you've hit for every speed and traffic level. You can watch the replay afterwards.

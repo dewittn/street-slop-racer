@@ -5,11 +5,12 @@ import { requestDerby } from "../../src/course/derby";
 import { requestFreeDrive } from "../../src/course/free-drive";
 import { GRID_DEPTH_M } from "../../src/course/planner";
 import type { Race } from "../../src/sim/race";
-import type { DriveInput } from "../../src/sim/types";
+import type { TrafficDriver } from "../../src/sim/traffic-driver";
+import type { DriveInput, RaceEvent } from "../../src/sim/types";
 import { NO_INPUT } from "../../src/sim/vehicle";
 import type { City } from "../../src/world/city";
 import type { RoadEdge } from "../../src/world/road-network";
-import { gameOn, streetsOf } from "../hill-race";
+import { gameOn, loneSedan, streetsOf } from "../hill-race";
 import { loadRussianHill } from "../russian-hill";
 
 const ANA = 0;
@@ -73,6 +74,72 @@ describe("several people without a course", () => {
     race.racers[BEN].score = 4;
     race.rankRacers();
     expect(race.racers.map(({ place }) => place)).toEqual([2, 1]);
+  });
+});
+
+describe("pile-ups in a derby", () => {
+  const PARKED: DriveInput = { ...NO_INPUT, brake: 1 };
+  const isRam = (event: RaceEvent) => event.type === "ram";
+
+  function wreckAhead(race: Race, gapM: number, wreckedBy?: number): { late: TrafficDriver; wreck: TrafficDriver } {
+    const late = loneSedan(race, 40) as TrafficDriver;
+    const wreck = race.traffic.find((car) => car !== late && !car.isWrecked) as TrafficDriver;
+    const { x, y, z, heading } = late;
+    wreck.wreck(5);
+    Object.assign(wreck, { x: x + Math.sin(heading) * gapM, y, z: z - Math.cos(heading) * gapM, heading, vx: 0, vz: 0, wreckedBy });
+    return { late, wreck };
+  }
+
+  function ramsOf(race: Race): RaceEvent[][] {
+    return [ANA, BEN].map((id) => race.news.readFor(id).filter(isRam));
+  }
+
+  test("a car that runs into your wreck counts for you alone, and is your wreck from then on", () => {
+    const race = derby();
+    const { late } = wreckAhead(race, 6, BEN);
+    run(race, 1, [PARKED, PARKED]);
+    expect(late).toMatchObject({ isWrecked: true, wreckedBy: BEN });
+    expect(ramsOf(race)).toEqual([[], [{ type: "ram", count: 1, isPileUp: true }]]);
+    expect(race.racers[BEN].vehicle.boostCharge).toBeGreaterThan(race.racers[ANA].vehicle.boostCharge);
+  });
+
+  test("a car your wreck is thrown into counts too", () => {
+    const race = derby();
+    const { late, wreck } = wreckAhead(race, 9, ANA);
+    Object.assign(wreck, { vx: -Math.sin(late.heading) * 15, vz: Math.cos(late.heading) * 15 });
+    run(race, 0.6, [PARKED, PARKED]);
+    expect(late).toMatchObject({ isWrecked: true, wreckedBy: ANA });
+    expect(ramsOf(race)).toEqual([[{ type: "ram", count: 1, isPileUp: true }], []]);
+  });
+
+  test("a wreck nobody caused counts for nobody", () => {
+    const race = derby();
+    const { late } = wreckAhead(race, 6);
+    run(race, 1, [PARKED, PARKED]);
+    expect(late.isWrecked).toBe(true);
+    expect(late.wreckedBy).toBeUndefined();
+    expect(ramsOf(race)).toEqual([[], []]);
+  });
+
+  test("hitting a car from your own pile-up doesn't count again, but it does for someone else", () => {
+    const race = derby();
+    const { late, wreck } = wreckAhead(race, 6, ANA);
+    run(race, 1, [PARKED, PARKED]);
+    wreck.x += 200;
+    const hit = (id: number) => {
+      run(race, 3, [PARKED, PARKED]);
+      race.news.clear();
+      const { x, z } = race.racers[id].vehicle;
+      const [sin, cos] = [Math.sin(late.heading), Math.cos(late.heading)];
+      Object.assign(race.racers[id].vehicle, { x: late.x - sin * 7, z: late.z + cos * 7, y: late.y, heading: late.heading, vx: sin * 20, vz: -cos * 20 });
+      run(race, 0.4, [PARKED, PARKED].map((parked, i) => (i === id ? { ...NO_INPUT, throttle: 1 } : parked)));
+      Object.assign(race.racers[id].vehicle, { x, z, vx: 0, vz: 0 });
+      return race.news.readFor(id).filter(({ type }) => type === "ram" || type === "traffic-hit");
+    };
+    const hitOf = (racerId: number) => expect.objectContaining({ type: "traffic-hit", carId: late.id, racerId });
+    expect(hit(ANA)).toEqual([hitOf(ANA)]);
+    expect(hit(BEN)).toEqual([hitOf(BEN), { type: "ram", count: 1, isPileUp: false }]);
+    expect(late.wreckedBy).toBe(BEN);
   });
 });
 

@@ -59,10 +59,10 @@ export class Seat {
     return outcome;
   }
 
-  ram(carId: number): RaceEvent | undefined {
+  ram(carId: number, isPileUp: boolean): RaceEvent | undefined {
     if (!this.#isDerby || this.isDone || this.#rammed.has(carId)) return undefined;
     this.#rammed.add(carId);
     this.driver.car.addBoost(derby.ram.boost);
-    return { type: "ram", count: this.#rammed.size };
+    return { type: "ram", count: this.#rammed.size, isPileUp };
   }
 }

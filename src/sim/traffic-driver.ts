@@ -47,6 +47,7 @@ export class TrafficDriver implements TrafficCar {
   isInLane = false;
   waited = 0;
   isHeldUp = false;
+  wreckedBy?: number;
   leg: Leg;
   plan: Leg[] = [];
   s: number;

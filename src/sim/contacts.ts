@@ -180,8 +180,8 @@ export class Contacts {
     const velocity = velocityOf(racer.vehicle);
     const impact = collideBodies(racer.vehicle, this.#ramHeft(racer, ram.traffic), car, { mass: car.mass, steadiness: 0 });
     if (!impact) return;
-    this.#seatOf(racer)?.nearMisses.touch(car.id);
-    this.#throwTraffic(car, impact, racer);
+    this.#scene.seats[racer.id]?.nearMisses.touch(car.id);
+    if (this.#throwTraffic(car, impact, racer)) this.#creditWreck(car, racer.id, false);
     const isKnockedIn = impact.speed >= takedown.knockedTrafficSpeed && this.#takedowns.isKnocked(racer);
     if (isKnockedIn && this.canWreck(racer)) this.#wreck(racer, impact, velocity);
     else if (impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact, velocity);
@@ -191,7 +191,7 @@ export class Contacts {
     for (const car of this.#scene.traffic.near(wreck, COLLISION_REACH_M)) {
       if (car === wreck) continue;
       const impact = collideBodies(wreck, { mass: wreck.mass, steadiness: 0 }, car, { mass: car.mass, steadiness: 0 });
-      if (impact) this.#throwTraffic(car, impact);
+      if (impact) this.#throwInto(wreck, car, impact);
     }
   }
 
@@ -199,7 +199,9 @@ export class Contacts {
     for (const wreck of this.#scene.traffic.near(car, COLLISION_REACH_M)) {
       if (!wreck.isWrecked || car.isWrecked) continue;
       const impact = collideBodies(car, { mass: car.mass, steadiness: 0 }, wreck, { mass: wreck.mass, steadiness: 0 });
-      if (impact) for (const each of [car, wreck]) this.#throwTraffic(each, impact);
+      if (!impact) continue;
+      this.#throwInto(wreck, car, impact);
+      this.#throwTraffic(wreck, impact);
     }
   }
 
@@ -210,12 +212,18 @@ export class Contacts {
       const impact = collideBodies(car, { mass: car.mass, steadiness: 0 }, other, { mass: other.mass, steadiness: 0 });
       if (!impact) continue;
       const hit = { ...impact, speed: Math.max(impact.speed, horns.panic.hitSpeed) };
-      for (const each of [car, other]) this.#throwTraffic(each, hit);
+      this.#throwInto(other, car, hit);
+      this.#throwTraffic(other, hit);
     }
   }
 
-  #throwTraffic(car: TrafficDriver, impact: Impact, racer?: Driver): void {
-    if (impact.speed <= WRECK_SPEED || !car.wreck(impact.speed)) return;
+  #throwInto(wreck: TrafficDriver, car: TrafficDriver, impact: Impact): void {
+    const isNew = !car.isWrecked;
+    if (this.#throwTraffic(car, impact) && isNew && wreck.wreckedBy !== undefined) this.#creditWreck(car, wreck.wreckedBy, true);
+  }
+
+  #throwTraffic(car: TrafficDriver, impact: Impact, racer?: Driver): boolean {
+    if (impact.speed <= WRECK_SPEED || !car.wreck(impact.speed)) return false;
     const { news } = this.#scene;
     news.tell({
       type: "traffic-hit",
@@ -226,12 +234,14 @@ export class Contacts {
       severity: Math.min(1, impact.speed / rules.crashFullSpeed),
       isPlayer: racer?.isPlayer ?? false,
     });
-    const ramming = racer && this.#seatOf(racer)?.ram(car.id);
-    if (ramming) news.tell(ramming, racer.id);
+    return true;
   }
 
-  #seatOf({ id }: Driver): Seat | undefined {
-    return this.#scene.seats[id];
+  #creditWreck(car: TrafficDriver, racerId: number, isPileUp: boolean): void {
+    car.wreckedBy = racerId;
+    const { news, seats } = this.#scene;
+    const ramming = seats[racerId]?.ram(car.id, isPileUp);
+    if (ramming) news.tell(ramming, racerId);
   }
 
   #ramHeft({ car, isPlayer }: Driver, { weight, steadiness }: Weighting): Heft {

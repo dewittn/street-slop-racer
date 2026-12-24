@@ -5,6 +5,7 @@ import type { Venue } from "../app/cockpit";
 import { findRoot, reasonFor } from "../app/show-runner";
 import { SoundCard } from "../audio/sound-card";
 import { Sharpness } from "../render/race/picture/sharpness";
+import { skyPhotoLoaded } from "../render/race/stage/sky-photo";
 import { SettingsStore } from "../settings/settings-store";
 import { WorldApi } from "../world/api";
 import { buildRoadNetwork } from "../world/road-network";
@@ -49,6 +50,7 @@ async function runScenes(): Promise<BenchReport> {
   const cities = new CityLoader(api);
   const shared = { root, settings: new SettingsStore(localStorage, "en-US"), soundCard: new SoundCard(window) };
   const report: BenchReport = { graphics: "", pixels: "", scenes: [] };
+  await skyPhotoLoaded();
   for (const scene of scenes) {
     const request = requestScene(scene, area, network);
     const loaded = await cities.load(request, { announce: async () => undefined, onUnknownDrivingSide: () => undefined });

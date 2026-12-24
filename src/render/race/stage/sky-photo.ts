@@ -11,7 +11,12 @@ async function load(): Promise<void> {
   picture = await createImageBitmap(await reply.blob(), AS_STORED);
 }
 
-if (typeof createImageBitmap === "function") load().catch((error: unknown) => reportError(error));
+const loading = typeof createImageBitmap === "function" ? load() : Promise.resolve();
+loading.catch((error: unknown) => reportError(error));
+
+export function skyPhotoLoaded(): Promise<void> {
+  return loading;
+}
 
 export function createSkyPhoto(): THREE.Texture | undefined {
   if (!picture) return undefined;

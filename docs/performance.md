@@ -33,6 +33,8 @@ Every frame is 1/60 of a second of race, whatever it took to draw, and the pictu
 - The graphics chip slows its own clock when it rests between frames. One frozen frame of heavy-traffic takes 13.9 ms when frames follow each
   other directly, and up to 17 ms when the chip rests 1 ms or more in between. So a saving can look smaller than it is, and a shorter rest
   can look like a big saving. Compare old and new code in turns, not one after the other.
+- On a busy computer p95 rises by up to half, for old and new code alike. Don't repeat runs until one happens to meet a limit. Run old and
+  new code in turns about ten times, and compare the fastest time of each frame. On 2026-12-24 that was steady to 0.4%.
 
 What it doesn't cover: loading, sound, streaming of chunks in large areas (Russian Hill is small enough to be built at once), replays and games
 with other people.
@@ -46,6 +48,9 @@ Commit `ae4eb3d` on an Apple M4 Max, 5120x2880, 2026-12-24.
 | heavy-traffic | 18.3 ms | 20.3 ms | 15.5 ms | 497 | 2.89M | 14.0 ms |
 | wet-night | 21.3 ms | 23.3 ms | 18.4 ms | 517 | 2.89M | 16.3 ms |
 | derby-pile-up | 20.1 ms | 21.7 ms | 17.6 ms | 565 | 3.65M | 15.2 ms |
+
+These times of heavy-traffic, and nearly all others from that day, are with a plain gray sky, because the scene started before the sky photo was there.
+The benchmark now waits for the photo. The baseline's picture of heavy-traffic was taken again with it.
 
 ## Where the time goes
 

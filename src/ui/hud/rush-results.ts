@@ -8,7 +8,7 @@ import { button } from "./overlays";
 import { runResults } from "./run-results";
 
 type Options = { score: Readonly<RushScore>; isCleared: boolean; record?: RushRecord; units: Units };
-type Actions = { onRestart: () => void; onSameCorners: () => void; onReplay?: () => void; onQuit: () => void };
+type Actions = { onRestart?: () => void; onSameCorners: () => void; onReplay?: () => void; onQuit: () => void };
 
 const { results } = text;
 

@@ -10,6 +10,7 @@ import type { LightsLook, Mood } from "../mood";
 import { CameraRig } from "./camera-rig";
 import { CarFleet } from "./cars/car-fleet";
 import { GhostCar } from "./cars/ghost-car";
+import { NameTags } from "./cars/name-tags";
 import { CourseFurniture } from "./course/course-furniture";
 import { RaceEffects } from "./effects/race-effects";
 import { SpeedLines } from "./effects/speed-lines";
@@ -28,7 +29,7 @@ export type SceneryView = {
 };
 
 type Stage = { city: City; route: Route; scenery: SceneryView; race: RaceView; guide: StreetGuide; mood: Mood };
-type Options = Stage & { sharpness: Sharpness; ghostCarId?: string };
+type Options = Stage & { sharpness: Sharpness; ghostCarId?: string; isLive?: boolean; tagged?: readonly number[] };
 
 export class RaceRenderer {
   readonly #canvas: HTMLCanvasElement;
@@ -48,8 +49,9 @@ export class RaceRenderer {
   readonly #cameraRig: CameraRig;
   readonly #sharpness: Sharpness;
   readonly #ghost?: GhostCar;
+  readonly #tags: NameTags;
 
-  constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, guide, mood, sharpness, ghostCarId }: Options) {
+  constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, guide, mood, sharpness, ghostCarId, isLive, tagged = [] }: Options) {
     this.#canvas = canvas;
     this.#sharpness = sharpness;
     this.#race = race;
@@ -64,7 +66,7 @@ export class RaceRenderer {
     this.#fleet = new CarFleet(race, city, mood.look, scenery.lights);
     this.#effects = new RaceEffects(city, race, mood.look, scenery.lights);
     this.#furniture = new CourseFurniture(route, city, guide, scenery.lights);
-    this.#cameraRig = new CameraRig(city, 1);
+    this.#cameraRig = new CameraRig(city, 1, !isLive);
     this.#scene.add(
       this.#sunlight.group,
       scenery.group,
@@ -74,10 +76,11 @@ export class RaceRenderer {
       this.#speedLines.mesh,
     );
     if (ghostCarId) this.#ghost = new GhostCar(ghostCarId);
+    this.#tags = new NameTags(race.racers, tagged);
     const { group: cars } = this.#fleet;
-    const ghosts = this.#ghost ? [this.#ghost.group] : [];
-    for (const ghost of ghosts) this.#scene.add(ghost);
-    const nearCars = [...ghosts, cars, this.#effects.group, this.#furniture.group, this.#speedLines.mesh];
+    const extras = [this.#tags.group, ...(this.#ghost ? [this.#ghost.group] : [])];
+    this.#scene.add(...extras);
+    const nearCars = [...extras, cars, this.#effects.group, this.#furniture.group, this.#speedLines.mesh];
     this.#surroundings = new Surroundings(this.#renderer, this.#scene, nearCars);
     this.#fleet.reflect(this.#surroundings.texture);
     this.resize();
@@ -97,6 +100,7 @@ export class RaceRenderer {
       this.#cameraRig.update(player, this.#fleet.rigFor(player), dt);
     }
     this.#ghost?.update(ghost, vehicle, camera.position, dt);
+    this.#tags.update(this.#race.racers, camera);
     this.#effects.update(this.#race, events, this.#fleet, camera, dt);
     this.#speedLines.update(vehicle.isBoosting && !this.#guestCamera && !this.#cameraRig.isLookingAside, camera.aspect, dt);
     this.#furniture.update(this.#race, camera, dt);
@@ -162,7 +166,7 @@ export class RaceRenderer {
 
   dispose(): void {
     this.#scene.remove(this.#scenery.group);
-    const parts = [this.#fleet, this.#effects, this.#speedLines, this.#furniture, this.#sunlight, this.#sky, this.#picture, this.#surroundings];
+    const parts = [this.#fleet, this.#effects, this.#speedLines, this.#furniture, this.#sunlight, this.#sky, this.#picture, this.#surroundings, this.#tags];
     for (const part of parts) part.dispose();
     this.#ghost?.dispose();
     this.#renderer.resetState();

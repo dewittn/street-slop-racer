@@ -1,11 +1,12 @@
 import text from "../config/text/app.json";
 import derbyText from "../config/text/derby.json";
+import onlineText from "../config/text/online.json";
 import rushText from "../config/text/rush.json";
 import { Cinema } from "./app/cinema";
-import { CityLoader, type CityOrder, type LoadedCity } from "./app/city-loader";
-import { LoadingScreen } from "./app/loading-screen";
+import { OnlinePlay } from "./app/online-play";
 import { RaceSession, type BestResult, type RaceSessionOptions } from "./app/race-session";
 import { newSeed, requestRush } from "./app/rush-request";
+import { findRoot, orderFor, reasonFor, ShowRunner } from "./app/show-runner";
 import { SoundCard } from "./audio/sound-card";
 import { AreaBook } from "./course/area-book";
 import { CourseStore } from "./course/course-store";
@@ -16,6 +17,9 @@ import { RushScores, type RushRecord } from "./course/rush-scores";
 import type { RaceRequest, RunChoice } from "./course/types";
 import type { Ghost } from "./ghost/ghost-run";
 import { GhostStore } from "./ghost/ghost-store";
+import { PlayerMemory } from "./online/player-memory";
+import { RoomClient } from "./online/room-client";
+import { roomUrl } from "./online/room-link";
 import type { Film } from "./replay/film";
 import { ReplayStore } from "./replay/replay-store";
 import { routeOn, stageOf, type ReplayResult, type SavedReplay } from "./replay/saved-replay";
@@ -26,9 +30,7 @@ import type { RushScore } from "./sim/rush-run";
 import { fill } from "./ui/dom";
 import { MapScreen } from "./ui/map/map-screen";
 import { WorldApi } from "./world/api";
-import { buildRoadNetwork } from "./world/road-network";
 
-type Show = { title: string; failure: string; order: () => CityOrder | Promise<CityOrder>; stage: (loaded: LoadedCity) => RaceSession | Cinema };
 type RerunOptions = Partial<Pick<RaceSessionOptions, "onRestart" | "rush" | "derby">>;
 
 const IS_DEMO = new URLSearchParams(location.search).has("demo");
@@ -45,8 +47,16 @@ class Game {
   readonly #sharpness = new Sharpness();
   readonly #soundCard = new SoundCard(window);
   readonly #api = new WorldApi();
-  readonly #cities = new CityLoader(this.#api);
-  readonly #loading = new LoadingScreen(findRoot("loading-screen"), () => this.#backToMap());
+  readonly #player = new PlayerMemory(localStorage);
+  readonly #room = new RoomClient(roomUrl(location), this.#player);
+  readonly #runner = new ShowRunner({
+    api: this.#api,
+    raceRoot: this.#raceRoot,
+    loadingRoot: findRoot("loading-screen"),
+    onCancel: () => void (this.#online.leaveRace() || this.#backToMap()),
+    onCurtain: (isRaceShown) => (isRaceShown ? this.#map.hide() : this.#map.show()),
+    onProblem: (message) => this.#map.showProblem(message),
+  });
   readonly #map = new MapScreen(findRoot("map-screen"), {
     api: this.#api,
     store: this.#store,
@@ -56,19 +66,37 @@ class Game {
     derbyScores: this.#derbyScores,
     ghosts: this.#ghosts,
     replays: this.#replays,
+    room: this.#room,
+    player: this.#player,
     onWatch: (replay) => void this.#watch(replay),
-    onRace: (request) => void this.#startRace(request),
+    onRace: (request) => this.#race(request),
     runs: {
       rush: (choice) => this.#startRush(choice),
       derby: (choice) => this.#startDerby(choice),
       free: (choice) => this.#startFreeDrive(choice),
     },
   });
-  #session?: RaceSession | Cinema;
-  #attempt = 0;
+  readonly #online = new OnlinePlay({
+    room: this.#room,
+    runner: this.#runner,
+    api: this.#api,
+    root: this.#raceRoot,
+    settings: this.#settings,
+    sharpness: this.#sharpness,
+    soundCard: this.#soundCard,
+    onProblem: (message) => this.#map.showProblem(message),
+  });
 
   open(): void {
     this.#map.show();
+  }
+
+  #race(request: RaceRequest): void {
+    if (!this.#room.others.some(({ isReady }) => isReady)) return void this.#startRace(request);
+    const course = this.#store.list().find(({ id }) => id === request.courseId);
+    if (!course) return this.#map.showProblem(onlineText.problems.notSaved);
+    const { wallCrashes: canWreck, carBounces: bouncesOffCars } = this.#settings;
+    this.#online.start(course, { canWreck, bouncesOffCars });
   }
 
   #startRush(choice: RunChoice, seed = newSeed()): void {
@@ -98,7 +126,7 @@ class Game {
 
   async #startRace(request: RaceRequest, rerun: RerunOptions = {}): Promise<void> {
     const { onRestart = () => void this.#startRace(request, rerun), rush, derby } = rerun;
-    await this.#present({
+    await this.#runner.present({
       title: request.courseName,
       failure: text.problems.raceFailed,
       order: () => request,
@@ -123,22 +151,20 @@ class Game {
 
   async #watch(replay: SavedReplay): Promise<void> {
     const { id, area, stage } = replay;
-    const closedEdges = new Set(stage.closedEdges);
-    const route = routeOn(stage);
     let film: Film;
-    await this.#present({
+    await this.#runner.present({
       title: replay.name,
       failure: text.problems.replayFailed,
       order: async () => {
         film = await this.#replays.filmOf(id);
-        return { area, route, network: buildRoadNetwork(await this.#api.loadStreets(area), area), draft: { closedEdges } };
+        return orderFor(this.#api, area, stage);
       },
       stage: (loaded) => new Cinema({
         root: this.#raceRoot,
         replay,
         film,
-        route,
-        closedEdges,
+        route: routeOn(stage),
+        closedEdges: new Set(stage.closedEdges),
         loaded,
         settings: this.#settings,
         sharpness: this.#sharpness,
@@ -149,29 +175,6 @@ class Game {
         },
       }),
     });
-  }
-
-  async #present({ title, failure, order, stage }: Show): Promise<void> {
-    const attempt = ++this.#attempt;
-    this.#session?.dispose();
-    this.#session = undefined;
-    this.#loading.show(title);
-    try {
-      const loaded = await this.#cities.load(await order(), {
-        announce: (step) => this.#loading.announce(step),
-        onUnknownDrivingSide: () => this.#map.showProblem(text.problems.drivingSide),
-      });
-      if (attempt !== this.#attempt) return;
-      this.#map.hide();
-      this.#raceRoot.hidden = false;
-      this.#session = stage(loaded);
-      this.#loading.hide();
-      this.#session.start();
-    } catch (error) {
-      if (attempt !== this.#attempt) return;
-      this.#backToMap();
-      this.#map.showProblem(fill(failure, { reason: reasonFor(error) }));
-    }
   }
 
   async #saveReplay(request: RaceRequest, result: ReplayResult, film: Film): Promise<void> {
@@ -212,23 +215,8 @@ class Game {
   }
 
   #backToMap(): void {
-    this.#attempt++;
-    this.#session?.dispose();
-    this.#session = undefined;
-    this.#loading.hide();
-    this.#raceRoot.hidden = true;
-    this.#map.show();
+    this.#runner.leave();
   }
-}
-
-function findRoot(id: string): HTMLElement {
-  const root = document.getElementById(id);
-  if (!root) throw new Error(`index.html has no #${id} element.`);
-  return root;
-}
-
-function reasonFor(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 new Game().open();

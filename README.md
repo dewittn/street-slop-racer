@@ -37,6 +37,8 @@ Your car, speed, traffic and time of day stay the same when you switch games or 
 wet, and you race by street lamps, shop windows and your own headlights. The time of day only changes how things look. Cars
 grip and drive the same.
 
+To race other people, press **Players** under **Race** and send them a link. See [Race with other people](#race-with-other-people).
+
 There are three course types:
 
 - **Point to point:** everyone follows the marked route.
@@ -85,6 +87,31 @@ use the wheel to zoom. On a gamepad, use the sticks, the triggers and the should
 The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on its size
 and on how busy the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.
 Courses, best times and area names are saved in your browser.
+
+## Race with other people
+
+One computer runs the game, and everyone else joins from their browser with a link. They don't have to install anything. Up to six people
+can race, each in one of the cars that computer rivals would drive. Rivals fill the rest of the grid. For now this works in **Race**.
+
+1. Pick a course and settings under **Race**, press **Players** and then **Create a link**.
+2. Send one of the links:
+   - **Same network** is for people on your Wi-Fi or cable.
+   - **Tailscale** is for people on your tailnet. It shows up when Tailscale is running.
+   - **Your address** is made from what you type under **Another address**. The game remembers it.
+3. They open the link, type a name, pick a car and press **I'm ready**.
+4. Press **Race**. Whoever isn't ready, or joins later, can be in the next race.
+
+To let in someone outside your tailnet, run `tailscale funnel 5181` in a terminal and paste the address it prints under
+**Another address**. It stays open until you press Ctrl+C there.
+
+- Everyone shares the same streets and traffic, so you can draft, shove and take each other down. Names hang over other people's cars.
+- The race doesn't stop for one person. The menu and the map open while it goes on, and there's no slow motion.
+- When someone leaves, the autopilot drives their car to the finish. When the host ends the race, it ends for everyone.
+- Best times, ghosts and replays are only for races on your own.
+
+Other computers can only reach the game while you're inviting. The link lets people join and load the area you're racing in, and nothing else.
+It stops working when you press **Stop inviting** or close the game, and the next one is different. The first time, macOS may ask
+whether to allow incoming connections. While you're inviting, `bun run play` waits with starting a new version.
 
 ## Areas and courses
 
@@ -274,6 +301,7 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | `config/big-map.json` | The large map: how far it zooms, which names show when, its marks, and how the best way is chosen |
 | `config/street-signs.json` | Size, reach and look of the street signs over the road |
 | `config/street-names.json` | How street names are shortened on the maps and signs |
+| `config/online.json` | Races with other people: the port for guests, how many can join, how often the server sends news and how corrections are smoothed |
 | `config/controls.json` | Key and gamepad bindings, and how steering responds |
 | `config/text/` | Wording |
 

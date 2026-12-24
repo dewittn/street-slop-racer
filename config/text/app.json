@@ -6,7 +6,8 @@
       "scenery": "Fetching buildings, parks and trees",
       "terrain": "Reading the hills",
       "city": "Raising the city",
-      "paint": "Painting the streets"
+      "paint": "Painting the streets",
+      "others": "Waiting for the others"
     },
     "slow": "The public map servers are busy. The first visit to a place can take a couple of minutes, then it's saved on this computer.",
     "cancel": "Back to map"

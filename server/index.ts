@@ -1,39 +1,19 @@
 import homepage from "../src/index.html";
-import { isDetailed, parseArea } from "./area";
+import { parseArea } from "./area";
 import { config } from "./config";
-import { DiskCache } from "./disk-cache";
-import { Geocoder } from "./geocoder";
-import { toErrorResponse } from "./http-error";
-import { OverpassClient } from "./overpass";
-import { loadDetailedScenery } from "./detailed-scenery";
-import { SceneryTiles } from "./scenery-tiles";
-import { TerrainClient } from "./terrain";
-
-const cache = new DiskCache(config.cacheDirectory);
-const overpass = new OverpassClient(config.overpass, config.userAgent, cache);
-const sceneryTiles = new SceneryTiles(config.sceneryTiles, config.userAgent, cache);
-const terrain = new TerrainClient(config.terrain, config.userAgent, cache);
-const geocoder = new Geocoder(config, cache);
+import { RoomKeeper } from "./online/room-keeper";
+import { MAX_IDLE_SECONDS, route, worldRoutes } from "./world-routes";
+import { WorldSource } from "./world-source";
 
 const MAPLIBRE_WORKER = Bun.file(new URL("../node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url));
-const MAX_IDLE_SECONDS = 255;
+const OWN_NAMES = ["127.0.0.1", "localhost"];
 
-type Handler = (query: URLSearchParams) => Promise<Response>;
+const world = new WorldSource(config);
+const rooms = new RoomKeeper(world);
 
-function route(handler: Handler) {
-  return {
-    GET: async (request: Request) => {
-      try {
-        return await handler(new URL(request.url).searchParams);
-      } catch (error) {
-        return toErrorResponse(error);
-      }
-    },
-  };
-}
-
-function jsonResponse(data: Uint8Array): Response {
-  return new Response(new Uint8Array(data), { headers: { "Content-Type": "application/json" } });
+function isFromGame({ headers }: Request): boolean {
+  const origin = URL.parse(headers.get("origin") ?? "");
+  return origin !== null && origin.host === headers.get("host") && OWN_NAMES.includes(origin.hostname);
 }
 
 const server = Bun.serve({
@@ -43,24 +23,18 @@ const server = Bun.serve({
   development: process.env.NODE_ENV !== "production",
   routes: {
     "/": homepage,
-    "/api/streets": route(async (query) => jsonResponse(await overpass.load("streets", parseArea(query)))),
-    "/api/scenery": route(async (query) => {
-      const area = parseArea(query);
-      return Response.json(isDetailed(area) ? await loadDetailedScenery(area, overpass, sceneryTiles) : await sceneryTiles.load(area));
-    }),
-    "/api/terrain": route(async (query) => {
-      const { header, heights } = await terrain.loadGrid(parseArea(query));
-      return new Response(new Uint8Array(heights.buffer as ArrayBuffer), {
-        headers: { "Content-Type": "application/octet-stream", "X-Grid": JSON.stringify(header) },
-      });
-    }),
-    "/api/area-name": route(async (query) => Response.json({ name: await sceneryTiles.nameOf(parseArea(query)) })),
-    "/api/places": route(async (query) => Response.json(await geocoder.search(query.get("q")))),
-    "/api/driving-side": route(async (query) => Response.json({ side: await geocoder.drivingSide(parseArea(query)) })),
+    ...worldRoutes(world),
+    "/api/area-name": route(async (query) => Response.json({ name: await world.tiles.nameOf(parseArea(query)) })),
+    "/api/places": route(async (query) => Response.json(await world.geocoder.search(query.get("q")))),
+    "/api/room": (request, server) => {
+      const isHosting = isFromGame(request) && server.upgrade(request, { data: { isHost: true } });
+      return isHosting ? undefined : Response.json({ isOpen: rooms.isOpen });
+    },
     "/vendor/maplibre-gl-worker.mjs": new Response(await MAPLIBRE_WORKER.bytes(), {
       headers: { "Content-Type": "text/javascript" },
     }),
   },
+  websocket: rooms.websocket,
   fetch: () => Response.json({ error: "Not found." }, { status: 404 }),
 });
 

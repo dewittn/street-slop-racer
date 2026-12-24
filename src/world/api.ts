@@ -32,6 +32,11 @@ export class WorldApi {
     });
   }
 
+  preload(area: Area): void {
+    const loads = [this.loadStreets(area), this.loadScenery(area), this.loadTerrain(area), this.loadDrivingSide(area)];
+    for (const load of loads) load.catch(() => undefined);
+  }
+
   loadAreaName(area: Area): Promise<string | undefined> {
     return this.#once(`/api/area-name?${areaQuery(area)}`, async (response) => {
       const { name } = (await response.json()) as { name?: string };

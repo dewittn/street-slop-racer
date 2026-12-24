@@ -11,6 +11,9 @@ Street View Racer turns a square of the real world into an arcade race track, in
 
 `src/main.ts` connects the four. Nothing is fetched while a race is running.
 
+`ShowRunner` in `src/app/` takes any run from the loading screen to the first frame and back. `Cockpit` is everything around a driver that
+doesn't depend on who runs the race: picture, HUD, sound, controls, menu and map. `RaceSession` and `OnlineSession` both sit in one.
+
 ## The map screen
 
 Three tabs, and each one owns one kind of thing. Before adding a control, ask which tab's question it answers.
@@ -380,6 +383,35 @@ A `Race` can hold more than one person. `RaceOptions.guests` adds them, and they
   them, and leaves out what only concerns someone else.
 - `StartingGrid` lines the cars up and `Contacts` settles every collision.
 - The race is finished when everyone in a seat is. Rivals set their pace by the nearest person.
+
+## Racing over the network
+
+The server runs the one real race. Each browser sends its controls, draws the race itself, and is corrected by the server.
+
+```
+host's browser ──── main server, 127.0.0.1:5180 ─── RoomKeeper ─── Room ─── RaceHost ─── Race
+guests' browsers ── guest server, 0.0.0.0:5181 ────────┘
+```
+
+- **Room** (`server/online/`): `RoomKeeper` opens the guest server when the host creates a link and closes it when the host leaves. The guest server
+  has only the join page, the map data of the race's area and `/api/room`. `Room` knows who's there and who's ready. `RaceHost` keeps
+  a race in real time, and stands on the starting line until everyone has loaded or `loadSeconds` have passed.
+- **Messages** (`src/online/protocol.ts`): JSON over one WebSocket. `readToServer` checks everything a browser sends. A browser only ever says
+  what it's pressing, never where its car is.
+- **The course** goes to the server as the host's saved course. The server plans the route from it, and sends every browser the same `RaceOrder`.
+- **Your own car** (`OwnCar`) runs the same `Vehicle` ahead of the server and keeps its latest controls. When news arrives it goes back to the
+  server's version and drives those controls again. `Slack` hides what's left of the difference by easing it away.
+- **Ahead of the server:** `RaceClock` keeps a browser just far enough ahead that its controls arrive before the step they're for. The server
+  reports how much time was to spare, and the clock runs a little faster or slower to match.
+- **Everyone else** (`OtherCar`) is carried on from the last news to the same moment as your own car, so what looks like contact is contact.
+- **News** goes out 30 times a second. Every racer is in each message. Traffic near you is too, and traffic further away takes turns.
+  Events wait for the next message if a connection is clogged, so nobody misses a wreck.
+- `RemoteRace` puts all of it together as a `RaceView`, so the renderer, HUD and sound don't know the race is somewhere else.
+- `isLive` marks a race that can't be paused: no slow motion, no restart, and the menu and map stay out of its way.
+
+`tests/online/two-computers.ts` runs a server and a browser against each other with a delay between them, and compares what the browser
+showed with what really happened at that step. Use it when you change how cars drive: anything `Vehicle` remembers between steps has to
+be in `VehicleMemory`, or the browser's car drifts away from the server's.
 
 ## Duels and style
 

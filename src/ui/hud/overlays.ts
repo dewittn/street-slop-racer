@@ -4,21 +4,32 @@ import { el, fill } from "../dom";
 import { formatTime, ordinal } from "./format";
 import { styleSummary } from "./style-summary";
 
-export type MenuCallbacks = { onResume: () => void; onMap: () => void; onRestart: () => void; onQuit: () => void; restartLabel?: string };
+export type MenuCallbacks = {
+  onResume: () => void;
+  onMap: () => void;
+  onQuit: () => void;
+  onRestart?: () => void;
+  title?: string;
+  note?: string;
+  restartLabel?: string;
+  quitLabel?: string;
+};
 export type Best = { seconds: number; isNew: boolean };
 export type Outcome = { best?: Best; onReplay?: () => void };
 
 const { pause, results } = text;
 
-export function pauseMenu({ onResume, onMap, onRestart, onQuit, restartLabel = pause.restart }: MenuCallbacks, settings: HTMLElement, summary?: HTMLElement | false): HTMLElement {
-  return dialog("hud-pause", pause.title, [
-    el("h2", { class: "hud-dialog-title", text: pause.title }),
+export function pauseMenu(callbacks: MenuCallbacks, settings: HTMLElement, summary?: HTMLElement | false): HTMLElement {
+  const { onResume, onMap, onRestart, onQuit, title = pause.title, note, restartLabel = pause.restart, quitLabel = pause.quit } = callbacks;
+  return dialog("hud-pause", title, [
+    el("h2", { class: "hud-dialog-title", text: title }),
+    ...(note ? [el("p", { class: "hud-dialog-note", text: note })] : []),
     ...(summary ? [summary] : []),
     el("div", { class: "hud-actions is-stacked" }, [
       button(pause.resume, onResume, { class: "is-primary", "data-menu-back": "" }),
       button(pause.map, onMap),
-      button(restartLabel, onRestart),
-      button(pause.quit, onQuit),
+      ...(onRestart ? [button(restartLabel, onRestart)] : []),
+      button(quitLabel, onQuit),
     ]),
     settings,
   ]);
@@ -40,7 +51,7 @@ export function resultsScreen(view: ScoredRaceView, callbacks: MenuCallbacks, { 
     ...(hasLaps ? [lapList(player.lapTimes)] : []),
     styleSummary(view.style, racers.length > 1),
     el("div", { class: "hud-actions" }, [
-      button(results.restart, callbacks.onRestart, { class: "is-primary" }),
+      ...(callbacks.onRestart ? [button(results.restart, callbacks.onRestart, { class: "is-primary" })] : []),
       ...(onReplay ? [button(results.replay, onReplay)] : []),
       button(results.quit, callbacks.onQuit, { "data-menu-back": "" }),
     ]),
@@ -53,7 +64,7 @@ function bestBadge(best: Best | undefined): HTMLElement[] {
   return [el("small", { text: fill(results.best, { time: formatTime(best.seconds) }) })];
 }
 
-function placings(racers: readonly Racer[], hasLaps: boolean): HTMLElement {
+export function placings(racers: readonly Racer[], hasLaps: boolean): HTMLElement {
   const head = [results.place, results.driver, results.time, ...(hasLaps ? [results.bestLap] : [])];
   const rows = standings(racers).map((racer) => {
     const lap = racer.lapTimes.length ? formatTime(Math.min(...racer.lapTimes)) : "–";

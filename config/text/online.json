@@ -1,0 +1,74 @@
+{
+  "unnamed": "Someone",
+  "guestName": "Player {number}",
+  "problems": {
+    "noRoute": "This course has no route from start to finish.",
+    "raceFailed": "The race couldn't start: {reason}",
+    "noNews": "The host's computer sent nothing about the race.",
+    "notSaved": "This course couldn't be saved, so it can't be sent to the others."
+  },
+  "race": { "waiting": "Waiting for everyone to load" },
+  "menu": { "title": "Menu", "note": "The race goes on without you while this is open.", "endRace": "End the race for everyone", "leave": "Leave the race" },
+  "results": {
+    "hostNote": "Racing again or ending the race stops it for anyone still driving.",
+    "guestNote": "The next race starts here by itself when the host is ready.",
+    "toMap": "Back to map",
+    "endRace": "End the race",
+    "toLobby": "Back to the starting grid"
+  },
+  "row": {
+    "label": "Players",
+    "alone": { "name": "Just you", "note": "Invite people with a link" },
+    "waiting": { "name": "Link is ready", "note": "Nobody has joined yet" },
+    "together": "You and {names}",
+    "allReady": "Everyone is ready",
+    "ready": "{ready} of {count} ready"
+  },
+  "start": {
+    "with": "{names} will race with you.",
+    "without": "{names} will sit this one out, because they aren't ready.",
+    "alone": "Nobody else is ready yet, so you would race alone."
+  },
+  "page": {
+    "title": "Race with other people",
+    "closed": "They open a link in their browser and drive one of the other cars.",
+    "open": "Send one of these links. Everyone who opens it shows up here.",
+    "nameLabel": "Your name",
+    "create": "Create a link",
+    "stop": "Stop inviting",
+    "linksLabel": "Links",
+    "kinds": { "network": "Same network", "tailscale": "Tailscale", "own": "Your address" },
+    "noNetwork": "This computer isn't connected to a network, so nobody can reach it.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "addressLabel": "Another address",
+    "addressHint": "For a Tailscale tunnel, paste the address it gave you.",
+    "addressPlaceholder": "https://my-mac.example.ts.net",
+    "playersLabel": "On the starting grid",
+    "you": "{name} (you)",
+    "isReady": "Ready",
+    "notReady": "Not ready",
+    "isHost": "Host",
+    "keepOpen": "The links stop working when you close the game."
+  },
+  "lobby": {
+    "connecting": { "title": "Connecting", "detail": "Looking for the race." },
+    "choosing": { "title": "You're invited to race", "detail": "Pick a car, then say you're ready." },
+    "waiting": { "title": "You're on the starting grid", "detail": "The race starts here when {host} starts it." },
+    "racing": { "title": "A race is on", "detail": "You'll be in the next one. Say you're ready." },
+    "ready": "I'm ready",
+    "notReady": "Wait, I'm not ready",
+    "openSpot": "Open spot",
+    "theHost": "the host",
+    "retry": "Try again",
+    "gridLabel": "Starting grid"
+  },
+  "closed": {
+    "unknown-link": { "title": "This link doesn't work", "detail": "It was for an earlier game. Ask for a new one." },
+    "full": { "title": "The starting grid is full", "detail": "Try again when someone has left." },
+    "taken": { "title": "Another tab is already inviting", "detail": "Stop inviting there first, or play in that tab." },
+    "host-left": { "title": "The host has left", "detail": "Ask them for a new link when they're back." },
+    "port-busy": { "title": "The link couldn't be opened", "detail": "Another program on this computer uses port {port}. Close it and try again." },
+    "lost": { "title": "The connection was lost", "detail": "Check that you can still reach the host's computer." }
+  }
+}

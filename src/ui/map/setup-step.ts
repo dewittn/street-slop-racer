@@ -1,4 +1,5 @@
 import text from "../../../config/text/map.json";
+import onlineText from "../../../config/text/online.json";
 import { readTimeOfDay } from "../../course/time-of-day";
 import type { StartPose } from "../../course/start-pose";
 import type { CourseDraft, RaceSetup } from "../../course/types";
@@ -21,6 +22,7 @@ export type SetupHandlers = {
   onGame: (gameId: GameId) => void;
   onOpenCourses: () => void;
   onOpenCar: () => void;
+  onOpenPlayers: () => void;
   onDials: (changes: Partial<DialValues>) => void;
   onTurnStart: () => void;
   onRace: () => void;
@@ -30,6 +32,7 @@ export type SetupView = {
   setup: RaceSetup;
   draft: CourseDraft;
   course: PickRowView;
+  players: { row: PickRowView; startNote?: string; hasCompany: boolean };
   start: StartPose | undefined;
   network: RoadNetwork;
   problem: string | undefined;
@@ -41,6 +44,7 @@ export type SetupView = {
 export class SetupStep implements Step {
   readonly course: PickRow;
   readonly car: PickRow;
+  readonly players: PickRow;
   readonly body: HTMLElement;
   readonly footer: HTMLElement;
   readonly #games: ChoiceGroup<GameId>;
@@ -53,6 +57,7 @@ export class SetupStep implements Step {
     this.#games = gameChoice(handlers.onGame);
     this.course = new PickRow(text.setup.courseLabel, handlers.onOpenCourses);
     this.car = new PickRow(text.setup.carLabel, handlers.onOpenCar);
+    this.players = new PickRow(onlineText.row.label, handlers.onOpenPlayers);
     this.#start = new StartRow(handlers.onTurnStart);
     this.#dials = new RaceDials(handlers.onDials);
     this.#race = el("button", {
@@ -62,13 +67,13 @@ export class SetupStep implements Step {
     });
     this.body = el("div", { class: "step step--race" }, [
       this.#games.element,
-      el("div", { class: "sheet" }, [this.course.element, this.#start.element, this.car.element, ...this.#dials.elements]),
+      el("div", { class: "sheet" }, [this.course.element, this.#start.element, this.car.element, this.players.element, ...this.#dials.elements]),
       this.#dials.hint,
     ]);
     this.footer = el("div", { class: "actions" }, [this.#status, this.#race]);
   }
 
-  update({ gameId, setup, draft, course, start, network, problem, world, units, ghost }: SetupView): void {
+  update({ gameId, setup, draft, course, players, start, network, problem, world, units, ghost }: SetupView): void {
     const { startsOn, go } = GAMES[gameId];
     const car = findCar(setup.carId);
     this.#games.value = gameId;
@@ -77,9 +82,11 @@ export class SetupStep implements Step {
     this.#start.element.hidden = startsOn === "course";
     this.#start.show(start, network);
     this.car.show({ name: car.name, note: hornNote(setup), icon: carIcon(car.paint, car.hasSiren) });
+    this.players.element.hidden = gameId !== "race";
+    this.players.show(players.row);
     this.#dials.show({
       values: { ...dialValues(setup, draft), ghost: ghost.isShown ? "on" : "off" },
-      shown: shownDials(gameId, draft),
+      shown: shownDials(gameId, draft).filter((name) => name !== "ghost" || !players.hasCompany),
       allows: (traffic) => GAMES[gameId].setupFor({ ...setup, traffic }).traffic === traffic,
       carId: setup.carId,
       units,
@@ -87,11 +94,11 @@ export class SetupStep implements Step {
     });
     this.#race.textContent = go;
     this.#race.disabled = problem !== undefined;
-    this.#showStatus(problem, world, go);
+    this.#showStatus({ problem, world, go, note: gameId === "race" ? players.startNote : undefined });
   }
 
-  #showStatus(problem: string | undefined, world: WorldStatus, go: string): void {
-    const waiting = world === "ready" ? "" : fill(text.setup.world[world], { start: go });
+  #showStatus({ problem, world, go, note = "" }: { problem?: string; world: WorldStatus; go: string; note?: string }): void {
+    const waiting = world === "ready" ? note : fill(text.setup.world[world], { start: go });
     const isProblem = problem !== undefined || world === "failed";
     this.#status.textContent = problem ?? waiting;
     this.#status.className = isProblem ? "problem" : "hint";

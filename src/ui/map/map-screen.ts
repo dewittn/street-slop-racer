@@ -12,6 +12,8 @@ import type { Area, Point } from "../../geo/projection";
 import type { GhostStore } from "../../ghost/ghost-store";
 import type { ReplayStore } from "../../replay/replay-store";
 import type { SavedReplay } from "../../replay/saved-replay";
+import type { PlayerMemory } from "../../online/player-memory";
+import type { RoomClient } from "../../online/room-client";
 import type { SettingsStore } from "../../settings/settings-store";
 import { findCar } from "../../sim/cars";
 import type { Place, WorldApi } from "../../world/api";
@@ -49,6 +51,8 @@ export type MapScreenOptions = {
   ghosts: GhostStore;
   replays: ReplayStore;
   settings: SettingsStore;
+  room: RoomClient;
+  player: PlayerMemory;
   onWatch: (replay: SavedReplay) => void;
   onRace: (request: RaceRequest) => void;
   runs: Record<RunId, (choice: RunChoice) => void>;
@@ -108,6 +112,7 @@ export class MapScreen {
     root.append(this.#element);
     this.#map = this.#createMap(view);
     this.#find.size = this.#startArea.size;
+    options.room.onChange(() => this.#refresh());
     options.settings.onChange(() => {
       this.#refresh();
       this.#showAreas();
@@ -198,6 +203,9 @@ export class MapScreen {
       onChange: () => this.#refresh(),
       onOpenCourses: () => this.#openPage("courses"),
       onOpenCar: () => this.#openPage("car"),
+      onOpenPlayers: () => this.#openPage("players"),
+      room: this.#options.room,
+      player: this.#options.player,
       onDone: () => this.#closePage(),
       onRace: () => this.#play(),
     });
@@ -243,11 +251,12 @@ export class MapScreen {
   get #pageOpener(): PickRow | undefined {
     if (!this.#page) return undefined;
     if (this.#page === "car") return this.#race.step.car;
+    if (this.#page === "players") return this.#race.step.players;
     return this.#step === "build" ? this.#build.courses : this.#race.step.course;
   }
 
   get #openedPage(): Page | undefined {
-    return this.#page && { courses: this.#courses, car: this.#race.carPage }[this.#page];
+    return this.#page && { courses: this.#courses, car: this.#race.carPage, players: this.#race.playersPage }[this.#page];
   }
 
   #showPanel(): void {

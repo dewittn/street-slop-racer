@@ -12,7 +12,7 @@ import type { SettingsStore } from "../../settings/settings-store";
 import type { StreetGuide } from "../../sim/street-guide";
 import type { City } from "../../world/city";
 import { el, fill } from "../dom";
-import { SettingsPanel } from "../settings-panel";
+import { SettingsPanel, type SwitchName } from "../settings-panel";
 import type { Callout } from "./callout-queue";
 import { CalloutBanner, calloutFor } from "./callouts";
 import { ChainPanel } from "./chain-panel";
@@ -41,9 +41,12 @@ type Options = {
   trip: Trip;
   settings: SettingsStore;
   run?: TimedRun;
+  isLive?: boolean;
 } & MenuCallbacks;
 type DerbyEnding = { onReplay?: () => void; record?: DerbyRecord };
 type RushEnding = { onSameCorners: () => void; onReplay?: () => void; record?: RushRecord };
+
+const HOST_DECIDES: readonly SwitchName[] = ["wallCrashes", "carBounces", "ghost"];
 
 export class RaceHud {
   usesGamepad = false;
@@ -77,7 +80,7 @@ export class RaceHud {
     if (options.run) this.#run = options.run instanceof RushRun ? new RushHud(options.run) : new DerbyHud(options.run);
     this.#count.show(false);
     this.#wrongWay.show(false);
-    this.#settingsPanel = new SettingsPanel(options.settings);
+    this.#settingsPanel = new SettingsPanel(options.settings, options.isLive ? HOST_DECIDES : []);
     this.#element = el("div", { class: "hud" }, [
       ...(this.#run?.elements ?? (options.route.isFree ? [] : [this.#standing.element, this.#timing.element])),
       this.#blade.element,
@@ -129,17 +132,17 @@ export class RaceHud {
   }
 
   showResults(view: ScoredRaceView, outcome?: Outcome): void {
-    this.#finishWith(resultsScreen(view, this.#options, outcome));
+    this.showEnding(resultsScreen(view, this.#options, outcome));
   }
 
   showRushResults({ score, secondsLeft }: RushRun, { record, ...actions }: RushEnding): void {
     const { settings, onRestart, onQuit } = this.#options;
-    this.#finishWith(rushResults({ score, isCleared: secondsLeft > 0, record, units: settings.units }, { onRestart, onQuit, ...actions }));
+    this.showEnding(rushResults({ score, isCleared: secondsLeft > 0, record, units: settings.units }, { onRestart, onQuit, ...actions }));
   }
 
   showDerbyResults({ score }: DerbyRun, style: StyleView, { record, onReplay }: DerbyEnding): void {
     const { settings, onRestart, onQuit } = this.#options;
-    this.#finishWith(derbyResults({ score, style, record, units: settings.units }, { onRestart, onReplay, onQuit }));
+    this.showEnding(derbyResults({ score, style, record, units: settings.units }, { onRestart, onReplay, onQuit }));
   }
 
   setHidden(isHidden: boolean): void {
@@ -152,7 +155,7 @@ export class RaceHud {
     this.#element.remove();
   }
 
-  #finishWith(results: HTMLElement): void {
+  showEnding(results: HTMLElement): void {
     this.#closeOverlay();
     this.#hasResults = true;
     this.#banner.clear();

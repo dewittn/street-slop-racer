@@ -31,6 +31,7 @@ type Options = {
   race: RaceView;
   trip: Trip;
   settings: SettingsStore;
+  isLive?: boolean;
   onClose: () => void;
 };
 type Drawn = { colours: MapColours; ground: MapGround; streets: StreetSheet; names: readonly NameRun[] };
@@ -104,7 +105,7 @@ export class BigMap {
       this.#device = this.#input.device;
       this.#showPanels();
     }
-    if (this.isOpen && (this.#fit() || this.#isStale)) this.#draw();
+    if (this.isOpen && (this.#fit() || this.#isStale || this.#options.isLive)) this.#draw();
   }
 
   #act(action: MapAction): void {

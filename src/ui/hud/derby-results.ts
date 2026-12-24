@@ -10,7 +10,7 @@ import { formatScore } from "./chain-panel";
 import { runResults } from "./run-results";
 
 type Options = { score: Readonly<DerbyScore>; style: StyleView; record?: DerbyRecord; units: Units };
-type Actions = { onRestart: () => void; onReplay?: () => void; onQuit: () => void };
+type Actions = { onRestart?: () => void; onReplay?: () => void; onQuit: () => void };
 
 const { results, card } = text;
 

@@ -37,6 +37,7 @@ export class CameraRig {
   #time = 0;
   readonly #lastPosition = new THREE.Vector3(Infinity, 0, 0);
   readonly #view: ChaseView = { ...tuning.chase };
+  readonly #watchesTakedowns: boolean;
   readonly #pivot = { x: 0, z: 0 };
   readonly #wanted = { x: 0, z: 0 };
   #pivotY = 0;
@@ -45,8 +46,9 @@ export class CameraRig {
   readonly #aim = new THREE.Vector3();
   readonly #bonnetPoint = [0, tuning.bonnet.height, tuning.bonnet.z];
 
-  constructor(city: City, aspect: number) {
+  constructor(city: City, aspect: number, watchesTakedowns = true) {
     this.#city = city;
+    this.#watchesTakedowns = watchesTakedowns;
     this.camera = new THREE.PerspectiveCamera(tuning.fov.resting, aspect, tuning.near, tuning.far);
   }
 
@@ -113,7 +115,7 @@ export class CameraRig {
   }
 
   #watchVictim(victim: Racer | undefined): void {
-    if (!victim || this.#prefersCalm) return;
+    if (!victim || !this.#watchesTakedowns || this.#prefersCalm) return;
     if (this.#isInside) this.#lastPosition.x = Infinity;
     this.#takedown.begin(victim.vehicle);
   }

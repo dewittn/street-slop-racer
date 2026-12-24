@@ -1,11 +1,15 @@
 import appText from "../../../config/text/app.json";
 import text from "../../../config/text/map.json";
+import { readHorn } from "../../course/horns";
 import { startAnchorOf, type StartPose } from "../../course/start-pose";
 import type { RaceSetup, RunChoice } from "../../course/types";
 import type { GhostStore } from "../../ghost/ghost-store";
+import type { PlayerMemory } from "../../online/player-memory";
+import type { RoomClient } from "../../online/room-client";
 import type { SettingsStore } from "../../settings/settings-store";
 import { bestLine, type Scores } from "./best-line";
 import { CarPage } from "./car-page";
+import { PlayersPage } from "./players-page";
 import type { CourseSession } from "./course-session";
 import { isBlank } from "./courses-page";
 import type { SignMessage } from "./guide-panel";
@@ -22,6 +26,9 @@ export type RaceTabOptions = {
   onChange: () => void;
   onOpenCourses: () => void;
   onOpenCar: () => void;
+  onOpenPlayers: () => void;
+  room: RoomClient;
+  player: PlayerMemory;
   onDone: () => void;
   onRace: () => void;
 };
@@ -30,13 +37,15 @@ export class RaceTab {
   readonly choices: RaceChoices;
   readonly step: SetupStep;
   readonly carPage: CarPage;
+  readonly playersPage: PlayersPage;
   readonly #options: RaceTabOptions;
 
   constructor(options: RaceTabOptions) {
-    const { storage, scores, onChange, onOpenCourses, onOpenCar, onDone, onRace } = options;
+    const { storage, scores, onChange, onOpenCourses, onOpenCar, onOpenPlayers, onDone, onRace, room, player } = options;
     this.#options = options;
     this.choices = new RaceChoices(storage, scores.store);
     this.carPage = new CarPage((changes) => this.#change(changes), onDone);
+    this.playersPage = new PlayersPage(room, player, onDone);
     this.step = new SetupStep({
       onGame: (gameId) => {
         this.choices.gameId = gameId;
@@ -44,6 +53,7 @@ export class RaceTab {
       },
       onOpenCourses,
       onOpenCar,
+      onOpenPlayers,
       onDials: (changes) => this.#turnDials(changes),
       onTurnStart: () => this.turnStart(),
       onRace,
@@ -83,13 +93,14 @@ export class RaceTab {
   show(session: CourseSession, world: WorldStatus): void {
     const { gameId, setup } = this.choices;
     const { editor, network } = session;
-    const { settings } = this.#options;
+    const { settings, room } = this.#options;
     const start = this.startOf(session);
     this.step.update({
       gameId,
       setup,
       draft: editor.draft,
       course: courseLine(session),
+      players: this.playersPage,
       start,
       network,
       problem: this.#problemWith(session, start),
@@ -98,6 +109,9 @@ export class RaceTab {
       ghost: { isShown: settings.ghost, seconds: this.#ghostSeconds(session) },
     });
     this.carPage.show(setup);
+    room.pickCar(setup.carId, readHorn(setup.horn));
+    room.aimAt(session.area);
+    this.playersPage.refresh();
   }
 
   #ghostSeconds({ savedId, editor }: CourseSession): number | undefined {

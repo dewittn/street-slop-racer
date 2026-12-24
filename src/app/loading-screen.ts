@@ -12,9 +12,9 @@ export class LoadingScreen {
   readonly #note = el("p", { class: "loading-note", text: text.loading.slow, attributes: { hidden: "" } });
   #slowTimer?: ReturnType<typeof setTimeout>;
 
-  constructor(root: HTMLElement, onCancel: () => void) {
+  constructor(root: HTMLElement, onCancel: () => void, cancelLabel = text.loading.cancel) {
     this.#root = root;
-    const cancel = el("button", { class: "loading-cancel", text: text.loading.cancel, on: { click: onCancel } });
+    const cancel = el("button", { class: "loading-cancel", text: cancelLabel, on: { click: onCancel } });
     root.replaceChildren(this.#title, el("div", { class: "loading-road" }), this.#step, this.#note, cancel);
   }
 

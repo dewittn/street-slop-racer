@@ -313,5 +313,14 @@
     "wallClearance": 0.6,
     "glow": 0.35
   },
+  "nameTags": {
+    "raiseM": 1.9,
+    "heightM": 0.34,
+    "fullSizeM": 13,
+    "hiddenBeyondM": 220,
+    "fadeM": 70,
+    "picture": { "width": 512, "height": 80 },
+    "plate": { "wordHeight": 0.5, "sidePadding": 26, "stripe": 10, "corner": 14 }
+  },
   "roadGuide": { "color": "#ffd23c", "opacity": 0.85, "reach": 95, "spacing": 9, "halfWidth": 1.35, "point": 1.7, "stroke": 1.5, "lift": 0.05 }
 }

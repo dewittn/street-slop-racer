@@ -1,0 +1,15 @@
+{
+  "guestPort": 5181,
+  "mostPlayers": 6,
+  "nameLength": 16,
+  "loadSeconds": 120,
+  "mostMessageBytes": 262144,
+  "paints": ["#e4572e", "#1c7ed6", "#ffc72c", "#2b8a3e", "#9c36b5", "#f1f3f5", "#0ca678", "#343a40"],
+  "race": { "ticksPerSecond": 60, "ticksPerUpdate": 2, "catchUpSeconds": 0.5, "closeM": 110, "farShare": 6, "mostWaitingBytes": 262144, "afterFinishSeconds": 60 },
+  "input": { "mostStepsPerMessage": 60, "mostStepsAhead": 240, "forgetAfterSeconds": 0.5 },
+  "clock": { "startAhead": 6, "wantedSpare": 3, "gain": 0.006, "slowest": 0.95, "fastest": 1.1, "jumpAt": 60, "settleSteps": 120, "watchUpdates": 30 },
+  "smoothing": { "seconds": 0.12, "jumpM": 8 },
+  "forgetTrafficSeconds": 0.7,
+  "mostEventsPerFrame": 40,
+  "honkHeardM": 45
+}

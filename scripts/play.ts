@@ -1,10 +1,12 @@
 import { mkdir, rm, symlink } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { $ } from "bun";
+import { config } from "../server/config";
 
 const PROJECT = resolve(import.meta.dir, "..");
 const COPIES = join(PROJECT, ".play");
 const CHECK_EVERY_MS = 3000;
+const ROOM_URL = `http://127.0.0.1:${process.env.PORT ?? config.port}/api/room`;
 const branch = process.argv[2] ?? "HEAD";
 
 async function lastCommit(): Promise<string> {
@@ -39,6 +41,15 @@ function serve(folder: string): Bun.Subprocess {
   });
 }
 
+async function isInviting(): Promise<boolean> {
+  try {
+    const { isOpen } = (await (await fetch(ROOM_URL)).json()) as { isOpen?: boolean };
+    return isOpen === true;
+  } catch {
+    return false;
+  }
+}
+
 async function stop(exitCode: number): Promise<never> {
   server.kill();
   await server.exited;
@@ -53,6 +64,7 @@ if (!found) {
 }
 
 let playing = found;
+let announced = found;
 let server = serve(await copyOf(playing));
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => void stop(0));
 
@@ -61,6 +73,11 @@ for (;;) {
   if (server.exitCode !== null) await stop(server.exitCode);
   const latest = await lastCommit().catch(() => playing);
   if (latest === playing) continue;
+  if (await isInviting()) {
+    if (latest !== announced) process.stdout.write(`New version ${latest} starts when you stop inviting players.\n`);
+    announced = latest;
+    continue;
+  }
   const folder = await copyOf(latest);
   server.kill();
   await server.exited;

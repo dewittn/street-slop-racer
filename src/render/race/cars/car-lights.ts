@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import bodies from "../../../../config/car-bodies.json";
 import look from "../../../../config/race-look.json";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import { createGlowMaterial, createGlowQuad, setGlow } from "../../lights/glow-sprite";
 import type { LightsLook } from "../../mood";
 import type { BeaconPower } from "./beacon";
@@ -18,7 +19,6 @@ const BEACON_GLOWS = 4;
 const PATTERN_AT = 3;
 const LAMPS_PER_CAR = 4;
 const SIDES = [-1, 1];
-const RENDER_ORDER = 3;
 const NOSE_GAP_M = 0.05;
 const PLAYER_TRAIL = 0.6;
 const LAMP_HEIGHT_M = 0.4;
@@ -46,7 +46,7 @@ export class CarLights {
     this.#glows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.#glows.setColorAt(0, this.#headColour);
     this.#glows.frustumCulled = false;
-    this.#glows.renderOrder = RENDER_ORDER;
+    this.#glows.renderOrder = SEE_THROUGH_ORDER.glows;
     this.#pools = new BeamPools(capacity, lights);
     this.group.add(this.#pools.mesh, this.#glows);
   }

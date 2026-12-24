@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import tuning from "../../../../config/rush.json";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import type { Route } from "../../../course/types";
 import type { Racer } from "../../../sim/types";
 import type { Ground } from "../../../world/ground";
@@ -62,7 +63,7 @@ export class CornerRing {
     });
     this.#mesh = new THREE.Mesh(ringGeometry(), material);
     this.#mesh.frustumCulled = false;
-    this.#mesh.renderOrder = 4;
+    this.#mesh.renderOrder = SEE_THROUGH_ORDER.cornerRing;
     this.group.add(this.#mesh);
   }
 

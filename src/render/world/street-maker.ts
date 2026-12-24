@@ -1,4 +1,5 @@
 import type { Mesh } from "three";
+import { SOLID_ORDER } from "../draw-order";
 import type { City } from "../../world/city";
 import { inBatches, primerOf, showing, type ChunkMaker, type MeshLook, type Show, type Step } from "./chunk-mesh";
 import { look } from "./look";
@@ -11,9 +12,9 @@ import type { SurfaceMaterials } from "./surface/surface-material";
 
 const { streetsPerStep } = look.stream;
 const LAYERS = [
-  { name: "sidewalks", kind: "sidewalk", isSolid: true },
-  { name: "asphalt", kind: "road", isSolid: true },
-  { name: "markings", kind: "markings", isSolid: false },
+  { name: "sidewalks", kind: "sidewalk", isSolid: true, renderOrder: SOLID_ORDER.sidewalks },
+  { name: "asphalt", kind: "road", isSolid: true, renderOrder: SOLID_ORDER.asphalt },
+  { name: "markings", kind: "markings", isSolid: false, renderOrder: SOLID_ORDER.markings },
 ] as const;
 
 export class StreetMaker implements ChunkMaker {
@@ -27,10 +28,10 @@ export class StreetMaker implements ChunkMaker {
     this.#plan = plan;
     this.#mesher = new StreetMesher(city, plan);
     this.#painter = new MarkingsPainter(city, plan);
-    this.#looks = LAYERS.map(({ name, kind, isSolid }, i) => {
+    this.#looks = LAYERS.map(({ name, kind, isSolid, renderOrder }, i) => {
       const bias = -(i + 1);
       const offset = { polygonOffset: true, polygonOffsetFactor: bias, polygonOffsetUnits: bias * 2 };
-      return { name, material: bin.keep(surfaces.create(kind, offset)), receiveShadow: true, renderOrder: i + 1, isSolid };
+      return { name, material: bin.keep(surfaces.create(kind, offset)), receiveShadow: true, renderOrder, isSolid };
     });
     this.primers = this.#looks.map(primerOf);
   }

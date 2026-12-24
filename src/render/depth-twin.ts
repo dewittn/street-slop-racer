@@ -1,7 +1,7 @@
 import { Mesh, MeshBasicMaterial, type Camera, type Material } from "three";
+import { SOLID_ORDER } from "./draw-order";
 
 const DEPTH_LAYER = 1;
-const BEFORE_EVERYTHING = -10;
 
 export function createDepthMaterial(): MeshBasicMaterial {
   const justBehind = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
@@ -12,7 +12,7 @@ export function depthTwinOf({ name, geometry }: Mesh, material: Material): Mesh 
   const twin = new Mesh(geometry, material);
   twin.name = `${name}-depth`;
   twin.matrixAutoUpdate = false;
-  twin.renderOrder = BEFORE_EVERYTHING;
+  twin.renderOrder = SOLID_ORDER.depthTwins;
   twin.layers.set(DEPTH_LAYER);
   return twin;
 }

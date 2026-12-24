@@ -102,6 +102,15 @@ on the outside of the kerb, so the road ahead stays clear. Streets that cross ta
   picture. A sign that would cover a nearer one stays hidden until there's room.
 - They're drawn close to the camera, so buildings can't cut into them. Their place on screen is that of the real street.
 
+## Order of drawing
+
+`src/render/draw-order.ts` says what is drawn before what. Never write a number into `renderOrder` anywhere else.
+
+- Three.js draws everything solid first and everything see-through after that, so the two lists don't affect each other. A mesh
+  belongs to `SEE_THROUGH_ORDER` when its material is `transparent`. Anything without a place in the lists has 0.
+- For solid things the order is about speed: what usually hides other things goes first, so what it hides is never shaded.
+- For see-through things the order is part of the look. With the same number, Three.js draws the furthest one first.
+
 ## Time of day and city lights
 
 `config/race-look.json` is the afternoon. Sunset and night in `config/times-of-day.json` only name what they change, and

@@ -1,4 +1,5 @@
 import type { Material, Mesh } from "three";
+import { SOLID_ORDER } from "../draw-order";
 import type { City } from "../../world/city";
 import type { LandCover } from "../../world/land-cover";
 import type { Terrain } from "../../world/terrain";
@@ -19,7 +20,6 @@ const CONCRETE: Surface = { photo: photoLayer("concrete") };
 const SHORE_RISE_M = 1.4;
 const DRY_M = 0.2;
 const TONE_NOISE_M = 60;
-const AFTER_STREETS = 4;
 
 export class TerrainMaker implements ChunkMaker {
   readonly primers: readonly Mesh[];
@@ -39,7 +39,7 @@ export class TerrainMaker implements ChunkMaker {
     this.#layout = layout;
     this.#cover = city.cover;
     this.#slots = this.#chooseSlots();
-    this.#look = { name: "terrain", material: ground, receiveShadow: true, renderOrder: AFTER_STREETS, isSolid: true };
+    this.#look = { name: "terrain", material: ground, receiveShadow: true, renderOrder: SOLID_ORDER.terrain, isSolid: true };
     this.#wallLook = { name: "land-walls", material: solid, castShadow: true, receiveShadow: true, isSolid: true };
     this.primers = [primerOf(this.#look), primerOf(this.#wallLook)];
   }
@@ -74,7 +74,7 @@ export class TerrainMaker implements ChunkMaker {
       backwards.map((slot) => [0, slot]),
     ];
     for (const side of sides) this.#addApronSide(builder, side);
-    return meshFrom(builder, "terrain-apron", this.#look.material, { renderOrder: AFTER_STREETS });
+    return meshFrom(builder, "terrain-apron", this.#look.material, { renderOrder: SOLID_ORDER.terrain });
   }
 
   #chooseSlots(): number[] {

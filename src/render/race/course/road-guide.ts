@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import type { Racer } from "../../../sim/types";
 import { VEIL } from "../veil";
 import type { RouteProfile } from "./route-profile";
@@ -78,7 +79,7 @@ export class RoadGuide {
     });
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 3;
+    this.mesh.renderOrder = SEE_THROUGH_ORDER.roadGuide;
   }
 
   update(player: Racer, dt: number): void {

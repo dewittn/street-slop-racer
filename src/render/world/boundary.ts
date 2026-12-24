@@ -1,4 +1,5 @@
 import { CanvasTexture, DoubleSide, Mesh, MeshBasicMaterial, RepeatWrapping, SRGBColorSpace } from "three";
+import { SEE_THROUGH_ORDER } from "../draw-order";
 import type { City } from "../../world/city";
 import { look } from "./look";
 import { MeshBuilder } from "./mesh-builder";
@@ -10,7 +11,6 @@ const { barrier: style } = look;
 const TILE_PX = 256;
 const CHEVRON_THICKNESS = 0.34;
 const FOOT_GLOW = 0.06;
-const RENDER_ORDER = 5;
 
 export function buildBoundary(city: City, bin: ResourceBin): Boundary {
   const texture = bin.keep(createChevrons());
@@ -19,7 +19,7 @@ export function buildBoundary(city: City, bin: ResourceBin): Boundary {
   );
   const mesh = new Mesh(bin.keep(createCurtain(city)), material);
   mesh.name = "boundary";
-  mesh.renderOrder = RENDER_ORDER;
+  mesh.renderOrder = SEE_THROUGH_ORDER.boundary;
   const scroll = (dt: number) => {
     texture.offset.x = (texture.offset.x + style.scrollPerSecond * dt) % 1;
   };

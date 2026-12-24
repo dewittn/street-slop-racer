@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import type { Gate, Route } from "../../../course/types";
 import type { Racer } from "../../../sim/types";
 import { blend } from "../easing";
@@ -134,7 +135,7 @@ function createView(gate: Gate, profile: RouteProfile): GateView {
   group.rotation.y = -Math.atan2(gate.dirX, -gate.dirZ);
   for (const geometry of [curtain, tube]) {
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.renderOrder = 4;
+    mesh.renderOrder = SEE_THROUGH_ORDER.gateArches;
     group.add(mesh);
   }
   return { group, material, glow: 0, next: 0, geometries: [curtain, tube] };

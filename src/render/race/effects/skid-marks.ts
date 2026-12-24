@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 
 export type SkidTrail = { isActive: boolean; left: THREE.Vector3; right: THREE.Vector3; center: THREE.Vector3; darkness: number };
 
@@ -76,7 +77,7 @@ export class SkidMarks {
     });
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 1;
+    this.mesh.renderOrder = SEE_THROUGH_ORDER.skidMarks;
   }
 
   static createTrail(): SkidTrail {

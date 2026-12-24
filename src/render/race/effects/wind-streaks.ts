@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import { createRandom } from "../../../geo/random";
 import { blend } from "../easing";
 import { prefersCalm } from "../prefers-calm";
@@ -66,7 +67,7 @@ export class WindStreaks {
     this.mesh = new THREE.Mesh(streakGeometry(), material);
     this.mesh.matrixAutoUpdate = false;
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 6;
+    this.mesh.renderOrder = SEE_THROUGH_ORDER.windStreaks;
     this.mesh.visible = false;
   }
 

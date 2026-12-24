@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import settings from "../../../../config/city-lights.json";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import type { LightsLook } from "../../mood";
 import type { LampPlaces } from "./car-lights";
 import { uploadFirst } from "./upload";
@@ -75,7 +76,7 @@ export class BeamPools {
     this.mesh = new THREE.InstancedMesh(geometry, material, capacity);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 1;
+    this.mesh.renderOrder = SEE_THROUGH_ORDER.beamPools;
     this.mesh.count = 0;
   }
 

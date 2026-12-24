@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import type { Route } from "../../../course/types";
 import type { Racer } from "../../../sim/types";
 import { blend, clamp } from "../easing";
@@ -80,7 +81,7 @@ export class TargetBeacon {
     });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 1).translate(0, 0.5, 0), material);
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 3;
+    this.mesh.renderOrder = SEE_THROUGH_ORDER.targetBeacon;
   }
 
   update(racer: Racer, dt: number): void {

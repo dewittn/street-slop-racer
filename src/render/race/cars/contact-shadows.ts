@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import { uploadFirst } from "./upload";
 
 const VERTEX = `
@@ -53,7 +54,7 @@ export class ContactShadows {
     this.mesh = new THREE.InstancedMesh(geometry, material, capacity);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 2;
+    this.mesh.renderOrder = SEE_THROUGH_ORDER.contactShadows;
     this.mesh.count = 0;
   }
 

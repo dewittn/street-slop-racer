@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import { blend } from "../easing";
 import { prefersCalm } from "../prefers-calm";
 
@@ -49,7 +50,7 @@ export class SpeedLines {
     });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 20;
+    this.mesh.renderOrder = SEE_THROUGH_ORDER.speedLines;
     this.mesh.visible = false;
   }
 

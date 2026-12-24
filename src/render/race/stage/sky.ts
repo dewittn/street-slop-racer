@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SOLID_ORDER } from "../../draw-order";
 import type { Mood } from "../../mood";
 import { hazeColor, toSunDirection } from "./haze";
 import { PAINTED_SKY, paintedUniforms } from "./painted-sky";
@@ -109,7 +110,7 @@ export class Sky {
     });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, DOME_SEGMENTS, DOME_SEGMENTS / 2), material);
     this.dome.frustumCulled = false;
-    this.dome.renderOrder = -1;
+    this.dome.renderOrder = SOLID_ORDER.sky;
   }
 
   light(scene: THREE.Scene, renderer: THREE.WebGLRenderer): void {

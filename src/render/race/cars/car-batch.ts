@@ -1,11 +1,10 @@
 import * as THREE from "three";
+import { SOLID_ORDER } from "../../draw-order";
 import type { CarDamage } from "./car-damage";
 import { uploadFirst } from "./upload";
 
 export type CarMaterials = { surface: THREE.Material; shadow: THREE.Material };
 export type Harm = Pick<CarDamage, "gone" | "glass" | "dent">;
-
-const BEFORE_THE_STREET = -1;
 
 export class CarBatch {
   readonly mesh: THREE.InstancedMesh;
@@ -26,7 +25,7 @@ export class CarBatch {
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     this.mesh.count = 0;
-    this.mesh.renderOrder = BEFORE_THE_STREET;
+    this.mesh.renderOrder = SOLID_ORDER.cars;
   }
 
   begin(): void {

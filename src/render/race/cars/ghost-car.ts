@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import bodies from "../../../../config/car-bodies.json";
 import settings from "../../../../config/ghost.json";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import type { GhostPose } from "../../../ghost/ghost-run";
 import { findCar } from "../../../sim/cars";
 import type { VehicleState } from "../../../sim/types";
@@ -116,7 +117,7 @@ export class GhostCar {
     mesh.matrixAutoUpdate = false;
     mesh.matrixWorldAutoUpdate = false;
     mesh.frustumCulled = false;
-    mesh.renderOrder = 6;
+    mesh.renderOrder = SEE_THROUGH_ORDER.ghost;
     this.group.add(mesh);
     return mesh;
   }

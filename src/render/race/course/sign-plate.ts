@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import tuning from "../../../../config/street-signs.json";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import type { CrossStreet } from "../../../world/cross-streets";
 import { shortenStreet } from "../../../world/shorten-street";
 import { VEIL } from "../veil";
@@ -8,7 +9,6 @@ import { paintedTexture } from "./sign-textures";
 type PlateColours = { plate: string; ink: string };
 
 const { paint, arrows } = tuning;
-const RENDER_ORDER = 4;
 
 export function signWords({ name, side }: Pick<CrossStreet, "name" | "side">): string {
   const short = shortenStreet(name);
@@ -28,7 +28,7 @@ export class SignPlate {
     material.color.setScalar(brightness);
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = RENDER_ORDER;
+    this.mesh.renderOrder = SEE_THROUGH_ORDER.signs;
     this.mesh.visible = false;
   }
 

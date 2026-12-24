@@ -31,6 +31,7 @@ export type SceneryView = {
 };
 
 type Stage = { city: City; route: Route; scenery: SceneryView; race: RaceView; guide: StreetGuide; mood: Mood };
+type RacePart = { readonly group: THREE.Group; dispose(): void };
 type Options = Stage & { sharpness: Sharpness; ghostCarId?: string; isLive?: boolean; tagged?: readonly number[] };
 
 export class RaceRenderer {
@@ -52,6 +53,7 @@ export class RaceRenderer {
   readonly #sharpness: Sharpness;
   readonly #ghost?: GhostCar;
   readonly #tags: NameTags;
+  readonly #parts: readonly RacePart[];
 
   constructor(canvas: HTMLCanvasElement, { city, route, scenery, race, guide, mood, sharpness, ghostCarId, isLive, tagged = [] }: Options) {
     this.#canvas = canvas;
@@ -69,21 +71,12 @@ export class RaceRenderer {
     this.#effects = new RaceEffects(city, race, mood.look, scenery.lights);
     this.#furniture = new CourseFurniture(route, city, guide, scenery.lights);
     this.#cameraRig = new CameraRig(city, 1, !isLive);
-    this.#scene.add(
-      this.#sunlight.group,
-      scenery.group,
-      this.#fleet.group,
-      this.#effects.group,
-      this.#furniture.group,
-      this.#speedLines.mesh,
-    );
     if (ghostCarId) this.#ghost = new GhostCar(ghostCarId);
     this.#tags = new NameTags(race.racers, tagged);
-    const { group: cars } = this.#fleet;
-    const extras = [this.#tags.group, ...(this.#ghost ? [this.#ghost.group] : [])];
-    this.#scene.add(...extras);
-    const nearCars = [...extras, cars, this.#effects.group, this.#furniture.group, this.#speedLines.mesh];
-    this.#surroundings = new Surroundings(this.#renderer, this.#scene, nearCars);
+    this.#parts = [this.#fleet, this.#effects, this.#furniture, this.#speedLines, this.#tags, ...(this.#ghost ? [this.#ghost] : [])];
+    const groups = this.#parts.map(({ group }) => group);
+    this.#scene.add(this.#sunlight.group, scenery.group, ...groups);
+    this.#surroundings = new Surroundings(this.#renderer, this.#scene, groups);
     this.#fleet.reflect(this.#surroundings.texture);
     this.resize();
     this.#picture.prepare(this.#renderer, this.#scene, this.#cameraRig.camera);
@@ -170,9 +163,7 @@ export class RaceRenderer {
 
   dispose(): void {
     this.#scene.remove(this.#scenery.group);
-    const parts = [this.#fleet, this.#effects, this.#speedLines, this.#furniture, this.#sunlight, this.#sky, this.#picture, this.#surroundings, this.#tags];
-    for (const part of parts) part.dispose();
-    this.#ghost?.dispose();
+    for (const part of [...this.#parts, this.#sunlight, this.#sky, this.#picture, this.#surroundings]) part.dispose();
     this.#renderer.resetState();
     this.#renderer.dispose();
     this.#renderer.forceContextLoss();

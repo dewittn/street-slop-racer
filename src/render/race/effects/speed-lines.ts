@@ -33,7 +33,8 @@ void main() {
 }`;
 
 export class SpeedLines {
-  readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  readonly group = new THREE.Group();
+  readonly #mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   readonly #prefersCalm = prefersCalm();
   #amount = 0;
 
@@ -48,23 +49,24 @@ export class SpeedLines {
       blending: THREE.AdditiveBlending,
       toneMapped: false,
     });
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = SEE_THROUGH_ORDER.speedLines;
-    this.mesh.visible = false;
+    this.#mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    this.#mesh.frustumCulled = false;
+    this.#mesh.renderOrder = SEE_THROUGH_ORDER.speedLines;
+    this.#mesh.visible = false;
+    this.group.add(this.#mesh);
   }
 
   update(isBoosting: boolean, aspect: number, dt: number): void {
     this.#amount += ((isBoosting && !this.#prefersCalm ? 1 : 0) - this.#amount) * blend(look.speedLines.response, dt);
-    const { uniforms } = this.mesh.material;
+    const { uniforms } = this.#mesh.material;
     uniforms.strength.value = this.#amount * look.speedLines.opacity;
     uniforms.time.value += dt;
     uniforms.aspect.value = aspect;
-    this.mesh.visible = this.#amount > 0.02;
+    this.#mesh.visible = this.#amount > 0.02;
   }
 
   dispose(): void {
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
+    this.#mesh.geometry.dispose();
+    this.#mesh.material.dispose();
   }
 }

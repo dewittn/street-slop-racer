@@ -53,6 +53,8 @@ export type RaceSetup = { traffic: TrafficLevel; speed: SpeedClass; rivals: numb
 export type RushLeg = LegShape & { seconds: number };
 export type RushPlan = { seed: number; legs: RushLeg[] };
 
+export type RunId = "rush" | "derby" | "free";
+export type GameId = "race" | RunId;
 export type RunChoice = { area: Area; network: RoadNetwork; setup: RaceSetup; closedEdges: ReadonlySet<number>; start?: Anchor; startHeading?: Heading };
 
 export type RaceRequest = {

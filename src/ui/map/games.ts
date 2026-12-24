@@ -2,10 +2,8 @@ import derby from "../../../config/text/derby.json";
 import text from "../../../config/text/map.json";
 import rush from "../../../config/text/rush.json";
 import { derbySetup } from "../../course/derby";
-import type { RaceSetup } from "../../course/types";
+import type { GameId, RaceSetup, RunId } from "../../course/types";
 
-export type GameId = "race" | "rush" | "derby" | "free";
-export type RunId = Exclude<GameId, "race">;
 export type DialName = "rivals" | "laps" | "checkpoints" | "speed" | "traffic" | "timeOfDay" | "ghost";
 export type Game = {
   name: string;

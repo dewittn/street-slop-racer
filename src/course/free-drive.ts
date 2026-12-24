@@ -1,27 +1,28 @@
 import race from "../../config/race.json";
 import text from "../../config/text/map.json";
 import type { RoadEdge, RoadNetwork } from "../world/road-network";
+import { startStreet } from "./start-street";
 import type { Anchor, CourseDraft, RaceRequest, RoutePlan, RunChoice } from "./types";
 
 const { skippedKinds, distanceWeight, leastReachShare } = race.freeDrive;
 
-export function planFreeDrive(network: RoadNetwork, { start, startHeading, closedEdges }: Pick<CourseDraft, "start" | "startHeading" | "closedEdges">): RoutePlan {
+export function planFreeDrive(network: RoadNetwork, draft: Pick<CourseDraft, "start" | "startHeading" | "closedEdges">, gridM = 0): RoutePlan {
+  const { start, startHeading, closedEdges } = draft;
   const place = start ?? mainStreetSpot(network, closedEdges);
   if (!place || closedEdges.has(place.edgeId)) return { problem: "no-path" };
   const edge = network.edges[place.edgeId];
   const isForward = startHeading ? startHeading === 1 : hasMoreRoadForward(network, edge, place.s);
-  const line = isForward ? edge.line : edge.line.reversed();
-  const startS = isForward ? place.s : line.length - place.s;
+  const { line, startS, edgeIds } = startStreet(network, { edge, s: place.s, isForward }, { closedEdges, gridM });
   const gate = { ...line.at(startS), s: startS, kind: "start" as const, edgeId: edge.id, halfWidth: edge.halfWidth };
   const lengths = { startS, lapLength: line.length, raceLength: line.length };
-  return { route: { line, isCircuit: false, isOpen: true, isFree: true, laps: 1, ...lengths, gates: [gate], turns: [], edgeIds: [edge.id] } };
+  return { route: { line, isCircuit: false, isOpen: true, isFree: true, laps: 1, ...lengths, gates: [gate], turns: [], edgeIds } };
 }
 
-export function requestFreeDrive({ area, network, setup, closedEdges, start, startHeading }: RunChoice): RaceRequest | undefined {
+export function requestFreeDrive({ area, network, setup, closedEdges, start, startHeading }: RunChoice, gridM = 0): RaceRequest | undefined {
   const draft: CourseDraft = {
     isCircuit: false, isOpen: true, isFree: true, usesStops: false, laps: 1, start, startHeading, stops: [], closedEdges: new Set(closedEdges),
   };
-  const { route } = planFreeDrive(network, draft);
+  const { route } = planFreeDrive(network, draft, gridM);
   return route && { area, network, draft, route, rules: "open", setup: { ...setup, rivals: 0 }, courseName: text.games.free.name };
 }
 

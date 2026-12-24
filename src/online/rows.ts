@@ -5,7 +5,7 @@ export type Row = readonly number[];
 export type RacerNews = Omit<Racer, "id" | "name" | "isPlayer" | "carId" | "paint" | "lapTimes" | "isGoingWrongWay" | "courseAlert">;
 
 const MOTION = ["x", "y", "z", "heading", "pitch", "roll", "vx", "vy", "vz", "yawRate", "forwardSpeed", "slipAngle", "steer", "airTime", "slipstream"] as const;
-const STANDING = ["driftScore", "sinceRespawn", "place", "lap", "nextGate", "travelled", "distanceLeft"] as const;
+const STANDING = ["driftScore", "sinceRespawn", "place", "score", "lap", "nextGate", "travelled", "distanceLeft"] as const;
 const SIGNS = ["isGrounded", "isDrifting", "isBraking", "isBoosting", "isSounding"] as const;
 const WRECKED = 2 ** SIGNS.length;
 const TUMBLING = WRECKED * 2;

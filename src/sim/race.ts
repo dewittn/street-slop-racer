@@ -136,6 +136,8 @@ export class Race implements ScoredRaceView {
   }
 
   rankRacers(): void {
+    const { isRush, isDerby } = this.#options.route;
+    if (isRush || isDerby) return this.#rankByScore();
     const order = [...this.racers].sort((a, b) => {
       if (a.finishTime !== undefined || b.finishTime !== undefined) return (a.finishTime ?? Infinity) - (b.finishTime ?? Infinity);
       return b.travelled - a.travelled;
@@ -148,11 +150,12 @@ export class Race implements ScoredRaceView {
     return this.#autopilotInput(this.player, 1, dt);
   }
 
-  stopPlayer(): void {
-    if (this.phase === "finished") return;
-    this.player.finishTime = this.time;
-    this.phase = "finished";
-    if (this.#options.route.isDerby) for (const event of this.style.finish()) this.news.tell(event, this.player.id);
+  stopPlayer(id = 0): void {
+    const { driver, style, isDone } = this.seats[id];
+    if (isDone) return;
+    driver.finishTime = this.time;
+    if (this.#options.route.isDerby) for (const event of style.finish()) this.news.tell(event, id);
+    this.#endWhenAllAreDone();
   }
 
   respawnPlayer(id = 0): void {
@@ -318,7 +321,15 @@ export class Race implements ScoredRaceView {
     this.rankRacers();
     const { id: racerId, place, isPlayer } = racer;
     this.news.tell({ type: "finish", racerId, place, seconds: this.time, isPlayer });
+    this.#endWhenAllAreDone();
+  }
+
+  #endWhenAllAreDone(): void {
     if (this.seats.every(({ isDone }) => isDone)) this.phase = "finished";
+  }
+
+  #rankByScore(): void {
+    for (const racer of this.racers) racer.place = 1 + this.racers.filter(({ score }) => score > racer.score).length;
   }
 
   #watchNearMisses(dt: number): void {

@@ -193,7 +193,7 @@ export function readArea(value: unknown, path: string): Area {
   };
 }
 
-function readPoint(value: unknown, path: string): Point {
+export function readPoint(value: unknown, path: string): Point {
   const { x, z } = readFields(value, path);
   return { x: readNumber(x, `${path}.x`), z: readNumber(z, `${path}.z`) };
 }

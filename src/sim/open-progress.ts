@@ -1,8 +1,10 @@
 import race from "../../config/race.json";
+import type { Point } from "../geo/projection";
 import type { RoadEdge } from "../world/road-network";
 import type { OpenCourse, Place } from "./open-course";
 import type { CourseProgress, Progress, ProgressNews } from "./progress";
 import type { RoadSpot } from "./road-locator";
+import { roadUnder } from "./street-guide";
 import type { CourseAlert, VehicleState } from "./types";
 
 const ON_ROAD_M = 3;
@@ -55,6 +57,11 @@ export class OpenProgress implements CourseProgress {
 
   respawnPlace(): Place | undefined {
     return undefined;
+  }
+
+  roadDirection({ heading }: VehicleState): Point {
+    const spot = this.#routeEdges ? undefined : this.lastSpot;
+    return (spot && roadUnder([spot], heading)) ?? this.guide.roadDirection();
   }
 
   update(vehicle: VehicleState, dt: number): ProgressNews {

@@ -1,9 +1,10 @@
+import type { Point } from "../geo/projection";
 import type { RoadPlace } from "../world/cross-streets";
 import type { RoadNetwork } from "../world/road-network";
 import { placeOn, type Place } from "./open-course";
 import type { CourseProgress, ProgressNews } from "./progress";
-import type { RoadLocator } from "./road-locator";
-import { placeFacing } from "./street-guide";
+import type { RoadLocator, RoadSpot } from "./road-locator";
+import { placeFacing, roadUnder } from "./street-guide";
 import type { VehicleState } from "./types";
 
 const STEADY_SPEED = 3;
@@ -34,18 +35,26 @@ export class Roaming implements CourseProgress {
   }
 
   respawnPlace(): Place | undefined {
-    const { network, locator, closedEdges } = this.#streets;
-    const spots = locator.spotsUnder(this.#vehicle, ({ id }) => !closedEdges.has(id));
+    const spots = this.#spots;
     const place = placeFacing(spots, this.#heading);
     const spot = spots.find(({ edge }) => edge === place?.edge);
     if (!place || !spot) return undefined;
-    const isForward = endsSoon(network, place) ? !place.isForward : place.isForward;
+    const isForward = endsSoon(this.#streets.network, place) ? !place.isForward : place.isForward;
     return placeOn(spot, isForward ? 1 : -1);
+  }
+
+  roadDirection(): Point {
+    return roadUnder(this.#spots, this.#heading) ?? { x: Math.sin(this.#heading), z: -Math.cos(this.#heading) };
   }
 
   update({ heading, isGrounded, forwardSpeed, slipAngle }: VehicleState): ProgressNews {
     if (isGrounded && forwardSpeed > STEADY_SPEED && Math.abs(slipAngle) < STEADY_SLIP) this.#heading = heading;
     return {};
+  }
+
+  get #spots(): RoadSpot[] {
+    const { locator, closedEdges } = this.#streets;
+    return locator.spotsUnder(this.#vehicle, ({ id }) => !closedEdges.has(id));
   }
 }
 

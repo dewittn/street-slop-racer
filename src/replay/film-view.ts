@@ -133,7 +133,7 @@ function mixAngle(from: number, to: number, share: number): number {
 
 function restingState(): Omit<Racer, "id" | "name" | "isPlayer" | "carId" | "paint" | "vehicle"> {
   return {
-    travelled: 0, distanceLeft: 0, nextGate: 1, lap: 1, place: 1, lapTimes: [], isGoingWrongWay: false, isWrecked: false, isTumbling: false, sinceRespawn: Infinity, driftScore: 0,
+    travelled: 0, distanceLeft: 0, nextGate: 1, lap: 1, place: 1, score: 0, lapTimes: [], isGoingWrongWay: false, isWrecked: false, isTumbling: false, sinceRespawn: Infinity, driftScore: 0,
   };
 }
 

@@ -64,7 +64,7 @@ export class PlayersPage implements Page {
   }
 
   get hasCompany(): boolean {
-    return this.#room.others.some(({ isReady }) => isReady);
+    return this.#room.hasCompany;
   }
 
   get startNote(): string | undefined {

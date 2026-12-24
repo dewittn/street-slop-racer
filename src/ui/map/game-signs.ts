@@ -1,4 +1,4 @@
-import type { GameId } from "./games";
+import type { GameId } from "../../course/types";
 import { PLATES, shape, signFrom } from "./sign-shapes";
 
 const CHECKS = Array.from({ length: 8 }, (_, i) => i * 2);

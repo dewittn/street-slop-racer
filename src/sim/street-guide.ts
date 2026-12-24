@@ -33,6 +33,13 @@ export class StreetGuide {
   }
 }
 
+export function roadUnder(spots: readonly Pick<RoadSpot, "edge" | "s">[], heading: number): Point | undefined {
+  const place = placeFacing(spots, heading);
+  if (!place) return undefined;
+  const { dirX, dirZ } = place.edge.line.at(place.s);
+  return place.isForward ? { x: dirX, z: dirZ } : { x: -dirX, z: -dirZ };
+}
+
 export function placeFacing(spots: readonly Pick<RoadSpot, "edge" | "s">[], heading: number): RoadPlace | undefined {
   let best: { place: RoadPlace; fit: number } | undefined;
   for (const { edge, s } of spots) {

@@ -29,6 +29,26 @@ describe("what a browser may tell the server", () => {
   });
 });
 
+describe("starting a game without a course", () => {
+  const streets = { area: { lat: 37.8, lon: -122.4, size: 1200 }, setup: { traffic: "light", speed: "fast", rivals: 0, carId: "comet" }, closedEdges: [3, 9] };
+  const RUN = { type: "run", game: "rush", streets, seed: 7, rules: { canWreck: true, bouncesOffCars: false } };
+
+  test("comes through as the host sent it", () => {
+    expect(send(RUN)).toEqual(RUN as never);
+    const start = { x: 1, z: 2, edgeId: 4, s: 12.5 };
+    expect(send({ ...RUN, streets: { ...streets, start, startHeading: -1 } })).toMatchObject({ streets: { start, startHeading: -1 } });
+  });
+
+  test("anything else is refused", () => {
+    expect(() => send({ ...RUN, game: "race" })).toThrow('"race" is not a game');
+    expect(() => send({ ...RUN, seed: "seven" })).toThrow("seed is not a number");
+    expect(() => send({ ...RUN, streets: undefined })).toThrow("streets is not an object");
+    expect(() => send({ ...RUN, streets: { ...streets, closedEdges: ["Main"] } })).toThrow("streets.closedEdges[0] is not a number");
+    expect(() => send({ ...RUN, streets: { ...streets, start: { x: 1, z: 2 } } })).toThrow("streets.start.edgeId is not a number");
+    expect(() => send({ ...RUN, rules: {} })).toThrow("rules.canWreck");
+  });
+});
+
 test("a broken message from the server is left out", () => {
   expect(parseFromServer("{")).toBeUndefined();
   expect(parseFromServer('{"type":"race-off"}')).toEqual({ type: "race-off" });

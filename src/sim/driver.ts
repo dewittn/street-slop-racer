@@ -48,6 +48,7 @@ export class Driver implements Racer {
   readonly lapTimes: number[] = [];
   readonly passedProps = new Set<number>();
   place = 1;
+  score = 0;
   finishTime?: number;
   driftScore = 0;
   stuckFor = 0;

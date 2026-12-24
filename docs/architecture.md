@@ -280,6 +280,8 @@ a compass heading, because the direction of a street in the map data can change.
 everything that needs a route still has one. Without a start marker it takes the biggest named street near the middle that leads
 to at least half of the area (`freeDrive` in `config/race.json`).
 
+- With several people, `startStreet` adds the street behind the start until there's room for a grid (`gridM`), or moves the front row on
+  where the street has no other end. For one person the route stays a single piece of street.
 - `Race` skips the countdown and the rivals, and never finishes. `Roaming` is the player's `CourseProgress`: it has no gates, and
   puts the car back on the nearest open street, facing the way it last drove steadily or away from a dead end.
 - `CourseFurniture` only makes the street signs, and the HUD leaves out the clock, position and pointer.
@@ -368,6 +370,7 @@ A derby is a free drive with `isDerby` set, plus a countdown and a clock. `reque
 - `Race` counts the cars itself, because each hit gives boost, and boost changes the race. It sends a `ram` event for every car that's
   hit for the first time. `DerbyRun` only keeps the clock and the score, so replays see the same hits.
 - `RunClock`, `ClockPanel`, `runResults` and `AreaScores` are shared with Street Rush.
+- With several people, a takedown counts as a car. `DerbyRun` adds it, because it changes the score and not the race.
 - A derby is recorded, unlike a free drive. It has no ghost.
 - In a derby a wreck banks the style chain, and so does the end of the run.
 
@@ -382,11 +385,16 @@ A `Race` can hold more than one person. `RaceOptions.guests` adds them, and they
 - `News` keeps the events of a step. `readFor(id)` tells them from that person's side, so `isPlayer` and `isByPlayer` are true only for
   them, and leaves out what only concerns someone else.
 - `StartingGrid` lines the cars up and `Contacts` settles every collision.
-- The race is finished when everyone in a seat is. Rivals set their pace by the nearest person.
+- The race is finished when everyone in a seat is. Rivals set their pace by the nearest person. `stopPlayer(id)` ends it for one person.
+- `Racer.score` is the cars hit or the points. In a derby or a rush it decides the places, and the same score shares a place. The race
+  doesn't know the rules of those games, so whoever runs the clock sets it.
+- `CourseProgress.roadDirection` is the direction of the road under a car, for deciding who rammed whom. People without a course are
+  rarely on the start street, so `Roaming` looks at the street they're on.
 
-## Racing over the network
+## Playing over the network
 
-The server runs the one real race. Each browser sends its controls, draws the race itself, and is corrected by the server.
+The server runs the one real game, whichever of the four it is. Each browser sends its controls, draws the race itself, and is corrected
+by the server.
 
 ```
 host's browser ──── main server, 127.0.0.1:5180 ─── RoomKeeper ─── Room ─── RaceHost ─── Race
@@ -398,7 +406,14 @@ guests' browsers ── guest server, 0.0.0.0:5181 ────────┘
   a race in real time, and stands on the starting line until everyone has loaded or `loadSeconds` have passed.
 - **Messages** (`src/online/protocol.ts`): JSON over one WebSocket. `readToServer` checks everything a browser sends. A browser only ever says
   what it's pressing, never where its car is.
-- **The course** goes to the server as the host's saved course. The server plans the route from it, and sends every browser the same `RaceOrder`.
+- **The game** goes to the server as a `GameCall`: the host's saved course for a race, or the area, start, closed streets and a seed for the
+  others. `requestFor` in `server/online/game-request.ts` plans it with the same functions as single player, and `Room` sends every browser the
+  same `RaceOrder`.
+- **Clock and score:** `RaceHost` keeps one `TimedRun` per seat (`src/sim/timed-run.ts`), feeds it that person's news and stops their car when
+  it's over. A derby's clocks all run on race time, so they end together. In a rush each clock is its own. `OwnNews.run` is what one
+  person's HUD shows, and the score of everybody is in their `Row`.
+- **Without a driver** a car follows the course on autopilot. In a derby, a rush or a free drive there's nothing useful for it to do, so it
+  stands still while someone loads and stops for good when they leave.
 - **Your own car** (`OwnCar`) runs the same `Vehicle` ahead of the server and keeps its latest controls. When news arrives it goes back to the
   server's version and drives those controls again. `Slack` hides what's left of the difference by easing it away.
 - **Ahead of the server:** `RaceClock` keeps a browser just far enough ahead that its controls arrive before the step they're for. The server

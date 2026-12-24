@@ -3,17 +3,19 @@
   "guestName": "Player {number}",
   "problems": {
     "noRoute": "This course has no route from start to finish.",
-    "raceFailed": "The race couldn't start: {reason}",
-    "noNews": "The host's computer sent nothing about the race.",
+    "raceFailed": "The game couldn't start: {reason}",
+    "noNews": "The host's computer sent nothing about the game.",
     "notSaved": "This course couldn't be saved, so it can't be sent to the others."
   },
   "race": { "waiting": "Waiting for everyone to load" },
-  "menu": { "title": "Menu", "note": "The race goes on without you while this is open.", "endRace": "End the race for everyone", "leave": "Leave the race" },
+  "menu": { "title": "Menu", "note": "Everyone else keeps driving while this is open.", "endRace": "End the game for everyone", "leave": "Leave the game" },
+  "newcomer": { "title": "{name} is waiting", "detail": "They'll be in the next one.", "freeDetail": "Start over from the menu to bring them in.", "seconds": 4 },
   "results": {
-    "hostNote": "Racing again or ending the race stops it for anyone still driving.",
-    "guestNote": "The next race starts here by itself when the host is ready.",
+    "soFar": "{place} so far",
+    "hostNote": "Starting again or ending the game stops anyone who is still driving.",
+    "guestNote": "The next one starts here by itself when the host is ready.",
     "toMap": "Back to map",
-    "endRace": "End the race",
+    "endRace": "End the game",
     "toLobby": "Back to the starting grid"
   },
   "row": {
@@ -25,9 +27,9 @@
     "ready": "{ready} of {count} ready"
   },
   "start": {
-    "with": "{names} will race with you.",
+    "with": "{names} will drive with you.",
     "without": "{names} will sit this one out, because they aren't ready.",
-    "alone": "Nobody else is ready yet, so you would race alone."
+    "alone": "Nobody else is ready yet, so you would drive alone."
   },
   "page": {
     "title": "Race with other people",
@@ -54,8 +56,8 @@
   "lobby": {
     "connecting": { "title": "Connecting", "detail": "Looking for the race." },
     "choosing": { "title": "You're invited to race", "detail": "Pick a car, then say you're ready." },
-    "waiting": { "title": "You're on the starting grid", "detail": "The race starts here when {host} starts it." },
-    "racing": { "title": "A race is on", "detail": "You'll be in the next one. Say you're ready." },
+    "waiting": { "title": "You're on the starting grid", "detail": "The game starts here when {host} starts it." },
+    "racing": { "title": "The others are driving", "detail": "You'll be in the next one. Say you're ready." },
     "ready": "I'm ready",
     "notReady": "Wait, I'm not ready",
     "openSpot": "Open spot",

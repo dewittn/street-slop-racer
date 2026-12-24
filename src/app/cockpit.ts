@@ -14,11 +14,12 @@ import { RaceRenderer } from "../render/race/race-renderer";
 import type { SettingsStore } from "../settings/settings-store";
 import { signalFor } from "../sim/horn";
 import { StreetGuide } from "../sim/street-guide";
+import type { RunView } from "../sim/timed-run";
 import type { DriveInput, RaceEvent, ScoredRaceView } from "../sim/types";
 import { BigMap } from "../ui/big-map/big-map";
 import { el } from "../ui/dom";
 import type { MenuCallbacks } from "../ui/hud/overlays";
-import { RaceHud, type Rivalry, type TimedRun } from "../ui/hud/race-hud";
+import { RaceHud, type Rivalry } from "../ui/hud/race-hud";
 import { MuteBadge } from "../ui/mute-badge";
 import type { LoadedCity } from "./city-loader";
 
@@ -32,7 +33,7 @@ export type CockpitOptions = Venue & {
   onRespawn: () => void;
   onHide?: () => void;
   ghostCarId?: string;
-  run?: TimedRun;
+  run?: RunView;
   isLive?: boolean;
   tagged?: readonly number[];
 };
@@ -126,9 +127,10 @@ export class Cockpit {
   }
 
   draw(events: readonly RaceEvent[], { dt, raceDt = dt, rivalry }: Moment): void {
-    const { race } = this.#options;
+    const { race, route } = this.#options;
     this.#rivalry = rivalry;
     this.#rumble(events);
+    this.guide.wanted = route.gates.at(race.player.nextGate)?.corner?.streets ?? [];
     if (!race.player.isWrecked) this.guide.update(race.player.vehicle);
     this.#followTrip(dt);
     this.renderer.frame(raceDt, events, rivalry?.pose);

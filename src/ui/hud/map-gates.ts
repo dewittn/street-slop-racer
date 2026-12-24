@@ -10,6 +10,13 @@ const MARKER_PX = 8;
 const TARGET_PX = 11;
 const CHECKER = 2;
 
+export function pastTheRim<Item extends { vehicle: Point }>(items: readonly Item[], player: Point & { heading: number }, frame: MapFrame, radius: number): (Item & { at: Point })[] {
+  return items.flatMap((item) => {
+    const { isPinned, ...at } = pinToRim(onMap(item.vehicle, player, frame), frame.centre, frame.radius - radius);
+    return isPinned ? [{ ...item, at }] : [];
+  });
+}
+
 export function onMap(point: Point, player: Point & { heading: number }, { anchor, scale }: MapFrame): Point {
   const dx = (point.x - player.x) * scale;
   const dz = (point.z - player.z) * scale;

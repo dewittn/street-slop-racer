@@ -3,6 +3,7 @@ import type { Racer, ScoredRaceView } from "../../sim/types";
 import { el, fill } from "../dom";
 import { formatTime, ordinal } from "./format";
 import { styleSummary } from "./style-summary";
+import { TALLIES, type Tally } from "./tallies";
 
 export type MenuCallbacks = {
   onResume: () => void;
@@ -47,7 +48,7 @@ export function resultsScreen(view: ScoredRaceView, callbacks: MenuCallbacks, { 
   return dialog("hud-results", results.title, [
     el("h2", { class: "hud-dialog-title", text: title }),
     el("div", { class: "hud-result-time" }, [el("span", { text: time }), ...bestBadge(best)]),
-    ...(racers.length > 1 ? [placings(racers, hasLaps)] : []),
+    ...(racers.length > 1 ? [placings(racers, TALLIES.race, hasLaps)] : []),
     ...(hasLaps ? [lapList(player.lapTimes)] : []),
     styleSummary(view.style, racers.length > 1),
     el("div", { class: "hud-actions" }, [
@@ -64,12 +65,11 @@ function bestBadge(best: Best | undefined): HTMLElement[] {
   return [el("small", { text: fill(results.best, { time: formatTime(best.seconds) }) })];
 }
 
-export function placings(racers: readonly Racer[], hasLaps: boolean): HTMLElement {
-  const head = [results.place, results.driver, results.time, ...(hasLaps ? [results.bestLap] : [])];
+export function placings(racers: readonly Racer[], { column, result }: Tally, hasLaps = false): HTMLElement {
+  const head = [results.place, results.driver, column, ...(hasLaps ? [results.bestLap] : [])];
   const rows = standings(racers).map((racer) => {
     const lap = racer.lapTimes.length ? formatTime(Math.min(...racer.lapTimes)) : "–";
-    const time = racer.finishTime === undefined ? results.racing : formatTime(racer.finishTime);
-    const cells = [ordinal(racer.place), racer.name, time, ...(hasLaps ? [lap] : [])];
+    const cells = [ordinal(racer.place), racer.name, result(racer), ...(hasLaps ? [lap] : [])];
     const mark = racer.isPlayer ? "is-player" : "";
     return el("tr", { class: mark }, cells.map((value) => el("td", { text: value })));
   });

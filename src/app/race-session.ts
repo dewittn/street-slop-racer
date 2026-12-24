@@ -9,9 +9,10 @@ import type { Ghost, GhostRun } from "../ghost/ghost-run";
 import type { Film } from "../replay/film";
 import { RaceTape } from "../replay/race-tape";
 import type { ReplayResult } from "../replay/saved-replay";
-import { DerbyRun, type DerbyScore } from "../sim/derby-run";
+import type { DerbyScore } from "../sim/derby-run";
 import { Race } from "../sim/race";
-import { RushRun, type RushScore } from "../sim/rush-run";
+import type { RushScore } from "../sim/rush-run";
+import { timedRunFor, type TimedRun } from "../sim/timed-run";
 import type { RaceEvent } from "../sim/types";
 import { BestRun } from "./best-run";
 import { Cockpit, type Venue } from "./cockpit";
@@ -40,8 +41,7 @@ export class RaceSession {
   readonly #options: RaceSessionOptions;
   readonly #cockpit: Cockpit;
   readonly #slowMotion = new SlowMotion();
-  readonly #rush?: RushRun;
-  readonly #derby?: DerbyRun;
+  readonly #run?: TimedRun;
   readonly #bestRun: BestRun;
   readonly #tape: RaceTape;
   readonly #makeRace: () => Race;
@@ -60,9 +60,8 @@ export class RaceSession {
     this.race = this.#makeRace();
     this.#tape = new RaceTape(options.isDemo, route.isFree && !route.isDerby ? 0 : undefined);
     this.#bestRun = new BestRun(options.ghost, route);
-    this.#rush = request.rush && new RushRun(request.rush, setup.speed);
-    this.#derby = route.isDerby ? new DerbyRun() : undefined;
-    const restartLabel = route.isFree ? raceText.freeDrive.restart : this.#rush && rushText.results.restart;
+    this.#run = timedRunFor(request);
+    const restartLabel = route.isFree ? raceText.freeDrive.restart : request.rush && rushText.results.restart;
     this.#cockpit = new Cockpit({
       ...options,
       route,
@@ -73,7 +72,7 @@ export class RaceSession {
       onRespawn: () => this.#tape.respawn(this.race),
       onHide: () => this.#replay?.pause(),
       ghostCarId: this.#bestRun.carId,
-      run: this.#rush ?? this.#derby,
+      run: this.#run,
     });
   }
 
@@ -109,12 +108,10 @@ export class RaceSession {
   }
 
   #followRun(events: RaceEvent[]): RaceEvent[] {
-    const run = this.#rush ?? this.#derby;
+    const run = this.#run;
     if (!run) return events;
     const news = run.follow(this.race, events);
     if (run.isOver) this.#tape.stop(this.race);
-    const { route } = this.#options.request;
-    this.#cockpit.guide.wanted = route.gates.at(this.race.player.nextGate)?.corner?.streets ?? [];
     return news;
   }
 
@@ -125,10 +122,11 @@ export class RaceSession {
     if (this.#sinceFinish < RESULTS_DELAY_SECONDS) return;
     this.#cockpit.hasResults = true;
     const { hud } = this.#cockpit;
+    const run = this.#run;
     const { rush, derby, onFinish } = this.#options;
     const onReplay = this.#tape.isCutShort ? undefined : () => this.#watchReplay();
-    if (this.#rush && rush) hud.showRushResults(this.#rush, { onSameCorners: rush.onSameCorners, onReplay, record: rush.onOver(this.#rush.score) });
-    else if (this.#derby) hud.showDerbyResults(this.#derby, this.race.style, { onReplay, record: derby?.onOver(this.#derby.score) });
+    if (run?.game === "rush" && rush) hud.showRushResults(run, { onSameCorners: rush.onSameCorners, onReplay, record: rush.onOver(run.score) });
+    else if (run?.game === "derby") hud.showDerbyResults(run, this.race.style, { onReplay, record: derby?.onOver(run.score) });
     else hud.showResults(this.race, { best: onFinish(player.finishTime, this.#bestRun.record(this.race)), onReplay });
   }
 
@@ -161,8 +159,9 @@ export class RaceSession {
   }
 
   get #result(): ReplayResult {
-    if (this.#rush) return { game: "rush", points: this.#rush.score.points, corners: this.#rush.score.corners };
-    if (this.#derby) return { game: "derby", cars: this.#derby.score.cars };
+    const run = this.#run;
+    if (run?.game === "rush") return { game: "rush", points: run.score.points, corners: run.score.corners };
+    if (run?.game === "derby") return { game: "derby", cars: run.score.cars };
     const { player, racers, time } = this.race;
     return { game: "race", seconds: player.finishTime ?? time, place: player.place, racers: racers.length };
   }

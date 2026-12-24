@@ -7,7 +7,7 @@ import type { StreetGuide } from "../../sim/street-guide";
 import type { City } from "../../world/city";
 import { el } from "../dom";
 import { drawArrow } from "./map-arrow";
-import { drawMarkers, gateMarkers, targetMarker, type GateMarker, type MapFrame } from "./map-gates";
+import { drawMarkers, gateMarkers, pastTheRim, targetMarker, type GateMarker, type MapFrame } from "./map-gates";
 import { disc, MapSheet, stroke } from "./map-sheet";
 import { readPalette } from "./map-palette";
 import { drawSigns, layOutSigns, signFont } from "./map-signs";
@@ -60,6 +60,7 @@ export class Minimap {
     if (ghost) this.#drawGhost(ghost, unit);
     for (const racer of racers) if (!racer.isPlayer) this.#drawRival(racer, unit);
     context.restore();
+    if (this.#route.isFree) this.#drawFarFriends(racers, vehicle, frame);
     drawArrow(context, { ...frame.anchor, heading: 0 }, { size: ARROW * frame.ratio, rimWidth: 2 * frame.ratio, fill: this.#palette.mark, rim: this.#palette.ground });
     const { gates, isOpen, isRush } = this.#route;
     const known = isRush ? gates.slice(0, nextGate + 1) : gates;
@@ -129,6 +130,15 @@ export class Minimap {
   #drawRival({ vehicle, paint }: Racer, unit: number): void {
     this.#dot(vehicle, (marks.rival + marks.rivalRim) * unit, this.#palette.mark);
     this.#dot(vehicle, marks.rival * unit, paint);
+  }
+
+  #drawFarFriends(racers: readonly Racer[], player: Point & { heading: number }, frame: MapFrame): void {
+    const others = racers.filter(({ isPlayer }) => !isPlayer);
+    const radius = (marks.rival + marks.rivalRim) * frame.ratio;
+    for (const { at, paint } of pastTheRim(others, player, frame, radius)) {
+      this.#dot(at, radius, this.#palette.mark);
+      this.#dot(at, marks.rival * frame.ratio, paint);
+    }
   }
 
   #drawGhost(at: Point, unit: number): void {

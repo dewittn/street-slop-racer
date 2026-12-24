@@ -2,6 +2,7 @@ import type { Point } from "../geo/projection";
 import type { RoadEdge, RoadNetwork } from "./road-network";
 
 export type RoadPlace = { edge: RoadEdge; s: number; isForward: boolean };
+export type RoadLeg = Pick<RoadPlace, "edge" | "isForward">;
 export type Kerbs = { left?: Point; right?: Point };
 export type CrossStreet = {
   name: string;
@@ -21,13 +22,17 @@ const HAIRPIN_RAD = 2.6;
 const SAME_CROSSING_M = 70;
 const MAX_JUNCTIONS = 80;
 
+export function roadOnward(network: RoadNetwork, { edge, isForward }: RoadLeg, closed: ReadonlySet<number>): RoadLeg | undefined {
+  return straightOn(openArms(network, { edge, isForward }, closed), edge.name);
+}
+
 export function crossStreetsAhead(network: RoadNetwork, from: RoadPlace, reachM: number, closed: ReadonlySet<number> = new Set()): CrossStreet[] {
   const found: CrossStreet[] = [];
   let { edge, isForward } = from;
   let metres = isForward ? edge.line.length - from.s : from.s;
   let street = edge.name;
   for (let i = 0; i < MAX_JUNCTIONS && metres <= reachM; i++) {
-    const arms = armsAhead(network, edge, isForward).filter((arm) => !closed.has(arm.edge.id));
+    const arms = openArms(network, { edge, isForward }, closed);
     const onward = straightOn(arms, edge.name);
     const { x, z } = network.nodes[isForward ? edge.to : edge.from];
     const junction = { at: { x, z }, kerbs: {}, isRaised: edge.isBridge || edge.isRamp, metres };
@@ -55,6 +60,10 @@ function addStreet(found: CrossStreet[], street: CrossStreet): void {
   }
   known.kerbs = { ...street.kerbs, ...known.kerbs };
   if (known.side !== street.side && known.side !== "ahead") known.side = street.side === "ahead" ? "ahead" : "both";
+}
+
+function openArms(network: RoadNetwork, { edge, isForward }: RoadLeg, closed: ReadonlySet<number>): Arm[] {
+  return armsAhead(network, edge, isForward).filter((arm) => !closed.has(arm.edge.id));
 }
 
 function armsAhead({ nodes, edges }: RoadNetwork, current: RoadEdge, isForward: boolean): Arm[] {

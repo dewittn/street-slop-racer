@@ -2,7 +2,7 @@ import text from "../../../config/text/map.json";
 import onlineText from "../../../config/text/online.json";
 import { readTimeOfDay } from "../../course/time-of-day";
 import type { StartPose } from "../../course/start-pose";
-import type { CourseDraft, RaceSetup } from "../../course/types";
+import type { CourseDraft, GameId, RaceSetup } from "../../course/types";
 import type { Units } from "../../settings/units";
 import { findCar } from "../../sim/cars";
 import type { RoadNetwork } from "../../world/road-network";
@@ -10,7 +10,7 @@ import { el, fill } from "../dom";
 import { hornNote } from "./car-page";
 import { ChoiceGroup } from "./choice-group";
 import { gameSign } from "./game-signs";
-import { GAME_IDS, GAMES, type DialName, type GameId } from "./games";
+import { GAME_IDS, GAMES, type DialName } from "./games";
 import type { Step } from "./guide-panel";
 import { PickRow, type PickRowView } from "./pick-row";
 import { RaceDials, type DialValues } from "./race-dials";
@@ -82,7 +82,6 @@ export class SetupStep implements Step {
     this.#start.element.hidden = startsOn === "course";
     this.#start.show(start, network);
     this.car.show({ name: car.name, note: hornNote(setup), icon: carIcon(car.paint, car.hasSiren) });
-    this.players.element.hidden = gameId !== "race";
     this.players.show(players.row);
     this.#dials.show({
       values: { ...dialValues(setup, draft), ghost: ghost.isShown ? "on" : "off" },
@@ -94,7 +93,7 @@ export class SetupStep implements Step {
     });
     this.#race.textContent = go;
     this.#race.disabled = problem !== undefined;
-    this.#showStatus({ problem, world, go, note: gameId === "race" ? players.startNote : undefined });
+    this.#showStatus({ problem, world, go, note: players.startNote });
   }
 
   #showStatus({ problem, world, go, note = "" }: { problem?: string; world: WorldStatus; go: string; note?: string }): void {

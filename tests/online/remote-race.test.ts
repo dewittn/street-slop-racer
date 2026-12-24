@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { NO_INPUT } from "../../src/sim/vehicle";
-import { hillCourse, type HillCourse } from "../hill-race";
+import { requestDerby } from "../../src/course/derby";
+import { requestFreeDrive } from "../../src/course/free-drive";
+import { gameOn, hillCourse, streetsOf, type HillCourse } from "../hill-race";
 import { loadRussianHill } from "../russian-hill";
 import { TwoComputers } from "./two-computers";
 
@@ -88,5 +90,31 @@ describe("a race that runs on another computer", () => {
     both.run(1);
     const horns = both.shown.flatMap(({ events }) => events).filter(({ type }) => type === "horn");
     expect(horns).toEqual([{ type: "horn", racerId: BEN }]);
+  });
+});
+
+describe("the other games, on another computer", () => {
+  test("a derby shows the server's clock and everyone's score", () => {
+    const both = new TwoComputers(gameOn(course.city, requestDerby(streetsOf(course.city, "light"), 30)!), 30, { rivals: 0 });
+    both.run(6);
+    const { run, racers } = both.client!;
+    const shown = run!;
+    expect(shown.game).toBe("derby");
+    expect(shown.clock.secondsLeft).toBeCloseTo(90 - both.race.time, 0);
+    const standing = { time: both.race.time, player: { vehicle: { vx: 0, vz: 0 } } } as never;
+    both.runs[BEN].follow(standing, [{ type: "ram", count: 1 }, { type: "ram", count: 2 }]);
+    both.run(0.2);
+    expect(both.client!.run).toBe(shown);
+    expect(racers.find(({ id }) => id === BEN)!.score).toBe(2);
+  });
+
+  test("a free drive sets off without a countdown", () => {
+    const both = new TwoComputers(gameOn(course.city, requestFreeDrive(streetsOf(course.city), 30)!), 30, { rivals: 0 });
+    both.run(2);
+    expect(both.client!.phase).toBe("racing");
+    expect(both.client!.run).toBeUndefined();
+    expect(both.client!.player.vehicle.forwardSpeed).toBeGreaterThan(8);
+    expect(at(both.errorsOf(ME), 0.9)).toBeLessThan(0.3);
+    expect(both.shown.flatMap(({ events }) => events).filter(({ type }) => type === "count" || type === "go")).toEqual([]);
   });
 });

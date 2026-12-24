@@ -44,6 +44,10 @@ export class RoomClient {
     return players.filter(({ id }) => id !== you);
   }
 
+  get hasCompany(): boolean {
+    return this.others.some(({ isReady }) => isReady);
+  }
+
   onChange(listener: () => void): void {
     this.#listeners.push(listener);
   }

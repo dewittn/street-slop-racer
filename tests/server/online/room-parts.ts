@@ -1,7 +1,7 @@
 import { CourseStore, type SavedCourse } from "../../../src/course/course-store";
 import { snapToRoad } from "../../../src/course/planner";
-import type { Anchor, RaceSetup } from "../../../src/course/types";
-import type { FromServer, ToServer } from "../../../src/online/protocol";
+import type { Anchor, RaceSetup, RunId } from "../../../src/course/types";
+import type { FromServer, GameCall, RunStreets, ToServer } from "../../../src/online/protocol";
 import { SettingsStore } from "../../../src/settings/settings-store";
 import { CourseSession } from "../../../src/ui/map/course-session";
 import type { City } from "../../../src/world/city";
@@ -53,6 +53,10 @@ export function enter(room: Room, isHost = false): Guest {
 export function say(room: Room, { member }: Guest, message: ToServer | object): Promise<void> {
   if (!member) throw new Error("this guest is not in the room");
   return room.hear(member, JSON.stringify(message));
+}
+
+export function runCall({ area }: City, game: RunId, changes: Partial<RunStreets> = {}, seed = 5): GameCall {
+  return { type: "run", game, streets: { area, setup: SETUP, closedEdges: [], ...changes }, seed, rules: RULES };
 }
 
 export function hillWorld(city: City): RoomWorld {

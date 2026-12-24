@@ -14,7 +14,7 @@ import { requestDerby } from "./course/derby";
 import { DerbyScores, type DerbyRecord } from "./course/derby-scores";
 import { requestFreeDrive } from "./course/free-drive";
 import { RushScores, type RushRecord } from "./course/rush-scores";
-import type { RaceRequest, RunChoice } from "./course/types";
+import type { RaceRequest, RunChoice, RunId } from "./course/types";
 import type { Ghost } from "./ghost/ghost-run";
 import { GhostStore } from "./ghost/ghost-store";
 import { PlayerMemory } from "./online/player-memory";
@@ -25,6 +25,7 @@ import { ReplayStore } from "./replay/replay-store";
 import { routeOn, stageOf, type ReplayResult, type SavedReplay } from "./replay/saved-replay";
 import { Sharpness } from "./render/race/picture/sharpness";
 import { SettingsStore } from "./settings/settings-store";
+import type { CrashRules } from "./sim/contacts";
 import type { DerbyScore } from "./sim/derby-run";
 import type { RushScore } from "./sim/rush-run";
 import { fill } from "./ui/dom";
@@ -71,9 +72,9 @@ class Game {
     onWatch: (replay) => void this.#watch(replay),
     onRace: (request) => this.#race(request),
     runs: {
-      rush: (choice) => this.#startRush(choice),
-      derby: (choice) => this.#startDerby(choice),
-      free: (choice) => this.#startFreeDrive(choice),
+      rush: (choice) => void (this.#playTogether("rush", choice) || this.#startRush(choice)),
+      derby: (choice) => void (this.#playTogether("derby", choice) || this.#startDerby(choice)),
+      free: (choice) => void (this.#playTogether("free", choice) || this.#startFreeDrive(choice)),
     },
   });
   readonly #online = new OnlinePlay({
@@ -92,11 +93,22 @@ class Game {
   }
 
   #race(request: RaceRequest): void {
-    if (!this.#room.others.some(({ isReady }) => isReady)) return void this.#startRace(request);
+    if (!this.#room.hasCompany) return void this.#startRace(request);
     const course = this.#store.list().find(({ id }) => id === request.courseId);
     if (!course) return this.#map.showProblem(onlineText.problems.notSaved);
+    this.#online.start({ type: "race", course, rules: this.#crashRules });
+  }
+
+  #playTogether(game: RunId, { area, setup, start, startHeading, closedEdges }: RunChoice): boolean {
+    if (!this.#room.hasCompany) return false;
+    const streets = { area, setup, start, startHeading, closedEdges: [...closedEdges] };
+    this.#online.start({ type: "run", game, streets, seed: newSeed(), rules: this.#crashRules });
+    return true;
+  }
+
+  get #crashRules(): CrashRules {
     const { wallCrashes: canWreck, carBounces: bouncesOffCars } = this.#settings;
-    this.#online.start(course, { canWreck, bouncesOffCars });
+    return { canWreck, bouncesOffCars };
   }
 
   #startRush(choice: RunChoice, seed = newSeed()): void {

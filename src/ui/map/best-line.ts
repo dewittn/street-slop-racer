@@ -4,11 +4,10 @@ import rush from "../../../config/text/rush.json";
 import type { CourseStore } from "../../course/course-store";
 import type { DerbyScores } from "../../course/derby-scores";
 import type { RushScores } from "../../course/rush-scores";
-import type { RaceSetup } from "../../course/types";
+import type { GameId, RaceSetup } from "../../course/types";
 import { fill } from "../dom";
 import type { CourseSession } from "./course-session";
 import { countOf, formatTime } from "./format";
-import type { GameId } from "./games";
 
 export type Scores = { store: CourseStore; rushScores: RushScores; derbyScores: DerbyScores };
 type Describe = (session: CourseSession, setup: RaceSetup, scores: Scores) => string | undefined;

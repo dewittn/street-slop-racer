@@ -8,6 +8,7 @@ export type RushScore = { points: number; corners: number; metres: number; secon
 const { clock, points: pointRules, flatOut, multiplier: bonus } = tuning;
 
 export class RushRun {
+  readonly game = "rush";
   readonly clock: RunClock;
   isOver = false;
   multiplier = 1;

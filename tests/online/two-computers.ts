@@ -3,6 +3,7 @@ import type { RaceOrder, Tick, ToServer } from "../../src/online/protocol";
 import { RemoteRace } from "../../src/online/remote-race";
 import { stageOf } from "../../src/replay/saved-replay";
 import type { CrashRules } from "../../src/sim/contacts";
+import { timedRunFor, type TimedRun } from "../../src/sim/timed-run";
 import type { DriveInput, RaceEvent, VehicleState } from "../../src/sim/types";
 import { NO_INPUT } from "../../src/sim/vehicle";
 import type { HillCourse } from "../hill-race";
@@ -19,6 +20,7 @@ export const RULES: CrashRules = { canWreck: true, bouncesOffCars: true };
 
 export class TwoComputers {
   readonly race;
+  readonly runs: readonly TimedRun[];
   readonly shown: Shown[] = [];
   readonly truth = new Map<number, VehicleState[]>();
   readonly host: RaceHost;
@@ -33,9 +35,11 @@ export class TwoComputers {
   constructor(course: HillCourse, delayMs: number, changes: Partial<RaceSetup> = {}) {
     this.#course = course;
     this.#delayMs = delayMs;
-    this.race = course.makeRace({ rivals: 1, ...changes }, [{ name: "Ben", carId: "arrow", horn: "classic" }]);
-    this.host = new RaceHost(1, this.race, () => undefined, () => this.#now);
-    this.#order = this.#makeOrder({ traffic: "none", rivals: 1, carId: "comet", speed: "street", ...changes });
+    const setup: RaceSetup = { traffic: "none", rivals: 1, carId: "comet", speed: "street", ...changes };
+    this.race = course.makeRace(setup, [{ name: "Ben", carId: "arrow", horn: "classic" }]);
+    this.runs = this.race.seats.flatMap(() => timedRunFor({ ...course, setup }) ?? []);
+    this.host = new RaceHost(1, this.race, { runs: this.runs, onOver: () => undefined, now: () => this.#now });
+    this.#order = this.#makeOrder(setup);
     this.host.seat(0, 0, (tick) => {
       const words = JSON.stringify(tick);
       return this.#post(() => this.#receive(JSON.parse(words) as Tick));

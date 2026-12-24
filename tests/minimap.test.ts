@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import look from "../config/minimap.json";
-import { targetMarker, type GateMarker, type MapFrame } from "../src/ui/hud/map-gates";
+import { pastTheRim, targetMarker, type GateMarker, type MapFrame } from "../src/ui/hud/map-gates";
 import { layOutSigns } from "../src/ui/hud/map-signs";
 import { easeRange } from "../src/ui/hud/minimap";
 import { placeFacing, StreetGuide } from "../src/sim/street-guide";
@@ -19,6 +19,22 @@ function street(name: string, metres: number, side: CrossStreet["side"] = "both"
 }
 
 const lay = (streets: CrossStreet[], markers: GateMarker[] = []) => layOutSigns(streets, { player: car, frame, markers, canvasWidth: WIDTH, measure });
+
+describe("other people on the map", () => {
+  test("someone out of range is pinned to the rim in their direction, someone near is left alone", () => {
+    const near = { name: "Ana", vehicle: { x: 0, z: -50 } };
+    const far = { name: "Ben", vehicle: { x: 900, z: -80 } };
+    const [pinned, ...others] = pastTheRim([near, far], car, frame, 7);
+    expect(others).toEqual([]);
+    expect(pinned).toMatchObject({ name: "Ben", at: { x: 200 + 180 - 7, z: 180 } });
+  });
+
+  test("the rim turns with the car", () => {
+    const [behind] = pastTheRim([{ vehicle: { x: 900, z: 0 } }], { ...car, heading: -Math.PI / 2 }, { ...frame, anchor: frame.centre }, 7);
+    expect(behind.at.x).toBeCloseTo(200);
+    expect(behind.at.z).toBeCloseTo(180 + 173);
+  });
+});
 
 describe("signs on the map", () => {
   test("sit beside their junction, and the next one is larger", () => {

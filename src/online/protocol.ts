@@ -1,14 +1,15 @@
 import controls from "../../config/controls.json";
 import settings from "../../config/online.json";
-import { readArea, readCourse, type SavedCourse } from "../course/course-store";
+import { readArea, readCourse, readPoint, readSetup, type SavedCourse } from "../course/course-store";
 import { readHorn, type HornId } from "../course/horns";
-import { readFields, readFlag, readNumber, readText, type Fields } from "../course/read-fields";
-import type { RaceSetup } from "../course/types";
+import { readFields, readFlag, readList, readNumber, readText, type Fields } from "../course/read-fields";
+import type { Anchor, RaceSetup, RunChoice, RunId } from "../course/types";
 import type { Area } from "../geo/projection";
 import type { ReplayStage } from "../replay/saved-replay";
 import { findCar } from "../sim/cars";
 import type { CrashRules } from "../sim/contacts";
 import type { CourseAlert, DriveInput, RaceEvent, Racer, RacePhase, StyleView, VehicleState } from "../sim/types";
+import type { RunView } from "../sim/timed-run";
 import type { VehicleMemory } from "../sim/vehicle";
 import type { Row } from "./rows";
 
@@ -22,6 +23,7 @@ export type OwnNews = {
   state: VehicleState;
   memory: VehicleMemory;
   style: StyleView;
+  run?: RunView;
   cleanRun: number;
   lapTimes: readonly number[];
   courseAlert?: CourseAlert;
@@ -49,10 +51,15 @@ export type FromServer =
   | { type: "race-off"; problem?: string }
   | { type: "closed"; reason: ClosedReason };
 
+export type RunStreets = Omit<RunChoice, "network" | "closedEdges"> & { closedEdges: number[] };
+export type GameCall =
+  | { type: "race"; course: SavedCourse; rules: CrashRules }
+  | { type: "run"; game: RunId; streets: RunStreets; seed: number; rules: CrashRules };
+
 export type ToServer =
+  | GameCall
   | ({ type: "profile" } & Profile)
   | { type: "area"; area: Area }
-  | { type: "race"; course: SavedCourse; rules: CrashRules }
   | { type: "race-off" }
   | { type: "ready"; race: number }
   | { type: "drive"; race: number; from: number; steps: number; input: DriveInput }
@@ -61,6 +68,7 @@ export type ToServer =
 const { nameLength, input: limits } = settings;
 const { furthestLock } = controls.sensitivity;
 const PEDAL_GRAIN = 1000;
+const RUN_IDS: readonly RunId[] = ["rush", "derby", "free"];
 
 export function parseFromServer(text: string): FromServer | undefined {
   return parseJson(text) as FromServer | undefined;
@@ -75,6 +83,8 @@ export function readToServer(text: string): ToServer {
       return { type: "area", area: readArea(fields.area, "area") };
     case "race":
       return { type: "race", course: readCourse(fields.course, "course"), rules: readRules(fields.rules) };
+    case "run":
+      return { type: "run", game: readGame(fields.game), streets: readStreets(fields.streets), seed: readNumber(fields.seed, "seed"), rules: readRules(fields.rules) };
     case "ready":
       return { type: "ready", race: readNumber(fields.race, "race") };
     case "drive":
@@ -99,6 +109,28 @@ function readProfile({ name, carId, horn, isReady }: Fields): Profile {
     horn: readHorn(horn),
     isReady: readFlag(isReady, "isReady"),
   };
+}
+
+function readGame(value: unknown): RunId {
+  const game = RUN_IDS.find((known) => known === value);
+  if (!game) throw new Error(`"${String(value)}" is not a game to start this way`);
+  return game;
+}
+
+function readStreets(value: unknown): RunStreets {
+  const { area, setup, closedEdges, start, startHeading } = readFields(value, "streets");
+  return {
+    area: readArea(area, "streets.area"),
+    setup: readSetup(setup, "streets.setup"),
+    closedEdges: readList(closedEdges, "streets.closedEdges", readNumber),
+    ...(start === undefined ? {} : { start: readAnchor(start, "streets.start") }),
+    ...(startHeading === undefined ? {} : { startHeading: readNumber(startHeading, "streets.startHeading") < 0 ? -1 : 1 }),
+  };
+}
+
+function readAnchor(value: unknown, path: string): Anchor {
+  const { edgeId, s } = readFields(value, path);
+  return { ...readPoint(value, path), edgeId: readNumber(edgeId, `${path}.edgeId`), s: readNumber(s, `${path}.s`) };
 }
 
 function readRules(value: unknown): CrashRules {

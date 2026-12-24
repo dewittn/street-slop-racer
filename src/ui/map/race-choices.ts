@@ -1,8 +1,8 @@
 import settings from "../../../config/map.json";
 import { readSetup, type CourseStore } from "../../course/course-store";
-import type { RaceSetup, SpeedClass, TrafficLevel } from "../../course/types";
+import type { GameId, RaceSetup, SpeedClass, TrafficLevel } from "../../course/types";
 import { findCar } from "../../sim/cars";
-import { FIRST_WITHOUT_COURSE, GAMES, type Game, type GameId } from "./games";
+import { FIRST_WITHOUT_COURSE, GAMES, type Game } from "./games";
 
 const STORAGE_KEY = "streetview-racer.last-setup";
 const { traffic, speed, rivals, carId } = settings.defaults;

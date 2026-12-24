@@ -4,7 +4,7 @@ import { Room, type RoomWorld } from "../../../server/online/room";
 import type { SavedCourse } from "../../../src/course/course-store";
 import type { City } from "../../../src/world/city";
 import { loadRussianHill } from "../../russian-hill";
-import { enter, Guest, hillCourseToSend, hillWorld, PROFILE, RULES, say } from "./room-parts";
+import { enter, Guest, hillCourseToSend, hillWorld, PROFILE, RULES, runCall, say } from "./room-parts";
 
 const LINKS = { network: ["http://192.168.7.231:5181"], tailscale: [], path: "/?room=abc" };
 let city: City;
@@ -128,5 +128,49 @@ describe("starting a race", () => {
     loading.resolve(city);
     await preparing;
     expect(guest.all("tick")).toEqual([]);
+  });
+});
+
+describe("the games without a course", () => {
+  async function play(game: "rush" | "derby" | "free") {
+    const { host, guest } = openRoom();
+    await say(room, guest, PROFILE);
+    await say(room, host, runCall(city, game));
+    return { host, guest };
+  }
+
+  test("everyone gets the same streets, without computer rivals", async () => {
+    const { host, guest } = await play("derby");
+    const [first, second] = [host.last("prepare").order, guest.last("prepare").order];
+    expect(first.stage).toEqual(second.stage);
+    expect(first).toMatchObject({ name: "Demolition Derby", area: course.area, stage: { route: { isDerby: true } } });
+    expect(first.cast).toHaveLength(2);
+    expect(guest.last("tick").own.run).toMatchObject({ game: "derby", score: { cars: 0 } });
+  });
+
+  test("a rush sends its corners, and each person their own clock", async () => {
+    const { guest } = await play("rush");
+    expect(guest.last("prepare").order.stage.route.gates[1].corner!.streets.length).toBeGreaterThan(0);
+    expect(guest.last("tick").own.run).toMatchObject({ game: "rush", score: { points: 0 }, multiplier: 1 });
+  });
+
+  test("a free drive has no countdown and no score", async () => {
+    const { guest } = await play("free");
+    expect(guest.last("tick").phase).toBe("racing");
+    expect(guest.last("tick").own.run).toBeUndefined();
+  });
+
+  test("says why when there is nowhere to start", async () => {
+    const { host, guest } = openRoom();
+    await say(room, guest, PROFILE);
+    await say(room, host, runCall(city, "free", { closedEdges: city.network.edges.map(({ id }) => id) }));
+    expect(guest.last("race-off").problem).toContain("no open street");
+    expect(guest.last("room").isRacing).toBe(false);
+  });
+
+  test("a guest can't start one", async () => {
+    const { guest } = openRoom();
+    await say(room, guest, runCall(city, "free"));
+    expect(guest.all("prepare")).toEqual([]);
   });
 });

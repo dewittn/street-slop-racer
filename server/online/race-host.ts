@@ -4,11 +4,14 @@ import { packRacer, packTraffic, type Row } from "../../src/online/rows";
 import type { OwnNews, ToServer, Tick } from "../../src/online/protocol";
 import type { Race } from "../../src/sim/race";
 import type { Seat } from "../../src/sim/seat";
+import { pointsOf, viewOf, type TimedRun } from "../../src/sim/timed-run";
 import type { DriveInput, RaceEvent } from "../../src/sim/types";
+import { NO_INPUT } from "../../src/sim/vehicle";
 import { InputQueue } from "./input-queue";
 
 type Driving = Extract<ToServer, { type: "drive" }>;
 type Place = { seat: Seat; inputs: InputQueue; isReady: boolean; news: RaceEvent[]; send: (tick: Tick) => boolean };
+type Options = { runs?: readonly TimedRun[]; onOver: () => void; now?: () => number };
 
 const { ticksPerSecond, ticksPerUpdate, catchUpSeconds, closeM, farShare, afterFinishSeconds } = settings.race;
 const { stepSeconds } = physics;
@@ -18,6 +21,8 @@ const MS_PER_STEP = stepSeconds * 1000;
 export class RaceHost {
   readonly number: number;
   readonly #race: Race;
+  readonly #runs: readonly TimedRun[];
+  readonly #hasCourse: boolean;
   readonly #places = new Map<number, Place>();
   readonly #now: () => number;
   readonly #onOver: () => void;
@@ -28,9 +33,12 @@ export class RaceHost {
   #updates = 0;
   #sinceFinish = 0;
 
-  constructor(number: number, race: Race, onOver: () => void, now: () => number = () => performance.now()) {
+  constructor(number: number, race: Race, { runs = [], onOver, now = () => performance.now() }: Options) {
     this.number = number;
     this.#race = race;
+    this.#runs = runs;
+    const { isFree, isRush } = race.player.route;
+    this.#hasCourse = !isFree && !isRush;
     this.#onOver = onOver;
     this.#now = now;
   }
@@ -55,7 +63,9 @@ export class RaceHost {
   }
 
   leave(id: number): void {
+    const place = this.#places.get(id);
     this.#places.delete(id);
+    if (place && !this.#hasCourse) this.#race.stopPlayer(place.seat.driver.id);
   }
 
   drive(id: number, { from, steps, input }: Driving): void {
@@ -87,7 +97,7 @@ export class RaceHost {
 
   #advanceStep(): void {
     this.#step++;
-    const inputs: (DriveInput | undefined)[] = this.#race.seats.map(() => undefined);
+    const inputs: (DriveInput | undefined)[] = this.#race.seats.map(() => (this.#hasCourse ? undefined : NO_INPUT));
     for (const { seat, isReady, inputs: queue } of this.#places.values()) if (isReady) inputs[seat.driver.id] = queue.take(this.#step);
     this.#race.step(inputs);
     if (this.#race.phase !== "finished") return;
@@ -97,11 +107,21 @@ export class RaceHost {
   }
 
   #updateAll(): void {
-    this.#race.rankRacers();
-    for (const { news, seat } of this.#places.values()) news.push(...this.#race.news.readFor(seat.driver.id));
+    for (const { news, seat } of this.#places.values()) news.push(...this.#hearFor(seat));
     this.#race.news.clear();
+    this.#race.rankRacers();
+    this.#runs.forEach((run, id) => run.isOver && this.#race.stopPlayer(id));
     this.#updates++;
     for (const place of this.#places.values()) this.#update(place);
+  }
+
+  #hearFor({ driver }: Seat): RaceEvent[] {
+    const news = this.#race.news.readFor(driver.id);
+    const run = this.#runs[driver.id];
+    if (!run) return news;
+    const told = run.follow({ time: this.#race.time, player: driver }, news);
+    driver.score = pointsOf(run);
+    return told;
   }
 
   #update(place: Place): void {
@@ -114,7 +134,7 @@ export class RaceHost {
       time,
       worldTime,
       spare: place.inputs.spareAt(this.#step),
-      own: ownNews(place.seat),
+      own: ownNews(place.seat, this.#runs[place.seat.driver.id]),
       racers: racers.map(packRacer),
       traffic: this.#trafficFor(place.seat),
       events: place.news,
@@ -130,12 +150,13 @@ export class RaceHost {
   }
 }
 
-function ownNews({ driver, style, cleanRun }: Seat): OwnNews {
+function ownNews({ driver, style, cleanRun }: Seat, run?: TimedRun): OwnNews {
   const { score, bestChain, bestChainScore, takedowns, moves, multiplier, points, timeLeft, lastMove } = style;
   return {
     state: driver.vehicle,
     memory: driver.car.memory,
     style: { score, bestChain, bestChainScore, takedowns, moves, multiplier, points, timeLeft, lastMove },
+    run: run && viewOf(run),
     cleanRun,
     lapTimes: driver.lapTimes,
     courseAlert: driver.courseAlert,

@@ -1,6 +1,6 @@
 import tuning from "../../../config/rush.json";
 import text from "../../../config/text/rush.json";
-import type { RunClock } from "../../sim/run-clock";
+import type { ClockView } from "../../sim/timed-run";
 import type { RaceEvent } from "../../sim/types";
 import { el } from "../dom";
 import { field } from "./fields";
@@ -18,7 +18,7 @@ export class ClockPanel {
   readonly #alarm = el("div", { class: "rush-alarm" });
   readonly elements = [this.#alarm, this.#clock];
 
-  update({ secondsLeft, isLow }: RunClock, events: readonly RaceEvent[]): void {
+  update({ secondsLeft, isLow }: ClockView, events: readonly RaceEvent[]): void {
     this.#seconds.set(formatClock(secondsLeft));
     this.#clock.classList.toggle("is-low", isLow);
     for (const event of events) {

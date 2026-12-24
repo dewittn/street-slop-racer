@@ -46,6 +46,13 @@ describe("the run", () => {
     run.follow(at(seconds + 5), [{ type: "ram", count: 4 }]);
     expect(run.score.cars).toBe(3);
   });
+
+  test("taking another person down counts as a car, being taken down doesn't", () => {
+    const run = new DerbyRun();
+    const takedown = { type: "takedown", byId: 0, by: "Ana", victimId: 1, victim: "Ben", isByPlayer: true, isOfPlayer: false } as const;
+    run.follow(at(1), [{ type: "ram", count: 1 }, takedown, { ...takedown, isByPlayer: false, isOfPlayer: true }]);
+    expect(run.score.cars).toBe(2);
+  });
 });
 
 describe("the race under it", () => {

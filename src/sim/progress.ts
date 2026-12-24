@@ -1,5 +1,6 @@
 import { wrapRouteS } from "../course/planner";
 import type { Gate, Route } from "../course/types";
+import type { Point } from "../geo/projection";
 import { CourseWatch } from "./course-watch";
 import type { Place } from "./open-course";
 import type { CourseAlert, VehicleState } from "./types";
@@ -25,6 +26,7 @@ export interface CourseProgress {
   readonly distanceLeft: number;
   readonly distanceFromRoute: number;
   respawnPlace(): Place | undefined;
+  roadDirection(vehicle: VehicleState): Point;
   update(vehicle: VehicleState, dt: number): ProgressNews;
 }
 
@@ -65,6 +67,11 @@ export class Progress implements CourseProgress {
 
   respawnPlace(): Place | undefined {
     return undefined;
+  }
+
+  roadDirection(): Point {
+    const { dirX: x, dirZ: z } = this.#route.line.at(this.routeS);
+    return { x, z };
   }
 
   update(vehicle: VehicleState, dt: number): ProgressNews {

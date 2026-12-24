@@ -47,6 +47,7 @@ export type Racer = {
   nextGate: number;
   lap: number;
   place: number;
+  score: number;
   lapTimes: number[];
   finishTime?: number;
   isGoingWrongWay: boolean;

@@ -3,7 +3,7 @@ import horns from "../../config/horns.json";
 import physics from "../../config/physics.json";
 import rules from "../../config/scoring.json";
 import traffic from "../../config/traffic.json";
-import { wrapRouteS } from "../course/planner";
+import { distance } from "../geo/polyline";
 import type { Point } from "../geo/projection";
 import type { SpatialGrid } from "../geo/spatial-grid";
 import type { City, Wall } from "../world/city";
@@ -136,13 +136,13 @@ export class Contacts {
   }
 
   #collideRacers(first: Driver, second: Driver): void {
+    if (distance(first.vehicle, second.vehicle) > COLLISION_REACH_M) return;
     if (first.isWrecked || second.isWrecked) {
       if (first.isWrecked) this.#clipWreck(second, first);
       else this.#clipWreck(first, second);
       return;
     }
-    const { dirX, dirZ } = second.route.line.at(wrapRouteS(second.route, second.progress.routeS));
-    const isFirst = firstRams(first.vehicle, second.vehicle, { x: dirX, z: dirZ });
+    const isFirst = firstRams(first.vehicle, second.vehicle, second.progress.roadDirection(second.vehicle));
     const [rammer, rammed] = isFirst ? [first, second] : [second, first];
     const [rammerBefore, rammedBefore] = [velocityOf(rammer.vehicle), velocityOf(rammed.vehicle)];
     const canTakeDown = this.#takedowns.canTakeDown(rammer, rammed);

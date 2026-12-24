@@ -1,6 +1,6 @@
 import text from "../../../config/text/rush.json";
 import type { RaceEvent } from "../../sim/types";
-import type { RushRun } from "../../sim/rush-run";
+import type { RushView } from "../../sim/timed-run";
 import { el, fill } from "../dom";
 import type { Callout } from "./callout-queue";
 import { ClockPanel, GAIN_FRAMES } from "./clock-panel";
@@ -9,7 +9,7 @@ import { field } from "./fields";
 const { hud } = text;
 
 export class RushHud {
-  readonly #run: RushRun;
+  readonly #run: RushView;
   readonly #clock = new ClockPanel();
   readonly #points = field("hud-big", "0");
   readonly #corners = field("hud-big", "0");
@@ -23,7 +23,7 @@ export class RushHud {
   ]);
   readonly elements = [...this.#clock.elements, this.#tally];
 
-  constructor(run: RushRun) {
+  constructor(run: RushView) {
     this.#run = run;
     this.#nextCorner.style.visibility = "hidden";
   }

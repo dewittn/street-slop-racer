@@ -1,3 +1,29 @@
+.hud-scores {
+  inset-block-start: calc(var(--hud-edge) + clamp(4.4rem, 5.6vw, 5.4rem));
+  inset-inline-start: var(--hud-edge);
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.05rem;
+  font-weight: 700;
+
+  li {
+    display: grid;
+    grid-template-columns: 1.1rem minmax(5rem, auto) auto;
+    gap: 0.5rem;
+  }
+
+  b {
+    text-align: end;
+  }
+
+  .is-player {
+    color: var(--color-lane-yellow);
+  }
+}
+
 .online-waiting {
   position: absolute;
   inset-block-start: 42%;

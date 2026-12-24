@@ -3,8 +3,9 @@ import text from "../../../config/text/race.json";
 import type { Route } from "../../course/types";
 import type { DerbyRecord } from "../../course/derby-scores";
 import type { RushRecord } from "../../course/rush-scores";
-import { DerbyRun } from "../../sim/derby-run";
-import { RushRun } from "../../sim/rush-run";
+import type { DerbyRun } from "../../sim/derby-run";
+import type { RushRun } from "../../sim/rush-run";
+import type { RunView } from "../../sim/timed-run";
 import type { Point } from "../../geo/projection";
 import type { Trip } from "../../navigation/trip";
 import type { RaceEvent, RaceView, ScoredRaceView, StyleView } from "../../sim/types";
@@ -27,11 +28,11 @@ import { pauseMenu, resultsScreen, type MenuCallbacks, type Outcome } from "./ov
 import { Hints, SpeedPanel, StandingPanel, TimingPanel } from "./panels";
 import { RushHud, rushCallout } from "./rush-hud";
 import { rushResults } from "./rush-results";
+import { ScoreBoard } from "./score-board";
 import { styleSummary } from "./style-summary";
 import { StreetBlade } from "./street-blade";
 import { draftReadout, StuntReadout } from "./stunt-readout";
 
-export type TimedRun = RushRun | DerbyRun;
 export type Rivalry = { pose?: Point; gap?: number };
 type Options = {
   city: City;
@@ -40,7 +41,7 @@ type Options = {
   guide: StreetGuide;
   trip: Trip;
   settings: SettingsStore;
-  run?: TimedRun;
+  run?: RunView;
   isLive?: boolean;
 } & MenuCallbacks;
 type DerbyEnding = { onReplay?: () => void; record?: DerbyRecord };
@@ -56,6 +57,7 @@ export class RaceHud {
   readonly #standing: StandingPanel;
   readonly #timing = new TimingPanel();
   readonly #run?: RushHud | DerbyHud;
+  readonly #scores = new ScoreBoard();
   readonly #blade = new StreetBlade();
   readonly #minimap: Minimap;
   readonly #pointer = new CoursePointer();
@@ -77,12 +79,13 @@ export class RaceHud {
     this.#options = options;
     this.#standing = new StandingPanel(options.route);
     this.#minimap = new Minimap(options.city, options.route, options.closedEdges, options.guide, options.trip);
-    if (options.run) this.#run = options.run instanceof RushRun ? new RushHud(options.run) : new DerbyHud(options.run);
+    if (options.run) this.#run = options.run.game === "rush" ? new RushHud(options.run) : new DerbyHud(options.run);
     this.#count.show(false);
     this.#wrongWay.show(false);
     this.#settingsPanel = new SettingsPanel(options.settings, options.isLive ? HOST_DECIDES : []);
     this.#element = el("div", { class: "hud" }, [
       ...(this.#run?.elements ?? (options.route.isFree ? [] : [this.#standing.element, this.#timing.element])),
+      ...(options.run && options.isLive ? [this.#scores.element] : []),
       this.#blade.element,
       this.#pointer.element,
       this.#minimap.element,
@@ -112,6 +115,7 @@ export class RaceHud {
     if (gap !== undefined) this.#gap.show(gap);
     this.#updateStunts(view);
     this.#run?.update(events);
+    this.#scores.update(view.racers);
     this.#chain.update(view.style, events, dt);
     this.#lean.update(view, events, dt);
     for (const event of events) this.#handle(event);

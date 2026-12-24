@@ -4,6 +4,7 @@ import trafficSettings from "../../config/traffic.json";
 import { closureWalls } from "../sim/closures";
 import { findCar, tuneCar } from "../sim/cars";
 import type { DriveInput, RaceEvent, Racer, RacePhase, ScoredRaceView, StyleView, TrafficCar } from "../sim/types";
+import type { RunView } from "../sim/timed-run";
 import type { City } from "../world/city";
 import { OtherCar, type Sighting } from "./other-car";
 import { OwnCar } from "./own-car";
@@ -25,6 +26,7 @@ export class RemoteRace implements ScoredRaceView {
   worldTime = 0;
   cleanRun = 0;
   style: StyleView;
+  readonly run?: RunView;
   readonly racers: ShownRacer[];
   readonly player: ShownRacer;
   readonly traffic: TrafficCar[] = [];
@@ -47,6 +49,7 @@ export class RemoteRace implements ScoredRaceView {
     this.#send = send;
     this.#latest = first;
     this.style = first.own.style;
+    this.run = first.own.run;
     const everyone = cast.map((member) => ({ ...member, isPlayer: member.id === seat, ...unpackRacer(first.racers[member.id]), lapTimes: [], isGoingWrongWay: false }));
     this.player = everyone[seat];
     this.racers = [this.player, ...everyone.filter((racer) => racer !== this.player)];
@@ -72,6 +75,7 @@ export class RemoteRace implements ScoredRaceView {
     Object.assign(this.player, { lapTimes: tick.own.lapTimes, courseAlert: tick.own.courseAlert, isGoingWrongWay: tick.own.isGoingWrongWay });
     this.style = tick.own.style;
     this.cleanRun = tick.own.cleanRun;
+    if (this.run) Object.assign(this.run, tick.own.run);
   }
 
   frame(dt: number, wanted: DriveInput): RaceEvent[] {

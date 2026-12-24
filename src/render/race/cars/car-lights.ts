@@ -2,7 +2,7 @@ import * as THREE from "three";
 import bodies from "../../../../config/car-bodies.json";
 import look from "../../../../config/race-look.json";
 import { SEE_THROUGH_ORDER } from "../../draw-order";
-import { createGlowMaterial, createGlowQuad, setGlow } from "../../lights/glow-sprite";
+import { createGlowMaterial, createGlowQuad } from "../../lights/glow-sprite";
 import type { LightsLook } from "../../mood";
 import { hasPattern, type Pattern } from "../car-shape/surfaces";
 import { InstanceBatch } from "../instance-batch";
@@ -38,7 +38,6 @@ export class CarLights {
     this.#headColour = new THREE.Color(lights.headColor);
     this.#tailColour = new THREE.Color(lights.tailColor);
     const material = createGlowMaterial(lights.glow, { isOneSided: true });
-    setGlow(material, lights.glow);
     this.#glows = new InstanceBatch("car-glows", createGlowQuad(), material, capacity * LAMPS_PER_CAR + BEACON_GLOWS);
     this.#glows.mesh.setColorAt(0, this.#headColour);
     this.#glows.mesh.renderOrder = SEE_THROUGH_ORDER.glows;

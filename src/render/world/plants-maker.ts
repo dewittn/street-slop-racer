@@ -81,7 +81,6 @@ export class PlantsMaker implements ChunkMaker {
     if (trees.length === 0) return [];
     const looks = [{ ...this.#wood, geometry: model.wood.near }, { ...this.leaves, geometry: model.leaves.near }];
     const [wood, crown] = this.#field.plant(key, looks, trees);
-    crown.userData.isCutout = true;
     trees.forEach(({ id }, i) => crown.setColorAt(i, leafTint(style.species[name].leafTints, id)));
     stand.trees.push({ wood, crown, model });
     fitDetail(stand);

@@ -58,7 +58,6 @@ export class BushMaker implements ChunkMaker {
   #plant(bushes: readonly Bush[]): InstancedMesh {
     const { material, ...traits } = this.#look;
     const mesh = Object.assign(new InstancedMesh(this.#model, material, bushes.length), { ...traits, matrixAutoUpdate: false });
-    mesh.userData.isCutout = true;
     const [matrix, turn, position, scale] = [new Matrix4(), new Quaternion(), new Vector3(), new Vector3()];
     bushes.forEach(({ x, y, z, heading, scale: size }, i) => {
       turn.setFromAxisAngle(UP, -heading);

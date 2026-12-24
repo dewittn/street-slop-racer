@@ -1,12 +1,5 @@
 import * as THREE from "three";
 
-export const SOUND_COLOR = `
-bool isSound( vec3 color ) {
-  float low = min( color.r, min( color.g, color.b ) );
-  float high = max( color.r, max( color.g, color.b ) );
-  return color.r < 6e4 && color.g < 6e4 && color.b < 6e4 && low > - 6e4 && high < 6e4;
-}`;
-
 const VERTEX = `
 varying vec2 vUv;
 void main() {

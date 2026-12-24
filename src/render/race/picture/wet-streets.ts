@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import settings from "../../../../config/city-lights.json";
+import { SCREEN_NOISE } from "../../shader-functions";
 import { float } from "../../shader-text";
 import { VIEW_POSITION, type DepthView } from "./depth-view";
 import type { Fullscreen } from "./fullscreen";
@@ -12,6 +13,7 @@ uniform sampler2D exposed;
 uniform vec3 skyward;
 uniform vec3 overcast;
 ${VIEW_POSITION}
+${SCREEN_NOISE}
 
 vec3 streetNormal( vec2 spot, vec3 here ) {
   vec2 gap = texel * 3.0;
@@ -43,7 +45,7 @@ vec2 closeIn( vec3 here, vec3 ray, float near, float far ) {
 }
 
 vec3 seenAlong( vec3 here, vec3 ray ) {
-  float spin = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+  float spin = screenNoise( gl_FragCoord.xy );
   float before = 0.0;
   float reach = ${float(mirror.firstM)} * ( 0.6 + 0.8 * spin );
   for ( int i = 0; i < ${mirror.steps}; i ++ ) {

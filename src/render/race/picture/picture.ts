@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import type { RaceLook } from "../../mood";
+import { SCREEN_NOISE, SOUND_COLOR } from "../../shader-functions";
 import { Bloom } from "./bloom";
 import { DepthView } from "./depth-view";
-import { Fullscreen, SOUND_COLOR } from "./fullscreen";
+import { Fullscreen } from "./fullscreen";
 import { Occlusion } from "./occlusion";
 import { WET_STREET_COLOR, WET_STREET_INPUTS, WetStreets } from "./wet-streets";
 
@@ -25,6 +26,7 @@ ${WET_STREET_INPUTS}
 #include <common>
 #include <tonemapping_pars_fragment>
 ${SOUND_COLOR}
+${SCREEN_NOISE}
 
 float openness() {
   vec2 corner = shadeTexel * 0.5;
@@ -62,7 +64,7 @@ ${WET_STREET_COLOR}
   #include <colorspace_fragment>
   vec3 graded = clamp( gl_FragColor.rgb, 0.0, 1.0 );
   graded = mix( vec3( luminance( graded ) ), graded, saturation );
-  float grain = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5;
+  float grain = screenNoise( gl_FragCoord.xy ) - 0.5;
   gl_FragColor.rgb = graded + grain / 255.0;
 }`;
 

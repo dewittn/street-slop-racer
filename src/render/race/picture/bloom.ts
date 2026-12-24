@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { RaceLook } from "../../mood";
-import { SOUND_COLOR, type Fullscreen } from "./fullscreen";
+import { SOUND_COLOR } from "../../shader-functions";
+import type { Fullscreen } from "./fullscreen";
 
 const SHRINK = `
 varying vec2 vUv;

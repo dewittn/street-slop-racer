@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import { SCREEN_NOISE } from "../../shader-functions";
 import { float, vector } from "../../shader-text";
 import { VIEW_POSITION, type DepthView } from "./depth-view";
 import type { Fullscreen } from "./fullscreen";
@@ -27,6 +28,7 @@ varying vec2 vUv;
 uniform sampler2D distances;
 #include <common>
 ${VIEW_POSITION}
+${SCREEN_NOISE}
 ${spiral()}
 
 vec3 surfaceNormal( vec2 spot, vec3 here ) {
@@ -56,7 +58,7 @@ void main() {
     return;
   }
   vec3 normal = surfaceNormal( spot, here );
-  float spin = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * PI2;
+  float spin = screenNoise( gl_FragCoord.xy ) * PI2;
   mat2 turn = mat2( cos( spin ), sin( spin ), - sin( spin ), cos( spin ) );
   vec2 reach = min( RADIUS / ( away * lens.y * 2.0 ), MAX_REACH ) * vec2( lens.y / lens.x, 1.0 );
   float blocked = 0.0;

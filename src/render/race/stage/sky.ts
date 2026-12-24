@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { SOLID_ORDER } from "../../draw-order";
 import type { Mood } from "../../mood";
+import { SCREEN_NOISE } from "../../shader-functions";
 import { hazeColor, toSunDirection } from "./haze";
 import { PAINTED_SKY, paintedUniforms } from "./painted-sky";
 import { createSkyPhoto } from "./sky-photo";
@@ -38,14 +39,12 @@ uniform vec2 disc;
 ${hazeColor(look)}
 ${paintedSky ? PAINTED_SKY : ""}
 
-float grain( vec2 p ) {
-  return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5;
-}
+${SCREEN_NOISE}
 
 vec3 photographed( vec3 direction ) {
   vec2 spot = vec2( atan( direction.z, direction.x ) * RECIPROCAL_PI2 + turn, asin( clamp( direction.y, 0.0, 1.0 ) ) * RECIPROCAL_PI * 2.0 );
   spot.y = clamp( spot.y, 0.001, 0.999 );
-  vec3 stored = textureLod( photo, spot, 0.0 ).rgb + grain( gl_FragCoord.xy ) / 255.0;
+  vec3 stored = textureLod( photo, spot, 0.0 ).rgb + ( screenNoise( gl_FragCoord.xy ) - 0.5 ) / 255.0;
   return photoRange.x * exp2( stored * log2( photoRange.y / photoRange.x ) ) * tint;
 }
 

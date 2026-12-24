@@ -1,7 +1,7 @@
 import bodies from "../../../../config/car-bodies.json";
+import { SOUND_COLOR } from "../../shader-functions";
 import { float, floats } from "../../shader-text";
 import { isPattern } from "../car-shape/surfaces";
-import { SOUND_COLOR } from "../picture/fullscreen";
 import { DAMAGE_INPUTS, HARM, HURT_DRESSING } from "./damage-shaders";
 import { GLYPH_COUNT, glyphNumbers } from "./plate-glyphs";
 

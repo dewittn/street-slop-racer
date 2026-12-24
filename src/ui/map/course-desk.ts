@@ -1,20 +1,11 @@
-import settings from "../../../config/map.json";
 import type { SavedCourse } from "../../course/course-store";
 import { isSameArea, isSameSquare } from "../../course/same-area";
-import type { RaceSetup, SpeedClass, TrafficLevel } from "../../course/types";
 import type { Area } from "../../geo/projection";
 import type { SettingsStore } from "../../settings/settings-store";
 import type { RoadNetwork } from "../../world/road-network";
 import { CourseSession } from "./course-session";
 
 type Square = { area: Area; network: RoadNetwork };
-
-const DEFAULT_SETUP: RaceSetup = {
-  traffic: settings.defaults.traffic as TrafficLevel,
-  speed: settings.defaults.speed as SpeedClass,
-  rivals: settings.defaults.rivals,
-  carId: settings.defaults.carId,
-};
 
 export class CourseDesk {
   readonly #settings: SettingsStore;
@@ -71,7 +62,6 @@ export class CourseDesk {
   }
 
   #createSession({ area, network }: Square, course?: SavedCourse): CourseSession {
-    const setup = this.#current?.setup ?? DEFAULT_SETUP;
-    return new CourseSession({ area, network, setup, settings: this.#settings, course, onChange: this.#onChange });
+    return new CourseSession({ area, network, settings: this.#settings, course, onChange: this.#onChange });
   }
 }

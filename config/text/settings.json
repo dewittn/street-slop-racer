@@ -1,5 +1,6 @@
 {
   "title": "Settings",
+  "close": "Close",
   "steering": "Steering sensitivity",
   "steeringHint": "Higher turns sooner and sharper.",
   "less": "Less",

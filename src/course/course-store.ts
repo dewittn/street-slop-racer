@@ -28,6 +28,8 @@ export type CourseDetails = {
   setup: RaceSetup;
 };
 
+export type CourseLayout = Omit<CourseDetails, "setup">;
+
 type TimesField = "bestTimes" | "openTimes" | "directTimes";
 export type SavedCourse = CourseDetails & Record<TimesField, BestTimes> & { id: string; savedAt: string };
 
@@ -197,7 +199,7 @@ function readPoint(value: unknown, path: string): Point {
   return { x: readNumber(x, `${path}.x`), z: readNumber(z, `${path}.z`) };
 }
 
-function readSetup(value: unknown, path: string): RaceSetup {
+export function readSetup(value: unknown, path: string): RaceSetup {
   const { traffic, speed = "street", rivals, carId, timeOfDay, horn } = readFields(value, path);
   const level = TRAFFIC_LEVELS.find((known) => known === traffic);
   if (!level) throw new Error(`${path}.traffic is not a traffic level`);

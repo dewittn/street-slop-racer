@@ -1,12 +1,12 @@
 import settings from "../../../config/map.json";
 import race from "../../../config/race.json";
 import text from "../../../config/text/map.json";
-import type { CourseDetails, CourseStore, SavedCourse } from "../../course/course-store";
+import type { CourseLayout, CourseStore, SavedCourse } from "../../course/course-store";
+import { planFreeDrive } from "../../course/free-drive";
 import { snapToRoad } from "../../course/planner";
 import { rulesOf } from "../../course/race-rules";
 import { isSameArea } from "../../course/same-area";
-import { readHorn } from "../../course/horns";
-import { readTimeOfDay } from "../../course/time-of-day";
+import { startPoseOf, turnedAround, type StartPose } from "../../course/start-pose";
 import type { Anchor, RaceSetup, Route, RouteProblem } from "../../course/types";
 import type { Area, Point } from "../../geo/projection";
 import type { SettingsStore } from "../../settings/settings-store";
@@ -16,13 +16,12 @@ import { fill } from "../dom";
 import { CourseEditor, emptyDraft } from "./course-editor";
 import { countOf, unusedName } from "./format";
 import type { SignMessage } from "./guide-panel";
-import { hasSameLayout, restoreDraft, toCourseDetails } from "./saved-draft";
+import { hasSameLayout, restoreDraft, toCourseLayout } from "./saved-draft";
 import { defaultCourseName, streetName } from "./street-names";
 
 type SessionOptions = {
   area: Area;
   network: RoadNetwork;
-  setup: RaceSetup;
   settings: SettingsStore;
   course?: SavedCourse;
   onChange: () => void;
@@ -35,18 +34,17 @@ export class CourseSession {
   readonly network: RoadNetwork;
   readonly editor: CourseEditor;
   readonly lostPoints: number;
-  setup: RaceSetup;
   typedName = "";
   readonly #settings: SettingsStore;
   #saved?: SavedCourse;
+  #isRunTurned = false;
 
-  constructor({ area, network, setup, settings: preferences, course, onChange }: SessionOptions) {
+  constructor({ area, network, settings: preferences, course, onChange }: SessionOptions) {
     this.#settings = preferences;
     const { draft, lostPoints } = course ? restoreDraft(network, course) : { draft: emptyDraft(), lostPoints: 0 };
     this.area = area;
     this.network = network;
     this.lostPoints = lostPoints;
-    this.setup = course?.setup ?? setup;
     this.#saved = course;
     this.editor = new CourseEditor(network, draft, onChange);
   }
@@ -61,11 +59,7 @@ export class CourseSession {
 
   get isSaved(): boolean {
     const saved = this.#unchangedCourse;
-    if (!saved || saved.name !== this.name || rulesOf(saved) !== this.editor.rules) return false;
-    const { traffic, speed, rivals, carId, timeOfDay, horn } = saved.setup;
-    if (speed !== this.setup.speed || readTimeOfDay(timeOfDay) !== readTimeOfDay(this.setup.timeOfDay)) return false;
-    if (readHorn(horn) !== readHorn(this.setup.horn)) return false;
-    return traffic === this.setup.traffic && rivals === this.setup.rivals && carId === this.setup.carId;
+    return saved !== undefined && saved.name === this.name && rulesOf(saved) === this.editor.rules;
   }
 
   get savedId(): string | undefined {
@@ -79,6 +73,15 @@ export class CourseSession {
   get problem(): string | undefined {
     const { problem } = this.editor.plan;
     return problem && fill(text.problems[problem], { min: formatDistance(race.minRouteM, this.#settings.units) });
+  }
+
+  get raceProblem(): string | undefined {
+    return this.editor.shape === "free" ? text.problems["is-free"] : this.problem;
+  }
+
+  get runStart(): StartPose | undefined {
+    const usual = this.editor.start ?? this.#mainStreetStart;
+    return usual && this.#isRunTurned ? turnedAround(usual) : usual;
   }
 
   get doublesBackOn(): string | undefined {
@@ -104,12 +107,16 @@ export class CourseSession {
     return { anchor, edge, street: streetName(edge) };
   }
 
-  save(store: CourseStore): SavedCourse {
-    const details = this.#details;
-    if (!details) throw new Error("a course without a route cannot be saved");
-    const known = this.#unchangedCourse ?? store.list().find((course) => hasSameLayout(course, details));
-    const name = this.typedName || (known ? this.#nameFrom(known) : unusedName(details.name, this.#namesIn(store)));
-    this.#saved = store.save({ ...details, name, id: known?.id });
+  turnRun(): void {
+    this.#isRunTurned = !this.#isRunTurned;
+  }
+
+  save(store: CourseStore, setup: RaceSetup): SavedCourse {
+    const layout = this.#layout;
+    if (!layout) throw new Error("a course without a route cannot be saved");
+    const known = this.#unchangedCourse ?? store.list().find((course) => hasSameLayout(course, layout));
+    const name = this.typedName || (known ? this.#nameFrom(known) : unusedName(layout.name, this.#namesIn(store)));
+    this.#saved = store.save({ ...layout, setup, name, id: known?.id });
     return this.#saved;
   }
 
@@ -133,17 +140,23 @@ export class CourseSession {
     return store.list().filter(({ area }) => isSameArea(area, this.area)).map(({ name }) => name);
   }
 
-  get #details(): CourseDetails | undefined {
+  get #mainStreetStart(): StartPose | undefined {
+    const { draft, network } = this.editor;
+    const { route } = planFreeDrive(network, draft);
+    return route && startPoseOf(network, draft, route);
+  }
+
+  get #layout(): CourseLayout | undefined {
     const { plan, draft } = this.editor;
     if (!plan.route) return undefined;
-    const { area, network, setup } = this;
+    const { area, network } = this;
     const name = defaultCourseName(network, draft);
-    return toCourseDetails({ name, area, network, draft, route: plan.route, setup });
+    return toCourseLayout({ name, area, network, draft, route: plan.route });
   }
 
   get #unchangedCourse(): SavedCourse | undefined {
-    const details = this.#details;
-    return this.#saved && details && hasSameLayout(this.#saved, details) ? this.#saved : undefined;
+    const layout = this.#layout;
+    return this.#saved && layout && hasSameLayout(this.#saved, layout) ? this.#saved : undefined;
   }
 }
 

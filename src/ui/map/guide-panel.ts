@@ -2,7 +2,7 @@ import text from "../../../config/text/map.json";
 import { el } from "../dom";
 
 export type StepName = "find" | "build" | "setup";
-export type SignMessage = { title: string; detail: string; isAlarm?: boolean };
+export type SignMessage = { title: string; detail: string; best?: string; isAlarm?: boolean };
 export type Step = { body: HTMLElement; footer: HTMLElement };
 
 const STEP_NAMES: readonly StepName[] = ["find", "build", "setup"];
@@ -12,7 +12,8 @@ export class GuidePanel {
   readonly #tabs = new Map<StepName, HTMLButtonElement>();
   readonly #title = el("h1", { class: "guide-sign__title" });
   readonly #detail = el("p", { class: "guide-sign__detail", attributes: { "aria-live": "polite" } });
-  readonly #sign = el("div", { class: "guide-sign" }, [this.#title, this.#detail]);
+  readonly #best = el("p", { class: "guide-sign__best" });
+  readonly #sign = el("div", { class: "guide-sign" }, [this.#title, this.#detail, this.#best]);
   readonly #body = el("div", { class: "panel__body" });
   readonly #footer = el("div", { class: "panel__footer" });
 
@@ -48,9 +49,10 @@ export class GuidePanel {
     for (const [name, tab] of this.#tabs) tab.disabled = name !== "find" && !isCourseReady;
   }
 
-  setSign({ title, detail, isAlarm = false }: SignMessage): void {
+  setSign({ title, detail, best = "", isAlarm = false }: SignMessage): void {
     if (this.#title.textContent !== title) this.#title.textContent = title;
     if (this.#detail.textContent !== detail) this.#detail.textContent = detail;
+    if (this.#best.textContent !== best) this.#best.textContent = best;
     this.#sign.classList.toggle("guide-sign--alarm", isAlarm);
   }
 }

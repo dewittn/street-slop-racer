@@ -1,13 +1,11 @@
 {
   "name": "Demolition Derby",
   "card": {
-    "pitch": "Ram as many cars as you can before time runs out. Every one you hit gives you boost.",
-    "start": "Play the derby",
+    "pitch": "Ram as many cars as you can before time runs out.",
     "best": "Best here: {cars}",
     "cars": { "one": "1 car", "other": "{count} cars" }
   },
   "problems": {
-    "noStart": "There's no open street to start on. Reopen a street or move the start marker.",
     "scoreNotSaved": "Your score wasn't saved: {reason}",
     "damaged": "your Demolition Derby scores can't be read ({detail}). Nothing was deleted.",
     "blocked": "the browser refused to store it ({detail})."

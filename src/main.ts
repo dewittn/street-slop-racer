@@ -10,6 +10,7 @@ import { AreaBook } from "./course/area-book";
 import { CourseStore } from "./course/course-store";
 import { requestDerby } from "./course/derby";
 import { DerbyScores, type DerbyRecord } from "./course/derby-scores";
+import { requestFreeDrive } from "./course/free-drive";
 import { RushScores, type RushRecord } from "./course/rush-scores";
 import type { RaceRequest, RunChoice } from "./course/types";
 import type { Ghost } from "./ghost/ghost-run";
@@ -47,8 +48,11 @@ class Game {
     rushScores: this.#rushScores,
     derbyScores: this.#derbyScores,
     onRace: (request) => void this.#startRace(request),
-    onRush: (choice) => this.#startRush(choice),
-    onDerby: (choice) => this.#startDerby(choice),
+    runs: {
+      rush: (choice) => this.#startRush(choice),
+      derby: (choice) => this.#startDerby(choice),
+      free: (choice) => this.#startFreeDrive(choice),
+    },
   });
   #session?: RaceSession;
   #attempt = 0;
@@ -72,11 +76,14 @@ class Game {
 
   #startDerby(choice: RunChoice): void {
     const request = requestDerby(choice);
-    if (!request) {
-      this.#map.showProblem(derbyText.problems.noStart);
-      return;
-    }
+    if (!request) return this.#map.showProblem(text.problems.noStart);
     void this.#startRace(request, { derby: { onOver: (score) => this.#recordDerby(request, score) } });
+  }
+
+  #startFreeDrive(choice: RunChoice): void {
+    const request = requestFreeDrive(choice);
+    if (!request) return this.#map.showProblem(text.problems.noStart);
+    void this.#startRace(request);
   }
 
   async #startRace(request: RaceRequest, rerun: RerunOptions = {}): Promise<void> {

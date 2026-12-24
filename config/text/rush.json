@@ -1,8 +1,7 @@
 {
   "name": "Street Rush",
   "card": {
-    "pitch": "No course needed. Read the street signs and race the clock from corner to corner.",
-    "start": "Play Street Rush",
+    "pitch": "Read the street signs and race the clock from corner to corner.",
     "best": "Best here: {points} points, {corners}",
     "corners": { "one": "1 corner", "other": "{count} corners" }
   },

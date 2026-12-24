@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { CourseStore, type SavedCourse } from "../src/course/course-store";
 import { snapToRoad } from "../src/course/planner";
-import type { Anchor } from "../src/course/types";
+import type { Anchor, RaceSetup } from "../src/course/types";
 import { SettingsStore } from "../src/settings/settings-store";
-import { courseRows, type AreaCoursesHandlers } from "../src/ui/map/area-courses";
 import { CourseDesk } from "../src/ui/map/course-desk";
 import type { Tool } from "../src/ui/map/course-editor";
 import type { CourseSession } from "../src/ui/map/course-session";
+import { courseRows, type CourseRow, type CoursesHandlers } from "../src/ui/map/courses-page";
 import { buildRoadNetwork } from "../src/world/road-network";
 import { AREA, crossroads } from "./flat-world";
 import { MemoryStorage } from "./memory-storage";
@@ -14,7 +14,15 @@ import { MemoryStorage } from "./memory-storage";
 const network = buildRoadNetwork(crossroads(), AREA);
 const square = { area: AREA, network };
 const NUDGED = { ...AREA, lat: AREA.lat + 0.0005 };
-const nothing: AreaCoursesHandlers = { onPickCourse: () => undefined, onPickUnsaved: () => undefined, onNewCourse: () => undefined };
+const SETUP: RaceSetup = { traffic: "light", speed: "street", rivals: 3, carId: "comet" };
+const nothing: CoursesHandlers = {
+  onPickCourse: () => undefined,
+  onPickUnsaved: () => undefined,
+  onNewCourse: () => undefined,
+  onRenameCourse: () => undefined,
+  onRenameUnsaved: () => undefined,
+  onDeleteCourse: () => undefined,
+};
 
 let store: CourseStore;
 let desk: CourseDesk;
@@ -31,13 +39,17 @@ function drawCourse(session: CourseSession, finishZ = 280): CourseSession {
 }
 
 function savedCourse(finishZ: number): SavedCourse {
-  return drawCourse(desk.start(square), finishZ).save(store);
+  return drawCourse(desk.start(square), finishZ).save(store, SETUP);
+}
+
+function listed(style = SETUP): CourseRow[] {
+  if (!desk.current) return [];
+  const view = { current: desk.current, saved: store.list(), unsaved: desk.unsavedIn(AREA), units: "km" as const, style, canManage: true };
+  return courseRows(view, nothing);
 }
 
 function rows(): string[] {
-  if (!desk.current) return [];
-  const view = { current: desk.current, saved: store.list(), unsaved: desk.unsavedIn(AREA), units: "km" as const };
-  return courseRows(view, nothing).map(({ name, note, isCurrent }) => `${isCurrent ? "* " : ""}${name}${note ? `, ${note}` : ""}`);
+  return listed().map(({ name, note, isCurrent }) => `${isCurrent ? "* " : ""}${name}${note ? `, ${note}` : ""}`);
 }
 
 beforeEach(() => {
@@ -69,22 +81,22 @@ describe("switching between courses in an area", () => {
     desk.start(square);
     desk.start(square);
     expect(desk.unsavedIn(AREA)).toEqual([]);
-    expect(rows()).toEqual(["* New course", "West St to North St, 490 m"]);
+    expect(rows()).toEqual(["* New course", "West St to North St"]);
   });
 
   test("changes to a saved course are still there after opening another", () => {
     const [first, second] = [savedCourse(280), savedCourse(-280)];
     const session = desk.open(first, network);
-    session.setup = { ...session.setup, traffic: "heavy" };
+    session.typedName = "Better";
     desk.open(second, network);
     expect(desk.open(first, network)).toBe(session);
-    expect(session.setup.traffic).toBe("heavy");
+    expect(rows()).toContain("* West St to North St, Not saved");
   });
 
   test("a saved course with a new layout becomes a course of its own", () => {
     const course = savedCourse(280);
     place(desk.open(course, network), "finish", 0, -200);
-    expect(rows()).toEqual(["* West St to North St, Not saved", "West St to North St, 490 m"]);
+    expect(rows()).toEqual(["* West St to North St, Not saved", "West St to North St"]);
     expect(desk.open(course, network).editor.draft.finish?.z).toBeCloseTo(280, 0);
     expect(desk.unsavedIn(AREA)).toHaveLength(1);
   });
@@ -109,11 +121,37 @@ describe("switching between courses in an area", () => {
     expect(desk.unsavedIn(NUDGED)).toHaveLength(1);
     expect(desk.unsavedIn({ ...AREA, lat: 41 })).toEqual([]);
   });
+});
 
-  test("a new course starts with the car and traffic picked last", () => {
-    const first = desk.start(square);
-    first.setup = { ...first.setup, carId: "vandal" };
-    expect(desk.start(square).setup.carId).toBe("vandal");
+describe("the list of courses", () => {
+  test("tells each course's type and length, and its best time in the style you're racing", () => {
+    const course = savedCourse(280);
+    desk.open(course, network);
+    expect(listed()).toMatchObject([{ detail: "Point to point, 490 m", note: "" }]);
+    store.recordResult(course.id, { seconds: 62.4, traffic: "light", speed: "street", rules: "route" });
+    expect(listed()).toMatchObject([{ note: "1:02.4" }]);
+    expect(listed({ ...SETUP, traffic: "heavy" })).toMatchObject([{ note: "" }]);
+  });
+
+  test("a half-made course has no length yet, and only saved ones can be deleted", () => {
+    savedCourse(280);
+    place(desk.start(square), "start", -250, 0);
+    expect(listed().map(({ detail, remove }) => [detail, remove !== undefined])).toEqual([
+      ["", false],
+      ["Point to point, 490 m", true],
+    ]);
+  });
+
+  test("circuits with a different number of laps can be told apart", () => {
+    const session = desk.start(square);
+    session.editor.setShape("circuit");
+    place(session, "start", -250, 0);
+    place(session, "checkpoint", 0, 280);
+    for (const laps of [2, 3]) {
+      session.editor.setLaps(laps);
+      session.save(store, SETUP);
+    }
+    expect(listed().map(({ detail }) => detail)).toEqual([expect.stringContaining("Circuit, 3 laps"), expect.stringContaining("Circuit, 2 laps")]);
   });
 });
 
@@ -128,15 +166,14 @@ describe("naming", () => {
     const second = savedCourse(200);
     const session = desk.open(second, network);
     expect(session.hasUnsavedWork).toBe(false);
-    session.setup = { ...session.setup, traffic: "heavy" };
-    expect(session.save(store)).toMatchObject({ id: second.id, name: "West St to North St 2" });
+    expect(session.save(store, { ...SETUP, traffic: "heavy" })).toMatchObject({ id: second.id, name: "West St to North St 2" });
   });
 
   test("a name someone typed is used as it is", () => {
     savedCourse(280);
     const session = drawCourse(desk.start(square), 200);
     session.typedName = "West St to North St";
-    expect(session.save(store).name).toBe("West St to North St");
+    expect(session.save(store, SETUP).name).toBe("West St to North St");
   });
 });
 

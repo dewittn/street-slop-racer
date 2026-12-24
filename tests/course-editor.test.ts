@@ -4,7 +4,7 @@ import { snapToRoad } from "../src/course/planner";
 import type { Anchor, RaceSetup } from "../src/course/types";
 import { CourseEditor, emptyDraft, type Tool } from "../src/ui/map/course-editor";
 import { CourseSession } from "../src/ui/map/course-session";
-import { toCourseDetails } from "../src/ui/map/saved-draft";
+import { toCourseLayout } from "../src/ui/map/saved-draft";
 import { buildRoadNetwork } from "../src/world/road-network";
 import { AREA, crossroads } from "./flat-world";
 import { SettingsStore } from "../src/settings/settings-store";
@@ -204,15 +204,15 @@ describe("which way the car faces", () => {
   test("a saved course opens facing the same way, and turning it has to be saved", () => {
     const store = new CourseStore(new MemoryStorage());
     const settings = new SettingsStore(new MemoryStorage(), "en-US");
-    const openSession = (course?: SavedCourse) => new CourseSession({ area: AREA, network, setup: SETUP, settings, course, onChange: () => undefined });
+    const openSession = (course?: SavedCourse) => new CourseSession({ area: AREA, network, settings, course, onChange: () => undefined });
     const first = openSession();
     first.editor.setShape("free");
     first.editor.pickTool("start");
     first.editor.place(START, 10);
-    first.save(store);
+    first.save(store, SETUP);
     first.editor.turnStart();
     expect(first.isSaved).toBe(false);
-    first.save(store);
+    first.save(store, SETUP);
 
     const second = openSession(store.list()[0]);
     expect(second.isSaved).toBe(true);
@@ -288,17 +288,17 @@ describe("checkpoints on an open course", () => {
   test("a saved course opens with them still off and still there", () => {
     const store = new CourseStore(new MemoryStorage());
     const settings = new SettingsStore(new MemoryStorage(), "de-DE");
-    const openSession = (course?: SavedCourse) => new CourseSession({ area: AREA, network, setup: SETUP, settings, course, onChange: () => undefined });
+    const openSession = (course?: SavedCourse) => new CourseSession({ area: AREA, network, settings, course, onChange: () => undefined });
     const first = openSession();
     first.editor.setShape("open");
     for (const [tool, anchor] of [["start", START], ["finish", FINISH], ["checkpoint", OFF_THE_WAY]] as const) {
       first.editor.pickTool(tool);
       first.editor.place(anchor, 10);
     }
-    const withStops = first.save(store);
+    const withStops = first.save(store, SETUP);
     first.editor.setUsesStops(false);
     expect(first.isSaved).toBe(false);
-    expect(first.save(store).id).toBe(withStops.id);
+    expect(first.save(store, SETUP).id).toBe(withStops.id);
     expect(first.isSaved).toBe(true);
 
     const second = openSession(store.list()[0]);
@@ -316,9 +316,9 @@ describe("switching a saved course between point to point and open", () => {
     place("finish", FINISH);
     const { draft, plan } = editor;
     if (!plan.route) throw new Error("expected a route");
-    const details = toCourseDetails({ name, area: AREA, network, draft, route: plan.route, setup: SETUP });
-    const course: SavedCourse = { ...details, id: "saved", savedAt: "2026-01-01", bestTimes: {}, openTimes: {}, directTimes: {} };
-    return new CourseSession({ area: AREA, network, setup: SETUP, settings: new SettingsStore(new MemoryStorage(), "de-DE"), course, onChange: () => undefined });
+    const layout = toCourseLayout({ name, area: AREA, network, draft, route: plan.route });
+    const course: SavedCourse = { ...layout, setup: SETUP, id: "saved", savedAt: "2026-01-01", bestTimes: {}, openTimes: {}, directTimes: {} };
+    return new CourseSession({ area: AREA, network, settings: new SettingsStore(new MemoryStorage(), "de-DE"), course, onChange: () => undefined });
   }
 
   test("a street name follows the type, and switching back is saved again", () => {

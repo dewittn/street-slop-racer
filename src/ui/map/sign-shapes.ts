@@ -5,7 +5,7 @@ const BOARD_STRIPES = [2, 14, 26];
 
 type Attributes = Record<string, string | number>;
 
-function shape(tag: string, attributes: Attributes, children: Node[] = []): SVGElement {
+export function shape(tag: string, attributes: Attributes, children: Node[] = []): SVGElement {
   const element = document.createElementNS(SVG_NAMESPACE, tag);
   for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value));
   element.append(...children);
@@ -26,22 +26,25 @@ function board(top: number): SVGElement[] {
   ];
 }
 
+export const PLATES = {
+  warning: () => [
+    shape("polygon", { points: "20,2 38,20 20,38 2,20", class: "sign__warning" }),
+    shape("polygon", { points: "20,5.5 34.5,20 20,34.5 5.5,20", class: "sign__border sign__border--dark" }),
+  ],
+  stop: () => [
+    shape("polygon", { points: "13,2 27,2 38,13 38,27 27,38 13,38 2,27 2,13", class: "sign__stop" }),
+    shape("polygon", { points: "14,4.6 26,4.6 35.4,14 35.4,26 26,35.4 14,35.4 4.6,26 4.6,14", class: "sign__border" }),
+  ],
+};
+
 const FACES: Record<Tool, (label: string) => SVGElement[]> = {
   start: (label) => [
     shape("rect", { x: 1, y: 6, width: 38, height: 28, rx: 5, class: "sign__guide" }),
     shape("rect", { x: 3.5, y: 8.5, width: 33, height: 23, rx: 3, class: "sign__border" }),
     lettering(label, "sign__text", 17),
   ],
-  checkpoint: (label) => [
-    shape("polygon", { points: "20,2 38,20 20,38 2,20", class: "sign__warning" }),
-    shape("polygon", { points: "20,5.5 34.5,20 20,34.5 5.5,20", class: "sign__border sign__border--dark" }),
-    lettering(label, "sign__text sign__text--dark", label.length > 1 ? 14 : 18),
-  ],
-  finish: (label) => [
-    shape("polygon", { points: "13,2 27,2 38,13 38,27 27,38 13,38 2,27 2,13", class: "sign__stop" }),
-    shape("polygon", { points: "14,4.6 26,4.6 35.4,14 35.4,26 26,35.4 14,35.4 4.6,26 4.6,14", class: "sign__border" }),
-    lettering(label, "sign__text", 13),
-  ],
+  checkpoint: (label) => [...PLATES.warning(), lettering(label, "sign__text sign__text--dark", label.length > 1 ? 14 : 18)],
+  finish: (label) => [...PLATES.stop(), lettering(label, "sign__text", 13)],
   erase: () => [
     shape("rect", { x: 8, y: 6, width: 3, height: 30, class: "sign__leg" }),
     shape("rect", { x: 29, y: 6, width: 3, height: 30, class: "sign__leg" }),
@@ -51,7 +54,11 @@ const FACES: Record<Tool, (label: string) => SVGElement[]> = {
 };
 
 export function signIcon(kind: Tool, label = ""): SVGElement {
-  return shape("svg", { viewBox: "0 0 40 40", class: "sign", "aria-hidden": "true" }, FACES[kind](label));
+  return signFrom(FACES[kind](label));
+}
+
+export function signFrom(face: SVGElement[]): SVGElement {
+  return shape("svg", { viewBox: "0 0 40 40", class: "sign", "aria-hidden": "true" }, face);
 }
 
 export function carIcon(paint: string, hasSiren = false): SVGElement {
@@ -68,6 +75,18 @@ export function carIcon(paint: string, hasSiren = false): SVGElement {
 
 export function headingArrow(): SVGElement {
   return shape("svg", { viewBox: "0 0 20 32", class: "heading-arrow", "aria-hidden": "true" }, [shape("path", { d: "M3 4 L17 16 L3 28 Z" })]);
+}
+
+export function chevron(): SVGElement {
+  return shape("svg", { viewBox: "0 0 12 20", class: "chevron", "aria-hidden": "true" }, [shape("path", { d: "M2 2l8 8-8 8" })]);
+}
+
+export function slidersIcon(): SVGElement {
+  return shape("svg", { viewBox: "0 0 24 24", class: "sliders-icon", "aria-hidden": "true" }, [
+    shape("path", { d: "M4 7h9m5 0h2M4 17h2m5 0h9" }),
+    shape("circle", { cx: 15.5, cy: 7, r: 2.5 }),
+    shape("circle", { cx: 8.5, cy: 17, r: 2.5 }),
+  ]);
 }
 
 function sirenMarks(): SVGElement[] {

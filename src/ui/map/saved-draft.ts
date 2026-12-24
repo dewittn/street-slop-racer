@@ -1,7 +1,7 @@
-import type { CourseDetails, SavedCourse } from "../../course/course-store";
+import type { CourseLayout, SavedCourse } from "../../course/course-store";
 import { snapToRoad } from "../../course/planner";
 import { facingAlong, headingTowards } from "../../course/start-pose";
-import type { Anchor, CourseDraft, RaceSetup, Route } from "../../course/types";
+import type { Anchor, CourseDraft, Route } from "../../course/types";
 import { distance, type Pose } from "../../geo/polyline";
 import type { Area, Point } from "../../geo/projection";
 import type { RoadNetwork } from "../../world/road-network";
@@ -13,12 +13,11 @@ export type CourseParts = {
   network: RoadNetwork;
   draft: CourseDraft;
   route: Route;
-  setup: RaceSetup;
 };
 
 const SAME_PLACE_M = 1;
 
-export function toCourseDetails({ name, area, network, draft, route, setup }: CourseParts): CourseDetails {
+export function toCourseLayout({ name, area, network, draft, route }: CourseParts): CourseLayout {
   const { start, startHeading, finish, stops, closedEdges, isCircuit, isOpen, isFree, usesStops, laps } = draft;
   return {
     name,
@@ -34,7 +33,6 @@ export function toCourseDetails({ name, area, network, draft, route, setup }: Co
     stops: stops.map(toPoint),
     closures: [...closedEdges].map((id) => middleOf(network, id)),
     raceLength: route.raceLength,
-    setup,
   };
 }
 
@@ -63,7 +61,7 @@ export function restoreDraft(network: RoadNetwork, course: SavedCourse): Restore
   };
 }
 
-export function hasSameLayout(a: CourseDetails, b: CourseDetails): boolean {
+export function hasSameLayout(a: CourseLayout, b: CourseLayout): boolean {
   return (
     a.isCircuit === b.isCircuit &&
     Boolean(a.isFree) === Boolean(b.isFree) &&
@@ -87,7 +85,7 @@ function poseAt({ edges }: RoadNetwork, { edgeId, s }: Anchor): Pose {
   return edges[edgeId].line.at(s);
 }
 
-function layoutPoints({ start, stops, finish }: CourseDetails): Point[] {
+function layoutPoints({ start, stops, finish }: CourseLayout): Point[] {
   return [start, ...stops, ...(finish ? [finish] : [])];
 }
 

@@ -117,6 +117,7 @@ export class StreetMap {
   }
 
   showStreets(area: Area, network: RoadNetwork): void {
+    if (this.#isBuilding && this.#ground?.network === network) return;
     if (this.#ground?.network !== network) {
       const shapes = new MapShapes(area);
       this.#ground = { area, network, projection: new Projection(area), shapes };

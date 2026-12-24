@@ -21,23 +21,34 @@ best times are there too.
 1. **Find** a place and frame the area you want, up to 10 km (6.2 miles) across, or go back to an area you've used.
 2. **Build** a course: set a start, checkpoints and a finish. Erase streets to close them. You can make as many courses in an
    area as you like, and switch between them.
-3. **Race**: choose a time of day, traffic, rivals, a car and a speed.
+   Then press **Use this course**, or **Go on without a course**, because not every game needs one.
+3. **Race**: pick a game, a car and how hard it should be, then press **Race**.
+
+There are four games. The sign at the top says what each one is about and shows your best result.
+
+- **Race:** your own course, against rivals and the clock.
+- **Street Rush:** reach one corner after another before time runs out.
+- **Demolition Derby:** ram as many cars as you can in 90 seconds.
+- **Free drive:** no finish, clock or rivals. Drive around the area for as long as you like.
+
+Your car, speed, traffic and time of day stay the same when you switch games or courses, and they're still there next time.
 
 **Afternoon** is clear and sunny. At **Sunset** the shadows are long and the first lights come on. At **Night** the streets are
 wet, and you race by street lamps, shop windows and your own headlights. The time of day only changes how things look. Cars
 grip and drive the same.
 
-There are four course types:
+There are three course types:
 
 - **Point to point:** everyone follows the marked route.
 - **Open route:** take any streets you like. Only the finish counts, plus any checkpoints you place. A sign points the way and
   shows how far is left, a beacon marks the next target, and rivals pick their own routes.
 - **Circuit:** laps around a loop.
-- **Free drive:** no finish, clock or rivals. Drive around the area for as long as you like, with any car, speed, traffic and time of
-  day. It needs no markers: you begin on a main street near the middle, or wherever you put a start marker.
 
 The little car on the map shows where you start and which way it faces. Click it, or press **Turn around**, to start the other way
-along the street. This works for every course type. In a marked race the route then leaves in that direction, even if it's longer.
+along the street. In a marked race the route then leaves in that direction, even if it's longer. In the other games it only turns the
+car for now and leaves your course alone.
+
+A Demolition Derby and a Free drive begin at your start marker, or on a main street near the middle if there is none.
 
 Miss a checkpoint or leave the route and an orange arrow points the way back. Press R to jump back on course.
 
@@ -72,19 +83,22 @@ Courses, best times and area names are saved in your browser.
 
 ## Areas and courses
 
-An area is a square on the map. **Find** lists the ones you've used, with their courses underneath. It's named after the place you
-searched for or the part of town it's in, and you can rename it with the **⋯** button.
+An area is a square on the map. **Find** lists the ones you've used. Click one to go back to it, with its latest course. It's named after the place
+you searched for or the part of town it's in, and you can rename it with the **⋯** button.
 
-**Build** lists the courses in the area you picked. **New course** starts another one, and picking a course switches to it right away.
-A course marked **Not saved** stays in the list while you work on another, until you close or reload the page. Racing a course
-saves it, and so does **Save without racing** under **Race**.
+**Courses** in **Build** and **Course** in **Race** open the list of courses in that area. Picking one takes you straight back to where
+you were. From **Build** you can also rename and delete them with the **⋯** button. **New course** starts another one.
+A course marked **Not saved** stays in the list while you work on another, until you close or reload the page. **Use this course**
+saves it.
+
+Free drive used to be a course type. The ones you saved are still in the list and work as before.
 
 If you move the square by less than a tenth of its size, the game takes you back to the area you already have there. Move it further or
 change its size to get a new one.
 
 ## Street Rush
 
-A race against the clock that needs no course. Pick an area, then press **Play Street Rush** in **Build**.
+A race against the clock that needs no course. Pick **Street Rush** under **Race**.
 
 - You get a real corner to reach, such as Hyde St and Lombard St. Its two streets are on yellow signs at the top of the screen,
   and they turn yellow over the road and on the minimap too. Take any streets you like.
@@ -96,17 +110,15 @@ A race against the clock that needs no course. Pick an area, then press **Play S
 - Style chains count too. Each one you bank adds its points to your score, so corners keep you alive and stunts win the record.
 
 **New corners** starts over somewhere else, and **Same corners again** lets you beat the run you just had. To choose where you
-start, put down a start marker and press **Street Rush** under **Race**. Closed streets stay closed. The car, speed and traffic
-come from **Race**, and there are no rivals. Each area keeps a best score for every speed and traffic level.
+start, put down a start marker in **Build**. Closed streets stay closed, and there are no rivals. Each area keeps a best score for every speed and traffic level.
 
 ## Demolition Derby
 
-Ram as many cars as you can in 90 seconds. Press **Play the derby** in **Build**, or **Demolition Derby** under **Race** to begin at
-your start marker.
+Ram as many cars as you can in 90 seconds. Pick **Demolition Derby** under **Race**. It needs no course either.
 
 - Every new car you hit counts once and fills a quarter of your boost meter. Hitting the same car again doesn't count.
 - Hits build a style chain like drifts and near misses do. In a derby, a wreck banks the chain instead of losing it.
-- The car, speed and traffic come from **Race**. Heavy traffic means more to hit, and without traffic the derby uses heavy anyway.
+- Heavy traffic means more to hit. If you had traffic off, the derby uses heavy.
 - Each area keeps the most cars you've hit for every speed and traffic level. You can watch the replay afterwards.
 
 ## The map
@@ -180,11 +192,12 @@ traffic with it. To lose no speed at all, set **Hitting another car** to **Drive
 shove you.
 
 The steering gets sharper as you go faster. Steering sensitivity, miles or kilometers, whether walls wreck cars, whether other cars knock you back and
-whether the ghost shows are under **Settings**, in the pause menu and in the Race step.
+whether the ghost shows are under **Settings**, in the pause menu and behind the button with
+the sliders at the top right of the map.
 
 ### Horns and the police car
 
-Pick a horn under the cars in the Race step. The classic and musical horns make about half the drivers near you move over, and some
+Pick a horn under the cars: press **Car** in the Race step. The classic and musical horns make about half the drivers near you move over, and some
 honk back. The train horn reaches further, and some drivers panic: they swerve, brake hard or bolt, and often hit each other.
 
 **Patrol** is a police car. Its siren is on from the start, and nearly everyone ahead clears a way for you: they pull to both sides

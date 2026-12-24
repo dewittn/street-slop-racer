@@ -154,40 +154,29 @@
     display: block;
   }
 
-  .start-line {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: var(--space-s);
-  }
-
-  .start-line__where {
-    margin: 0;
-    font-weight: 700;
-    line-height: 1.25;
-  }
-
   .course-shape {
-    display: grid;
-    gap: var(--space-m);
-  }
-
-  .course-shape__type {
     display: grid;
     gap: 0.5rem;
   }
 
-  .choices--shape .choices__options {
-    grid-template-columns: repeat(4, auto);
-    gap: 0.25rem;
+  .course-shape .choice {
+    font-size: 0.92rem;
   }
 
-  .choices--shape .choice {
-    min-height: 2.75rem;
-    place-items: center;
-    padding: 0.35rem 0.2rem 0.2rem;
-    font-size: 0.88rem;
-    text-align: center;
+  .tools {
+    position: relative;
+  }
+
+  .tools__edit {
+    position: absolute;
+    top: -0.35rem;
+    right: -0.6rem;
+    display: flex;
+  }
+
+  .tools__edit .button {
+    min-height: 2rem;
+    padding-inline: 0.6rem;
   }
 
   .choices--tools .choices__options {
@@ -220,7 +209,7 @@
   }
 
   .tool-hint {
-    min-height: 3.9em;
+    min-height: 2.7em;
     margin-top: var(--space-s);
   }
 
@@ -230,9 +219,9 @@
 
   .itinerary__row {
     display: grid;
-    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    grid-template-columns: 2rem minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 0.75rem;
+    column-gap: 0.75rem;
     min-height: 2.75rem;
     border-top: 1px solid var(--color-kerb);
   }
@@ -250,7 +239,23 @@
     white-space: nowrap;
   }
 
+  .itinerary__note {
+    display: block;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+    font-weight: 400;
+    line-height: 1.15;
+  }
+
+  .itinerary__row .button--small {
+    min-height: 2rem;
+    padding: 0.15rem 0.6rem 0;
+    margin-right: -0.75rem;
+    font-size: 0.88rem;
+  }
+
   .itinerary__remove {
+    grid-column: 4;
     width: 2.75rem;
     height: 2.6rem;
     border: 0;
@@ -272,30 +277,20 @@
     font-size: 0.9rem;
   }
 
-  .race-counts {
-    display: grid;
-    gap: 1.5rem;
-  }
-
-  .choices--stack .choice {
-    grid-template-columns: 5rem minmax(0, 1fr);
-    align-items: baseline;
-  }
-
-  .choices--time .choice {
-    grid-template-columns: 6rem minmax(0, 1fr);
-  }
-
   .choices--cars .choice {
-    grid-template-columns: 5rem minmax(0, 1fr);
+    grid-template-columns: 4rem minmax(0, 1fr);
     column-gap: 0.9rem;
-    padding-block: 0.75rem;
+    padding-block: 0.6rem 0.5rem;
+  }
+
+  .choices--cars .choice:not(:has(:checked)) .car-stats {
+    display: none;
   }
 
   .choices--cars .car-icon {
     grid-row: 1 / 3;
     align-self: center;
-    width: 5rem;
+    width: 4rem;
   }
 
   .car-stats {
@@ -343,10 +338,6 @@
 }
 
 @media (max-width: 1180px) {
-  .map-screen .choices--shape .choices__options {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .map-screen .choices--tools .choice__label {
     font-size: 0.74rem;
   }

@@ -10,6 +10,7 @@ import { MemoryStorage } from "./memory-storage";
 
 const KEY = "streetview-racer.courses";
 const network = buildRoadNetwork(crossroads(), AREA);
+const SETUP = { traffic: "light", speed: "street", rivals: 3, carId: "comet" } as const;
 const at = (x: number, z: number) => snapToRoad(network, { x, z }) as Anchor;
 
 let storage: MemoryStorage;
@@ -17,9 +18,8 @@ let store: CourseStore;
 let session: CourseSession;
 
 function openSession(course = undefined as ReturnType<CourseStore["save"]> | undefined): CourseSession {
-  const setup = { traffic: "light", speed: "street", rivals: 3, carId: "comet" } as const;
   const settings = new SettingsStore(new MemoryStorage(), "de-DE");
-  return new CourseSession({ area: AREA, network, setup, settings, course, onChange: () => undefined });
+  return new CourseSession({ area: AREA, network, settings, course, onChange: () => undefined });
 }
 
 beforeEach(() => {
@@ -28,7 +28,7 @@ beforeEach(() => {
   session = openSession();
 });
 
-describe("building a free drive", () => {
+describe("a course saved as a free drive", () => {
   test("is ready to drive without any marker", () => {
     session.editor.setShape("free");
     expect(session.problem).toBeUndefined();
@@ -44,6 +44,13 @@ describe("building a free drive", () => {
     expect(session.editor.tool).toBe("start");
     session.editor.pickTool("erase");
     expect(session.editor.tool).toBe("erase");
+  });
+
+  test("can't be raced until it gets a course type", () => {
+    session.editor.setShape("free");
+    expect(session.raceProblem).toContain("free drive");
+    session.editor.setShape("open");
+    expect(session.raceProblem).toBe("Pick a street for the start line.");
   });
 
   test("a start marker moves where it begins, and can be placed again", () => {
@@ -65,10 +72,10 @@ describe("building a free drive", () => {
   });
 });
 
-describe("saving a free drive", () => {
+describe("keeping free drives saved before it was a game", () => {
   test("comes back as a free drive, still without a marker", () => {
     session.editor.setShape("free");
-    session.save(store);
+    session.save(store, SETUP);
     const [course] = store.list();
     const again = openSession(course);
     expect(again.editor.shape).toBe("free");
@@ -79,26 +86,26 @@ describe("saving a free drive", () => {
 
   test("keeps a start marker, as a second free drive in the same area", () => {
     session.editor.setShape("free");
-    session.save(store);
+    session.save(store, SETUP);
     session.editor.place(at(-250, 0), 10);
     expect(session.isSaved).toBe(false);
-    session.save(store);
+    session.save(store, SETUP);
     expect(store.list().map(({ name }) => name)).toEqual(["West St free drive", "Free drive"]);
     expect(openSession(store.list()[0]).editor.markers).toHaveLength(1);
   });
 
   test("driving the same one again doesn't add another", () => {
     session.editor.setShape("free");
-    session.save(store);
+    session.save(store, SETUP);
     const next = openSession();
     next.editor.setShape("free");
-    next.save(store);
+    next.save(store, SETUP);
     expect(store.list()).toHaveLength(1);
   });
 
   test("an earlier copy of the game that drops the new fields doesn't turn it into another type", () => {
     session.editor.setShape("free");
-    session.save(store);
+    session.save(store, SETUP);
     const { version, courses } = JSON.parse(storage.getItem(KEY) as string);
     const { isFree, isStartAutomatic, ...known } = courses[0];
     expect([isFree, isStartAutomatic]).toEqual([true, true]);

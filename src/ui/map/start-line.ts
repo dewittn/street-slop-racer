@@ -16,19 +16,34 @@ export function describeStart(template: string, { edgeId, facing }: StartPose, n
   return fill(template, { street: streetName(network.edges[edgeId]), compass: compassName(facing) });
 }
 
-export class StartLine {
-  readonly #where = el("p", { class: "start-line__where", attributes: { role: "status" } });
+export function turnButton(onTurn: () => void): HTMLButtonElement {
+  return el("button", {
+    class: "button button--small",
+    text: text.build.turnAround,
+    attributes: { type: "button", title: text.build.turnAroundHint },
+    on: { click: onTurn },
+  });
+}
+
+export class StartRow {
+  readonly #name = el("span", { class: "pick-row__name" });
+  readonly #note = el("span", { class: "pick-row__note", attributes: { role: "status" } });
+  readonly #turn: HTMLButtonElement;
   readonly element: HTMLElement;
 
   constructor(onTurn: () => void) {
-    this.element = el("section", { class: "start-line" }, [
-      this.#where,
-      el("button", { class: "button start-line__turn", text: text.build.turnAround, attributes: { type: "button", title: text.build.turnAroundHint }, on: { click: onTurn } }),
+    this.#turn = turnButton(onTurn);
+    this.element = el("div", { class: "pick-row pick-row--fixed" }, [
+      el("span", { class: "dial__label", text: text.setup.startLabel }),
+      el("span", { class: "pick-row__text" }, [this.#name, this.#note]),
+      this.#turn,
     ]);
   }
 
   show(start: StartPose | undefined, network: RoadNetwork): void {
-    this.element.hidden = start === undefined;
-    if (start) this.#where.textContent = describeStart(text.build.startsOn, start, network);
+    const { name, detail } = text.setup.anyCorner;
+    this.#turn.hidden = start === undefined;
+    this.#name.textContent = start ? streetName(network.edges[start.edgeId]) : name;
+    this.#note.textContent = start ? describeStart(text.build.heading, start, network) : detail;
   }
 }

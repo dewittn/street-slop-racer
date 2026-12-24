@@ -44,6 +44,24 @@
     fill: var(--color-asphalt);
   }
 
+  .sign__plate {
+    fill: var(--color-sign-white);
+  }
+
+  .sign__mark {
+    fill: var(--color-asphalt);
+  }
+
+  .sign__way {
+    fill: none;
+    stroke: var(--color-sign-white);
+    stroke-width: 3.8;
+  }
+
+  .sign__way--dark {
+    stroke: var(--color-asphalt);
+  }
+
   .sign__closure {
     fill: var(--color-detour-orange);
     stroke: var(--color-detour-orange);
@@ -226,7 +244,7 @@
     }
   }
 
-  &[data-step="build"] .maplibregl-canvas {
+  &[data-step="build"]:not(.has-page) .maplibregl-canvas {
     cursor: crosshair;
   }
 
@@ -256,6 +274,37 @@
 
   .notice .notice__dismiss {
     color: var(--color-asphalt);
+  }
+
+  .settings-button {
+    position: absolute;
+    z-index: 4;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-sign);
+    background: var(--color-asphalt);
+    cursor: pointer;
+  }
+
+  .settings-button:hover {
+    background: var(--color-asphalt-raised);
+  }
+
+  .sliders-icon {
+    width: 1.4rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2.2;
+  }
+
+  .map-view .maplibregl-ctrl-top-right {
+    top: calc(2.75rem + 10px);
   }
 
   .map-view .maplibregl-ctrl-group {

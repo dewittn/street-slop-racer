@@ -12,5 +12,5 @@ test("a heading is named after the nearest compass point, in any turn", () => {
 test("the start is described by its street and direction", () => {
   const network = buildRoadNetwork(crossroads(), AREA);
   const edgeId = network.edges.find(({ name }) => name === "West Street")!.id;
-  expect(describeStart(text.build.startsOn, { x: 0, z: 0, edgeId, heading: 1, facing: Math.PI / 2 }, network)).toBe("Starts on West St, heading east.");
+  expect(describeStart(text.build.carLabel, { x: 0, z: 0, edgeId, heading: 1, facing: Math.PI / 2 }, network)).toBe("Your car on West St, heading east. Press Enter to turn it around.");
 });

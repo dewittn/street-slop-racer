@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { planFreeDrive } from "../../src/course/free-drive";
+import { planFreeDrive, requestFreeDrive } from "../../src/course/free-drive";
 import { planRoute, snapToRoad } from "../../src/course/planner";
 import type { Anchor, CourseDraft, Route } from "../../src/course/types";
 import { buildRoadNetwork, type RoadNetwork } from "../../src/world/road-network";
@@ -90,4 +90,13 @@ describe("a free drive with a start marker", () => {
 test("the planner needs no markers for it, and ignores the ones other course types use", () => {
   const draft: CourseDraft = { isCircuit: false, isOpen: false, isFree: true, usesStops: true, laps: 2, stops: [], closedEdges: new Set() };
   expect(planRoute(small, draft).route).toMatchObject({ isFree: true, isOpen: true, turns: [], laps: 1 });
+});
+
+test("playing it needs only an open street, and leaves the rivals at home", () => {
+  const choice = { area: AREA, network: small, setup: { traffic: "none", speed: "fast", rivals: 5, carId: "comet" } as const };
+  const request = requestFreeDrive({ ...choice, closedEdges: NOTHING_CLOSED })!;
+  expect(request).toMatchObject({ courseName: "Free drive", setup: { traffic: "none", speed: "fast", rivals: 0 }, route: { isFree: true } });
+  expect(request.route.isDerby).toBeUndefined();
+  expect(request.courseId).toBeUndefined();
+  expect(requestFreeDrive({ ...choice, closedEdges: new Set(small.edges.map(({ id }) => id)) })).toBeUndefined();
 });

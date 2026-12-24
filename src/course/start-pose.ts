@@ -1,6 +1,6 @@
 import type { Point } from "../geo/projection";
 import type { RoadNetwork } from "../world/road-network";
-import type { CourseDraft, Heading, Route } from "./types";
+import type { Anchor, CourseDraft, Heading, Route } from "./types";
 
 type Direction = { dirX: number; dirZ: number };
 export type StartPose = Point & { edgeId: number; heading: Heading; facing: number };
@@ -19,4 +19,13 @@ export function startPoseOf({ edges }: RoadNetwork, { start }: Pick<CourseDraft,
   const edgeId = start?.edgeId ?? route.gates[0].edgeId;
   const facing = facingAlong(pose);
   return { x, z, edgeId, facing, heading: headingTowards(edges[edgeId].line.nearest(pose).point, facing) };
+}
+
+export function startAnchorOf({ edges }: RoadNetwork, pose: StartPose): Anchor {
+  const { x, z, edgeId } = pose;
+  return { x, z, edgeId, s: edges[edgeId].line.nearest(pose).s };
+}
+
+export function turnedAround(pose: StartPose): StartPose {
+  return { ...pose, heading: pose.heading === 1 ? -1 : 1, facing: pose.facing + Math.PI };
 }

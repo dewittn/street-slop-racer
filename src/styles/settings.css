@@ -65,3 +65,49 @@
 .map-screen .settings__button:not([aria-pressed="true"]) {
   background: var(--color-asphalt-raised);
 }
+
+.settings-dialog {
+  width: min(44rem, calc(100% - 2rem));
+  padding: 0;
+  border: 3px solid var(--color-sign-white);
+  border-radius: 12px;
+  background: var(--color-asphalt);
+  color: var(--color-sign-white);
+}
+
+.settings-dialog::backdrop {
+  background: rgb(15 17 19 / 0.7);
+}
+
+.settings-dialog__content {
+  padding: 1.4rem 1.5rem 1.6rem;
+}
+
+.settings-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.settings-dialog__head h2 {
+  margin: 0;
+  font-size: 1.62rem;
+  font-weight: 800;
+}
+
+.settings-dialog__close {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: var(--radius-sign);
+  background: var(--color-asphalt-raised);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.settings-dialog .settings {
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1.4rem 1.6rem;
+}

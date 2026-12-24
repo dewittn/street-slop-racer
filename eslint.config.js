@@ -14,7 +14,7 @@ const noComments = {
 };
 
 export default tseslint.config(
-  { ignores: ["node_modules", ".cache", ".play", "dist"] },
+  { ignores: ["node_modules", ".cache", ".play", "dist", "dev"] },
   ...tseslint.configs.recommended,
   {
     plugins: { house: { rules: { "no-comments": noComments } } },

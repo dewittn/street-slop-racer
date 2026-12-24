@@ -1,5 +1,15 @@
 {
   "steps": { "find": "Find", "build": "Build", "setup": "Race" },
+  "games": {
+    "race": { "name": "Race", "pitch": "Your own course, against rivals and the clock." },
+    "free": { "name": "Free drive", "pitch": "No finish and no clock. Just drive around." }
+  },
+  "pages": {
+    "courses": "Pick a course",
+    "car": "Pick a car",
+    "carDetail": "{name}. {blurb}.",
+    "done": "Done"
+  },
   "find": {
     "title": "Where do you want to race?",
     "subtitle": "Drag the map until the square covers the streets you want.",
@@ -12,8 +22,7 @@
     "sizeLabel": "Size of the square",
     "sizeHint": "Bigger squares take longer to load.",
     "useArea": "Use this area",
-    "returnTo": "Go back to {name}",
-    "manyCourses": "Pick an area once, then make as many courses there as you like."
+    "returnTo": "Go back to {name}"
   },
   "loading": {
     "title": "Loading streets",
@@ -39,11 +48,8 @@
       "direct": "Open route, checkpoints off, at least {length}",
       "free": "Free drive"
     },
-    "bestTime": "Best {time}, {traffic}",
-    "bestFastTime": "Best {time}, {traffic}, {speed} speed",
-    "noTime": "Not finished yet",
-    "open": "Open {name}",
     "manage": "Rename or delete {name}",
+    "manageUnsaved": "Rename {name}",
     "rename": "Rename",
     "saveName": "Save name",
     "nameLabel": "New name for {name}",
@@ -51,8 +57,7 @@
     "delete": "Delete",
     "confirmDelete": "Delete for good",
     "keep": "Keep it",
-    "lostPoints": "{count} of this course's markers no longer sit on a street, so they were left out.",
-    "traffic": { "none": "no traffic", "light": "light traffic", "heavy": "heavy traffic" }
+    "lostPoints": "{count} of this course's markers no longer sit on a street, so they were left out."
   },
   "areas": {
     "unnamed": "Unnamed area",
@@ -61,8 +66,7 @@
     "unsaved": "{count} not saved",
     "noCourses": "no courses yet",
     "courses": { "one": "1 course", "other": "{count} courses" },
-    "open": "Open",
-    "openLabel": "Open {name}",
+    "open": "Open {name}",
     "manage": "Rename or remove {name}",
     "remove": "Remove from list",
     "confirmRemove": "Remove it",
@@ -72,6 +76,10 @@
   },
   "build": {
     "title": "Build your course",
+    "coursesLabel": "Courses",
+    "countIn": { "one": "1 in {area}", "other": "{count} in {area}" },
+    "countHere": { "one": "1 here", "other": "{count} here" },
+    "coursesNote": "Switch, rename or add one",
     "coursesIn": "Courses in {area}",
     "coursesHere": "Courses here",
     "newCourse": "New course",
@@ -81,10 +89,9 @@
       "sprint": { "label": "Point to point", "detail": "Follow the marked route to the finish." },
       "open": { "label": "Open route", "detail": "Take any streets you like to the finish." },
       "circuit": { "label": "Circuit", "detail": "Laps of a loop that ends where it starts." },
-      "free": { "label": "Free drive", "detail": "No finish and no clock. Just drive around." }
+      "free": { "label": "Free drive", "detail": "Saved as a free drive. Pick a type to turn it into a race course." }
     },
     "shapeLabel": "Course type",
-    "lapsLabel": "Laps",
     "toolsLabel": "Tools",
     "tools": { "start": "Start", "checkpoint": "Checkpoint", "finish": "Finish", "erase": "Erase" },
     "keys": { "start": "S", "checkpoint": "C", "finish": "F", "erase": "E" },
@@ -97,13 +104,13 @@
     "freeStartHint": "Pick where you want to begin. Leave it out and you begin on a main street.",
     "openCheckpointHint": "Pick a street everyone has to pass, in order. On the dashed line, it lands between the markers around it.",
     "signs": { "start": "GO", "finish": "END" },
-    "startsOn": "Starts on {street}, heading {compass}.",
+    "heading": "Heading {compass}",
     "turnAround": "Turn around",
     "turnAroundHint": "You can also click the car on the map.",
     "carLabel": "Your car on {street}, heading {compass}. Press Enter to turn it around.",
     "compass": ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
     "undo": "Undo",
-    "clear": "Clear course",
+    "clear": "Clear",
     "itinerary": "On this course",
     "markers": { "start": "Start", "checkpoint": "Checkpoint {number}", "finish": "Finish" },
     "markerLabel": "{marker} on {street}. Drag to move it, or press Delete to remove it.",
@@ -116,8 +123,8 @@
     "streetIsClosed": "{street} is closed here. Reopen it with Erase first.",
     "noStreetNearby": "No street close enough. Pick a spot on one of the dark streets.",
     "doublesBack": "The course turns back on itself on {street}. If you don't want a U-turn there, drag the nearest marker to a through street.",
-    "next": "Set up the race",
-    "nextFree": "Set up",
+    "useCourse": "Use this course",
+    "noCourse": "Go on without a course",
     "alarm": { "no-path": "No way through", "too-short": "Too short to race" }
   },
   "problems": {
@@ -125,7 +132,8 @@
     "needs-finish": "Now pick a street for the finish line.",
     "needs-stop": "Add a checkpoint so the circuit has somewhere to go.",
     "no-path": "No open street links these markers. Reopen a street or move a marker.",
-    "too-short": "The course has to be at least {min} long. Move the markers further apart."
+    "too-short": "The course has to be at least {min} long. Move the markers further apart.",
+    "is-free": "This one is a free drive. Give it a course type in Build, or play Free drive."
   },
   "route": {
     "sprint": "{length}, {turns}",
@@ -146,9 +154,16 @@
     "service": "Service road"
   },
   "setup": {
-    "notReady": { "title": "Not ready to race yet", "detail": "Go back to Build to finish the course, or play Street Rush without one." },
-    "nameLabel": "Course name",
-    "timeOfDayLabel": "Time of day",
+    "notReady": { "title": "This race needs a course", "detail": "Pick one below, finish yours in Build, or play a game that needs none." },
+    "gameLabel": "Game",
+    "courseLabel": "Course",
+    "noCourse": { "name": "None yet", "note": "Pick one or build it" },
+    "unfinished": "Not finished yet",
+    "startLabel": "Start",
+    "anyCorner": { "name": "Any corner", "detail": "A new one each time" },
+    "best": "Best here: {time}",
+    "choice": "{label}, {choice}:",
+    "timeOfDayLabel": "Time",
     "timeOfDay": {
       "afternoon": { "label": "Afternoon", "detail": "Clear sun. You can see every corner coming." },
       "sunset": { "label": "Sunset", "detail": "Low sun, long shadows, and the first lights coming on." },
@@ -173,9 +188,14 @@
     },
     "rivalsLabel": "Rivals",
     "rivals": { "0": "Alone" },
+    "rivalCars": { "none": "Just you and the clock.", "one": "One other car to beat.", "other": "{count} other cars to beat." },
     "lapsLabel": "Laps",
+    "lapCount": { "one": "Once around the loop.", "other": "{count} times around the loop." },
     "carLabel": "Car",
     "hornLabel": "Horn",
+    "hornNote": "{horn} horn",
+    "sirenNote": "Police siren",
+    "sirenHint": "{car} has a siren in place of a horn.",
     "horn": {
       "classic": { "label": "Classic", "detail": "About half the drivers near you move over. A few honk back." },
       "musical": { "label": "Musical", "detail": "Plays a tune. Drivers move over, and more of them honk back." },
@@ -184,12 +204,8 @@
     "stats": { "topSpeedKmh": "Top speed", "acceleration": "Acceleration", "grip": "Grip", "massKg": "Weight" },
     "world": {
       "loading": "Buildings and hills are loading. You can press {start} before they're done.",
-      "ready": "Buildings and hills are ready.",
       "failed": "Buildings and hills didn't load. Pressing {start} tries again."
     },
-    "save": "Save without racing",
-    "saveFree": "Save for later",
-    "saved": "Saved",
     "race": "Race",
     "drive": "Drive"
   },
@@ -204,10 +220,6 @@
     "unknown": "That course is no longer saved.",
     "invalid": "The course can't be saved ({detail}).",
     "blocked": "The browser refused to store it ({detail})."
-  },
-  "runs": {
-    "setup": "{car}, {speed} speed, {traffic}. Change",
-    "change": "Change car, speed and traffic"
   },
   "attribution": "Streets from OpenStreetMap",
   "mapLabel": "Map"

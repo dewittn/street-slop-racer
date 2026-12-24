@@ -55,7 +55,7 @@ export class FindStep implements Step {
       attributes: { type: "button" },
       on: { click: handlers.onUseArea },
     });
-    this.footer = el("div", { class: "actions" }, [el("p", { class: "hint", text: text.find.manyCourses }), this.#useArea]);
+    this.footer = el("div", { class: "actions" }, [this.#useArea]);
   }
 
   set size(size: number) {

@@ -1,6 +1,7 @@
 import race from "../../config/race.json";
+import text from "../../config/text/map.json";
 import type { RoadEdge, RoadNetwork } from "../world/road-network";
-import type { Anchor, CourseDraft, RoutePlan } from "./types";
+import type { Anchor, CourseDraft, RaceRequest, RoutePlan, RunChoice } from "./types";
 
 const { skippedKinds, distanceWeight, leastReachShare } = race.freeDrive;
 
@@ -14,6 +15,14 @@ export function planFreeDrive(network: RoadNetwork, { start, startHeading, close
   const gate = { ...line.at(startS), s: startS, kind: "start" as const, edgeId: edge.id, halfWidth: edge.halfWidth };
   const lengths = { startS, lapLength: line.length, raceLength: line.length };
   return { route: { line, isCircuit: false, isOpen: true, isFree: true, laps: 1, ...lengths, gates: [gate], turns: [], edgeIds: [edge.id] } };
+}
+
+export function requestFreeDrive({ area, network, setup, closedEdges, start, startHeading }: RunChoice): RaceRequest | undefined {
+  const draft: CourseDraft = {
+    isCircuit: false, isOpen: true, isFree: true, usesStops: false, laps: 1, start, startHeading, stops: [], closedEdges: new Set(closedEdges),
+  };
+  const { route } = planFreeDrive(network, draft);
+  return route && { area, network, draft, route, rules: "open", setup: { ...setup, rivals: 0 }, courseName: text.games.free.name };
 }
 
 function mainStreetSpot(network: RoadNetwork, closedEdges: ReadonlySet<number>): Anchor | undefined {

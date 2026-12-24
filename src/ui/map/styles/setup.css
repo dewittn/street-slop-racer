@@ -1,0 +1,131 @@
+.map-screen {
+  .step--race {
+    gap: 0.9rem;
+  }
+
+  .step--build {
+    gap: 1.35rem;
+  }
+
+  .choices--games .choice {
+    align-content: start;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .choices--games .field-label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .sheet {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .dial,
+  .pick-row {
+    --label-width: 5.9rem;
+    display: grid;
+    align-items: center;
+  }
+
+  .dial {
+    grid-template-columns: var(--label-width) minmax(0, 1fr);
+  }
+
+  .dial__label {
+    padding-top: 0.15rem;
+    font-weight: 800;
+  }
+
+  .dial .choice {
+    padding-inline: 0.45rem;
+    font-size: 0.92rem;
+  }
+
+  .dial-hint {
+    min-height: 2.7em;
+  }
+
+  .dial-hint strong {
+    color: var(--color-sign-white);
+    font-weight: 700;
+  }
+
+  .pick-row {
+    grid-template-columns: var(--label-width) minmax(0, 1fr) auto;
+    width: 100%;
+    min-height: 3.4rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .pick-row--fixed {
+    cursor: default;
+  }
+
+  .pick-row__value {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+
+  .pick-row__value .car-icon {
+    flex: none;
+    width: 3.6rem;
+  }
+
+  .pick-row__text {
+    display: grid;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .pick-row__name {
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pick-row__note {
+    color: var(--color-muted);
+    font-size: 0.88rem;
+  }
+
+  .pick-row:not(.pick-row--fixed):hover .pick-row__name {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .chevron {
+    width: 0.6rem;
+    margin: 0 0.5rem;
+    fill: none;
+    stroke: var(--color-lane-yellow);
+    stroke-width: 3;
+  }
+
+  .horn .hint {
+    margin-top: 0.5rem;
+  }
+}
+
+@media (max-width: 1180px) {
+  .map-screen {
+    .dial,
+    .pick-row {
+      --label-width: 5.4rem;
+    }
+
+    .dial .choice {
+      padding-inline: 0.3rem;
+      font-size: 0.86rem;
+    }
+  }
+}

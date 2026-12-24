@@ -1,39 +1,10 @@
-import * as THREE from "three";
 import look from "../../../../config/race-look.json";
-
-export type Painter = (context: CanvasRenderingContext2D, width: number, height: number) => void;
+import type { Painter } from "../../painted-texture";
 
 const { colors, font } = look.signs;
-const SHARPNESS = 8;
 const CHECKED_ROWS = 6;
 const CHECKED_COLUMNS = 6;
 const WORD_FILL = 0.92;
-
-export function paintedTexture(width: number, height: number, paint: Painter): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("This browser cannot draw the race signs.");
-  paint(context, width, height);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = SHARPNESS;
-  return texture;
-}
-
-export function repaintWithSignFont(texture: THREE.CanvasTexture, paint: Painter): void {
-  const canvas = texture.image as HTMLCanvasElement;
-  const context = canvas.getContext("2d");
-  if (!context || !document.fonts) return;
-  document.fonts.load(font).then(
-    () => {
-      paint(context, canvas.width, canvas.height);
-      texture.needsUpdate = true;
-    },
-    () => undefined,
-  );
-}
 
 export const paintChecks: Painter = (context, width, height) => {
   context.fillStyle = colors.white;

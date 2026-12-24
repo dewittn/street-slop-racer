@@ -1,10 +1,11 @@
-import { BufferGeometry, CanvasTexture, Mesh, MeshStandardMaterial, SRGBColorSpace } from "three";
+import { BufferGeometry, Mesh, MeshStandardMaterial } from "three";
 import type { City } from "../../world/city";
 import type { Point } from "../../geo/projection";
 import { junctionRadius } from "../../world/road-network";
 import { linear, look, type Rgb } from "./look";
 import { MeshBuilder } from "./mesh-builder";
 import type { CityLights } from "../lights/city-lights";
+import { paintedTexture } from "../painted-texture";
 import type { ResourceBin } from "./resource-bin";
 import type { StreetFrame } from "./street-frame";
 import type { StreetPlan } from "./street-plan";
@@ -27,7 +28,7 @@ const WHITE: Rgb = [1, 1, 1];
 export type Closures = { mesh: Mesh; block(closed: ReadonlySet<number>): void; dispose(): void };
 
 export function buildClosures(city: City, plan: StreetPlan, lights: CityLights, bin: ResourceBin): Closures {
-  const map = bin.keep(createSheet());
+  const map = bin.keep(paintedTexture(SHEET_PX, SHEET_PX, paintSheet));
   const material = bin.keep(lights.illuminate(new MeshStandardMaterial({ map, vertexColors: true, roughness: 0.7 })));
   const mesh = new Mesh(new BufferGeometry(), material);
   mesh.name = "closures";
@@ -115,12 +116,7 @@ function addPanel(builder: MeshBuilder, stand: Stand, panel: Panel, rect: Rect, 
   builder.quad(at(1, 1, 1, u0, v1), at(-1, 1, 1, u1, v1), at(-1, 1, -1, u1, v1), at(1, 1, -1, u0, v1));
 }
 
-function createSheet(): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = SHEET_PX;
-  canvas.height = SHEET_PX;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("The browser refused to create a canvas for the closed streets.");
+function paintSheet(context: CanvasRenderingContext2D): void {
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, SHEET_PX, SHEET_PX);
   const stripesBottom = SHEET_PX * 0.25;
@@ -140,10 +136,6 @@ function createSheet(): CanvasTexture {
   }
   context.restore();
   paintSign(context);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
 }
 
 function paintSign(context: CanvasRenderingContext2D): void {

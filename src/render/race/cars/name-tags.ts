@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import type { Racer } from "../../../sim/types";
-import { paintedTexture, repaintWithSignFont, type Painter } from "../course/sign-textures";
+import { onceFontLoads, paintedTexture, repaint, type Painter } from "../../painted-texture";
 import { clamp } from "../easing";
 import { VEIL } from "../veil";
 
@@ -27,7 +27,7 @@ export class NameTags {
       const { width, height } = tuning.picture;
       const painter = tagPainter(name, paint);
       const texture = paintedTexture(width, height, painter);
-      repaintWithSignFont(texture, painter);
+      onceFontLoads(font, () => repaint(texture, painter));
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, fog: false, toneMapped: false, ...VEIL }));
       sprite.center.set(0.5, 0);
       return { id, sprite, shape: width / height };

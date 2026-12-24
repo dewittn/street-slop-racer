@@ -4,9 +4,10 @@ import type { Gate } from "../../../course/types";
 import type { City } from "../../../world/city";
 import { archPath, boxArchGeometry } from "./arch-geometry";
 import type { CityLights } from "../../lights/city-lights";
+import { onceFontLoads, paintedTexture, repaint } from "../../painted-texture";
 import { legSpread } from "./leg-room";
 import type { RouteProfile } from "./route-profile";
-import { bannerPainter, paintChecks, paintEdgeLines, paintedTexture, repaintWithSignFont } from "./sign-textures";
+import { bannerPainter, paintChecks, paintEdgeLines } from "./sign-textures";
 
 const { gantry, signs } = look;
 const BANNER_PIXELS = [1024, 192] as const;
@@ -50,7 +51,7 @@ export class Gantry {
   #addBanner(isFinish: boolean, word: string, halfWidth: number): void {
     const paint = bannerPainter(word, isFinish);
     const texture = this.#keep(paintedTexture(...BANNER_PIXELS, paint));
-    repaintWithSignFont(texture, paint);
+    onceFontLoads(signs.font, () => repaint(texture, paint));
     const height = gantry.bannerHeight;
     const width = Math.min((height * BANNER_PIXELS[0]) / BANNER_PIXELS[1], halfWidth * 2 - gantry.thickness);
     const material = this.#painted(new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6, emissive: "#ffffff", emissiveMap: texture, emissiveIntensity: gantry.bannerGlow }));

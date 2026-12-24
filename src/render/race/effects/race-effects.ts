@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
-import { SEE_THROUGH_ORDER } from "../../draw-order";
 import { createRandom } from "../../../geo/random";
 import type { CrashEvent, RaceEvent, RaceView, Racer, TrafficHitEvent, VehicleState } from "../../../sim/types";
 import type { City } from "../../../world/city";
 import type { Ground } from "../../../world/ground";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import type { CarFleet } from "../cars/car-fleet";
 import type { CarRig } from "../cars/car-rig";
 import { blend, clamp } from "../easing";

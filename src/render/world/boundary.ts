@@ -1,6 +1,7 @@
-import { CanvasTexture, DoubleSide, Mesh, MeshBasicMaterial, RepeatWrapping, SRGBColorSpace } from "three";
-import { SEE_THROUGH_ORDER } from "../draw-order";
+import { DoubleSide, Mesh, MeshBasicMaterial, RepeatWrapping } from "three";
 import type { City } from "../../world/city";
+import { paintedTexture } from "../painted-texture";
+import { SEE_THROUGH_ORDER } from "../draw-order";
 import { look } from "./look";
 import { MeshBuilder } from "./mesh-builder";
 import type { ResourceBin } from "./resource-bin";
@@ -13,7 +14,8 @@ const CHEVRON_THICKNESS = 0.34;
 const FOOT_GLOW = 0.06;
 
 export function buildBoundary(city: City, bin: ResourceBin): Boundary {
-  const texture = bin.keep(createChevrons());
+  const texture = bin.keep(paintedTexture(TILE_PX, TILE_PX * 2, paintChevrons));
+  texture.wrapS = RepeatWrapping;
   const material = bin.keep(
     new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: DoubleSide, opacity: style.opacity }),
   );
@@ -61,13 +63,7 @@ function createCurtain({ half, ground }: City) {
   return geometry;
 }
 
-function createChevrons(): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = TILE_PX;
-  canvas.height = TILE_PX * 2;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("The browser refused to create a canvas for the city limits.");
-  const { width, height } = canvas;
+function paintChevrons(context: CanvasRenderingContext2D, width: number, height: number): void {
   context.fillStyle = `${style.colour}4d`;
   context.fillRect(0, 0, width, height);
   context.fillStyle = style.colour;
@@ -84,12 +80,6 @@ function createChevrons(): CanvasTexture {
   context.globalCompositeOperation = "source-over";
   context.fillStyle = style.glow;
   context.fillRect(0, height * (1 - FOOT_GLOW * 0.4), width, height * FOOT_GLOW * 0.4);
-
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.wrapS = RepeatWrapping;
-  texture.anisotropy = 8;
-  return texture;
 }
 
 function paintChevron(context: CanvasRenderingContext2D, left: number, top: number, width: number, height: number): void {

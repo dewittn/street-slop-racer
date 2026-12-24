@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
-import { SEE_THROUGH_ORDER } from "../../draw-order";
 import type { Racer } from "../../../sim/types";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import { VEIL } from "../veil";
 import type { RouteProfile } from "./route-profile";
 

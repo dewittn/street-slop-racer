@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import tuning from "../../../../config/rush.json";
-import { SEE_THROUGH_ORDER } from "../../draw-order";
 import type { Route } from "../../../course/types";
 import type { Racer } from "../../../sim/types";
 import type { Ground } from "../../../world/ground";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import { blend } from "../easing";
 import { VEIL } from "../veil";
 

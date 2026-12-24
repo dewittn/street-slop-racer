@@ -1,6 +1,6 @@
 import type { Mesh } from "three";
-import { SOLID_ORDER } from "../draw-order";
 import type { City } from "../../world/city";
+import { SOLID_ORDER } from "../draw-order";
 import { inBatches, primerOf, showing, type ChunkMaker, type MeshLook, type Show, type Step } from "./chunk-mesh";
 import { look } from "./look";
 import { MeshBuilder } from "./mesh-builder";

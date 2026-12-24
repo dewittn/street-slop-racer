@@ -1,7 +1,7 @@
 import { Color, MeshBasicMaterial, MeshStandardMaterial, type InstancedMesh } from "three";
-import { SEE_THROUGH_ORDER } from "../draw-order";
 import type { City, Prop } from "../../world/city";
 import { signalColour, type SignalColour } from "../../world/signals";
+import { SEE_THROUGH_ORDER } from "../draw-order";
 import settings from "../../../config/city-lights.json";
 import type { CityLights } from "../lights/city-lights";
 import { createGlowMaterial, createGlowQuad, setGlow } from "../lights/glow-sprite";

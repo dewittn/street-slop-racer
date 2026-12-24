@@ -5,6 +5,7 @@ import type { StreetGuide } from "../../../sim/street-guide";
 import type { Racer } from "../../../sim/types";
 import type { City } from "../../../world/city";
 import type { CrossStreet } from "../../../world/cross-streets";
+import { onceFontLoads } from "../../painted-texture";
 import { blend } from "../easing";
 import { SignPlate, signWords } from "./sign-plate";
 import { hangFor, layOutSigns, type Hang } from "./sign-layout";
@@ -39,9 +40,9 @@ export class StreetSigns {
       isHeldBack: false,
     }));
     this.group.add(...this.#boards.map(({ plate }) => plate.mesh));
-    void document.fonts.load(paint.font).then(() => {
+    onceFontLoads(paint.font, () => {
       for (const { plate, key } of this.#boards) if (key) plate.repaint();
-    }, reportError);
+    });
   }
 
   update(driver: Racer, camera: THREE.PerspectiveCamera, dt: number): void {

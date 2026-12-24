@@ -6,8 +6,9 @@ import type { Point } from "../../../geo/projection";
 import type { Turn } from "../../../course/types";
 import type { City } from "../../../world/city";
 import type { CityLights } from "../../lights/city-lights";
+import { paintedTexture } from "../../painted-texture";
 import type { RouteProfile } from "./route-profile";
-import { paintChevron, paintedTexture } from "./sign-textures";
+import { paintChevron } from "./sign-textures";
 
 type Site = Point & { heading: number };
 

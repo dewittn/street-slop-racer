@@ -1,5 +1,4 @@
 import type { Material, Mesh } from "three";
-import { SOLID_ORDER } from "../draw-order";
 import type { City } from "../../world/city";
 import type { LandCover } from "../../world/land-cover";
 import type { Terrain } from "../../world/terrain";
@@ -10,6 +9,7 @@ import { linear, look, type Rgb } from "./look";
 import { MeshBuilder, type Surface } from "./mesh-builder";
 import { photoLayer } from "./surface/photo-files";
 import { layeredNoise } from "../../geo/noise";
+import { SOLID_ORDER } from "../draw-order";
 
 type Share = readonly number[];
 type Materials = { ground: Material; solid: Material };

@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import tuning from "../../../../config/street-signs.json";
-import { SEE_THROUGH_ORDER } from "../../draw-order";
 import type { CrossStreet } from "../../../world/cross-streets";
 import { shortenStreet } from "../../../world/shorten-street";
+import { paintedTexture, repaint } from "../../painted-texture";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import { VEIL } from "../veil";
-import { paintedTexture } from "./sign-textures";
 
 type PlateColours = { plate: string; ink: string };
 
@@ -39,12 +39,11 @@ export class SignPlate {
   }
 
   repaint(): void {
-    const canvas = this.#texture.image as HTMLCanvasElement;
-    const width = paintPlate(canvas.getContext("2d")!, this.#words, this.#colours);
+    let width = 0;
+    repaint(this.#texture, (context) => (width = paintPlate(context, this.#words, this.#colours)));
     this.aspect = width / paint.height;
     this.#texture.repeat.x = width / paint.width;
     this.#texture.offset.x = (1 - this.#texture.repeat.x) / 2;
-    this.#texture.needsUpdate = true;
   }
 
   dispose(): void {

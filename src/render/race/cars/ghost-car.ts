@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import bodies from "../../../../config/car-bodies.json";
 import settings from "../../../../config/ghost.json";
-import { SEE_THROUGH_ORDER } from "../../draw-order";
 import type { GhostPose } from "../../../ghost/ghost-run";
 import { findCar } from "../../../sim/cars";
 import type { VehicleState } from "../../../sim/types";
+import { SEE_THROUGH_ORDER } from "../../draw-order";
 import { bodySpecFor } from "../car-shape/body-spec";
 import { buildCarModel } from "../car-shape/car-geometry";
 import { buildWheelGeometry } from "../car-shape/wheel-geometry";

@@ -116,6 +116,9 @@ on the outside of the kerb, so the road ahead stays clear. Streets that cross ta
   nearest lamps. The grid repeats every 5 km, which is further than the city is ever drawn. If `reachM` or the lamp spacing in
   `config/scenery.json` changes so that more than four lamps reach a cell, the furthest ones are dropped and hard edges can show.
 - Lamps give no shadows, and light passes through bridges and walls.
+- The sun's shadow lookup in the materials is our own (`src/render/race/stage/sun-shadow.ts`). It replaces part of Three.js's shader text and
+  gives the same picture, but finds the place in the shadow map per corner of a triangle instead of per pixel. If an update of Three.js
+  changes that text, starting a race throws an error that names the shader. Compare the new text with ours before changing the pattern.
 - Other cars light the road with two flat pools (`BeamPools`) that multiply what's already drawn. Only the player has real beams.
 - Glows (`glow-sprite.ts`) never get smaller than a set angle, so lamps and tail lights can still be seen from far away.
   They're drawn before the street signs, or distant lamps would shine through the lettering.

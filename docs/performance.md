@@ -75,6 +75,7 @@ Times are p95, with the change since the row before that was kept.
 | Draw the depth of buildings, land and streets first, so hidden surfaces are never shaded | 19.3 ms (-5%) | 19.6 ms (-16%) | 18.9 ms (-13%) | 0.00% | Yes |
 | Hand over the shadow map, the city and the finished picture to the graphics chip as soon as each is ready | 16.3 ms (-14%) | 19.8 ms (-3%) | 18.4 ms (-4%) | 0.00% | Yes |
 | Contact shade reads its 14 samples from a half-size map of distances instead of the full depth | 14.5 ms (-10%) | 18.5 ms (-6%) | 16.7 ms (-8%) | 0.00% | Yes |
+| Work out the place in the sun's shadow map per corner instead of per pixel, and turn a fixed disk of samples once per pixel | 11.3 ms (-22%) | 13.8 ms (-25%) | 13.1 ms (-22%) | 0.00% | Yes |
 
 ## Faster, but it would look different
 

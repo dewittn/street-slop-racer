@@ -39,7 +39,7 @@ export class CarLights {
     this.#tailColour = new THREE.Color(lights.tailColor);
     const material = createGlowMaterial(lights.glow, { isOneSided: true });
     setGlow(material, lights.glow);
-    this.#glows = new InstanceBatch(createGlowQuad(), material, capacity * LAMPS_PER_CAR + BEACON_GLOWS);
+    this.#glows = new InstanceBatch("car-glows", createGlowQuad(), material, capacity * LAMPS_PER_CAR + BEACON_GLOWS);
     this.#glows.mesh.setColorAt(0, this.#headColour);
     this.#glows.mesh.renderOrder = SEE_THROUGH_ORDER.glows;
     this.#pools = new BeamPools(capacity, lights);

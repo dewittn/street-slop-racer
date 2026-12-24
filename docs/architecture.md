@@ -110,6 +110,9 @@ on the outside of the kerb, so the road ahead stays clear. Streets that cross ta
   belongs to `SEE_THROUGH_ORDER` when its material is `transparent`. Anything without a place in the lists has 0.
 - For solid things the order is about speed: what usually hides other things goes first, so what it hides is never shaded.
 - For see-through things the order is part of the look. With the same number, Three.js draws the furthest one first.
+- Everything drawn has a `name`, so a list of what's drawn can be read. `tests/render/race-scene.test.ts` checks that for a race.
+- What's drawn many times a frame (cars, their shadows, glows, flames) is an `InstanceBatch` (`src/render/race/instance-batch.ts`): empty it
+  with `begin`, add the copies, send them off with `commit`. Copies that don't fit are left out.
 
 ## Time of day and city lights
 

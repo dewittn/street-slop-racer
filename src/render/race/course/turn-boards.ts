@@ -40,18 +40,19 @@ export class TurnBoards {
     const face = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.5, emissive: "#ffffff", emissiveMap: texture, emissiveIntensity: tuning.glow });
     const frame = new THREE.MeshStandardMaterial({ color: signs.colors.post, roughness: 0.6, metalness: 0.3 });
     this.#disposables.push(texture);
-    this.#add(boards, lights.illuminate(face));
-    this.#add(frames, lights.illuminate(frame));
+    this.#add("turn-boards", boards, lights.illuminate(face));
+    this.#add("turn-board-frames", frames, lights.illuminate(frame));
   }
 
   dispose(): void {
     for (const item of this.#disposables) item.dispose();
   }
 
-  #add(parts: THREE.BufferGeometry[], material: THREE.Material): void {
+  #add(name: string, parts: THREE.BufferGeometry[], material: THREE.Material): void {
     const geometry = mergeGeometries(parts);
     for (const part of parts) part.dispose();
     const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = name;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     this.#disposables.push(geometry, material);

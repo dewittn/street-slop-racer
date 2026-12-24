@@ -76,6 +76,7 @@ export class SkidMarks {
       polygonOffsetUnits: -4,
     });
     this.mesh = new THREE.Mesh(geometry, material);
+    this.mesh.name = "skid-marks";
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = SEE_THROUGH_ORDER.skidMarks;
   }

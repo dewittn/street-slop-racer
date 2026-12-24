@@ -36,6 +36,7 @@ export class Debris {
     }));
     const geometry = new THREE.TetrahedronGeometry(0.62);
     this.mesh = new THREE.InstancedMesh(geometry, lights.illuminate(new THREE.MeshStandardMaterial({ roughness: 0.7, flatShading: true })), capacity);
+    this.mesh.name = "debris";
     this.mesh.setColorAt(0, new THREE.Color());
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = true;

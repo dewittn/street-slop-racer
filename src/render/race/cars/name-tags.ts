@@ -29,6 +29,7 @@ export class NameTags {
       const texture = paintedTexture(width, height, painter);
       onceFontLoads(font, () => repaint(texture, painter));
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, fog: false, toneMapped: false, ...VEIL }));
+      sprite.name = "name-tag";
       sprite.center.set(0.5, 0);
       return { id, sprite, shape: width / height };
     });

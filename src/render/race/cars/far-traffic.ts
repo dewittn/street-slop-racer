@@ -18,7 +18,7 @@ export class FarTraffic {
 
   constructor(kinds: readonly TrafficCar["kind"][], materials: CarMaterials, capacity: number) {
     for (const kind of kinds) {
-      const batch = new CarBatch(buildFarCar(bodySpecFor(kind)), materials, capacity);
+      const batch = new CarBatch(buildFarCar(bodySpecFor(kind)), materials, capacity, `far-${kind}`);
       this.#batches.set(kind, batch);
       this.group.add(batch.mesh);
     }

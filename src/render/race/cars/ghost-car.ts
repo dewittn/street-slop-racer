@@ -80,8 +80,8 @@ export class GhostCar {
     const { body, parts } = buildCarModel(spec, bodies.sliceM.traffic);
     for (const { geometry } of parts.values()) geometry.dispose();
     const wheel = buildWheelGeometry(spec.wheel.style);
-    this.#body = this.#part(body);
-    this.#wheels = WHEELS.map(() => this.#part(wheel));
+    this.#body = this.#part("ghost-body", body);
+    this.#wheels = WHEELS.map(() => this.#part("ghost-wheel", wheel));
   }
 
   update(pose: GhostPose | undefined, player: VehicleState, eye: THREE.Vector3, dt: number): void {
@@ -110,8 +110,9 @@ export class GhostCar {
     this.#wheels.forEach((wheel, i) => this.#rig.placeWheel(i, wheel.matrixWorld));
   }
 
-  #part(geometry: THREE.BufferGeometry): THREE.Mesh {
+  #part(name: string, geometry: THREE.BufferGeometry): THREE.Mesh {
     const mesh = new THREE.Mesh(geometry, this.#material);
+    mesh.name = name;
     mesh.matrixAutoUpdate = false;
     mesh.matrixWorldAutoUpdate = false;
     mesh.frustumCulled = false;

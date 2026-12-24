@@ -39,7 +39,7 @@ export class Gantry {
     pattern.wrapS = pattern.wrapT = THREE.RepeatWrapping;
     pattern.repeat.setScalar(1 / gantry.checkM);
     const skin = this.#painted(new THREE.MeshStandardMaterial({ roughness: 0.55, map: pattern }));
-    this.#add(boxArchGeometry(path, gantry.thickness, gantry.depth), skin);
+    this.#add("gantry", boxArchGeometry(path, gantry.thickness, gantry.depth), skin);
     this.#addBanner(isFinish, wordFor(isFinish, profile.route.isCircuit), halfWidth);
     if (isFinish) this.#addPaintedLine(gate, profile, pattern);
   }
@@ -57,7 +57,7 @@ export class Gantry {
     const material = this.#painted(new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6, emissive: "#ffffff", emissiveMap: texture, emissiveIntensity: gantry.bannerGlow }));
     const y = gantry.height + gantry.camber - gantry.thickness / 2 - height / 2 + gantry.bannerOverlap;
     for (const side of [1, -1]) {
-      const banner = this.#add(new THREE.PlaneGeometry(width, height), material);
+      const banner = this.#add("gantry-banner", new THREE.PlaneGeometry(width, height), material);
       banner.position.set(0, y, side * (gantry.depth / 2 + 0.03));
       banner.rotation.y = side === 1 ? 0 : Math.PI;
     }
@@ -90,15 +90,16 @@ export class Gantry {
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
     const material = this.#painted(new THREE.MeshStandardMaterial({ map: checks, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-    const line = this.#add(geometry, material);
+    const line = this.#add("finish-line", geometry, material);
     line.castShadow = false;
     line.matrixAutoUpdate = false;
     this.group.updateMatrix();
     line.matrix.copy(this.group.matrix).invert();
   }
 
-  #add(geometry: THREE.BufferGeometry, material: THREE.MeshStandardMaterial): THREE.Mesh {
+  #add(name: string, geometry: THREE.BufferGeometry, material: THREE.MeshStandardMaterial): THREE.Mesh {
     const mesh = new THREE.Mesh(this.#keep(geometry), material);
+    mesh.name = name;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     this.group.add(mesh);

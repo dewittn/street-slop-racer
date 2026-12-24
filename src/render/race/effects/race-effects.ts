@@ -59,6 +59,8 @@ export class RaceEffects {
     this.#smoke = new ParticlePool(tyreSmoke.capacity, { fragmentShader: SMOKE_FRAGMENT, clearance: tyreSmoke.clearance, uniforms: smokeUniforms }, this.#random);
     this.#sparks = new ParticlePool(sparks.capacity, { fragmentShader: SPARK_FRAGMENT, clearance: sparks.clearance }, this.#random);
     this.#flames = new BoostFlames(race.racers.length * FLAMES_PER_CAR);
+    this.#smoke.mesh.name = "smoke";
+    this.#sparks.mesh.name = "sparks";
     this.#smoke.mesh.renderOrder = SEE_THROUGH_ORDER.smoke;
     this.#sparks.mesh.renderOrder = SEE_THROUGH_ORDER.sparks;
     this.group.add(this.#skids.mesh, this.#smoke.mesh, this.#sparks.mesh, this.#flames.mesh, this.#debris.mesh, this.#wind.mesh);

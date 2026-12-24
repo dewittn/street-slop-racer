@@ -65,6 +65,7 @@ export class WindStreaks {
       toneMapped: false,
     });
     this.mesh = new THREE.Mesh(streakGeometry(), material);
+    this.mesh.name = "wind-streaks";
     this.mesh.matrixAutoUpdate = false;
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = SEE_THROUGH_ORDER.windStreaks;

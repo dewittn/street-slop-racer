@@ -78,6 +78,7 @@ export class RoadGuide {
       polygonOffsetUnits: -5,
     });
     this.mesh = new THREE.Mesh(geometry, material);
+    this.mesh.name = "road-guide";
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = SEE_THROUGH_ORDER.roadGuide;
   }

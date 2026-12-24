@@ -60,7 +60,7 @@ export class ContactShadows extends InstanceBatch {
       polygonOffsetFactor: -3,
       polygonOffsetUnits: -3,
     });
-    super(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), material, capacity);
+    super("contact-shadows", new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), material, capacity);
     this.mesh.renderOrder = SEE_THROUGH_ORDER.contactShadows;
   }
 

@@ -108,6 +108,7 @@ export class Sky {
       depthWrite: false,
     });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, DOME_SEGMENTS, DOME_SEGMENTS / 2), material);
+    this.dome.name = "sky";
     this.dome.frustumCulled = false;
     this.dome.renderOrder = SOLID_ORDER.sky;
   }

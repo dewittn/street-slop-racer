@@ -80,6 +80,7 @@ export class TargetBeacon {
       toneMapped: false,
     });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 1).translate(0, 0.5, 0), material);
+    this.mesh.name = "target-beacon";
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = SEE_THROUGH_ORDER.targetBeacon;
   }

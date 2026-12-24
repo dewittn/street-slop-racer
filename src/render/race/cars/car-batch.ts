@@ -11,8 +11,8 @@ export class CarBatch extends InstanceBatch {
   readonly #states = this.valuesFor("carState", 4);
   readonly #dents = this.valuesFor("dent", 4);
 
-  constructor(geometry: THREE.BufferGeometry, { surface, shadow }: CarMaterials, capacity: number) {
-    super(geometry, surface, capacity);
+  constructor(geometry: THREE.BufferGeometry, { surface, shadow }: CarMaterials, capacity: number, name = "car") {
+    super(name, geometry, surface, capacity);
     this.mesh.customDepthMaterial = shadow;
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;

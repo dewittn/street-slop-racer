@@ -133,8 +133,9 @@ function createView(gate: Gate, profile: RouteProfile): GateView {
   const group = new THREE.Group();
   group.position.set(gate.x, roadY, gate.z);
   group.rotation.y = -Math.atan2(gate.dirX, -gate.dirZ);
-  for (const geometry of [curtain, tube]) {
+  for (const [name, geometry] of [["gate-curtain", curtain], ["gate-tube", tube]] as const) {
     const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = name;
     mesh.renderOrder = SEE_THROUGH_ORDER.gateArches;
     group.add(mesh);
   }

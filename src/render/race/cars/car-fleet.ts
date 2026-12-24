@@ -167,7 +167,7 @@ export class CarFleet {
     const spec = bodySpecFor(bodyId);
     if (!this.#bodies.has(bodyId)) {
       const { body, parts } = buildCarModel(spec, sliceM);
-      const batch = new CarBatch(body, this.#materials, this.#capacity);
+      const batch = new CarBatch(body, this.#materials, this.#capacity, `car-${bodyId}`);
       this.#bodies.set(bodyId, batch);
       this.#lamps.set(bodyId, findLampPlaces(body));
       this.group.add(batch.mesh);
@@ -175,7 +175,7 @@ export class CarFleet {
     }
     const { style } = spec.wheel;
     if (!this.#wheels.has(style)) {
-      const batch = new CarBatch(buildWheelGeometry(style), this.#materials, this.#capacity * WHEELS.length);
+      const batch = new CarBatch(buildWheelGeometry(style), this.#materials, this.#capacity * WHEELS.length, `wheels-${style}`);
       this.#wheels.set(style, batch);
       this.group.add(batch.mesh);
     }

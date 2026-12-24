@@ -50,6 +50,7 @@ export class SpeedLines {
       toneMapped: false,
     });
     this.#mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    this.#mesh.name = "speed-lines";
     this.#mesh.frustumCulled = false;
     this.#mesh.renderOrder = SEE_THROUGH_ORDER.speedLines;
     this.#mesh.visible = false;

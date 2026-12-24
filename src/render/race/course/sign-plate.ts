@@ -27,6 +27,7 @@ export class SignPlate {
     const material = new THREE.MeshBasicMaterial({ map: this.#texture, fog: false, ...VEIL });
     material.color.setScalar(brightness);
     this.mesh = new THREE.Mesh(geometry, material);
+    this.mesh.name = "street-sign";
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = SEE_THROUGH_ORDER.signs;
     this.mesh.visible = false;

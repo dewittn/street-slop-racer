@@ -62,6 +62,7 @@ export class CornerRing {
       toneMapped: false,
     });
     this.#mesh = new THREE.Mesh(ringGeometry(), material);
+    this.#mesh.name = "corner-ring";
     this.#mesh.frustumCulled = false;
     this.#mesh.renderOrder = SEE_THROUGH_ORDER.cornerRing;
     this.group.add(this.#mesh);

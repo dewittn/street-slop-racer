@@ -36,7 +36,7 @@ export class WreckYard {
   stock(bodyId: string, parts: ReadonlyMap<PanelName, CarPart>, materials: CarMaterials): void {
     const shelf: Shelf = new Map();
     for (const [name, part] of parts) {
-      const batch = new CarBatch(part.geometry, materials, tuning.perKind);
+      const batch = new CarBatch(part.geometry, materials, tuning.perKind, `loose-${name}-${bodyId}`);
       shelf.set(name, { ...part, batch });
       this.group.add(batch.mesh);
     }

@@ -5,9 +5,10 @@ export class InstanceBatch<M extends THREE.Material = THREE.Material> {
   readonly #capacity: number;
   readonly #values: THREE.InstancedBufferAttribute[] = [];
 
-  constructor(geometry: THREE.BufferGeometry, material: M, capacity: number) {
+  constructor(name: string, geometry: THREE.BufferGeometry, material: M, capacity: number) {
     this.#capacity = capacity;
     this.mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    this.mesh.name = name;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;

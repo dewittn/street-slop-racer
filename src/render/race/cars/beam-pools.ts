@@ -69,7 +69,7 @@ export class BeamPools extends InstanceBatch {
       polygonOffsetFactor: -4,
       polygonOffsetUnits: -4,
     });
-    super(poolGeometry(), material, capacity);
+    super("beam-pools", poolGeometry(), material, capacity);
     this.mesh.renderOrder = SEE_THROUGH_ORDER.beamPools;
   }
 

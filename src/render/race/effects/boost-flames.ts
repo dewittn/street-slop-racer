@@ -58,7 +58,7 @@ export class BoostFlames extends InstanceBatch<THREE.ShaderMaterial> {
       blending: THREE.AdditiveBlending,
       toneMapped: false,
     });
-    super(crossedPlanes(), material, capacity);
+    super("boost-flames", crossedPlanes(), material, capacity);
     this.mesh.renderOrder = SEE_THROUGH_ORDER.boostFlames;
   }
 

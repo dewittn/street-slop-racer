@@ -1,7 +1,6 @@
 {
   "halfVolumeM": 22,
   "masterVolume": 0.6,
-  "muteStorageKey": "streetview-racer.muted",
   "recovery": { "askAgainSeconds": 1, "stuckSeconds": 1.5 },
   "engine": {
     "volume": 0.2,

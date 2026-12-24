@@ -12,6 +12,7 @@ type SwitchName = { [Name in keyof Settings]: Settings[Name] extends boolean ? N
 type Switch = { name: SwitchName; label: string; on: string; off: string; hint: string };
 
 const SWITCHES: readonly Switch[] = [
+  { name: "sound", label: text.sound, on: text.soundOn, off: text.soundOff, hint: text.soundHint },
   { name: "wallCrashes", label: text.wallCrashes, on: text.wrecks, off: text.bounces, hint: text.wallCrashesHint },
   { name: "carBounces", label: text.carBounces, on: text.bouncesBack, off: text.ploughsThrough, hint: text.carBouncesHint },
   { name: "ghost", label: text.ghost, on: text.ghostOn, off: text.ghostOff, hint: text.ghostHint },

@@ -1,4 +1,5 @@
 import audio from "../../config/audio.json";
+import type { SettingsStore } from "../settings/settings-store";
 import type { Signal } from "../sim/horn";
 import type { RaceEvent, RaceView } from "../sim/types";
 import type { SoundCard } from "./sound-card";
@@ -11,15 +12,18 @@ const MUTE_S = 0.02;
 export class RaceAudio {
   readonly #card: SoundCard;
   readonly #signal: Signal;
+  readonly #settings: SettingsStore;
+  readonly #stopListening: () => void;
   #desk: SoundDesk;
   #distance = 0;
   #isPaused = false;
-  #isMuted = readMuted();
 
-  constructor(card: SoundCard, signal: Signal) {
+  constructor(card: SoundCard, signal: Signal, settings: SettingsStore) {
     this.#card = card;
     this.#signal = signal;
+    this.#settings = settings;
     this.#desk = new SoundDesk(card.context, this.#levels, signal);
+    this.#stopListening = settings.onChange(() => this.#desk.balance(this.#levels, MUTE_S));
   }
 
   resume(): void {
@@ -43,24 +47,14 @@ export class RaceAudio {
     this.#desk.balance(this.#levels, MOVE_S);
   }
 
-  toggleMute(): boolean {
-    this.#isMuted = !this.#isMuted;
-    this.#desk.balance(this.#levels, MUTE_S);
-    try {
-      localStorage.setItem(audio.muteStorageKey, String(this.#isMuted));
-    } catch {
-      return this.#isMuted;
-    }
-    return this.#isMuted;
-  }
-
   dispose(): void {
+    this.#stopListening();
     this.#desk.dispose();
   }
 
   get #levels(): Levels {
     return {
-      master: this.#isMuted ? 0 : audio.masterVolume,
+      master: this.#settings.sound ? audio.masterVolume : 0,
       running: this.#isPaused ? 0 : 1 / (1 + this.#distance / audio.halfVolumeM),
     };
   }
@@ -68,13 +62,5 @@ export class RaceAudio {
   #moveTo(context: AudioContext): void {
     this.#desk.dispose();
     this.#desk = new SoundDesk(context, this.#levels, this.#signal);
-  }
-}
-
-function readMuted(): boolean {
-  try {
-    return localStorage.getItem(audio.muteStorageKey) === "true";
-  } catch {
-    return false;
   }
 }

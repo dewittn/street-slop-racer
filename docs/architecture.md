@@ -172,6 +172,8 @@ reaction ends. Without both, traffic follows the police car from side to side.
   into it. Browsers may refuse a new `AudioContext` that isn't made during a click or key press, and a gamepad button doesn't count, so
   never make one per race.
 - `hornVoice` plays the player's horn or siren for as long as `vehicle.isSounding` is set. Sounds are described in `config/audio.json`.
+- Whether there's sound is `sound` in `SettingsStore`, which M switches too. `MuteBadge` stays on screen while it's off, because a mute that
+  outlives the visit looks like a bug.
 - While a race runs, `keepAlive` asks again when the browser has stopped the sound, and replaces a card that stands still.
 
 ## Coordinates

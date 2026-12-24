@@ -1,7 +1,7 @@
 import controls from "../../config/controls.json";
 import { isUnits, unitsFor, type Units } from "./units";
 
-export type Settings = { steering: number; units: Units; wallCrashes: boolean; carBounces: boolean; ghost: boolean };
+export type Settings = { steering: number; units: Units; wallCrashes: boolean; carBounces: boolean; ghost: boolean; sound: boolean };
 
 const STORAGE_KEY = "streetview-racer.settings";
 const { min, max, step, default: usualSteering } = controls.sensitivity;
@@ -13,7 +13,7 @@ export class SettingsStore {
 
   constructor(storage: Storage, language: string) {
     this.#storage = storage;
-    this.#current = { steering: usualSteering, units: unitsFor(language), wallCrashes: true, carBounces: true, ghost: true, ...readSaved(storage) };
+    this.#current = { steering: usualSteering, units: unitsFor(language), wallCrashes: true, carBounces: true, ghost: true, sound: true, ...readSaved(storage) };
   }
 
   get steering(): number {
@@ -34,6 +34,10 @@ export class SettingsStore {
 
   get ghost(): boolean {
     return this.#current.ghost;
+  }
+
+  get sound(): boolean {
+    return this.#current.sound;
   }
 
   change(changes: Partial<Settings>): void {
@@ -60,6 +64,7 @@ function readSaved(storage: Storage): Partial<Settings> {
     ...(typeof saved.wallCrashes === "boolean" ? { wallCrashes: saved.wallCrashes } : {}),
     ...(typeof saved.carBounces === "boolean" ? { carBounces: saved.carBounces } : {}),
     ...(typeof saved.ghost === "boolean" ? { ghost: saved.ghost } : {}),
+    ...(typeof saved.sound === "boolean" ? { sound: saved.sound } : {}),
   };
 }
 

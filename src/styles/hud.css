@@ -1,8 +1,11 @@
-.hud {
+#race-screen {
   --hud-shadow: 0 2px 0 rgb(0 0 0 / 0.55), 0 0 12px rgb(0 0 0 / 0.55);
   --hud-edge: clamp(14px, 2.2vw, 32px);
   --hud-below-blade: calc(var(--hud-edge) + clamp(58px, 5.6vw, 78px));
   --hud-map-size: clamp(220px, min(23vw, 36vh), 400px);
+}
+
+.hud {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -350,13 +353,29 @@
   white-space: nowrap;
 }
 
-.hud-hint kbd {
+:is(.hud-hint, .mute-badge) kbd {
   padding: 0.05rem 0.45rem;
   background: var(--color-sign-white);
   border-radius: 4px;
   color: var(--color-asphalt);
   font: 800 0.8rem var(--font-sign);
   text-shadow: none;
+}
+
+.mute-badge {
+  position: absolute;
+  left: var(--hud-edge);
+  bottom: calc(var(--hud-edge) + var(--hud-map-size) + var(--space-m));
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  margin: 0;
+  padding: 0.4rem 0.7rem 0.3rem;
+  border-radius: var(--radius-sign);
+  background: rgb(23 25 28 / 0.8);
+  color: var(--color-sign-white);
+  font-weight: 700;
+  pointer-events: none;
 }
 
 .hud.is-paused :is(.hud-centre, .hud-stunt, .hud-chain, .hud-lean, .hud-hints),

@@ -27,6 +27,7 @@ import type { RaceEvent } from "../sim/types";
 import { BigMap } from "../ui/big-map/big-map";
 import { el } from "../ui/dom";
 import { RaceHud } from "../ui/hud/race-hud";
+import { MuteBadge } from "../ui/mute-badge";
 import { BestRun } from "./best-run";
 import type { LoadedCity } from "./city-loader";
 import { Replay } from "./replay";
@@ -68,6 +69,7 @@ export class RaceSession {
   readonly #audio: RaceAudio;
   readonly #controls: Controls;
   readonly #menus: MenuNavigation;
+  readonly #muteBadge: MuteBadge;
   readonly #slowMotion = new SlowMotion();
   readonly #rush?: RushRun;
   readonly #derby?: DerbyRun;
@@ -90,12 +92,13 @@ export class RaceSession {
 
   constructor(options: RaceSessionOptions) {
     this.#options = options;
-    this.#audio = new RaceAudio(options.soundCard, signalFor(options.request.setup));
+    this.#audio = new RaceAudio(options.soundCard, signalFor(options.request.setup), options.settings);
     const { root, request, loaded, settings, sharpness, onRestart, onQuit } = options;
     const { route, setup, draft, network } = request;
     const canvas = el("canvas");
     const hudRoot = el("div");
-    root.replaceChildren(canvas, hudRoot, el("p", { class: "race-credit", text: text.attribution }));
+    this.#muteBadge = new MuteBadge(settings);
+    root.replaceChildren(canvas, hudRoot, this.#muteBadge.element, el("p", { class: "race-credit", text: text.attribution }));
     const rivalRoutes = route.isOpen && !route.isFree ? planRivalRoutes(network, draft, setup.rivals) : [];
     const course = { city: loaded.city, route, rivalRoutes, closedEdges: draft.closedEdges };
     this.#makeRace = () => new Race({ ...course, setup, playerName: text.playerName });
@@ -134,7 +137,7 @@ export class RaceSession {
     document.removeEventListener("visibilitychange", this.#onHide);
     this.#replay?.dispose();
     this.#map.close();
-    for (const part of [this.#controls, this.#menus, this.#audio, this.#hud, this.#renderer]) part.dispose();
+    for (const part of [this.#muteBadge, this.#controls, this.#menus, this.#audio, this.#hud, this.#renderer]) part.dispose();
     this.#options.root.replaceChildren();
   }
 
@@ -250,7 +253,7 @@ export class RaceSession {
       pause: () => this.#setPaused(!this.#isPaused),
       camera: () => this.#renderer.cycleCamera(),
       respawn: () => this.#tape.respawn(this.race),
-      mute: () => this.#audio.toggleMute(),
+      mute: () => this.#options.settings.change({ sound: !this.#options.settings.sound }),
       map: () => this.#openMap(),
     };
     actions[action]();

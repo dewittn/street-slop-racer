@@ -1,6 +1,12 @@
 {
   "title": "Settings",
   "close": "Close",
+  "sound": "Sound",
+  "soundOn": "On",
+  "soundOff": "Off",
+  "soundHint": "M turns it off and on while you drive.",
+  "muted": "Sound off",
+  "muteKey": "M",
   "steering": "Steering sensitivity",
   "steeringHint": "Higher turns sooner and sharper.",
   "less": "Less",

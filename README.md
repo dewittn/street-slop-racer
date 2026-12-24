@@ -148,7 +148,7 @@ it can still lead you the wrong way down a one-way street.
 | Back to the course, or the nearest street in a free drive | R | Back |
 | Map | Tab | D-pad up |
 | Pause | Esc or P | Start |
-| Mute | M | |
+| Sound off and on | M | |
 
 On the map:
 
@@ -191,7 +191,7 @@ Hitting other cars doesn't wreck you. You plough through and lose some speed, wh
 traffic with it. To lose no speed at all, set **Hitting another car** to **Drive straight through** in the settings. Rivals can still
 shove you.
 
-The steering gets sharper as you go faster. Steering sensitivity, miles or kilometers, whether walls wreck cars, whether other cars knock you back and
+The steering gets sharper as you go faster. Sound, steering sensitivity, miles or kilometers, whether walls wreck cars, whether other cars knock you back and
 whether the ghost shows are under **Settings**, in the pause menu and behind the button with
 the sliders at the top right of the map.
 

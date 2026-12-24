@@ -1,10 +1,10 @@
 {
   "cars": [
-    { "id": "comet", "name": "Comet", "blurb": "Balanced and forgiving", "topSpeedKmh": 205, "acceleration": 13, "braking": 24, "grip": 29, "driftGrip": 2.9, "driftAngle": 0.64, "turnRadiusM": 5.5, "massKg": 1250, "boost": 1.0, "paint": "#e4572e" },
-    { "id": "sidewinder", "name": "Sidewinder", "blurb": "Lives sideways", "topSpeedKmh": 200, "acceleration": 13.5, "braking": 22, "grip": 26, "driftGrip": 2.7, "driftAngle": 0.9, "turnRadiusM": 5, "massKg": 1180, "boost": 1.05, "paint": "#ffc72c" },
-    { "id": "arrow", "name": "Arrow", "blurb": "Fastest in a straight line", "topSpeedKmh": 240, "acceleration": 14.5, "braking": 25, "grip": 29.5, "driftGrip": 3.1, "driftAngle": 0.58, "turnRadiusM": 6.4, "massKg": 1350, "boost": 1.1, "paint": "#1c7ed6" },
-    { "id": "hauler", "name": "Hauler", "blurb": "Heavy, shoves traffic aside", "topSpeedKmh": 185, "acceleration": 11.5, "braking": 20, "grip": 25, "driftGrip": 2.6, "driftAngle": 0.66, "turnRadiusM": 6, "massKg": 2400, "boost": 0.95, "paint": "#2b8a3e" },
-    { "id": "patrol", "name": "Patrol", "blurb": "Police car. Traffic moves over for your siren", "topSpeedKmh": 220, "acceleration": 13.5, "braking": 25, "grip": 28, "driftGrip": 2.8, "driftAngle": 0.7, "turnRadiusM": 5.8, "massKg": 1850, "boost": 1.05, "paint": "#1d2126", "hasSiren": true }
+    { "id": "comet", "name": "Comet", "blurb": "Balanced and forgiving", "topSpeedKmh": 205, "acceleration": 13, "braking": 24, "grip": 29, "driftGrip": 2.9, "driftAngle": 0.64, "turnRadiusM": 5.5, "massKg": 1250, "heightM": 1.33, "boost": 1.0, "paint": "#e4572e" },
+    { "id": "sidewinder", "name": "Sidewinder", "blurb": "Lives sideways", "topSpeedKmh": 200, "acceleration": 13.5, "braking": 22, "grip": 26, "driftGrip": 2.7, "driftAngle": 0.9, "turnRadiusM": 5, "massKg": 1180, "heightM": 1.3, "boost": 1.05, "paint": "#ffc72c" },
+    { "id": "arrow", "name": "Arrow", "blurb": "Fastest in a straight line", "topSpeedKmh": 240, "acceleration": 14.5, "braking": 25, "grip": 29.5, "driftGrip": 3.1, "driftAngle": 0.58, "turnRadiusM": 6.4, "massKg": 1350, "heightM": 1.15, "boost": 1.1, "paint": "#1c7ed6" },
+    { "id": "hauler", "name": "Hauler", "blurb": "Heavy, shoves traffic aside", "topSpeedKmh": 185, "acceleration": 11.5, "braking": 20, "grip": 25, "driftGrip": 2.6, "driftAngle": 0.66, "turnRadiusM": 6, "massKg": 2400, "heightM": 1.83, "boost": 0.95, "paint": "#2b8a3e" },
+    { "id": "patrol", "name": "Patrol", "blurb": "Police car. Traffic moves over for your siren", "topSpeedKmh": 220, "acceleration": 13.5, "braking": 25, "grip": 28, "driftGrip": 2.8, "driftAngle": 0.7, "turnRadiusM": 5.8, "massKg": 1850, "heightM": 1.46, "boost": 1.05, "paint": "#1d2126", "hasSiren": true }
   ],
   "rivals": [
     { "name": "Marlowe", "carId": "arrow", "paint": "#5b3fa3", "skill": 0.97, "leans": false },

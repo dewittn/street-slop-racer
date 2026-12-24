@@ -1,9 +1,11 @@
 import duels from "../../config/duels.json";
 import physics from "../../config/physics.json";
 import type { Point } from "../geo/projection";
+import type { City } from "../world/city";
 import type { Ground } from "../world/ground";
 import type { CarSpec } from "./cars";
 import { leavesGround } from "./take-off";
+import { Tumble } from "./tumble";
 import type { DriveInput, VehicleState } from "./types";
 import { stayUnderDecks } from "./under-deck";
 
@@ -23,7 +25,7 @@ const LANDING_REACH_M = 1.05;
 const IN_CONTROL = { steering: 1, helm: 1 };
 const { drift, boost, offRoad, air, wreck, highSpeed, straighten } = physics;
 const { shaken } = physics.collision;
-const { slipstream } = duels;
+const { slipstream, takedown } = duels;
 
 export const NO_INPUT: DriveInput = { throttle: 0, brake: 0, steer: 0, eBrake: false, boost: false, horn: false };
 
@@ -36,6 +38,7 @@ export class Vehicle {
   #daze: Daze = shaken;
   #floor = 0;
   #slopeFelt = 0;
+  #tumble?: Tumble;
 
   constructor(spec: CarSpec, place: { x: number; z: number; heading: number; y?: number }, ground: Ground) {
     this.spec = spec;
@@ -64,9 +67,14 @@ export class Vehicle {
   }
 
   settle(ground: Ground): void {
+    this.#tumble = undefined;
     this.#floor = this.state.y;
     this.#slopeFelt = 0;
     this.#tiltTo(ground, 1);
+  }
+
+  get isTumbling(): boolean {
+    return this.#tumble !== undefined;
   }
 
   get speed(): number {
@@ -85,20 +93,30 @@ export class Vehicle {
     const { state } = this;
     state.yawRate = (Math.sign(state.yawRate) || 1) * wreck.spin;
     state.vy = Math.min(wreck.maxHop, impactSpeed * wreck.hopShare);
-    state.isGrounded = false;
-    state.airTime = 0;
-    Object.assign(state, { steer: 0, isDrifting: false, isBraking: false, isBoosting: false, slipstream: 0 });
+    this.#letGo();
   }
 
-  tumble(ground: Ground, dt: number): void {
+  flip(force: number): void {
+    this.state.vy = 0;
+    this.#letGo();
+    this.#tumble = new Tumble(this.state, { halfWidthM: takedown.boosted.halfWidthM, heightM: this.spec.heightM });
+    this.#tumble.strike(force);
+  }
+
+  tumble(city: Pick<City, "ground" | "walls">, dt: number): void {
     const { state } = this;
+    if (this.#tumble) {
+      this.#tumble.step(dt, city);
+      this.#measure();
+      return;
+    }
     if (state.isGrounded) {
       const kept = Math.max(0, this.speed - wreck.friction * dt) / Math.max(this.speed, STANDSTILL);
       state.vx *= kept;
       state.vz *= kept;
       state.yawRate *= Math.exp(-wreck.spinDecay * dt);
     }
-    this.#move(ground, dt);
+    this.#move(city.ground, dt);
   }
 
   shake(impactSpeed: number, daze: Daze = shaken): void {
@@ -119,6 +137,10 @@ export class Vehicle {
 
   addBoost(amount: number): void {
     this.state.boostCharge = clamp(this.state.boostCharge + amount, 0, 1);
+  }
+
+  #letGo(): void {
+    Object.assign(this.state, { isGrounded: false, airTime: 0, steer: 0, isDrifting: false, isBraking: false, isBoosting: false, slipstream: 0 });
   }
 
   #move(ground: Ground, dt: number): StepReport {

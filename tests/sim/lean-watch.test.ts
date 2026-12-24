@@ -30,9 +30,9 @@ describe("a pushy rival", () => {
     const watch = new LeanWatch();
     const rival = car(2, 3);
     expect(run(watch, firstAfterSeconds + STEP * 2, player, [rival])).toEqual([2]);
-    expect(watch.leanOf(rival, player)).toMatchObject({ target: player.vehicle, gapM: warnGapM });
+    expect(watch.leanOf(rival, player)).toMatchObject({ target: player.vehicle, gapM: warnGapM, isPushing: false });
     run(watch, warnSeconds, player, [rival]);
-    expect(watch.leanOf(rival, player)?.gapM).toBe(-pushM);
+    expect(watch.leanOf(rival, player)).toMatchObject({ gapM: -pushM, isPushing: true });
     run(watch, leanSeconds + STEP, player, [rival]);
     expect(watch.leanOf(rival, player)).toBeUndefined();
     expect(run(watch, restSeconds * 0.8, player, [rival])).toEqual([]);

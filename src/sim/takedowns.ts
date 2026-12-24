@@ -2,6 +2,7 @@ import duels from "../../config/duels.json";
 import type { Racer, TakedownEvent } from "./types";
 
 export type Fighter = Pick<Racer, "id" | "name" | "isPlayer" | "sinceRespawn">;
+type Combatant = Fighter & Pick<Racer, "vehicle" | "finishTime">;
 type Knock = { by: Fighter; isHard: boolean; age: number };
 
 const { takedown: tuning } = duels;
@@ -26,6 +27,12 @@ export class TakedownWatch {
     if (impactSpeed < tuning.touchSpeed || rammer.isPlayer === rammed.isPlayer) return;
     this.#knock(rammed, rammer, impactSpeed);
     if (rammed.isPlayer) this.#knock(rammer, rammed, impactSpeed);
+  }
+
+  canTakeDown(rammer: Combatant, rammed: Combatant): boolean {
+    if (!rammer.vehicle.isBoosting || rammer.isPlayer === rammed.isPlayer) return false;
+    if (rammed.isPlayer && this.isPlayerSafe) return false;
+    return rammed.finishTime === undefined && rammed.sinceRespawn >= tuning.freshSeconds;
   }
 
   isKnocked({ id, isPlayer, sinceRespawn }: Fighter): boolean {

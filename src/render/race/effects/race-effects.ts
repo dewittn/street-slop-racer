@@ -55,8 +55,8 @@ export class RaceEffects {
       shade: { value: new THREE.Color(smoke.shade) },
       brightness: { value: smoke.brightness },
     };
-    this.#smoke = new ParticlePool(tyreSmoke.capacity, SMOKE_FRAGMENT, smokeUniforms, this.#random);
-    this.#sparks = new ParticlePool(sparks.capacity, SPARK_FRAGMENT, {}, this.#random);
+    this.#smoke = new ParticlePool(tyreSmoke.capacity, { fragmentShader: SMOKE_FRAGMENT, clearance: tyreSmoke.clearance, uniforms: smokeUniforms }, this.#random);
+    this.#sparks = new ParticlePool(sparks.capacity, { fragmentShader: SPARK_FRAGMENT, clearance: sparks.clearance }, this.#random);
     this.#flames = new BoostFlames(race.racers.length * FLAMES_PER_CAR);
     this.#smoke.mesh.renderOrder = 5;
     this.#sparks.mesh.renderOrder = 7;
@@ -179,7 +179,7 @@ export class RaceEffects {
     this.#breakGlass(this.#spotAt(this.#point), driftX, driftZ, 1);
     if (this.#prefersCalm) return;
     this.#point.set(at.x, this.#spotAt(at).y + impact.flashY, at.z);
-    for (let i = 0; i < impact.flashes; i++) this.#sparks.emit(particles.flash, this.#point, vx * 0.2, 0.4, vz * 0.2, 1 - i * 0.3);
+    for (let i = 0; i < impact.flashes; i++) this.#sparks.emit(particles.flash, this.#point, vx, 0.4, vz, 1 - i * 0.3);
   }
 
   #burstTraffic({ at, velocity, severity, carId }: TrafficHitEvent, race: RaceView, fleet: CarFleet): void {

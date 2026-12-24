@@ -1,3 +1,4 @@
+import duels from "../../config/duels.json";
 import physics from "../../config/physics.json";
 import settings from "../../config/rivals.json";
 import { wrapRouteS } from "../course/planner";
@@ -13,7 +14,7 @@ import type { Vehicle } from "./vehicle";
 export type SpeedPlan = { limits: Float32Array; step: number };
 export type HeightAt = (point: Point) => number;
 
-type Way = Gap & { isTight?: boolean };
+type Way = Gap & { isTight?: boolean; isRamming?: boolean };
 type Surroundings = { routeS: number; halfWidth: number; obstacles: readonly Obstacle[]; paceFactor: number; lean?: Lean };
 
 const PLAN_STEP_M = 4;
@@ -25,6 +26,7 @@ const CAR_WIDTH_M = 1.9;
 const BESIDE_M = -5;
 const LEAN_LOOK_AHEAD_S = 1;
 const LEAN_EXTRA_SPEED = 1;
+const { ram } = duels.lean;
 
 export function planSpeeds(route: Route, heightAt: HeightAt, { grip, braking }: Pick<Tuning, "grip" | "braking">): SpeedPlan {
   const count = Math.ceil(route.line.length / PLAN_STEP_M) + 1;
@@ -99,12 +101,13 @@ export class Autopilot {
 
     const limit = Math.min(this.#limitAt(around.routeS + speed * 0.12) * this.#skill * around.paceFactor, wanted.speed);
     const excess = speed - limit;
+    const isOpenRoad = Math.abs(steer) < 0.2 && this.#straightAhead(around.routeS) && state.boostCharge > 0.25 && excess < -4;
     return {
       throttle: excess < 0 ? Math.min(1, 0.35 - excess * 0.4) : 0,
       brake: excess > 0.8 ? Math.min(1, excess * 0.22) : 0,
       steer,
       eBrake: false,
-      boost: Math.abs(steer) < 0.2 && this.#straightAhead(around.routeS) && state.boostCharge > 0.25 && excess < -4,
+      boost: isOpenRoad || wanted.isRamming === true,
       horn: false,
     };
   }
@@ -153,13 +156,14 @@ export class Autopilot {
     return { ...findGap(crowd, driving), isTight: true };
   }
 
-  #leanOn({ state, speed }: Vehicle, { lean, routeS }: Surroundings, reach: number): { offset: number; speed: number } | undefined {
+  #leanOn({ state, speed }: Vehicle, { lean, routeS }: Surroundings, reach: number): Way | undefined {
     if (!lean || this.#limitAt(routeS + speed * LEAN_LOOK_AHEAD_S) < speed) return undefined;
-    const { target, gapM } = lean;
+    const { target, gapM, isPushing } = lean;
     const theirs = this.#sideOf(target, routeS);
-    const side = Math.sign(this.#sideOf(state, routeS) - theirs) || 1;
-    const offset = Math.min(reach, Math.max(-reach, theirs + side * gapM));
-    return { offset, speed: Math.hypot(target.vx, target.vz) + LEAN_EXTRA_SPEED };
+    const apart = this.#sideOf(state, routeS) - theirs;
+    const offset = Math.min(reach, Math.max(-reach, theirs + (Math.sign(apart) || 1) * gapM));
+    const isRamming = isPushing && Math.abs(apart) < ram.withinM && (state.isBoosting || state.boostCharge > ram.minCharge);
+    return { offset, speed: Math.hypot(target.vx, target.vz) + LEAN_EXTRA_SPEED, isRamming };
   }
 
   #sideOf({ x, z }: Point, s: number): number {
@@ -173,6 +177,7 @@ export class Autopilot {
     const range = this.scanRange(vehicle);
     const blockers: Blocker[] = [];
     for (const other of around.obstacles) {
+      if (other === around.lean?.target) continue;
       const dx = other.x - state.x;
       const dz = other.z - state.z;
       const ahead = dx * pose.dirX + dz * pose.dirZ;

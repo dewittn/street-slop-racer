@@ -210,7 +210,7 @@ export class CarFleet {
     sample.isGrounded = vehicle.isGrounded;
     sample.isBraking = vehicle.isBraking;
     sample.size = returnSize(racer.sinceRespawn);
-    sample.isTumbling = false;
+    sample.isTumbling = racer.isTumbling;
     return sample;
   }
 

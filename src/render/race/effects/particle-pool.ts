@@ -16,10 +16,12 @@ export type ParticleStyle = {
   brightness?: number;
 };
 
+type PoolLook = { fragmentShader: string; clearance: number; uniforms?: Record<string, THREE.IUniform> };
 type Swatch = { from: THREE.Color; to: THREE.Color };
 
 const VERTEX = `
-#define GROUND_CLEARANCE 0.4
+#define NEAREST_SHARE 0.4
+uniform float clearance;
 attribute vec3 center;
 attribute vec3 motion;
 attribute vec4 look;
@@ -51,7 +53,8 @@ void main() {
   mvPosition.xy += corner;
   vAbove = center.y + viewMatrix[ 1 ][ 0 ] * corner.x + viewMatrix[ 1 ][ 1 ] * corner.y - look.w;
   gl_Position = projectionMatrix * mvPosition;
-  vec4 raised = projectionMatrix * ( mvPosition + vec4( 0.0, 0.0, look.x * GROUND_CLEARANCE, 0.0 ) );
+  float lift = min( look.x * clearance, - mvPosition.z * ( 1.0 - NEAREST_SHARE ) );
+  vec4 raised = projectionMatrix * ( mvPosition + vec4( 0.0, 0.0, lift, 0.0 ) );
   gl_Position.z = raised.z / raised.w * gl_Position.w;
   vTint.a *= mix( 1.0, smoothstep( 1.2, 5.5, - mvPosition.z ), step( look.z, 0.0 ) );
   #include <fog_vertex>
@@ -79,7 +82,7 @@ export class ParticlePool {
   #next = 0;
   #alive = 0;
 
-  constructor(capacity: number, fragmentShader: string, uniforms: Record<string, THREE.IUniform>, random: Random) {
+  constructor(capacity: number, { fragmentShader, clearance, uniforms }: PoolLook, random: Random) {
     this.#capacity = capacity;
     this.#random = random;
     this.#centers = new Float32Array(capacity * 3);
@@ -104,7 +107,7 @@ export class ParticlePool {
     const material = new THREE.ShaderMaterial({
       vertexShader: VERTEX,
       fragmentShader,
-      uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...uniforms },
+      uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), clearance: { value: clearance }, ...uniforms },
       ...VEIL,
       fog: true,
     });

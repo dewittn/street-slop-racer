@@ -34,6 +34,7 @@ const KERB_M = 3;
 const SAME_SPOT_M = 45;
 const RESCUE_STEP_M = 14;
 const { longDrift } = rules;
+const { boosted } = duels.takedown;
 
 export class Driver implements Racer {
   readonly id: number;
@@ -107,7 +108,11 @@ export class Driver implements Racer {
   }
 
   get isWrecked(): boolean {
-    return this.#wreckLeft > 0;
+    return this.#wreckLeft > 0 || this.isTumbling;
+  }
+
+  get isTumbling(): boolean {
+    return this.car.isTumbling;
   }
 
   get courseAlert(): CourseAlert | undefined {
@@ -132,16 +137,20 @@ export class Driver implements Racer {
   }
 
   wreck(impactSpeed: number): void {
-    this.#slipstream.clear();
-    this.loseDrift();
+    this.#loseControl(physics.wreck.seconds);
     this.car.wreck(impactSpeed);
-    this.#wreckLeft = physics.wreck.seconds;
   }
 
-  tumble(city: City, dt: number): void {
-    this.car.tumble(city.ground, dt);
+  flip(impactSpeed: number): void {
+    this.#loseControl(boosted.seconds);
+    this.car.flip(Math.max(boosted.leastForce, impactSpeed));
+  }
+
+  tumble(city: City, dt: number): boolean {
+    this.car.tumble(city, dt);
     this.#wreckLeft -= dt;
     this.#tickClocks(dt);
+    return this.#wreckLeft <= 0;
   }
 
   rescueDistance(): number {
@@ -173,6 +182,12 @@ export class Driver implements Racer {
     this.stuckFor = 0;
     this.sinceRespawn = 0;
     this.#wreckLeft = 0;
+  }
+
+  #loseControl(seconds: number): void {
+    this.#slipstream.clear();
+    this.loseDrift();
+    this.#wreckLeft = seconds;
   }
 
   #tickClocks(dt: number): void {

@@ -17,7 +17,7 @@ import { Autopilot, planSpeeds, type SpeedPlan } from "./autopilot";
 import { findCar, rivals, tuneCar } from "./cars";
 import { CleanRun } from "./clean-run";
 import { closureWalls } from "./closures";
-import { collideBodies, collideWithWalls, type Heft, type Impact, type WallImpact } from "./collision";
+import { collideBodies, collideWithWalls, firstRams, type Heft, type Impact, type WallImpact } from "./collision";
 import { Driver } from "./driver";
 import { Horn, signalFor } from "./horn";
 import { LeanWatch } from "./lean-watch";
@@ -252,6 +252,10 @@ export class Race implements ScoredRaceView {
 
   #wreck(racer: Driver, impact: Impact, velocity: Point): void {
     racer.wreck(impact.speed);
+    this.#reportWreck(racer, impact, velocity);
+  }
+
+  #reportWreck(racer: Driver, impact: Impact, velocity: Point): void {
     this.#events.push({ type: "crash", severity: 1, isWreck: true, velocity, ...describeImpact(racer, impact) });
     this.#creditTakedown(racer);
   }
@@ -275,8 +279,8 @@ export class Race implements ScoredRaceView {
   }
 
   #tumble(racer: Driver, dt: number): void {
-    racer.tumble(this.#options.city, dt);
-    if (!racer.isWrecked && racer.finishTime === undefined) this.#respawn(racer);
+    const isOver = racer.tumble(this.#options.city, dt);
+    if (isOver && racer.finishTime === undefined) this.#respawn(racer);
   }
 
   #rescueWhenStuck(racer: Driver, dt: number): void {
@@ -384,17 +388,26 @@ export class Race implements ScoredRaceView {
       else this.#clipWreck(first, second);
       return;
     }
-    const velocities = [velocityOf(first.vehicle), velocityOf(second.vehicle)];
-    const [rammer, rammed] = whoRams(first.vehicle, second.vehicle) ? [first, second] : [second, first];
-    const impact = collideBodies(rammer.vehicle, this.#ramHeft(rammer, ram.rival), rammed.vehicle, { mass: rammed.car.spec.massKg, steadiness: 0 });
+    const { dirX, dirZ } = second.route.line.at(wrapRouteS(second.route, second.progress.routeS));
+    const isFirst = firstRams(first.vehicle, second.vehicle, { x: dirX, z: dirZ });
+    const [rammer, rammed] = isFirst ? [first, second] : [second, first];
+    const [rammerBefore, rammedBefore] = [velocityOf(rammer.vehicle), velocityOf(rammed.vehicle)];
+    const canTakeDown = this.#takedowns.canTakeDown(rammer, rammed);
+    const heft = this.#ramHeft(rammer, canTakeDown ? ram.traffic : ram.rival);
+    const impact = collideBodies(rammer.vehicle, heft, rammed.vehicle, { mass: rammed.car.spec.massKg, steadiness: 0 });
     if (!impact || impact.speed < rules.scrapeMinSpeed) return;
-    this.#knock(rammer, rammed, impact.speed, rammed === first ? velocities[0] : velocities[1]);
-    this.#reportImpact(first, impact, velocities[0]);
-    if (second.isPlayer) this.#reportImpact(second, impact, velocities[1]);
+    this.#takedowns.touch(rammer, rammed, impact.speed);
+    if (canTakeDown && impact.speed >= takedown.boosted.minSpeed) {
+      rammed.flip(impact.speed);
+      this.#reportWreck(rammed, impact, rammedBefore);
+      this.#reportImpact(rammer, impact, rammerBefore);
+      return;
+    }
+    this.#knock(rammer, rammed, impact.speed, rammedBefore);
+    this.#reportImpact(first, impact, first === rammer ? rammerBefore : rammedBefore);
   }
 
   #knock(rammer: Driver, rammed: Driver, impactSpeed: number, before: Point): void {
-    this.#takedowns.touch(rammer, rammed, impactSpeed);
     if (!rammer.isPlayer || impactSpeed < takedown.knockSpeed) {
       rammed.car.shake(impactSpeed);
       return;
@@ -555,10 +568,4 @@ function describeImpact({ id, isPlayer }: Driver, { x, y, z }: Impact) {
 
 function velocityOf({ vx, vz }: Pick<VehicleState, "vx" | "vz">): Point {
   return { x: vx, z: vz };
-}
-
-function whoRams(first: VehicleState, second: VehicleState): boolean {
-  const towardsX = second.x - first.x;
-  const towardsZ = second.z - first.z;
-  return first.vx * towardsX + first.vz * towardsZ >= -(second.vx * towardsX + second.vz * towardsZ);
 }

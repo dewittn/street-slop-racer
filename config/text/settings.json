@@ -20,7 +20,7 @@
   "carBounces": "Hitting another car",
   "bouncesBack": "Knocks you back",
   "ploughsThrough": "Drive straight through",
-  "carBouncesHint": "Driving straight through costs no speed. Rivals can still shove you.",
+  "carBouncesHint": "Driving straight through costs no speed. Rivals can still shove you or take you down.",
   "ghost": "Ghost of your best run",
   "ghostOn": "Show it",
   "ghostOff": "Hide it",

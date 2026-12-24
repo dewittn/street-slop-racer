@@ -206,9 +206,9 @@ starting from a stop. Scrapes and glancing hits only cost speed. Rivals follow t
 Wrecked cars come apart: wheels, doors, hoods and bumpers fly off, and the car is whole again when it's back on the course.
 Traffic you hit loses parts too, and stays damaged.
 
-Hitting other cars doesn't wreck you. You plough through and lose some speed, while the other car is thrown and can take more
+Hitting traffic doesn't wreck you. You plough through and lose some speed, while the other car is thrown and can take more
 traffic with it. To lose no speed at all, set **Hitting another car** to **Drive straight through** in the settings. Rivals can still
-shove you.
+shove you or take you down.
 
 The steering gets sharper as you go faster. Sound, steering sensitivity, miles or kilometers, whether walls wreck cars and whether other cars knock you back
 are under **Settings**, in the pause menu and behind the button with the sliders at the top right of the map.
@@ -226,12 +226,16 @@ in front of you. Press the horn button to switch the siren off and on. When it c
 
 ### Takedowns
 
-Swerve into a rival next to a wall. A solid hit throws it sideways and leaves it without grip for a moment, and while it slides,
-a wall or a car in traffic wrecks it. That's a takedown: half a boost meter and a short slow-motion beat. A light touch does
-nothing. You can't wreck in the second and a half after a takedown. Takedowns also work when walls only bounce your own car.
+Boost into a rival, from behind or from the side, and it rolls over like the street cars do. That's a takedown: half a boost meter
+and a short slow-motion beat. A light touch does nothing, and a car that's just back on the course can't be taken down for two seconds.
 
-Most rivals drive clean. Dot and Big Lou lean on you when you're beside them. They honk first, and their name shows on the
-side they're coming from. Only one does it at a time, and they leave you alone when you're slow or just back on the course.
+Without boost you need a wall. Swerve into a rival next to one: a solid hit throws it sideways and leaves it without grip for a
+moment, and while it slides, a wall or a car in traffic wrecks it.
+
+Rivals can take you down the same way. Most of them drive clean, but Dot and Big Lou lean on you when you're beside them. They honk
+first, their name shows on the side they're coming from, and then they boost into you if they have enough boost left. Only one does it
+at a time, and they leave you alone when you're slow or just back on the course. You can't wreck in the second and a half after a
+takedown of your own. The setting for hitting walls has no effect on takedowns, in either direction.
 
 ### Slipstream
 

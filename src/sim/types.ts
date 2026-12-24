@@ -51,6 +51,7 @@ export type Racer = {
   finishTime?: number;
   isGoingWrongWay: boolean;
   isWrecked: boolean;
+  isTumbling: boolean;
   sinceRespawn: number;
   courseAlert?: CourseAlert;
   driftScore: number;

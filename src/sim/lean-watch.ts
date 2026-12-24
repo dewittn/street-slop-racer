@@ -2,7 +2,7 @@ import duels from "../../config/duels.json";
 import type { Racer, VehicleState } from "./types";
 
 export type Leaner = Pick<Racer, "id" | "vehicle" | "isWrecked" | "finishTime" | "sinceRespawn"> & { leans: boolean };
-export type Lean = { target: VehicleState; gapM: number };
+export type Lean = { target: VehicleState; gapM: number; isPushing: boolean };
 
 const { lean: tuning } = duels;
 const MAX_HEIGHT_GAP_M = 2;
@@ -30,7 +30,7 @@ export class LeanWatch {
   leanOf({ id }: Leaner, player: Leaner): Lean | undefined {
     if (this.#current?.id !== id) return undefined;
     const isWarning = this.#current.seconds < tuning.warnSeconds;
-    return { target: player.vehicle, gapM: isWarning ? tuning.warnGapM : -tuning.pushM };
+    return { target: player.vehicle, gapM: isWarning ? tuning.warnGapM : -tuning.pushM, isPushing: !isWarning };
   }
 
   #stop(): void {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { SpatialGrid } from "../../src/geo/spatial-grid";
-import { collideBodies, collideWithWalls, type Body } from "../../src/sim/collision";
+import { collideBodies, collideWithWalls, firstRams, type Body } from "../../src/sim/collision";
 import type { Wall } from "../../src/world/city";
 import { insertWall } from "../../src/world/walls";
 
@@ -57,6 +57,22 @@ describe("cars", () => {
     expect(clip(0.75).sideways).toBeCloseTo(clip(0).sideways / 4, 5);
     expect(clip(0.75).spin).toBeCloseTo(clip(0).spin / 4, 5);
     expect(clip(0.75).other).toEqual(clip(0).other);
+  });
+
+  test("the one that moves across the road did the hitting, even when it's ahead", () => {
+    const north = { x: 0, z: -1 };
+    const straight = body({ x: 1.8, vz: -50 });
+    for (const z of [-1.5, 0, 1.5]) {
+      const swerving = body({ z, vx: 6, vz: -54 });
+      expect(firstRams(swerving, straight, north)).toBe(true);
+      expect(firstRams(straight, swerving, north)).toBe(false);
+    }
+  });
+
+  test("the faster one did the hitting when they touch end to end", () => {
+    const [behind, ahead] = [body({ z: 4.5, vz: -60 }), body({ vz: -50 })];
+    expect(firstRams(behind, ahead, { x: 0, z: -1 })).toBe(true);
+    expect(firstRams(ahead, behind, { x: 0, z: -1 })).toBe(false);
   });
 
   test("miss each other when apart or on another level", () => {

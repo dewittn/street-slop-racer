@@ -372,13 +372,18 @@ A derby is a free drive with `isDerby` set, plus a countdown and a clock. `reque
 
 The rules live in `src/sim/`, tuned by `config/duels.json` and `chain` in `config/scoring.json`:
 
-- `takedowns.ts` remembers who touched whom. Only contact with the player counts. A solid hit marks a rival as knocked, and
-  `Race` then uses the easier limits in `takedown.knockedWall`. The player's own limits never change.
+- `firstRams` in `collision.ts` decides which of two cars did the hitting. It compares how fast each one moves towards the other,
+  measured against the direction of the road, so pulling ahead while you swerve still counts as your hit.
+- A car that boosts into another takes it down at once (`canTakeDown`, tuned by `takedown.boosted`). This works the same for the
+  player and for rivals. The victim rolls over with the same `Tumble` as wrecked traffic, and `isTumbling` tells the renderer and
+  the film. Wall wrecks don't use it.
+- `takedowns.ts` remembers who touched whom. Only contact with the player counts. A solid hit without boost marks a rival as knocked,
+  and `Race` then uses the easier limits in `takedown.knockedWall`. The player's own limits never change.
 - A knocked rival loses its helm as well as its grip (`takedown.daze`). Without that, its autopilot steers it back within a
   metre or two and it never reaches the wall.
 - `slipstream.ts` fills `VehicleState.slipstream`: up to 1 while drafting, above 1 during a slingshot.
-- `lean-watch.ts` decides which pushy rival leans on the player, and `Autopilot` does the driving. The `horn` event starts both
-  warnings: the honk, and the rival's name in `src/ui/hud/lean-cue.ts`.
+- `lean-watch.ts` decides which pushy rival leans on the player, and `Autopilot` does the driving. It boosts for the last bit
+  (`lean.ram`). The `horn` event starts both warnings: the honk, and the rival's name in `src/ui/hud/lean-cue.ts`.
 - `style-chain.ts` only listens to the race's own events. To let something new count towards a chain, emit an event for it and
   add it to `moveFrom`.
 

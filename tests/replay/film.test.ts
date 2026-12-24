@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from "bun:test";
+import settings from "../../config/replay.json";
 import type { Film } from "../../src/replay/film";
 import { FilmMaker } from "../../src/replay/film-maker";
 import { FilmView } from "../../src/replay/film-view";
@@ -11,6 +12,7 @@ import { loadRussianHill } from "../russian-hill";
 
 type Moment = { at: number; racers: { x: number; z: number }[]; traffic: Map<number, { x: number; z: number }>; place: number; draft: number };
 
+const FILMED_CLOSELY_M = settings.film.closeUpM - 5;
 let city: City;
 let film: Film;
 let events: RaceEvent[];
@@ -50,7 +52,9 @@ describe("the film of a race", () => {
       racers.forEach(({ x, z }, i) => expect(Math.hypot(view.racers[i].vehicle.x - x, view.racers[i].vehicle.z - z)).toBeLessThan(1.2));
       for (const car of view.traffic) {
         const real = traffic.get(car.id);
-        if (real) expect(Math.hypot(car.x - real.x, car.z - real.z)).toBeLessThan(0.7);
+        if (!real) continue;
+        const isClose = Math.hypot(real.x - racers[0].x, real.z - racers[0].z) < FILMED_CLOSELY_M;
+        expect(Math.hypot(car.x - real.x, car.z - real.z)).toBeLessThan(isClose ? 0.1 : 1);
       }
     }
   });

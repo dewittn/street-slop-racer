@@ -36,7 +36,7 @@ export class Tumble {
     return !isSameHit;
   }
 
-  step(dt: number, city: City): void {
+  step(dt: number, city: Pick<City, "ground" | "walls">): void {
     const body = this.#body;
     this.seconds += dt;
     if (this.#isResting && body.x === this.#restX && body.vx === 0 && body.vz === 0) return;

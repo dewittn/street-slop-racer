@@ -73,6 +73,7 @@ export class FilmView implements RaceView {
     vehicle.isBoosting = (flags & RACER_FLAG.isBoosting) !== 0;
     vehicle.isSounding = (flags & RACER_FLAG.isSounding) !== 0;
     racer.isWrecked = (flags & RACER_FLAG.isWrecked) !== 0;
+    racer.isTumbling = (flags & RACER_FLAG.isTumbling) !== 0;
     racer.driftScore = film.racerValue(near, "driftScore", index);
     racer.sinceRespawn = film.racerValue(near, "sinceRespawn", index);
     racer.place = film.racerValue(near, "place", index);
@@ -132,7 +133,7 @@ function mixAngle(from: number, to: number, share: number): number {
 
 function restingState(): Omit<Racer, "id" | "name" | "isPlayer" | "carId" | "paint" | "vehicle"> {
   return {
-    travelled: 0, distanceLeft: 0, nextGate: 1, lap: 1, place: 1, lapTimes: [], isGoingWrongWay: false, isWrecked: false, sinceRespawn: Infinity, driftScore: 0,
+    travelled: 0, distanceLeft: 0, nextGate: 1, lap: 1, place: 1, lapTimes: [], isGoingWrongWay: false, isWrecked: false, isTumbling: false, sinceRespawn: Infinity, driftScore: 0,
   };
 }
 

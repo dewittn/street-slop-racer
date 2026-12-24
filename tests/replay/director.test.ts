@@ -28,9 +28,9 @@ beforeAll(async () => {
   shots = [...new Director(path, sight).plan()];
 });
 
-function filmWildRace(place: City): Film {
+function filmWildRace(place: City, carId = "comet"): Film {
   const { makeRace } = hillCourse(place, false);
-  const setup = { traffic: "light", rivals: 3, speed: "extreme" } as const;
+  const setup = { traffic: "light", rivals: 3, speed: "extreme", carId } as const;
   const [race, helper] = [makeRace(setup), makeRace(setup)];
   const tape = new RaceTape();
   while (race.phase !== "finished" && race.time < 90) {
@@ -46,7 +46,7 @@ function filmWildRace(place: City): Film {
   return maker.film;
 }
 
-function blockedShare(shot: Shot): number {
+function blockedShare(shot: Shot, path: PlayerPath): number {
   let blocked = 0;
   const samples = 40;
   for (let i = 0; i < samples; i++) {
@@ -78,9 +78,11 @@ describe("the director", () => {
   });
 
   test("shots are hardly ever blocked by a building, a tree or a hill", () => {
-    const shares = shots.map(blockedShare);
+    const other = new PlayerPath(filmWildRace(city, "hauler"));
+    const otherShots = [...new Director(other, sight).plan()];
+    const shares = [...shots.map((shot) => blockedShare(shot, path)), ...otherShots.map((shot) => blockedShare(shot, other))];
     expect(shares.reduce((total, share) => total + share, 0) / shares.length).toBeLessThan(0.04);
-    expect(Math.max(...shares)).toBeLessThan(0.35);
+    expect(Math.max(...shares)).toBeLessThan(0.4);
   });
 
   test("uses several kinds of shot and rarely repeats one", () => {

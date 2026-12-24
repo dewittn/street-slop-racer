@@ -9,7 +9,7 @@ export const RACER_COLUMNS = [
   "x", "y", "z", "heading", "pitch", "roll", "vx", "vy", "vz", "forwardSpeed", "slipAngle", "steer", "airTime", "slipstream", "driftScore", "sinceRespawn", "place", "lap", "nextGate", "flags",
 ] as const;
 export const COLUMN = Object.fromEntries(RACER_COLUMNS.map((name, i) => [name, i])) as Record<(typeof RACER_COLUMNS)[number], number>;
-export const RACER_FLAG = { isGrounded: 1, isDrifting: 2, isBraking: 4, isBoosting: 8, isWrecked: 16, isSounding: 32 } as const;
+export const RACER_FLAG = { isGrounded: 1, isDrifting: 2, isBraking: 4, isBoosting: 8, isWrecked: 16, isSounding: 32, isTumbling: 64 } as const;
 
 const RACER_WIDTH = RACER_COLUMNS.length;
 const LONGEST_AGO = 1e6;
@@ -166,8 +166,8 @@ function writeRacer(out: Float32Array, at: number, racer: Racer): void {
   out.set([x, y, z, heading, pitch, roll, vx, vy, vz, forwardSpeed, slipAngle, steer, airTime, slipstream, driftScore, ago, place, lap, nextGate, flagsOf(racer, vehicle)], at);
 }
 
-function flagsOf({ isWrecked }: Racer, vehicle: VehicleState): number {
-  let flags = isWrecked ? RACER_FLAG.isWrecked : 0;
+function flagsOf({ isWrecked, isTumbling }: Racer, vehicle: VehicleState): number {
+  let flags = (isWrecked ? RACER_FLAG.isWrecked : 0) | (isTumbling ? RACER_FLAG.isTumbling : 0);
   for (const name of ["isGrounded", "isDrifting", "isBraking", "isBoosting", "isSounding"] as const) if (vehicle[name]) flags |= RACER_FLAG[name];
   return flags;
 }

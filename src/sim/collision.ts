@@ -83,6 +83,15 @@ export function collideBodies(first: Body, firstHeft: Heft, second: Body, second
   return { ...at, speed: closing };
 }
 
+export function firstRams(first: Body, second: Body, road: Point): boolean {
+  const contact = deepestContact(first, second);
+  if (!contact) return true;
+  const along = ({ vx, vz }: Body) => vx * road.x + vz * road.z;
+  const shared = Math.max(0, Math.min(along(first), along(second)));
+  const closing = ({ vx, vz }: Body) => (vx - shared * road.x) * contact.normalX + (vz - shared * road.z) * contact.normalZ;
+  return closing(first) >= -closing(second);
+}
+
 function applyImpulse(body: Body, { mass, steadiness }: Heft, x: number, z: number, offset: number): void {
   const [sin, cos] = [Math.sin(body.heading), Math.cos(body.heading)];
   const forward = (x * sin - z * cos) / mass;

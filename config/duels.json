@@ -8,6 +8,7 @@
     "knockedTrafficSpeed": 9,
     "shove": { "extra": 0.8, "turnPerSpeed": 0.16, "mostTurn": 1.4 },
     "daze": { "secondsPerSpeed": 0.12, "longestSeconds": 1.2, "grip": 1.0, "steering": 0.12, "helm": 0.1 },
+    "boosted": { "minSpeed": 2.5, "leastForce": 45, "seconds": 2, "halfWidthM": 0.94 },
     "freshSeconds": 2,
     "boost": 0.5,
     "safeSeconds": 1.5
@@ -42,6 +43,7 @@
     "warnSeconds": 0.7,
     "warnGapM": 2.7,
     "leanSeconds": 1.3,
-    "pushM": 1.2
+    "pushM": 1.2,
+    "ram": { "withinM": 2.6, "minCharge": 0.3 }
   }
 }

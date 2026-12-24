@@ -175,8 +175,13 @@ In a replay:
 Let go of the steering and the car straightens out along the street. Steer and it does what you tell it. It only lines up with
 the street, so it keeps its place on the road, and it leaves you alone while you turn a corner, drift or drive off the road.
 
-To drift, turn in and pull the e-brake above about 15 mph (25 km/h). A tap loosens the tail and a hold swings it out. Steer
-the other way to catch it. Drifts, near misses, jumps, takedowns and chains fill the boost meter.
+To drift, turn in and pull the e-brake above about 15 mph (25 km/h). A tap loosens the tail and a hold swings it out. Then let go
+of the e-brake and slide for as long as you like: stay on the gas and keep steering. Steer in further to tighten the slide, ease off to widen
+it, and swing the wheel hard to the other side to take the same drift the other way. Without gas it slows down and fades. To
+drive straight again, centre the wheel for a moment or steer gently the other way.
+
+Drifts, near misses, jumps, takedowns and chains fill the boost meter. A drift pays in full for its first 6 seconds and only a little after
+that, so circling on the spot doesn't beat driving.
 
 Clean driving fills it too, so long straights pay off as well as corners. The meter rises on its own while you drive fast, and quicker the
 longer you go without touching a wall or a car. After ten clean seconds it says **Clean run** and fills at full rate until your next bump.

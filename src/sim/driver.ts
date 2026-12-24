@@ -33,6 +33,7 @@ const ROAD_SEARCH_M = 16;
 const KERB_M = 3;
 const SAME_SPOT_M = 45;
 const RESCUE_STEP_M = 14;
+const { longDrift } = rules;
 
 export class Driver implements Racer {
   readonly id: number;
@@ -192,8 +193,9 @@ export class Driver implements Racer {
       const { scorePerSecond, boostPerSecond, maxAngle } = physics.drift;
       const depth = Math.min(1, Math.abs(slipAngle) / maxAngle) * Math.min(1.5, this.car.speed / rules.driftFullSpeed);
       this.#driftSeconds += dt;
-      this.driftScore += depth * scorePerSecond * dt;
-      this.car.addBoost(depth * boostPerSecond * dt);
+      const worth = depth * (this.#driftSeconds > longDrift.fullPaySeconds ? longDrift.payAfter : 1);
+      this.driftScore += worth * scorePerSecond * dt;
+      this.car.addBoost(worth * boostPerSecond * dt);
       return;
     }
     if (this.driftScore > rules.minDriftScore) {

@@ -118,6 +118,71 @@ describe("drifting", () => {
     expect(hold.fastestSpin).toBeLessThan(2.8);
   });
 
+  describe("held after the e-brake is let go", () => {
+    const sliding = (id = "comet") => {
+      const car = newCar(id, flat, 0);
+      drive(car, 2, { throttle: 1 });
+      drive(car, 0.35, { throttle: 1, steer: 1, eBrake: true });
+      return car;
+    };
+
+    function secondsToEnd(car: Vehicle, input: Partial<DriveInput>): number {
+      let seconds = 0;
+      for (; car.state.isDrifting && seconds < 5; seconds += DT) drive(car, DT, input);
+      return seconds;
+    }
+
+    test.each(cars.map((car) => car.id))("%s slides on for as long as you steer into it on the gas", (id) => {
+      for (const steer of [1, 0.5, 0.2]) {
+        const car = sliding(id);
+        expect(secondsToEnd(car, { throttle: 1, steer })).toBeGreaterThan(4.9);
+        drive(car, 20, { throttle: 1, steer });
+        expect(car.state.isDrifting).toBe(true);
+        expect(car.state.slipAngle).toBeLessThan(-0.08);
+      }
+    });
+
+    test("steering in tightens it and easing off widens it", () => {
+      const turnAt = (steer: number) => {
+        const car = sliding();
+        drive(car, 2, { throttle: 1, steer });
+        return car.state.yawRate;
+      };
+      expect(turnAt(1)).toBeGreaterThan(turnAt(0.5) * 1.3);
+      expect(turnAt(0.5)).toBeGreaterThan(turnAt(0.2) * 1.3);
+    });
+
+    test("fades without gas", () => {
+      expect(secondsToEnd(sliding(), { steer: 1 })).toBeLessThan(4);
+    });
+
+    test.each(cars.map((car) => car.id))("%s drives straight again soon after you centre the wheel", (id) => {
+      const car = sliding(id);
+      drive(car, 6, { throttle: 1, steer: 0.8 });
+      const seconds = secondsToEnd(car, { throttle: 1 });
+      expect(seconds).toBeGreaterThan(physics.drift.exitSeconds);
+      expect(seconds).toBeLessThan(0.8);
+    });
+
+    test("swings from side to side as one drift, even with a short pause between", () => {
+      const car = sliding();
+      const isSliding: boolean[] = [];
+      for (const side of [-1, 1, -1, 1]) {
+        for (const [seconds, steer] of [[0.2, 0], [1, side * 0.8]]) {
+          drive(car, seconds, { throttle: 1, steer });
+          isSliding.push(car.state.isDrifting);
+        }
+        expect(car.state.slipAngle * side).toBeLessThan(-0.2);
+      }
+      expect(isSliding).not.toContain(false);
+    });
+
+    test("ends when it gets too slow", () => {
+      const car = sliding();
+      expect(secondsToEnd(car, { brake: 1, steer: 1 })).toBeLessThan(2);
+    });
+  });
+
   test("steering alone keeps grip", () => {
     const car = newCar();
     drive(car, 2, { throttle: 1 });

@@ -35,7 +35,7 @@ function drifts(film: Film): Highlight[] {
     if (isDrifting) began ??= frame;
     if (isDrifting || began === undefined) continue;
     const seconds = (frame - began) * film.frameSeconds;
-    if (seconds >= rules.drift.minSeconds) found.push(around("drift", film.timeOf(frame), seconds));
+    if (seconds >= rules.drift.minSeconds) found.push(around("drift", film.timeOf(frame), Math.min(seconds, rules.drift.mostSeconds)));
     began = undefined;
   }
   return found;

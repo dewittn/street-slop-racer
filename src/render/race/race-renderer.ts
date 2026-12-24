@@ -14,6 +14,7 @@ import { GhostCar } from "./cars/ghost-car";
 import { NameTags } from "./cars/name-tags";
 import { CourseFurniture } from "./course/course-furniture";
 import { RaceEffects } from "./effects/race-effects";
+import { startShadowsEarly } from "./early-start";
 import { SpeedLines } from "./effects/speed-lines";
 import { Picture } from "./picture/picture";
 import type { Sharpness } from "./picture/sharpness";
@@ -110,6 +111,7 @@ export class RaceRenderer {
     showDepthTwins(camera);
     this.#picture.draw(this.#renderer, this.#scene, camera);
     this.#surroundings.look(vehicle.x, vehicle.y, vehicle.z);
+    this.#renderer.getContext().flush();
   }
 
   keepPace(frameSeconds: number): void {
@@ -182,5 +184,6 @@ function createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  startShadowsEarly(renderer);
   return renderer;
 }

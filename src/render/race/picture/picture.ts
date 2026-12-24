@@ -113,6 +113,7 @@ export class Picture {
   draw(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
     renderer.setRenderTarget(this.#exposed);
     renderer.render(scene, camera);
+    renderer.getContext().flush();
     this.#occlusion.draw(renderer, camera);
     this.#wetStreets?.draw(renderer, camera);
     this.#bloom.draw(renderer, this.#exposed);

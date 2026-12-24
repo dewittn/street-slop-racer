@@ -133,6 +133,8 @@ on the outside of the kerb, so the road ahead stays clear. Streets that cross ta
   to `Picture.resize`, not the size of the canvas.
 - The levels and limits are under `renderer.sharpness` in `config/race-look.json`. One `Sharpness` lives as long as the page, so
   a restart keeps the level that worked.
+- Commands to the graphics chip are sent on with `flush()` after the shadow map (`early-start.ts`), after the city and at the end of the frame.
+  Otherwise the chip waits until the HUD is done. Never flush in the middle of a render pass: the chip then has to store and reload it.
 - Measure speed at 5K (2560x1440 at twice the pixels) with nothing else using the graphics chip. Small windows hide problems.
   `bun run bench` does that. See [performance.md](performance.md).
 

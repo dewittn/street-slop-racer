@@ -30,6 +30,9 @@ Every frame is 1/60 of a second of race, whatever it took to draw, and the pictu
 - Nothing else may use the graphics chip. A game open in another window makes every number worse.
 - Two runs of the same code differ by up to 4% in p95. Call a smaller gain unproven until it shows in three runs.
 - Run the benchmark on its own, never next to the tests.
+- The graphics chip slows its own clock when it rests between frames. One frozen frame of heavy-traffic takes 13.9 ms when frames follow each
+  other directly, and up to 17 ms when the chip rests 1 ms or more in between. So a saving can look smaller than it is, and a shorter rest
+  can look like a big saving. Compare old and new code in turns, not one after the other.
 
 What it doesn't cover: loading, sound, streaming of chunks in large areas (Russian Hill is small enough to be built at once), replays and games
 with other people.
@@ -70,6 +73,7 @@ Times are p95, with the change since the row before that was kept.
 | Change | heavy-traffic p95 | wet-night p95 | derby-pile-up p95 | Picture changed | Kept |
 |---|---|---|---|---|---|
 | Draw the depth of buildings, land and streets first, so hidden surfaces are never shaded | 19.3 ms (-5%) | 19.6 ms (-16%) | 18.9 ms (-13%) | 0.00% | Yes |
+| Hand over the shadow map, the city and the finished picture to the graphics chip as soon as each is ready | 16.3 ms (-14%) | 19.8 ms (-3%) | 18.4 ms (-4%) | 0.00% | Yes |
 
 ## Faster, but it would look different
 

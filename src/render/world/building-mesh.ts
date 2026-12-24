@@ -22,7 +22,7 @@ export class BuildingMaker implements ChunkMaker {
     this.#groups = new ChunkGroups(layout, city.buildings, ({ center }) => center);
     this.#walls = new WallMesher(city, paintings);
     this.#region = regionOf(city.area);
-    this.#look = { name: "buildings", material, castShadow: true, receiveShadow: true };
+    this.#look = { name: "buildings", material, castShadow: true, receiveShadow: true, isSolid: true };
     this.primers = [primerOf(this.#look)];
   }
 

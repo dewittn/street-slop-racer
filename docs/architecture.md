@@ -89,6 +89,9 @@ squares use the same path.
   in plain sight.
 - To draw something new per chunk, write a `ChunkMaker` (`src/render/world/chunk-mesh.ts`). Its `primers` are tiny meshes that
   make the graphics card prepare each material before the race starts.
+- Set `isSolid` on a mesh that hides what's behind it. It gets a twin (`src/render/depth-twin.ts`) that draws only its depth, before
+  everything else, so the surfaces behind it are never shaded. Twins lie just behind the real surface and are on a camera layer of their
+  own, which reflections and shadows don't see. Leave it off for anything see-through or cut out.
 
 ## Street signs over the road
 

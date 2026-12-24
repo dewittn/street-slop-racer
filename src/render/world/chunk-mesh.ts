@@ -3,7 +3,7 @@ import { MeshBuilder } from "./mesh-builder";
 
 export type Step = () => void;
 export type Show = (part: Object3D) => void;
-export type MeshTraits = { castShadow?: boolean; receiveShadow?: boolean; renderOrder?: number };
+export type MeshTraits = { castShadow?: boolean; receiveShadow?: boolean; renderOrder?: number; isSolid?: boolean };
 export type MeshLook = MeshTraits & { name: string; material: Material };
 
 export interface ChunkMaker {
@@ -40,6 +40,7 @@ export function meshFrom(builder: MeshBuilder, name: string, material: Material,
   mesh.castShadow = traits.castShadow ?? false;
   mesh.receiveShadow = traits.receiveShadow ?? false;
   mesh.renderOrder = traits.renderOrder ?? 0;
+  mesh.userData.isSolid = traits.isSolid ?? false;
   mesh.matrixAutoUpdate = false;
   mesh.geometry.computeBoundingSphere();
   return mesh;

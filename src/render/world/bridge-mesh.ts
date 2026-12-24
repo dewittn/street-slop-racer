@@ -28,7 +28,7 @@ export class BridgeMaker implements ChunkMaker {
   constructor(city: City, plan: StreetPlan, material: Material) {
     this.#plan = plan;
     this.#mesher = new BridgeMesher(city);
-    this.#look = { name: "bridges", material, castShadow: true, receiveShadow: true };
+    this.#look = { name: "bridges", material, castShadow: true, receiveShadow: true, isSolid: true };
     this.primers = [primerOf(this.#look)];
   }
 

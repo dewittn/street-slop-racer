@@ -44,12 +44,32 @@ Commit `ae4eb3d` on an Apple M4 Max, 5120x2880, 2026-12-24.
 | wet-night | 21.3 ms | 23.3 ms | 18.4 ms | 517 | 2.89M | 16.3 ms |
 | derby-pile-up | 20.1 ms | 21.7 ms | 17.6 ms | 565 | 3.65M | 15.2 ms |
 
+## Where the time goes
+
+Measured on the baseline by freezing one frame of each scene and leaving out one thing at a time.
+
+| Part | heavy-traffic | wet-night | derby-pile-up |
+|---|---|---|---|
+| Whole picture | 16.7 ms | 21.1 ms | 19.0 ms |
+| Shading surfaces that end up hidden behind others | 2.1 ms | 2.9 ms | 2.8 ms |
+| Contact shade (`Occlusion`), nearly all of it the 14 depth samples | 1.7 ms | 2.3 ms | 2.2 ms |
+| Sun shadow samples in the materials | 2.3 ms | 2.7 ms | 1.5 ms |
+| Street lamps and headlights in the materials | 0 ms | 2.8 ms | 0.6 ms |
+| Clearing, storing and resolving four samples per pixel | 2.9 ms | 2.9 ms | 2.9 ms |
+| Shadow map and reflections, with the page's share | 1.2 ms | 1.2 ms | 1.3 ms |
+| Bloom | 0.4 ms | 0.1 ms | 0.1 ms |
+
+The parts overlap, so they don't add up to the whole.
+
 ## What was tried
 
 Newest last. Every attempt gets a row, also the ones that didn't help.
 
+Times are p95, with the change since the row before that was kept.
+
 | Change | heavy-traffic p95 | wet-night p95 | derby-pile-up p95 | Picture changed | Kept |
 |---|---|---|---|---|---|
+| Draw the depth of buildings, land and streets first, so hidden surfaces are never shaded | 19.3 ms (-5%) | 19.6 ms (-16%) | 18.9 ms (-13%) | 0.00% | Yes |
 
 ## Faster, but it would look different
 

@@ -11,9 +11,9 @@ import type { SurfaceMaterials } from "./surface/surface-material";
 
 const { streetsPerStep } = look.stream;
 const LAYERS = [
-  { name: "sidewalks", kind: "sidewalk" },
-  { name: "asphalt", kind: "road" },
-  { name: "markings", kind: "markings" },
+  { name: "sidewalks", kind: "sidewalk", isSolid: true },
+  { name: "asphalt", kind: "road", isSolid: true },
+  { name: "markings", kind: "markings", isSolid: false },
 ] as const;
 
 export class StreetMaker implements ChunkMaker {
@@ -27,10 +27,10 @@ export class StreetMaker implements ChunkMaker {
     this.#plan = plan;
     this.#mesher = new StreetMesher(city, plan);
     this.#painter = new MarkingsPainter(city, plan);
-    this.#looks = LAYERS.map(({ name, kind }, i) => {
+    this.#looks = LAYERS.map(({ name, kind, isSolid }, i) => {
       const bias = -(i + 1);
       const offset = { polygonOffset: true, polygonOffsetFactor: bias, polygonOffsetUnits: bias * 2 };
-      return { name, material: bin.keep(surfaces.create(kind, offset)), receiveShadow: true, renderOrder: i + 1 };
+      return { name, material: bin.keep(surfaces.create(kind, offset)), receiveShadow: true, renderOrder: i + 1, isSolid };
     });
     this.primers = this.#looks.map(primerOf);
   }

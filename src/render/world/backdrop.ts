@@ -37,7 +37,7 @@ export class BackdropMaker implements ChunkMaker {
     this.#city = city;
     this.#layout = layout;
     this.#axes = dominantDirection(city);
-    this.#look = { name: "backdrop", material };
+    this.#look = { name: "backdrop", material, isSolid: true };
     this.primers = [primerOf(this.#look)];
   }
 

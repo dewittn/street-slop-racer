@@ -1,6 +1,7 @@
-import { Group } from "three";
+import { Group, Mesh, type Material, type Object3D } from "three";
 import type { Point } from "../../geo/projection";
 import type { City } from "../../world/city";
+import { createDepthMaterial, depthTwinOf } from "../depth-twin";
 import { CityLights } from "../lights/city-lights";
 import type { LightsLook } from "../mood";
 import { BackdropMaker } from "./backdrop";
@@ -55,7 +56,8 @@ export function buildCityView(city: City, closedEdges: ReadonlySet<number>, star
   group.add(closures.mesh);
   closures.block(closedEdges);
 
-  const stream = new ChunkStream(layout, look.stream, (key) => openChunk(group, makers, key));
+  const depth = bin.keep(createDepthMaterial());
+  const stream = new ChunkStream(layout, look.stream, (key) => openChunk(group, makers, depth, key));
   stream.fill(start);
 
   return {
@@ -112,12 +114,16 @@ function createMakers(city: City, layout: ChunkLayout, plan: StreetPlan, lights:
   return { makers, terrain, props, plants, bushes };
 }
 
-function openChunk(city: Group, makers: readonly ChunkMaker[], key: number): StreamedChunk {
+function openChunk(city: Group, makers: readonly ChunkMaker[], depth: Material, key: number): StreamedChunk {
   const group = new Group();
   group.matrixAutoUpdate = false;
   city.add(group);
+  const show = (part: Object3D) => {
+    group.add(part);
+    if (part instanceof Mesh && part.userData.isSolid) group.add(depthTwinOf(part, depth));
+  };
   return {
-    layers: makers.map((maker) => ({ reachM: maker.reachM ?? Infinity, steps: maker.stepsFor(key, (part) => group.add(part)) })),
+    layers: makers.map((maker) => ({ reachM: maker.reachM ?? Infinity, steps: maker.stepsFor(key, show) })),
     dispose() {
       group.removeFromParent();
       freeMeshes(group);

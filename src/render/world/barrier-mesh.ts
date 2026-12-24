@@ -26,7 +26,7 @@ export class BarrierMaker implements ChunkMaker {
     const pieces = barriers.runs.flatMap(({ posts, side }) => piecesOf(posts, side));
     this.#pieces = new ChunkGroups(layout, pieces, ({ from, to }) => middleOf(from.post, to.post));
     this.#endWalls = new ChunkGroups(layout, barriers.endWalls, ({ a, b }) => middleOf(a, b));
-    this.#look = { name: "barriers", material, castShadow: true, receiveShadow: true };
+    this.#look = { name: "barriers", material, castShadow: true, receiveShadow: true, isSolid: true };
     this.primers = [primerOf(this.#look)];
   }
 

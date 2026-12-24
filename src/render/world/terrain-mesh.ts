@@ -39,8 +39,8 @@ export class TerrainMaker implements ChunkMaker {
     this.#layout = layout;
     this.#cover = city.cover;
     this.#slots = this.#chooseSlots();
-    this.#look = { name: "terrain", material: ground, receiveShadow: true, renderOrder: AFTER_STREETS };
-    this.#wallLook = { name: "land-walls", material: solid, castShadow: true, receiveShadow: true };
+    this.#look = { name: "terrain", material: ground, receiveShadow: true, renderOrder: AFTER_STREETS, isSolid: true };
+    this.#wallLook = { name: "land-walls", material: solid, castShadow: true, receiveShadow: true, isSolid: true };
     this.primers = [primerOf(this.#look), primerOf(this.#wallLook)];
   }
 

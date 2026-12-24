@@ -5,6 +5,7 @@ import type { GhostPose } from "../../ghost/ghost-run";
 import type { StreetGuide } from "../../sim/street-guide";
 import type { RaceEvent, RaceView } from "../../sim/types";
 import type { City } from "../../world/city";
+import { showDepthTwins } from "../depth-twin";
 import type { CityLights } from "../lights/city-lights";
 import type { LightsLook, Mood } from "../mood";
 import { CameraRig } from "./camera-rig";
@@ -106,6 +107,7 @@ export class RaceRenderer {
     this.#furniture.update(this.#race, camera, dt);
     this.#scenery.update(this.#race, dt);
     this.#sky.light(this.#scene, this.#renderer);
+    showDepthTwins(camera);
     this.#picture.draw(this.#renderer, this.#scene, camera);
     this.#surroundings.look(vehicle.x, vehicle.y, vehicle.z);
   }

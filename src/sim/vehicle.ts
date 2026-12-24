@@ -206,18 +206,22 @@ export class Vehicle {
   #updateDrift(input: DriveInput, forward: number, sideways: number, dt: number): void {
     const { state } = this;
     const canSlide = forward > drift.minSpeed;
-    const wantsNewSide = input.eBrake && Math.abs(state.steer) > drift.minSteer;
     if (!state.isDrifting) {
-      if (!canSlide || !wantsNewSide) return;
+      if (!canSlide || !input.eBrake || Math.abs(state.steer) <= drift.minSteer) return;
       state.isDrifting = true;
       this.#straightSeconds = 0;
       this.#kickTowards(Math.sign(state.steer));
       return;
     }
-    if (wantsNewSide && Math.sign(state.steer) !== this.#driftSide) this.#kickTowards(Math.sign(state.steer));
-    const isStraight = Math.abs(slideAngle(forward, sideways)) < drift.exitAngle && !input.eBrake;
+    if (-this.#steerIn > (input.eBrake ? drift.minSteer : drift.swingSteer)) this.#kickTowards(-this.#driftSide);
+    const isHeld = input.eBrake || this.#steerIn > drift.minSteer;
+    const isStraight = !isHeld && Math.abs(slideAngle(forward, sideways)) < drift.exitAngle;
     this.#straightSeconds = isStraight ? this.#straightSeconds + dt : 0;
     if (!canSlide || this.#straightSeconds > drift.exitSeconds) state.isDrifting = false;
+  }
+
+  get #steerIn(): number {
+    return this.state.steer * this.#driftSide;
   }
 
   #kickTowards(side: number): void {
@@ -253,8 +257,7 @@ export class Vehicle {
 
   #slideYaw(input: DriveInput, forward: number, sideways: number): number {
     const angle = slideAngle(forward, sideways);
-    const steerIn = Math.min(1, this.state.steer * this.#driftSide);
-    const depth = Math.max(0, (steerIn + drift.neutralSteer) / (1 + drift.neutralSteer));
+    const depth = Math.max(0, (Math.min(1, this.#steerIn) + drift.neutralSteer) / (1 + drift.neutralSteer));
     const reach = this.spec.driftAngle * (input.eBrake ? 1 : drift.sustainFactor);
     const wanted = this.#driftSide * depth * reach;
     const pathTurn = this.spec.driftGrip * Math.sin(angle) * Math.cos(angle);

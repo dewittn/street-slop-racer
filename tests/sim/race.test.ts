@@ -7,6 +7,8 @@ import { Race } from "../../src/sim/race";
 import type { RaceEvent } from "../../src/sim/types";
 import { NO_INPUT } from "../../src/sim/vehicle";
 import type { City } from "../../src/world/city";
+import rules from "../../config/scoring.json";
+import { flatCity, way } from "../flat-world";
 import { loneSedan } from "../hill-race";
 import { loadRussianHill } from "../russian-hill";
 
@@ -230,4 +232,36 @@ test("ploughing into traffic throws the other car and keeps the player on line",
   expect(race.player.isWrecked).toBe(false);
   expect(target.speed).toBeGreaterThan(race.player.car.speed);
   expect(Math.abs(Math.sin(vehicle.heading - heading))).toBeLessThan(0.1);
+});
+
+describe("a drift that goes on and on", () => {
+  const { fullPaySeconds, payAfter } = rules.longDrift;
+
+  function payPerSecond(): number[] {
+    const ends = [{ x: -400, z: 0, node: 1 }, { x: 400, z: 0, node: 2 }];
+    const open = flatCity([way(1, { highway: "primary", name: "Long Road" }, ends)], []);
+    const at = (x: number) => snapToRoad(open.network, { x, z: 0 }) as Anchor;
+    const draft = { isCircuit: false, isOpen: false, usesStops: true, laps: 1, stops: [], closedEdges: new Set<number>() };
+    const straight = planRoute(open.network, { ...draft, start: at(-100), finish: at(300) }).route as Route;
+    const setup: RaceSetup = { traffic: "none", rivals: 0, carId: "comet", speed: "street" };
+    const race = new Race({ city: open, route: straight, setup, closedEdges: new Set(), playerName: "You" });
+    while (race.time < 2) race.update(FRAME, { ...NO_INPUT, throttle: 1 });
+    const scores = [0];
+    while (scores.length < 20) {
+      const second = scores.length;
+      for (let i = 0; i < 60; i++) race.update(FRAME, { ...NO_INPUT, throttle: 1, steer: 1, eBrake: second === 1 && i < 20 });
+      expect(race.player.vehicle.isDrifting).toBe(true);
+      scores.push(race.player.driftScore);
+    }
+    return scores.slice(1).map((score, i) => score - scores[i]);
+  }
+
+  test("pays in full for a long bend and hardly anything after that", () => {
+    const pay = payPerSecond();
+    const [bend, later] = [pay[fullPaySeconds - 2], pay[fullPaySeconds + 1]];
+    expect(bend).toBeGreaterThan(pay[1] * 0.75);
+    expect(later).toBeGreaterThan(0);
+    expect(later).toBeLessThan(bend * payAfter * 1.3);
+    expect(pay[pay.length - 1]).toBeLessThan(bend * payAfter * 1.3);
+  });
 });

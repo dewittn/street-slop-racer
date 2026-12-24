@@ -216,6 +216,20 @@ towards that direction. The numbers are under `straighten` in `config/physics.js
   never uses more than `gripShare` of the grip, and does nothing in a drift, in the air, in reverse or off the road.
 - It lines the car up with the street but doesn't move it to a lane. Rivals steer themselves and don't use it.
 
+### Drifts
+
+Only the e-brake starts a drift, and `Vehicle` then keeps it going without it. The numbers are under `drift` in `config/physics.json`.
+
+- It ends when the car has driven straight for `exitSeconds`: the wheel isn't turned into the slide by more than `minSteer`, and the
+  slide angle is under `exitAngle`. So any steering into the slide holds it, and centring the wheel ends it in about 0.6 to 0.7 seconds, most
+  of which is the tail coming back in line. It also ends below `minSpeed`, in a wreck and in a hard crash.
+- Steering the other way by more than `swingSteer` moves the slide to that side as part of the same drift. Less than that only catches
+  the tail. With the e-brake pulled, `minSteer` is enough. The keyboard reaches 0.8 at normal steering sensitivity, but only 0.4 at
+  the lowest, so there it takes the e-brake to change sides.
+- `longDrift` in `config/scoring.json` cuts points and boost after `fullPaySeconds`. Without it, a fast circle fills the meter more than
+  twice as fast as clean driving. The clock starts again with every new drift.
+- The autopilot never pulls the e-brake, so rivals don't drift.
+
 ## Highways and barriers
 
 - `RoadEdge.isHighway` marks motorways, their ramps, and trunk roads that run a long way without crossings or traffic
@@ -399,7 +413,8 @@ during the race. `tests/replay/race-tape.test.ts` proves that a re-run matches t
    page responsive. `FilmMaker` stores where every car was, 60 times a second, in a `Film`.
 2. `FilmView` is a `RaceView` at any moment of the film. The renderer and the audio can't tell it from a live race, so smoke, sparks,
    damage and sounds come for free, and playback can jump anywhere.
-3. `findHighlights` lists crashes, takedowns, jumps and drifts. `Director` splits the film into shots around them. For each it tries several
+3. `findHighlights` lists crashes, takedowns, jumps and drifts. Of a long drift it takes only the last `mostSeconds`, so one
+   camera doesn't have to film all of it. `Director` splits the film into shots around them. For each it tries several
    cameras, and `ShotJudge` marks them down when a building, tree, hill, bridge deck or other car hides the player's car.
 4. `poseFor` turns a shot and a time into a camera, with no memory of earlier frames.
 

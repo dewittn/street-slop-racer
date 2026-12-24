@@ -28,7 +28,7 @@
     "smash": { "before": 1.3, "after": 1.4, "weight": 4, "minSeverity": 0.45 },
     "rivalWreck": { "before": 1, "after": 1.5, "weight": 3, "withinM": 45 },
     "jump": { "before": 0.7, "after": 0.8, "weight": 5, "minAirSeconds": 0.5 },
-    "drift": { "before": 0.4, "after": 0.4, "weight": 3, "minSeconds": 0.7 },
+    "drift": { "before": 0.4, "after": 0.4, "weight": 3, "minSeconds": 0.7, "mostSeconds": 4.5 },
     "start": { "before": 0, "after": 2.6, "weight": 4 },
     "finish": { "before": 2.4, "after": 1.6, "weight": 7 }
   },

@@ -4,14 +4,15 @@ import type { Point } from "../geo/projection";
 import { createRandom } from "../geo/random";
 import { SpatialGrid } from "../geo/spatial-grid";
 import type { City } from "../world/city";
-import type { TrafficDriver } from "./traffic-driver";
+import type { Lead, TrafficDriver } from "./traffic-driver";
 import { TrafficFlow } from "./traffic-flow";
 import { JunctionControl } from "./traffic-junctions";
 import { LaneMap, type Lane } from "./traffic-lanes";
 import { TrafficManners, type Call } from "./traffic-manners";
 import { LaneQueues } from "./traffic-queues";
-import { isWithinReach, TrafficSupply, type Viewer } from "./traffic-supply";
+import { isInView, isWithinReach, TrafficSupply, type Viewer } from "./traffic-supply";
 import { LaneChanges } from "./traffic-weaving";
+import { Wreckage } from "./traffic-wreckage";
 
 export type Obstacle = Point & { y: number; heading: number; vx: number; vz: number };
 
@@ -25,7 +26,8 @@ const HEAR_EVERY_STEPS = 8;
 const GRID_CELL_M = 14;
 const GRID_SLACK_M = 6;
 const NOTICE_M = 70;
-const BLIND_SPOT_COSINE = 0.4;
+const SAME_QUEUE_M = 12;
+const AT_THE_WRECK_M = 6;
 const SEED = 7307;
 
 export class Traffic {
@@ -38,6 +40,7 @@ export class Traffic {
   readonly #supply: TrafficSupply;
   readonly #changes: LaneChanges;
   readonly #manners: TrafficManners;
+  readonly #wreckage: Wreckage;
   #grid = new SpatialGrid<TrafficDriver>(GRID_CELL_M);
   #steps = 0;
 
@@ -51,6 +54,7 @@ export class Traffic {
     this.#supply = new TrafficSupply(this.cars, { city, lanes: this.#lanes, flow: this.#flow, queues: this.#queues, random });
     this.#changes = new LaneChanges(this.#lanes, this.#queues, random);
     this.#manners = new TrafficManners(city, this.#lanes);
+    this.#wreckage = new Wreckage(city, this.#lanes);
     if (this.#flow.maxCars > 0) this.#supply.refresh({ viewers, racers, time: 0, isStart: true });
     this.#mapCars();
   }
@@ -60,6 +64,7 @@ export class Traffic {
     const step = this.#steps++;
     if (step % REFRESH_EVERY_STEPS === 0) {
       this.#dropCars(viewers);
+      this.#keepWrecks(viewers, worldTime);
       this.#supply.refresh({ viewers, racers, time: worldTime, isStart: false });
       for (const lane of this.#queues.busy) lane.isFar = viewers.every((viewer) => lane.isBeyond(viewer, FAR_M));
     }
@@ -86,6 +91,10 @@ export class Traffic {
     return this.cars.filter((car) => car.isWrecked);
   }
 
+  get overrunning(): TrafficDriver[] {
+    return this.cars.filter(({ hazard, isWrecked, speed }) => !isWrecked && hazard?.isWreck && hazard.gap < 0 && speed > settings.wreck.pileUpSpeed);
+  }
+
   near(point: Point, radius: number): TrafficDriver[] {
     const found: TrafficDriver[] = [];
     this.forEachNear(point, radius, (car) => found.push(car));
@@ -100,9 +109,11 @@ export class Traffic {
     const { ground } = this.#city;
     let ahead: TrafficDriver | undefined;
     for (const car of lane.cars) {
+      if (car.isWrecked) continue;
       const stopIn = this.#junctions.mustStop(car, ahead, worldTime) ? car.toStopLine : undefined;
-      const orders = { leads: this.#queues.leadsFor(car, ahead), stopIn, pace: this.#flow.paceAt(lane, car, worldTime), lean: this.#flow.leanAt(lane) };
+      const orders = { leads: this.#queues.leadsFor(car, ahead), stopIn, pace: this.#flow.paceAt(lane, car, worldTime), lean: lane.leanPast(car.s, this.#flow.leanAt(lane)) };
       car.decide(this.#manners.adjust(car, orders, worldTime), dt, ground);
+      car.isHeldUp = car.speed < 1 && (isAtWreck(car) || (ahead?.isHeldUp === true && ahead.s - car.s < SAME_QUEUE_M));
       ahead = car;
     }
   }
@@ -121,15 +132,25 @@ export class Traffic {
 
   #spotHazards(racers: readonly Obstacle[]): void {
     for (const car of this.cars) car.hazard = undefined;
-    const spot = (obstacle: Obstacle) => {
+    const spot = (obstacle: Obstacle, look: (car: TrafficDriver) => Lead | undefined) => {
       this.forEachNear(obstacle, NOTICE_M, (car) => {
         if (car === obstacle) return;
-        const lead = car.sees(obstacle);
+        const lead = look(car);
         if (lead && (!car.hazard || lead.gap < car.hazard.gap)) car.hazard = lead;
       });
     };
-    for (const racer of racers) spot(racer);
-    for (const car of this.cars) if (car.isWrecked || car.isChangingLane) spot(car);
+    for (const racer of racers) spot(racer, (car) => car.sees(racer));
+    for (const other of this.cars) {
+      if (other.isWrecked) spot(other, (car) => car.seesWreck(other));
+      else if (other.isChangingLane) spot(other, (car) => car.sees(other));
+    }
+  }
+
+  #keepWrecks(viewers: readonly Viewer[], worldTime: number): void {
+    this.cars.push(...this.#wreckage.takeBack(viewers));
+    this.#wreckage.survey(this.wrecks, worldTime);
+    const cleared = this.#wreckage.clearOldest(viewers);
+    if (cleared.size > 0) this.cars.splice(0, this.cars.length, ...this.cars.filter((car) => !cleared.has(car)));
   }
 
   #dropCars(viewers: readonly Viewer[]): void {
@@ -138,14 +159,17 @@ export class Traffic {
       if (this.#isDone(car, viewers)) {
         this.#queues.leave(car);
         this.#manners.forget(car);
+        if (car.isWrecked) this.#wreckage.putAway(car);
       } else this.cars[kept++] = car;
     }
     this.cars.length = kept;
   }
 
   #isDone(car: TrafficDriver, viewers: readonly Viewer[]): boolean {
-    if (car.hasLeft || !isWithinReach(car, viewers, settings.reach.keepM)) return true;
-    const isTiresome = car.wreckedFor > settings.wreckSeconds || car.waited > settings.forgetStuckSeconds;
+    const isAway = !isWithinReach(car, viewers, settings.reach.keepM);
+    if (car.isWrecked) return isAway && car.speed === 0;
+    if (car.hasLeft || isAway) return true;
+    const isTiresome = car.waited > settings.forgetStuckSeconds && !car.isHeldUp;
     return isTiresome && !viewers.some((viewer) => isInView(viewer, car));
   }
 
@@ -155,9 +179,6 @@ export class Traffic {
   }
 }
 
-function isInView(viewer: Viewer, point: Point): boolean {
-  const dx = point.x - viewer.x;
-  const dz = point.z - viewer.z;
-  const gap = Math.hypot(dx, dz) || 1;
-  return (dx * Math.sin(viewer.heading) - dz * Math.cos(viewer.heading)) / gap > BLIND_SPOT_COSINE;
+function isAtWreck({ hazard }: TrafficDriver): boolean {
+  return hazard?.isWreck === true && hazard.gap < AT_THE_WRECK_M;
 }

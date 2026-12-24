@@ -11,7 +11,19 @@ import type { TrafficDriver } from "./traffic-driver";
 
 export type Heading = 1 | -1;
 export type JunctionRule = "free" | "yield" | "signal";
-export type Leg = { id: number; lane: Lane; next?: Lane; track: Polyline; heights: HeightProfile; stopS: number; turnSpeed: number; share: number; path: readonly Point[] };
+export type Leg = {
+  id: number;
+  lane: Lane;
+  next?: Lane;
+  track: Polyline;
+  heights: HeightProfile;
+  stopS: number;
+  turnSpeed: number;
+  share: number;
+  path: readonly Point[];
+  wrecks: Set<TrafficDriver>;
+};
+export type Roadblock = { wreck: TrafficDriver; from: number; to: number; since: number; side: number; room: number; ways: readonly number[] };
 export type Demand = (edge: RoadEdge) => number;
 
 type Stretch = { from: number; to: number };
@@ -45,12 +57,16 @@ const LONG_PLAN = 3;
 const LONGEST_PLAN = 9;
 const TURN_COSINE = 0.85;
 const TURN_SPEED = 6.5;
+const SWERVE_AHEAD_M = 32;
+const CLEAR_AFTER_M = 3;
 const COURSE_SHARE: Record<Course, number> = { straight: 3, right: 1, left: 0.7, back: 0.02 };
 
 export class Lane {
   readonly cars: TrafficDriver[] = [];
   readonly feeders: Lane[] = [];
   readonly expected = new Set<TrafficDriver>();
+  roadblocks: readonly Roadblock[] = [];
+  jam?: Roadblock;
   readonly id: number;
   readonly edge: RoadEdge;
   readonly heading: Heading;
@@ -84,6 +100,25 @@ export class Lane {
 
   get length(): number {
     return this.line.length;
+  }
+
+  obstruct(block: Roadblock): void {
+    this.#setRoadblocks([...this.roadblocks, block].sort((a, b) => a.from - b.from));
+  }
+
+  clear(wreck: TrafficDriver): void {
+    this.#setRoadblocks(this.roadblocks.filter((block) => block.wreck !== wreck));
+  }
+
+  leanPast(s: number, usual: number): number {
+    const block = this.roadblocks.find(({ from, to }) => s > from - SWERVE_AHEAD_M && s < to + CLEAR_AFTER_M);
+    if (!block || Math.abs(block.side - usual) >= block.room) return usual;
+    return block.ways.reduce((best, way) => (Math.abs(way - usual) < Math.abs(best - usual) ? way : best), block.ways[0] ?? usual);
+  }
+
+  #setRoadblocks(blocks: readonly Roadblock[]): void {
+    this.roadblocks = blocks;
+    this.jam = blocks.find(({ ways }) => ways.length === 0);
   }
 
   isBeyond(point: Point, reach: number): boolean {
@@ -205,7 +240,7 @@ export class LaneMap {
     const siblings = this.lanesAlong(lane.edge, lane.heading);
     const proper = possible.flatMap((options) => options.filter((option) => isAllowed(lane, siblings, option, options)));
     const options = proper.length > 0 ? proper : possible.flatMap((lanes) => closestTo(lane, lanes));
-    if (options.length === 0) return [{ id: this.#nextId++, lane, track: lane.line, heights: new HeightProfile(lane.line), stopS, turnSpeed: Infinity, share: 1, path: [] }];
+    if (options.length === 0) return [{ id: this.#nextId++, lane, track: lane.line, heights: new HeightProfile(lane.line), stopS, turnSpeed: Infinity, share: 1, path: [], wrecks: new Set() }];
     return options.map((option) => {
       const { to, course } = option;
       const path = [lane.exit, ...curveBetween(lane.exit, to.entry)];
@@ -213,7 +248,7 @@ export class LaneMap {
       if (!to.feeders.includes(lane)) to.feeders.push(lane);
       const rivals = options.filter((other) => other.to.edge === to.edge).length;
       const share = (this.#demand(to.edge) * COURSE_SHARE[course]) / rivals;
-      return { id: this.#nextId++, lane, next: to, track, heights: new HeightProfile(track), stopS, turnSpeed: turnSpeedBetween(lane.exit, to.entry), share, path };
+      return { id: this.#nextId++, lane, next: to, track, heights: new HeightProfile(track), stopS, turnSpeed: turnSpeedBetween(lane.exit, to.entry), share, path, wrecks: new Set<TrafficDriver>() };
     });
   }
 

@@ -4,6 +4,7 @@ import { isInsidePolygon } from "../../src/geo/polygon";
 import { nearestRoad } from "../../src/world/road-network";
 import type { Anchor, CourseDraft, RaceSetup, Route } from "../../src/course/types";
 import { Race } from "../../src/sim/race";
+import type { TrafficDriver } from "../../src/sim/traffic-driver";
 import type { RaceEvent } from "../../src/sim/types";
 import { NO_INPUT } from "../../src/sim/vehicle";
 import type { City } from "../../src/world/city";
@@ -264,4 +265,18 @@ describe("a drift that goes on and on", () => {
     expect(later).toBeLessThan(bend * payAfter * 1.3);
     expect(pay[pay.length - 1]).toBeLessThan(bend * payAfter * 1.3);
   });
+});
+
+test("a driver who can't stop in time crashes into the wreck ahead", () => {
+  const race = startRace(route, { traffic: "light" });
+  while (race.phase === "countdown") race.update(FRAME, NO_INPUT);
+  const late = loneSedan(race, 40) as TrafficDriver;
+  const wreck = race.traffic.find((car) => car !== late && !car.isWrecked) as TrafficDriver;
+  const { x, y, z, heading } = late;
+  wreck.wreck(5);
+  Object.assign(wreck, { x: x + Math.sin(heading) * 6, y, z: z - Math.cos(heading) * 6, heading, vx: 0, vz: 0 });
+  const events: RaceEvent[] = [];
+  for (let i = 0; i < 1 / FRAME; i++) events.push(...race.update(FRAME, NO_INPUT));
+  expect(late.isWrecked).toBe(true);
+  expect(events).toContainEqual(expect.objectContaining({ type: "traffic-hit", carId: late.id, racerId: undefined, isPlayer: false }));
 });

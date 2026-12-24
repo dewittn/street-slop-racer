@@ -8,7 +8,7 @@ import type { Reaction, Side } from "./traffic-manners";
 import { Tumble } from "./tumble";
 import type { TrafficCar, TrafficKind } from "./types";
 
-export type Lead = { gap: number; speed: number };
+export type Lead = { gap: number; speed: number; isWreck?: boolean };
 export type Orders = { leads: readonly Lead[]; stopIn?: number; pace: number; lean: number; sideways?: number; push?: number };
 type Start = { id: number; kind: TrafficKind; paint: string; leg: Leg; s: number; speed: number; lean: number; y: number };
 
@@ -46,6 +46,7 @@ export class TrafficDriver implements TrafficCar {
   hasLeft = false;
   isInLane = false;
   waited = 0;
+  isHeldUp = false;
   leg: Leg;
   plan: Leg[] = [];
   s: number;
@@ -87,8 +88,10 @@ export class TrafficDriver implements TrafficCar {
     return this.#tumble !== undefined;
   }
 
-  get wreckedFor(): number {
-    return this.#tumble?.seconds ?? 0;
+  spanAlong(heading: number): { along: number; across: number } {
+    const [sin, cos] = [Math.abs(Math.sin(this.heading - heading)), Math.abs(Math.cos(this.heading - heading))];
+    const { halfWidthM } = settings.wreck;
+    return { along: cos * NOSE_M + sin * halfWidthM, across: cos * halfWidthM + sin * NOSE_M };
   }
 
   get toStopLine(): number {
@@ -140,6 +143,14 @@ export class TrafficDriver implements TrafficCar {
     const side = dx * cos + dz * sin - (this.driftTo - this.drift);
     if (Math.abs(side) > reachM || Math.abs(other.y - this.y) > MAX_HEIGHT_GAP_M + ahead * 0.3) return undefined;
     return { gap: ahead - CAR_LENGTH_M, speed: Math.max(0, other.vx * sin - other.vz * cos) };
+  }
+
+  seesWreck(wreck: TrafficDriver): Lead | undefined {
+    const canPass = this.leg.lane.roadblocks.some((block) => block.wreck === wreck && block.ways.length > 0);
+    if (canPass) return undefined;
+    const { along, across } = wreck.spanAlong(this.heading);
+    const lead = this.sees(wreck, 0, across + settings.wreck.halfWidthM);
+    return lead && { gap: lead.gap + NOSE_M - along, speed: lead.speed, isWreck: true };
   }
 
   wreck(impactSpeed: number): boolean {

@@ -100,6 +100,7 @@ export class Contacts {
       for (const car of street.near(racer.vehicle, COLLISION_REACH_M)) this.#collideWithTraffic(racer, car);
     });
     for (const car of street.wrecks) if (car.speed > traffic.wreck.pileUpSpeed) this.#pileUp(car);
+    for (const car of street.overrunning) this.#runInto(car);
     for (const car of street.frightened) this.#bumpInto(car);
   }
 
@@ -191,6 +192,14 @@ export class Contacts {
       if (car === wreck) continue;
       const impact = collideBodies(wreck, { mass: wreck.mass, steadiness: 0 }, car, { mass: car.mass, steadiness: 0 });
       if (impact) this.#throwTraffic(car, impact);
+    }
+  }
+
+  #runInto(car: TrafficDriver): void {
+    for (const wreck of this.#scene.traffic.near(car, COLLISION_REACH_M)) {
+      if (!wreck.isWrecked || car.isWrecked) continue;
+      const impact = collideBodies(car, { mass: car.mass, steadiness: 0 }, wreck, { mass: wreck.mass, steadiness: 0 });
+      if (impact) for (const each of [car, wreck]) this.#throwTraffic(each, impact);
     }
   }
 

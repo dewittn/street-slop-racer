@@ -144,8 +144,19 @@ on the outside of the kerb, so the road ahead stays clear. Streets that cross ta
 - `JunctionControl` decides who may cross. A car must have room on the far side, and claims every short link on the way at once.
   That's what keeps junctions from locking up. A car that has waited `runRedAfterSeconds` goes anyway.
 - `TrafficSupply` fills roads as they come within reach, queues at red lights included, and feeds cars in at the edge. It never
-  adds a car in plain sight. Cars that wait too long, and old wrecks, are removed once the player looks away.
+  adds a car in plain sight. Cars that wait too long are removed once the player looks away, unless a wreck
+  is what holds them up (`isHeldUp`). It doesn't count wrecks and held-up cars as traffic, so other streets don't run empty.
 - `LaneChanges` moves cars to a faster lane, or around a wreck.
+- `Wreckage` keeps wrecks for the whole race. See below.
+
+A wreck that has come to rest becomes a `Roadblock` on each lane it lies in, and is noted on each `Leg` it lies across. It's worked out
+again only when the wreck is moved. A roadblock lists the `ways` past it that keep a car inside its lane or a little outside
+(`swerveM`). `Lane.jam` is the first one with no way past: cars stop behind it, none turn into a street that's jammed near its start,
+and `TrafficSupply` lines up a queue behind it, as long as the time since the crash allows. Drivers don't see a wreck until it's in
+front of them, so one who is too close runs into it (`overrunning`), and `Contacts` treats that as a crash.
+
+Wrecks out of reach are put aside once they've stopped sliding, and come back with the same id when the player does. `CarFleet` keeps
+the dented model of each for that long. Above `wreckage.most`, the oldest ones out of sight go first.
 
 Two lanes next to each other keep a little apart (`lean`), so a car fits between them. It's the same two lanes all the way along a
 street, and always the two inner ones on a jammed highway. Where a one-way road is too narrow for its lanes, traffic leaves the inner

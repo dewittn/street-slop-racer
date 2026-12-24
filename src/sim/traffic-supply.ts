@@ -21,6 +21,8 @@ type Parts = { city: City; lanes: LaneMap; flow: TrafficFlow; queues: LaneQueues
 const SAMPLE_M = 20;
 const LINE_GAP_M = 2.3;
 const SAME_GROUND_M = 2.2;
+const BLIND_SPOT_COSINE = 0.4;
+const BESIDE_WRECK_M = NOSE_M + 1;
 const QUEUE_GAPS_M = [2, 3.4];
 const { reach, startClearanceM, racerClearanceM, standstillGapM, headwaySeconds, comfortBraking } = settings;
 const PLACE_M = CAR_LENGTH_M + standstillGapM;
@@ -33,6 +35,7 @@ export class TrafficSupply {
   readonly #nextGaps = new Map<Lane, number>();
   #nextId = 0;
   #share = 1;
+  #driving = 0;
 
   constructor(cars: TrafficDriver[], parts: Parts) {
     this.cars = cars;
@@ -43,6 +46,7 @@ export class TrafficSupply {
   refresh(moment: Moment): void {
     const { viewers } = moment;
     this.#forgetFarRoads(viewers);
+    this.#driving = this.cars.filter(({ isWrecked, isHeldUp }) => !isWrecked && !isHeldUp).length;
     const { city, lanes, flow } = this.#parts;
     const fresh: Stretch[] = [];
     const nearby = new Set(viewers.flatMap((viewer) => [...city.roads.edgesNear(viewer, reach.aheadM)]));
@@ -54,7 +58,7 @@ export class TrafficSupply {
     const wanted = this.#carsWanted();
     this.#share = Math.min(1, flow.maxCars / wanted);
     for (const stretch of fresh) this.#fill(stretch, moment);
-    if (this.cars.length > wanted) return;
+    if (this.#driving > wanted) return;
     for (const [edge, span] of this.#filled) this.#feed(edge, span, moment);
   }
 
@@ -101,8 +105,16 @@ export class TrafficSupply {
   #fillLane(lane: Lane, { from, to }: Span, moment: Moment): void {
     if (to <= from) return;
     const { flow, random } = this.#parts;
-    let waiting = to >= lane.length ? flow.waitingAt(lane, moment.time, random) : 0;
-    let s = waiting > 0 ? lane.length - NOSE_M - LINE_GAP_M : to - random() * this.#spacingAt(lane, flow.paceAt(lane, lane.line.at(to), moment.time));
+    const { jam } = lane;
+    const isJammed = jam !== undefined && jam.from > from && jam.from < to;
+    if (isJammed) this.#lineUp(lane, { from, to: jam.from }, flow.backedUpAt(lane, moment.time - jam.since, random), moment);
+    this.#lineUp(lane, { from: isJammed ? jam.to : from, to }, to >= lane.length ? flow.waitingAt(lane, moment.time, random) : 0, moment);
+  }
+
+  #lineUp(lane: Lane, { from, to }: Span, queue: number, moment: Moment): void {
+    const { flow, random } = this.#parts;
+    let waiting = queue;
+    let s = waiting > 0 ? to - NOSE_M - LINE_GAP_M : to - random() * this.#spacingAt(lane, flow.paceAt(lane, lane.line.at(to), moment.time));
     while (s > from) {
       const pace = waiting > 0 ? 0 : flow.paceAt(lane, lane.line.at(s), moment.time);
       this.#place(lane, { s, pace, room: PLACE_M }, moment);
@@ -144,7 +156,7 @@ export class TrafficSupply {
     const { lanes, flow, random } = this.#parts;
     const { s, pace } = spot;
     const at = lane.line.at(s);
-    if (this.cars.length >= flow.maxCars || (isStart && viewers.some((viewer) => gapTo(at, viewer) < startClearanceM))) return false;
+    if (this.#driving >= flow.maxCars || !isReachable(lane, s) || (isStart && viewers.some((viewer) => gapTo(at, viewer) < startClearanceM))) return false;
     if (racers.some((racer) => gapTo(at, racer) < racerClearanceM)) return false;
     const behind = lane.cars.find((car) => car.s < s);
     if (behind && s - behind.s < PLACE_M) return false;
@@ -171,12 +183,23 @@ export class TrafficSupply {
     const car = new TrafficDriver({ id: this.#nextId++, kind, paint, leg, s, speed, lean, y }, city.ground);
     car.plan = lanes.planAfter(leg, [], random);
     this.cars.push(car);
+    this.#driving++;
     queues.join(car);
   }
 }
 
+export function isInView(viewer: Viewer, point: Point): boolean {
+  return aheadCosine(point, viewer, gapTo(point, viewer)) > BLIND_SPOT_COSINE;
+}
+
 export function isWithinReach(point: Point, viewers: readonly Viewer[], extraM: number): boolean {
   return viewers.some((viewer) => isReachedBy(viewer, point, extraM));
+}
+
+function isReachable({ jam, roadblocks, edge, heading }: Lane, s: number): boolean {
+  const isOnlyLane = (heading === 1 ? edge.lanesForward : edge.lanesBackward) === 1;
+  if (isOnlyLane && jam && s > jam.from) return false;
+  return roadblocks.every(({ from, to }) => s + BESIDE_WRECK_M < from || s - BESIDE_WRECK_M > to);
 }
 
 function isReachedBy(viewer: Viewer, point: Point, extraM: number): boolean {

@@ -18,7 +18,7 @@ const LONGEST_LOOK_BACK_S = 16;
 const QUEUE_AT_START_OF_RED = 0.45;
 const FULL_QUEUE_AFTER_S = 11;
 const QUEUE_GONE_AFTER_S = 8;
-const { jam, lean, laneSpeedSpread, standstillGapM, headwaySeconds } = settings;
+const { jam, lean, laneSpeedSpread, standstillGapM, headwaySeconds, wreckage } = settings;
 
 export class TrafficFlow {
   readonly maxCars: number;
@@ -78,6 +78,13 @@ export class TrafficFlow {
         ? Math.min(1, QUEUE_AT_START_OF_RED + (1 - QUEUE_AT_START_OF_RED) * (since / FULL_QUEUE_AFTER_S))
         : QUEUE_AT_START_OF_RED * Math.max(0, 1 - since / QUEUE_GONE_AFTER_S);
     return Math.floor(cars * share * (0.7 + 0.6 * random()) + random());
+  }
+
+  backedUpAt(lane: Lane, seconds: number, random: Random): number {
+    const { edge, heading } = lane;
+    const arrivals = (this.carsPerLaneKm(edge) / 1000) * edge.speed * seconds;
+    const staying = (heading === 1 ? edge.lanesForward : edge.lanesBackward) === 1 ? 1 : wreckage.stayInLaneShare;
+    return Math.floor(Math.min(wreckage.longestQueue, arrivals * staying) * (0.7 + 0.6 * random()) + random());
   }
 
   lightAt({ endNode, exit }: Lane, time: number): SignalColour | undefined {

@@ -32,7 +32,7 @@
   "standstillGapM": 2.2,
   "patienceSeconds": 5,
   "runRedAfterSeconds": 40,
-  "wreckSeconds": 9,
+  "wreckage": { "most": 150, "swerveM": 1.1, "spareM": 0.2, "longestQueue": 12, "stayInLaneShare": 0.25 },
   "laneChange": { "everySeconds": 1.5, "sidewaysSpeed": 1.4, "sidewaysShare": 0.4, "swingGapM": 5.5, "gainM": 9, "frontGapM": 4, "rearGapM": 5, "racerSeconds": 2.5, "racerGapM": 14 },
   "wreck": {
     "friction": 9,

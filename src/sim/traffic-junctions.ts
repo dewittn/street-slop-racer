@@ -155,11 +155,14 @@ function legsToClear(leg: Leg, plan: readonly Leg[]): Leg[] {
   return legs;
 }
 
-function hasRoom({ next }: Leg): boolean {
+function hasRoom({ next, wrecks }: Leg): boolean {
+  if (wrecks.size > 0) return false;
   if (!next) return true;
-  const { cars, expected, last, length } = next;
-  if (!next.hasWaitingRoom) return cars.length + expected.size === 0;
-  if (length < PLACE_M * (cars.length + expected.size + 1)) return false;
+  const { cars, expected, last, jam } = next;
+  if (!next.hasWaitingRoom) return !jam && cars.length + expected.size === 0;
+  const length = jam?.from ?? next.length;
+  const inLine = jam ? cars.filter(({ s }) => s < jam.from).length : cars.length;
+  if (length < PLACE_M * (inLine + expected.size + 1)) return false;
   return !last || last.speed > FLOWING_SPEED || last.s >= PLACE_M * (expected.size + 1);
 }
 

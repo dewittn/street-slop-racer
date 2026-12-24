@@ -50,6 +50,21 @@ describe("a struck car", () => {
   });
 });
 
+test.each([0.08, 0.2, 0.3])("a car knocked down a hill of %p still comes to rest", (slope) => {
+  const hill = { ground: flatGround((_, z) => z * slope), walls: new SpatialGrid<Wall>(12) } as City;
+  const slide = (speed: number) => {
+    const car = { x: 0, y: hill.ground.heightAt(0, 100, 0), z: 100, heading: 0, pitch: -Math.atan(slope), roll: 0, vx: 0, vz: -speed, yawRate: 0 };
+    const tumble = new Tumble(car, SHAPE);
+    tumble.strike(7);
+    for (let i = 0; i < 8 / DT; i++) tumble.step(DT, hill);
+    expect(Math.hypot(car.vx, car.vz)).toBe(0);
+    expect(car.y).toBeCloseTo(hill.ground.heightAt(car.x, car.z, car.y), 1);
+    return 100 - car.z;
+  };
+  expect(slide(20)).toBeGreaterThan(10);
+  expect(slide(20)).toBeLessThan(45);
+});
+
 test("one long contact counts as one hit, unless it gets harder", () => {
   const tumble = new Tumble({ x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, vx: 0, vz: -10, yawRate: 0 }, SHAPE);
   const strikeAfter = (seconds: number, speed: number) => {

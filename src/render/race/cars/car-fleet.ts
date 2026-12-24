@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import trafficSettings from "../../../../config/traffic.json";
 import type { CityLights } from "../../lights/city-lights";
 import type { RaceLook } from "../../mood";
 import type { RaceEvent, RaceView, Racer, TrafficCar } from "../../../sim/types";
@@ -49,6 +50,7 @@ export class CarFleet {
   readonly #racerRigs = new Map<number, CarRig>();
   readonly #trafficRigs = new Map<number, CarRig>();
   readonly #capacity: number;
+  #mostRigs = SPARE_RIGS;
   readonly #far: FarTraffic;
   readonly #sight = new Sight();
   readonly #sample: CarSample = {
@@ -149,7 +151,7 @@ export class CarFleet {
         upClose++;
       } else this.#drawFar(car, worldTime);
     }
-    if (this.#trafficRigs.size > upClose + SPARE_RIGS) this.#forgetRigs(traffic);
+    if (this.#trafficRigs.size > this.#mostRigs) this.#forgetRigs(traffic);
   }
 
   #needsDetail(car: TrafficCar): boolean {
@@ -159,12 +161,15 @@ export class CarFleet {
 
   #forgetRigs(traffic: readonly TrafficCar[]): void {
     const present = new Map(traffic.map((car) => [car.id, car]));
-    for (const [id, rig] of this.#trafficRigs) {
+    let wrecksAway = 0;
+    for (const [id, rig] of [...this.#trafficRigs].reverse()) {
       const car = present.get(id);
-      if (car && (!rig.damage.isWhole || this.#needsDetail(car))) continue;
+      const isDamaged = !rig.damage.isWhole;
+      if (car ? isDamaged || this.#needsDetail(car) : isDamaged && ++wrecksAway <= trafficSettings.wreckage.most) continue;
       rig.damage.repair();
       this.#trafficRigs.delete(id);
     }
+    this.#mostRigs = this.#trafficRigs.size + SPARE_RIGS;
   }
 
   #prepareBody(bodyId: string, sliceM: number): void {

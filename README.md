@@ -238,7 +238,9 @@ Hit a wall hard and fairly head-on, or land on a building, and the car is wrecke
 starting from a stop. Scrapes and glancing hits only cost speed. Rivals follow the same rules.
 
 Wrecked cars come apart: wheels, doors, hoods and bumpers fly off, and the car is whole again when it's back on the course.
-Traffic you hit loses parts too, and stays damaged.
+Traffic you hit loses parts too, and stays where it ends up, damage and all, for the rest of the game. When it blocks a lane,
+the cars behind it back up, and the queue is longer the longer you were gone. Where there's room, drivers change lanes or squeeze past.
+One who can't stop in time makes the pile-up bigger. Racers leave no wreck behind.
 
 Hitting traffic doesn't wreck you. You plough through and lose some speed, while the other car is thrown and can take more
 traffic with it. To lose no speed at all, set **Hitting another car** to **Drive straight through** in the settings. Rivals can still
@@ -298,7 +300,7 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | `config/rivals.json` | How rivals drive and find gaps in traffic, and how far their routes spread out in open races |
 | `config/duels.json` | Takedowns, the slipstream, and how pushy rivals lean on you |
 | `config/scoring.json` | Points and boost for drifts, near misses, jumps and chains, and boost for clean runs and checkpoints |
-| `config/traffic.json` | How many cars each size of road holds in light and heavy traffic, how other drivers behave, and how struck cars tumble |
+| `config/traffic.json` | How many cars each size of road holds in light and heavy traffic, how other drivers behave, how struck cars tumble, and how many wrecks stay on the road |
 | `config/horns.json` | How far each horn and the siren reach, how many drivers move over, and what panicking drivers do |
 | `config/bridges.json` | Room under bridges, how steep they get, and highway barriers |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |

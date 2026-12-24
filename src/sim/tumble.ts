@@ -12,6 +12,7 @@ const RESTING_SPEED = 0.5;
 const STILL_SPEED = 0.05;
 const STILL_TILT = 0.002;
 const ON_WHEELS_COSINE = 0.9;
+const STEEPEST_STREET = 0.6;
 
 export class Tumble {
   readonly #body: Body & { roll: number; pitch: number };
@@ -40,17 +41,19 @@ export class Tumble {
     const body = this.#body;
     this.seconds += dt;
     if (this.#isResting && body.x === this.#restX && body.vx === 0 && body.vz === 0) return;
-    const floor = city.ground.heightAt(body.x, body.z, body.y) + liftAt(body.roll, this.#shape);
+    const groundY = city.ground.heightAt(body.x, body.z, body.y);
+    const floor = groundY + liftAt(body.roll, this.#shape);
     const isAirborne = body.y > floor + TOUCHING_M || this.#vy > 0;
     const speed = Math.hypot(body.vx, body.vz);
     if (!isAirborne) this.#scrape(speed, dt);
+    const downhill = this.#fallOfGround(groundY, dt, city);
     body.x += body.vx * dt;
     body.z += body.vz * dt;
     body.heading += body.yawRate * dt;
     body.roll += this.#rollRate * dt;
     this.#vy -= physics.gravity * dt;
     body.y += this.#vy * dt;
-    if (body.y <= floor) this.#touchDown(floor, dt);
+    if (body.y <= floor) this.#touchDown(floor, downhill, dt);
     if (speed > RESTING_SPEED) collideWithWalls(body, city.walls);
     this.#isResting = !isAirborne && speed < STILL_SPEED && this.#rollRate === 0 && this.#vy === 0 && Math.abs(body.pitch) < STILL_TILT;
     if (this.#isResting) this.#lieStill();
@@ -87,11 +90,19 @@ export class Tumble {
     this.#rollRate *= Math.exp(-wreck.rollDecay * dt);
   }
 
-  #touchDown(floor: number, dt: number): void {
+  #fallOfGround(groundY: number, dt: number, { ground }: Pick<City, "ground">): number {
+    const { x, y, z, vx, vz } = this.#body;
+    const speed = Math.hypot(vx, vz);
+    const fall = Math.min(0, ground.heightAt(x + vx * dt, z + vz * dt, y) - groundY) / dt;
+    return fall < -speed * STEEPEST_STREET ? 0 : fall;
+  }
+
+  #touchDown(floor: number, downhill: number, dt: number): void {
     const body = this.#body;
-    body.y = floor;
-    const isHardLanding = this.#vy < -wreck.bounceFrom;
-    this.#vy = isHardLanding ? -this.#vy * wreck.bounce : 0;
+    body.y = floor + downhill * dt;
+    const impact = this.#vy - downhill;
+    const isHardLanding = impact < -wreck.bounceFrom;
+    this.#vy = downhill - (isHardLanding ? impact * wreck.bounce : 0);
     if (isHardLanding) this.#rollRate *= wreck.rollKept;
     if (isHardLanding || Math.abs(this.#rollRate) > wreck.settleBelow) return;
     this.#rollRate = 0;

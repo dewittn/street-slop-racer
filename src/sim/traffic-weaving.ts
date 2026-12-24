@@ -1,7 +1,7 @@
 import settings from "../../config/traffic.json";
 import type { Random } from "../geo/random";
 import type { Obstacle } from "./traffic";
-import { CAR_LENGTH_M, type TrafficDriver } from "./traffic-driver";
+import { CAR_LENGTH_M, NOSE_M, type TrafficDriver } from "./traffic-driver";
 import type { Lane, LaneMap } from "./traffic-lanes";
 import type { LaneQueues } from "./traffic-queues";
 
@@ -64,7 +64,8 @@ export class LaneChanges {
 
 function roomAhead(car: TrafficDriver, lane: Lane, s: number): number {
   const ahead = lane.cars.findLast((other) => other !== car && other.s >= s);
-  return ahead ? ahead.s - s - CAR_LENGTH_M + ahead.speed : OPEN_ROAD_M * 2;
+  const wreck = lane.roadblocks.find(({ to, ways }) => ways.length === 0 && to > s - NOSE_M);
+  return Math.min(ahead ? ahead.s - s - CAR_LENGTH_M + ahead.speed : OPEN_ROAD_M * 2, wreck ? wreck.from - s - NOSE_M : Infinity);
 }
 
 function gapAhead(car: TrafficDriver): number {

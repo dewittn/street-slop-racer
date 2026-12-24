@@ -4,6 +4,7 @@ import look from "../../../../config/race-look.json";
 import { SEE_THROUGH_ORDER } from "../../draw-order";
 import { createGlowMaterial, createGlowQuad, setGlow } from "../../lights/glow-sprite";
 import type { LightsLook } from "../../mood";
+import { hasPattern, type Pattern } from "../car-shape/surfaces";
 import type { BeaconPower } from "./beacon";
 import { BeamPools } from "./beam-pools";
 import type { CarPose } from "./car-rig";
@@ -12,11 +13,7 @@ import { uploadFirst } from "./upload";
 export type LampPlaces = { head: THREE.Vector3; tail: THREE.Vector3; beacon?: THREE.Vector3 };
 type Shine = { head: number; tail: number };
 
-const HEAD_PATTERN = 1;
-const TAIL_PATTERN = 2;
-const BEACON_PATTERN = 9;
 const BEACON_GLOWS = 4;
-const PATTERN_AT = 3;
 const LAMPS_PER_CAR = 4;
 const SIDES = [-1, 1];
 const NOSE_GAP_M = 0.05;
@@ -99,17 +96,17 @@ export class CarLights {
 }
 
 export function findLampPlaces(body: THREE.BufferGeometry): LampPlaces {
-  const [head, tail] = [middleOf(body, HEAD_PATTERN), middleOf(body, TAIL_PATTERN)];
+  const [head, tail] = [middleOf(body, "head"), middleOf(body, "tail")];
   if (!head || !tail) throw new Error("A car body has no lamps to light.");
-  return { head, tail, beacon: middleOf(body, BEACON_PATTERN) };
+  return { head, tail, beacon: middleOf(body, "beacon") };
 }
 
-function middleOf(body: THREE.BufferGeometry, pattern: number): THREE.Vector3 | undefined {
+function middleOf(body: THREE.BufferGeometry, pattern: Pattern): THREE.Vector3 | undefined {
   const position = body.getAttribute("position");
   const finish = body.getAttribute("finish");
   const corners: THREE.Vector3[] = [];
   for (let i = 0; i < position.count; i++) {
-    if (finish.getComponent(i, PATTERN_AT) !== pattern || position.getX(i) <= 0) continue;
+    if (!hasPattern(finish, i, pattern) || position.getX(i) <= 0) continue;
     corners.push(new THREE.Vector3().fromBufferAttribute(position, i));
   }
   const lowest = Math.min(...corners.map(({ y }) => y));

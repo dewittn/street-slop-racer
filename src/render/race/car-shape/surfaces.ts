@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import bodies from "../../../../config/car-bodies.json";
+import { float } from "../../shader-text";
 
 export type SurfaceName = keyof typeof bodies.surfaces;
 export type Pattern = "none" | "head" | "tail" | "plate" | "grille" | "glass" | "tyre" | "glow" | "badge" | "beacon";
@@ -30,4 +31,12 @@ export function surfaceFor(name: SurfaceName): Surface {
 
 export function finishOf({ isPainted, roughness, metalness, pattern }: Surface): [number, number, number, number] {
   return [isPainted ? 1 : 0, roughness, metalness, PATTERN_CODES[pattern]];
+}
+
+export function hasPattern(finish: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, corner: number, pattern: Pattern): boolean {
+  return finish.getW(corner) === PATTERN_CODES[pattern];
+}
+
+export function isPattern(pattern: Pattern): string {
+  return `isPattern( ${float(PATTERN_CODES[pattern], 1)} )`;
 }

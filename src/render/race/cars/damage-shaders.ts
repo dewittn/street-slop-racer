@@ -1,3 +1,5 @@
+import { isPattern } from "../car-shape/surfaces";
+
 export const DAMAGE_INPUTS = `
 attribute vec4 panel;
 attribute vec4 dent;
@@ -86,10 +88,10 @@ Dressing hurtSurface( vec3 color ) {
     return bare;
   }
   Dressing d = dressSurface( color );
-  if ( isPattern( 5.0 ) && vHarm.z > 0.01 ) shatter( d );
-  if ( vHarm.x < 0.02 || isPattern( 5.0 ) ) return d;
+  if ( ${isPattern("glass")} && vHarm.z > 0.01 ) shatter( d );
+  if ( vHarm.x < 0.02 || ${isPattern("glass")} ) return d;
   scrape( d );
-  if ( isPattern( 1.0 ) || isPattern( 2.0 ) ) {
+  if ( ${isPattern("head")} || ${isPattern("tail")} ) {
     float broken = smoothstep( 0.25, 0.4, vHarm.x );
     d.glow *= 1.0 - broken;
     d.color = mix( d.color, vec3( 0.03 ), broken * 0.7 );

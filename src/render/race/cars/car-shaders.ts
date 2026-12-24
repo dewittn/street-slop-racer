@@ -1,5 +1,6 @@
 import bodies from "../../../../config/car-bodies.json";
 import { float, floats } from "../../shader-text";
+import { isPattern } from "../car-shape/surfaces";
 import { SOUND_COLOR } from "../picture/fullscreen";
 import { DAMAGE_INPUTS, HARM, HURT_DRESSING } from "./damage-shaders";
 import { GLYPH_COUNT, glyphNumbers } from "./plate-glyphs";
@@ -226,15 +227,15 @@ const DRESS = `
 Dressing dressSurface( vec3 color ) {
   Dressing d = Dressing( color, vFinish.y, vFinish.z, 0.0, vec3( 0.0 ) );
   dressPaint( d );
-  if ( isPattern( 1.0 ) ) dressHead( d );
-  else if ( isPattern( 2.0 ) ) dressTail( d );
-  else if ( isPattern( 3.0 ) ) dressPlate( d );
-  else if ( isPattern( 4.0 ) ) dressGrille( d );
-  else if ( isPattern( 5.0 ) ) dressGlass( d );
-  else if ( isPattern( 6.0 ) ) dressTyre( d );
-  else if ( isPattern( 7.0 ) ) d.glow = color * headGlow.x;
-  else if ( isPattern( 8.0 ) ) dressBadge( d );
-  else if ( isPattern( 9.0 ) ) dressBeacon( d );
+  if ( ${isPattern("head")} ) dressHead( d );
+  else if ( ${isPattern("tail")} ) dressTail( d );
+  else if ( ${isPattern("plate")} ) dressPlate( d );
+  else if ( ${isPattern("grille")} ) dressGrille( d );
+  else if ( ${isPattern("glass")} ) dressGlass( d );
+  else if ( ${isPattern("tyre")} ) dressTyre( d );
+  else if ( ${isPattern("glow")} ) d.glow = color * headGlow.x;
+  else if ( ${isPattern("badge")} ) dressBadge( d );
+  else if ( ${isPattern("beacon")} ) dressBeacon( d );
   return d;
 }`;
 

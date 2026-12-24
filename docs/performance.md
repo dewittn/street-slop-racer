@@ -73,35 +73,65 @@ Times are p95, with the change since the row before that was kept.
 | Change | heavy-traffic p95 | wet-night p95 | derby-pile-up p95 | Picture changed | Kept |
 |---|---|---|---|---|---|
 | Draw the depth of buildings, land and streets first, so hidden surfaces are never shaded | 19.3 ms (-5%) | 19.6 ms (-16%) | 18.9 ms (-13%) | 0.00% | Yes |
+| Contact shade from a half-size map of distances, first try | +1.0% | -2.4% | -0.4% | 0.25 to 0.77% | Not yet: under 4%, so it was measured again after the next change |
 | Hand over only the city and the finished picture early, not the shadow map | -1.6% | -1.5% | -2.5% | 0.00% | No, the shadow map made the difference |
 | Hand over the shadow map, the city and the finished picture to the graphics chip as soon as each is ready | 16.3 ms (-14%) | 19.8 ms (-3%) | 18.4 ms (-4%) | 0.00% | Yes |
-| Contact shade reads its 14 samples from a half-size map of distances instead of the full depth | 14.5 ms (-10%) | 18.5 ms (-6%) | 16.7 ms (-8%) | 0.00% | Yes |
+| The same contact shade again, now that the chip starts early | 14.5 ms (-10%) | 18.2 ms (-6%) | 16.6 ms (-8%) | 0.25 to 0.77% | No, it was slightly off at the edges of the screen |
+| Contact shade reads its 14 samples from a half-size map of distances instead of the full depth, right up to the edges | 14.5 ms (-10%) | 18.5 ms (-6%) | 16.7 ms (-8%) | 0.00% | Yes |
 | Work out the place in the sun's shadow map per corner instead of per pixel, and turn a fixed disk of samples once per pixel | 11.3 ms (-22%) | 13.8 ms (-25%) | 13.1 ms (-22%) | 0.00% | Yes |
 
-These were tried on one frozen frame, by swapping shader text or draw order in the running game. The times are the change in that frame's
-median, and 0.3 ms either way is noise. None was worth building, so there's no p95 and no picture comparison.
+These were tried on one frozen frame, by swapping shader text or draw order in the running game. The numbers are the change in that frame's
+median in ms, from lowest to highest where it was measured more than once. 0.3 ms either way is noise. There's no p95 and no picture
+comparison, because these versions were never built into the game.
 
 | Change | heavy-traffic | wet-night | derby-pile-up | Kept |
 |---|---|---|---|---|
-| Fixed list of samples for contact shade, still read from the full depth | 0 ms | 0 ms | 0 ms | No, but the half-size version uses the list |
-| Sun shadow with three samples, and two more only at the edge of a shadow | -0.4 ms | -0.7 ms | -0.5 ms | No, the smaller shader saves far more |
-| No shadow lookup or sunlight on surfaces that face away from the sun | +0.5 ms | +0.7 ms | +0.6 ms | No |
-| Let the chip work out how blurred each photo should be (`texture` instead of `textureGrad`) | -0.5 ms | -0.2 ms | -0.4 ms | No, under 4% and risky where a wall meets a window |
-| Skip the cracked asphalt photo where no cracks show | 0 ms | 0 ms | 0 ms | No |
-| Cheaper direction for the haze | 0 ms | 0 ms | 0 ms | No |
-| Share variables between haze and light, so fewer go from corner to pixel | -0.1 ms | 0 ms | -0.1 ms | No |
-| Half precision in the materials | 0 ms | 0 ms | 0 ms | No |
-| Read all four street lamps before using them | -0.1 ms | -0.1 ms | +0.5 ms | No |
-| Work out all four street lamps without skipping any | 0 ms | -0.2 ms | +0.9 ms | No |
-| Skip the headlights when they're off | 0 ms | 0 ms | -0.1 ms | No |
-| Follow reflections on wet streets through the half-size distances | 0 ms | -0.4 ms | 0 ms | No, under 4% and it can move a reflection |
-| Draw the depth of tree trunks, lamps and signals first too | +0.1 ms | 0 ms | -0.1 ms | No |
-| Draw the depth of leaves first too | +0.2 ms | +0.1 ms | +0.2 ms | No |
-| Draw leaves before or after everything else | 0 ms | 0 ms | 0 ms | No |
-| Sort chunks nearest first, without drawing depth first | 0 ms | 0 ms | 0 ms | No |
-| Tell the chip to forget the samples after use (`invalidateFramebuffer`) | +0.2 to +1.4 ms | +0.2 to +1.4 ms | +0.2 to +1.4 ms | No |
-| Resolve colour and depth apart, or clear the target first | 0 ms | 0 ms | 0 ms | No |
-| Don't update the positions of things that never move | -0.1 ms | +0.1 ms | +0.2 ms | No |
+| **Contact shade and wet streets** | | | | |
+| Fixed list of samples for contact shade, still read from the full depth | -0.1 | 0.0 | +0.2 | No, but the half-size version uses the list |
+| Follow reflections on wet streets through the half-size distances | 0.0 to +0.3 | -0.4 to -0.3 | -0.1 to +0.1 | No, under 4% and it can move a reflection |
+| Blur the reflections on wet streets with 7 samples instead of 15 | +0.1 | -0.1 | -0.2 | No |
+| **Sun shadow, all before it was rewritten** | | | | |
+| Turn a fixed disk of samples once per pixel, and nothing else | -0.7 to -0.2 | -0.5 to -0.2 | -0.6 to -0.3 | As part of the rewrite, which saves far more |
+| Three samples first, and two more only at the edge of a shadow | -0.4 | -0.7 | -0.5 | No |
+| No shadow lookup on surfaces that face away from the sun | -0.1 | +0.3 | -1.0 | No |
+| No shadow lookup and no sunlight on those surfaces | -0.3 | +0.3 | -0.8 | No |
+| The same, measured again after hidden surfaces were gone | +0.5 | +0.7 | +0.6 | No |
+| Turned disk, three samples first and nothing on surfaces facing away | -0.2 | -0.4 | -1.1 | No |
+| The same, measured again after hidden surfaces were gone | +0.3 | +0.7 | -0.6 | No |
+| **Materials** | | | | |
+| Let the chip work out how blurred each photo should be (`texture` instead of `textureGrad`) | -0.6 to -0.4 | -0.7 to 0.0 | -0.7 to +1.0 | No, under 4% and risky where a wall meets a window |
+| The same, but not on buildings | -0.4 | -0.3 | -0.4 | No, under 4% |
+| Skip the cracked asphalt photo where no cracks show | -0.1 | +0.1 | 0.0 | No |
+| Skip the cracked asphalt photo, with `texture` instead of `textureGrad` | +0.4 | +0.1 | -0.8 | No |
+| Cheaper direction for the haze | -0.1 | -0.1 | +0.1 | No |
+| Share variables between haze and light, so fewer go from corner to pixel | -0.1 to 0.0 | -0.1 to +0.1 | -0.3 to +0.1 | No |
+| Half precision in the materials | -0.3 | +0.1 | +0.7 | No |
+| Read all four street lamps before using them | -0.1 | -0.2 to 0.0 | +0.1 to +1.0 | No |
+| Work out all four street lamps without skipping any | 0.0 | -0.2 | +0.9 | No |
+| Don't skip street lamps that are too far away | 0.0 to +0.1 | -0.3 | -0.1 to 0.0 | No |
+| Skip the headlights when they're off | -0.1 to +0.1 | -0.1 to 0.0 | -0.2 to -0.1 | No |
+| **Several at once** | | | | |
+| The sun shadow changes with `texture` | -0.5 | -0.4 | -1.5 | No, the rewrite saves far more |
+| The sun shadow changes with `texture`, haze and cracked asphalt | -0.6 | -0.6 | -1.7 | No, the rewrite saves far more |
+| Turned disk, `texture` except on buildings, and all four lamps | -0.6 | -1.1 | +0.6 | No, the rewrite saves far more |
+| The rewritten sun shadow on its own, to compare | -3.4 | -5.3 to -5.2 | -4.1 to -4.0 | Yes |
+| The rewritten sun shadow with shared variables and `texture` | -3.5 to -3.4 | -5.5 to -5.4 | -4.4 to -4.1 | No, hardly more than the rewrite alone |
+| The same, with all four street lamps read first | -3.6 to -3.4 | -5.3 | -4.3 to -4.1 | No, hardly more than the rewrite alone |
+| **Order of drawing** | | | | |
+| Sort meshes nearest first, without drawing depth first | +0.3 | +0.2 | +0.2 | No |
+| Sort meshes furthest first, to see how much the order matters | +1.1 | +2.0 | +1.8 | No |
+| Draw leaves before everything else | 0.0 | -0.1 | +0.2 | No |
+| Draw leaves after everything else | -0.2 | 0.0 | +0.1 | No |
+| Draw the depth of tree trunks, lamps and signals first too | +0.1 | 0.0 | -0.1 | No |
+| Draw the depth of leaves first too | +0.2 | +0.1 | +0.2 | No |
+| Draw the depth of leaves and tree trunks first too | +0.3 | -0.1 | +0.1 | No |
+| **Memory and the page** | | | | |
+| Forget the four samples per pixel after resolving them (`invalidateFramebuffer`) | +0.9 to +1.0 | +1.4 to +1.5 | +1.0 to +1.1 | No |
+| Forget only their depth | +0.1 | +0.2 | +0.3 | No |
+| Forget the old picture before resolving into it | +0.3 | +0.2 | +0.3 | No |
+| Clear the old picture before resolving into it | -0.2 | -0.3 | +0.2 | No |
+| Resolve colour and depth apart | -0.1 | 0.0 | 0.0 | No |
+| Don't update the positions of things that never move | -0.1 | +0.1 | +0.2 | No |
 
 What's left: resolving four samples per pixel takes 1.8 ms in every scene, and WebGL has no cheaper way to do it. Leaving out the sun shadow
 in the old shader saved only 1.8 ms, but rewriting it saved 3 to 5 ms. Probably the long shader kept the chip from working on as many

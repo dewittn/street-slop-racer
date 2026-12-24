@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { RaceLook } from "../../mood";
 import { Bloom } from "./bloom";
+import { DepthView } from "./depth-view";
 import { Fullscreen, SOUND_COLOR } from "./fullscreen";
 import { Occlusion } from "./occlusion";
 import { WET_STREET_COLOR, WET_STREET_INPUTS, WetStreets } from "./wet-streets";
@@ -68,6 +69,7 @@ ${WET_STREET_COLOR}
 export class Picture {
   readonly #screen = new Fullscreen();
   readonly #exposed: THREE.WebGLRenderTarget;
+  readonly #view: DepthView;
   readonly #occlusion: Occlusion;
   readonly #bloom: Bloom;
   readonly #wetStreets?: WetStreets;
@@ -76,9 +78,10 @@ export class Picture {
   constructor({ renderer, grade, bloom, occlusion, haze }: RaceLook, isWet: boolean) {
     const depthTexture = new THREE.DepthTexture(1, 1, THREE.FloatType);
     this.#exposed = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: renderer.samples, depthTexture });
-    this.#occlusion = new Occlusion(this.#screen, depthTexture);
+    this.#view = new DepthView(depthTexture);
+    this.#occlusion = new Occlusion(this.#screen, this.#view);
     this.#bloom = new Bloom(this.#screen, bloom);
-    if (isWet) this.#wetStreets = new WetStreets(this.#screen, this.#exposed, haze.color);
+    if (isWet) this.#wetStreets = new WetStreets(this.#screen, this.#view, this.#exposed.texture, haze.color);
     const uniforms = {
       mirrored: { value: this.#wetStreets?.texture ?? null },
       exposed: { value: this.#exposed.texture },
@@ -99,6 +102,7 @@ export class Picture {
 
   resize(width: number, height: number): void {
     this.#exposed.setSize(width, height);
+    this.#view.resize(width, height);
     this.#occlusion.resize(width, height);
     this.#wetStreets?.resize(width, height);
     this.#bloom.resize(width, height);
@@ -114,7 +118,8 @@ export class Picture {
     renderer.setRenderTarget(this.#exposed);
     renderer.render(scene, camera);
     renderer.getContext().flush();
-    this.#occlusion.draw(renderer, camera);
+    this.#view.aim(camera);
+    this.#occlusion.draw(renderer);
     this.#wetStreets?.draw(renderer, camera);
     this.#bloom.draw(renderer, this.#exposed);
     this.#screen.draw(renderer, this.#develop, null);

@@ -135,6 +135,8 @@ on the outside of the kerb, so the road ahead stays clear. Streets that cross ta
 - Glows (`glow-sprite.ts`) never get smaller than a set angle, so lamps and tail lights can still be seen from far away.
   They're drawn before the street signs, or distant lamps would shine through the lettering.
 - Street signs have no lighting of their own. `lights.signs` in `config/times-of-day.json` dims them at sunset and at night.
+- Contact shade and wet streets both need to know where in the world a pixel is. `DepthView` (`src/render/race/picture/depth-view.ts`) has
+  the shader text and the numbers for that. `Picture` aims it at the camera once per frame.
 - Wet streets write how wet they are into the picture's alpha channel, as 1 plus the wetness. `WetStreets` then follows the
   mirrored view through the finished picture at half size and blurs it. Things outside the picture can't be mirrored.
 

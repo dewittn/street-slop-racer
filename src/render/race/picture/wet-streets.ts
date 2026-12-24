@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import settings from "../../../../config/city-lights.json";
 import { float } from "../../shader-text";
+import { VIEW_POSITION, type DepthView } from "./depth-view";
 import type { Fullscreen } from "./fullscreen";
-import { VIEW_POSITION } from "./occlusion";
 
 const { mirror } = settings.rain;
 
@@ -108,14 +108,11 @@ export class WetStreets {
   readonly #mirror: THREE.ShaderMaterial;
   readonly #smear: THREE.ShaderMaterial;
 
-  constructor(screen: Fullscreen, exposed: THREE.WebGLRenderTarget, overcast: readonly number[]) {
+  constructor(screen: Fullscreen, { uniforms }: DepthView, exposed: THREE.Texture, overcast: readonly number[]) {
     this.#screen = screen;
     this.#mirror = screen.material(MIRROR, {
-      exposed: { value: exposed.texture },
-      depthMap: { value: exposed.depthTexture },
-      lens: { value: new THREE.Vector2() },
-      range: { value: new THREE.Vector2() },
-      texel: { value: new THREE.Vector2() },
+      ...uniforms,
+      exposed: { value: exposed },
       skyward: { value: new THREE.Vector3() },
       overcast: { value: new THREE.Color().fromArray(overcast) },
     });
@@ -128,16 +125,11 @@ export class WetStreets {
 
   resize(width: number, height: number): void {
     for (const target of this.#targets) target.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
-    this.#mirror.uniforms.texel.value.set(1 / width, 1 / height);
   }
 
   draw(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera): void {
     const [settled, spare] = this.#targets;
-    const { lens, range, skyward } = this.#mirror.uniforms;
-    const height = Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2);
-    lens.value.set(height * camera.aspect, height);
-    range.value.set(camera.near, camera.far);
-    skyward.value.setFromMatrixColumn(camera.matrixWorldInverse, 1).normalize();
+    this.#mirror.uniforms.skyward.value.setFromMatrixColumn(camera.matrixWorldInverse, 1).normalize();
     this.#screen.draw(renderer, this.#mirror, settled);
     this.#blur(renderer, settled, spare, 0, mirror.smearTall);
     this.#blur(renderer, spare, settled, mirror.smearWide / camera.aspect, 0);

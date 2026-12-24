@@ -1,24 +1,10 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import { float, vector } from "../../shader-text";
+import { VIEW_POSITION, type DepthView } from "./depth-view";
 import type { Fullscreen } from "./fullscreen";
 
 const { occlusion } = look;
-
-export const VIEW_POSITION = `
-uniform sampler2D depthMap;
-uniform vec2 lens;
-uniform vec2 range;
-uniform vec2 texel;
-float viewDepth( vec2 spot ) {
-  float depth = textureLod( depthMap, spot, 0.0 ).r;
-  return range.x * range.y / ( range.y - depth * ( range.y - range.x ) );
-}
-vec3 viewPosition( vec2 wanted ) {
-  vec2 spot = ( floor( wanted / texel ) + 0.5 ) * texel;
-  float away = viewDepth( spot );
-  return vec3( ( spot * 2.0 - 1.0 ) * lens * away, - away );
-}`;
 
 const SURVEY = `
 varying vec2 vUv;
@@ -121,14 +107,8 @@ export class Occlusion {
   readonly #gather: THREE.ShaderMaterial;
   readonly #smooth: THREE.ShaderMaterial;
 
-  constructor(screen: Fullscreen, depthMap: THREE.Texture) {
+  constructor(screen: Fullscreen, { uniforms }: DepthView) {
     this.#screen = screen;
-    const uniforms = {
-      depthMap: { value: depthMap },
-      lens: { value: new THREE.Vector2() },
-      range: { value: new THREE.Vector2() },
-      texel: { value: new THREE.Vector2() },
-    };
     const defines = {
       SAMPLES: occlusion.samples,
       RADIUS: float(occlusion.radius, 4),
@@ -149,15 +129,10 @@ export class Occlusion {
 
   resize(width: number, height: number): void {
     for (const target of [...this.#targets, this.#distances]) target.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
-    this.#gather.uniforms.texel.value.set(1 / width, 1 / height);
   }
 
-  draw(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera): void {
+  draw(renderer: THREE.WebGLRenderer): void {
     const [settled, spare] = this.#targets;
-    const { lens, range } = this.#gather.uniforms;
-    const height = Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2);
-    lens.value.set(height * camera.aspect, height);
-    range.value.set(camera.near, camera.far);
     this.#screen.draw(renderer, this.#survey, this.#distances);
     this.#screen.draw(renderer, this.#gather, settled);
     this.#blur(renderer, settled, spare, 1 / settled.width, 0);

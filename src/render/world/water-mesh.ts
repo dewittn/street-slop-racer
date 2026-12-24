@@ -6,6 +6,7 @@ import { look } from "./look";
 import { MeshBuilder } from "./mesh-builder";
 import { layeredNoise } from "../../geo/noise";
 import type { CityLights } from "../lights/city-lights";
+import { changeShader } from "../shader-text";
 import type { ResourceBin } from "./resource-bin";
 
 export type Water = { meshes: Mesh[]; flow(dt: number): void };
@@ -27,9 +28,7 @@ export function buildWater(city: City, lights: CityLights, bin: ResourceBin): Wa
     new MeshStandardMaterial({ color: new Color(style.colour), roughness: style.roughness, metalness: 0, normalMap: ripples }),
   );
   material.normalScale.set(NORMAL_SCALE, NORMAL_SCALE);
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", CROSSED_RIPPLES);
-  };
+  material.onBeforeCompile = (shader) => changeShader(shader, { fragment: { "#include <normal_fragment_maps>": CROSSED_RIPPLES } });
 
   lights.illuminate(material);
 

@@ -1,4 +1,5 @@
 import bodies from "../../../../config/car-bodies.json";
+import { float, floats } from "../../shader-text";
 import { SOUND_COLOR } from "../picture/fullscreen";
 import { DAMAGE_INPUTS, HARM, HURT_DRESSING } from "./damage-shaders";
 import { GLYPH_COUNT, glyphNumbers } from "./plate-glyphs";
@@ -167,15 +168,15 @@ void dressTyre( inout Dressing d ) {
 }`;
 
 const BADGE_GLYPHS = glyphNumbers(bodies.badge);
-const BADGE_LENGTH = BADGE_GLYPHS.length.toFixed(1);
+const BADGE_LENGTH = float(BADGE_GLYPHS.length, 1);
 
 const BADGE = `
-const float BADGE[ ${BADGE_GLYPHS.length} ] = float[ ${BADGE_GLYPHS.length} ]( ${BADGE_GLYPHS.map((glyph) => glyph.toFixed(1)).join(", ")} );
+const float BADGE[ ${BADGE_GLYPHS.length} ] = float[ ${BADGE_GLYPHS.length} ]( ${floats(BADGE_GLYPHS, 1)} );
 void dressBadge( inout Dressing d ) {
   vec2 way = vBody.z > 1.2 ? vec2( 1.0, - 1.0 ) : vec2( vBody.x > 0.0 ? - 1.0 : 1.0, 1.0 );
   vec2 place = ( vDetail.xy * way / vDetail.zw * 0.5 + 0.5 ) * vec2( ${BADGE_LENGTH}, 1.0 );
   float index = clamp( floor( place.x ), 0.0, ${BADGE_LENGTH} - 1.0 );
-  vec2 toAtlas = vec2( 1.0 / ${GLYPH_COUNT.toFixed(1)}, 1.0 );
+  vec2 toAtlas = vec2( 1.0 / ${float(GLYPH_COUNT, 1)}, 1.0 );
   vec2 spot = vec2( BADGE[ int( index ) ] + place.x - index, place.y ) * toAtlas;
   float ink = textureGrad( glyphs, spot, dFdx( place ) * toAtlas, dFdy( place ) * toAtlas ).r;
   d.color = mix( d.color, vec3( d.color.g > 0.3 ? 0.02 : 0.85 ), ink );

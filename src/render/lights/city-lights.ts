@@ -1,6 +1,7 @@
 import { Color, Vector3, type IUniform, type Matrix4, type MeshStandardMaterial, type Texture } from "three";
 import settings from "../../../config/city-lights.json";
 import type { LightsLook } from "../mood";
+import { changeShader } from "../shader-text";
 import { LAMP_SLOTS, LampGrid } from "./lamp-grid";
 import { lightInputs, STREET_LIGHT } from "./light-shaders";
 
@@ -48,9 +49,7 @@ export class CityLights {
       compile.call(material, shader, renderer);
       if (!this.#look) return;
       Object.assign(shader.uniforms, this.uniforms);
-      shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", lightInputs(lampsSeen))
-        .replace("#include <lights_fragment_maps>", STREET_LIGHT);
+      changeShader(shader, { fragment: { "#include <common>": lightInputs(lampsSeen), "#include <lights_fragment_maps>": STREET_LIGHT } });
     };
     return material;
   }

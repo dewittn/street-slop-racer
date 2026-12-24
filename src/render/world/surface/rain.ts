@@ -1,11 +1,11 @@
 import settings from "../../../../config/city-lights.json";
+import { float, floats, vector } from "../../shader-text";
 
 const { damp, puddles, puddleScale, darkens } = settings.rain;
-const float = (value: number): string => value.toFixed(5);
 
 export const RAIN_ON_STREET = `
 #ifdef CITY_LIT
-	float puddle = smoothstep( ${puddles.map(float).join(", ")}, cloudAt( groundSpot(), vec2( ${puddleScale.map(float).join(", ")} ) ) );
+	float puddle = smoothstep( ${floats(puddles)}, cloudAt( groundSpot(), ${vector(puddleScale)} ) );
 	float rainfall = rain * smoothstep( 0.7, 0.9, surfaceFront.y );
 	float soaked = rainfall * mix( ${float(damp)}, 1.0, puddle );
 	painted.colour *= 1.0 - ${float(darkens)} * soaked;

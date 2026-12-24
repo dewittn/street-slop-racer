@@ -1,8 +1,8 @@
 import settings from "../../../config/city-lights.json";
+import { float } from "../shader-text";
 import { LAMP_SLOTS } from "./lamp-grid";
 
 const { lampGrid, beam, lampTones } = settings;
-const float = (value: number): string => value.toFixed(5);
 
 export const lightInputs = (lampsSeen: number): string => `#include <common>
 #define CITY_LIT

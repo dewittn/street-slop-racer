@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
+import { float, vector } from "../../shader-text";
 import type { Fullscreen } from "./fullscreen";
 
 const { occlusion } = look;
@@ -26,13 +27,11 @@ void main() {
   gl_FragColor = vec4( viewDepth( vUv + texel * 0.25 ), 0.0, 0.0, 1.0 );
 }`;
 
-const float = (value: number): string => value.toFixed(4);
-
 function spiral(): string {
   const spots = Array.from({ length: occlusion.samples }, (_, i) => {
     const share = (i + 0.5) / occlusion.samples;
     const angle = share * occlusion.turns * Math.PI * 2;
-    return `vec2( ${(Math.cos(angle) * share).toFixed(8)}, ${(Math.sin(angle) * share).toFixed(8)} )`;
+    return vector([Math.cos(angle) * share, Math.sin(angle) * share], 8);
   });
   return `const vec2 SPIRAL[ SAMPLES ] = vec2[ SAMPLES ]( ${spots.join(", ")} );`;
 }
@@ -132,12 +131,12 @@ export class Occlusion {
     };
     const defines = {
       SAMPLES: occlusion.samples,
-      RADIUS: float(occlusion.radius),
-      MAX_REACH: float(occlusion.maxReach),
-      BIAS: float(occlusion.bias),
-      STRENGTH: float(occlusion.strength),
-      FADE_START: float(occlusion.fadeStart),
-      FADE_END: float(occlusion.fadeEnd),
+      RADIUS: float(occlusion.radius, 4),
+      MAX_REACH: float(occlusion.maxReach, 4),
+      BIAS: float(occlusion.bias, 4),
+      STRENGTH: float(occlusion.strength, 4),
+      FADE_START: float(occlusion.fadeStart, 4),
+      FADE_END: float(occlusion.fadeEnd, 4),
     };
     this.#survey = screen.material(SURVEY, uniforms);
     this.#gather = screen.material(GATHER, { ...uniforms, distances: { value: this.#distances.texture } }, { defines });

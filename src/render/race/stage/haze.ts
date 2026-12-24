@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { RaceLook } from "../../mood";
+import { float, vector } from "../../shader-text";
 
 type HazeLook = Pick<RaceLook, "haze" | "sun">;
 
@@ -8,9 +9,6 @@ export function toSunDirection({ heading, elevation }: Pick<RaceLook["sun"], "he
   const up = THREE.MathUtils.degToRad(elevation);
   return new THREE.Vector3(Math.sin(around) * Math.cos(up), Math.sin(up), -Math.cos(around) * Math.cos(up));
 }
-
-const float = (value: number): string => value.toFixed(5);
-const vector = ([x, y, z]: number[]): string => `vec3( ${float(x)}, ${float(y)}, ${float(z)} )`;
 
 export function hazeColor({ haze, sun }: HazeLook): string {
   return `

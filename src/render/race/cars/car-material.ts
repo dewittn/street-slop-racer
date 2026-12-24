@@ -2,6 +2,7 @@ import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import type { CityLights } from "../../lights/city-lights";
 import type { RaceLook } from "../../mood";
+import { changeShader } from "../../shader-text";
 import {
   FRAGMENT_COAT,
   FRAGMENT_COLOR,
@@ -42,19 +43,19 @@ export function createCarMaterial({ glyphs, surroundings, beacon }: CarInputs, {
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace("void main() {", VERTEX_INPUTS)
-      .replace("#include <begin_vertex>", DAMAGED_POSITION)
-      .replace("#include <color_vertex>", VERTEX_COLOR);
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <envmap_physical_pars_fragment>", SURROUNDINGS)
-      .replace("void main() {", FRAGMENT_INPUTS)
-      .replace("#include <color_fragment>", FRAGMENT_COLOR)
-      .replace("#include <normal_fragment_begin>", CRUMPLED_NORMAL)
-      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = dressing.roughness;")
-      .replace("#include <metalnessmap_fragment>", "float metalnessFactor = dressing.metalness;")
-      .replace("#include <emissivemap_fragment>", FRAGMENT_GLOW)
-      .replace("#include <lights_physical_fragment>", FRAGMENT_COAT);
+    changeShader(shader, {
+      vertex: { "void main() {": VERTEX_INPUTS, "#include <begin_vertex>": DAMAGED_POSITION, "#include <color_vertex>": VERTEX_COLOR },
+      fragment: {
+        "#include <envmap_physical_pars_fragment>": SURROUNDINGS,
+        "void main() {": FRAGMENT_INPUTS,
+        "#include <color_fragment>": FRAGMENT_COLOR,
+        "#include <normal_fragment_begin>": CRUMPLED_NORMAL,
+        "#include <roughnessmap_fragment>": "float roughnessFactor = dressing.roughness;",
+        "#include <metalnessmap_fragment>": "float metalnessFactor = dressing.metalness;",
+        "#include <emissivemap_fragment>": FRAGMENT_GLOW,
+        "#include <lights_physical_fragment>": FRAGMENT_COAT,
+      },
+    });
   };
   return lights.illuminate(material);
 }
@@ -63,9 +64,7 @@ export function createCarShadowMaterial(): THREE.MeshDepthMaterial {
   const material = new THREE.MeshDepthMaterial();
   material.onBeforeCompile = (shader) => {
     shader.uniforms.crumpling = crumpling;
-    shader.vertexShader = shader.vertexShader
-      .replace("void main() {", `${DAMAGE_INPUTS}\nvoid main() {`)
-      .replace("#include <begin_vertex>", DAMAGED_POSITION);
+    changeShader(shader, { vertex: { "void main() {": `${DAMAGE_INPUTS}\nvoid main() {`, "#include <begin_vertex>": DAMAGED_POSITION } });
   };
   return material;
 }

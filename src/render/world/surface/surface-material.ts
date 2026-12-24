@@ -1,5 +1,6 @@
 import { Color, MeshStandardMaterial, Vector4, type MeshStandardMaterialParameters } from "three";
 import type { CityLights } from "../../lights/city-lights";
+import { changeShader, float, vector } from "../../shader-text";
 import { look } from "../look";
 import type { Paintings } from "../ground-floor-tiles";
 import { FACADE_INPUTS, FACADE_SURFACE } from "./facade-shader";
@@ -87,19 +88,20 @@ export class SurfaceMaterials {
     material.customProgramCacheKey = () => `city-${kind}`;
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", SURFACE_VERTEX_INPUTS)
-        .replace("#include <project_vertex>", SURFACE_VERTEX);
-      shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", SURFACE_FRAGMENT_INPUTS + inputs)
-        .replace("#include <map_fragment>", [SUN_DIRECTION, surface, SURFACE_COLOUR].join("\n"))
-        .replace("#include <color_fragment>", "")
-        .replace("#include <roughnessmap_fragment>", SURFACE_ROUGHNESS)
-        .replace("#include <normal_fragment_maps>", SURFACE_NORMAL)
-        .replace("#include <lights_physical_fragment>", SURFACE_GLASS)
-        .replace("#include <lights_fragment_begin>", SURFACE_SUN)
-        .replace("#include <aomap_fragment>", SURFACE_CAVITY)
-        .replace("#include <dithering_fragment>", finish);
+      changeShader(shader, {
+        vertex: { "#include <common>": SURFACE_VERTEX_INPUTS, "#include <project_vertex>": SURFACE_VERTEX },
+        fragment: {
+          "#include <common>": SURFACE_FRAGMENT_INPUTS + inputs,
+          "#include <map_fragment>": [SUN_DIRECTION, surface, SURFACE_COLOUR].join("\n"),
+          "#include <color_fragment>": "",
+          "#include <roughnessmap_fragment>": SURFACE_ROUGHNESS,
+          "#include <normal_fragment_maps>": SURFACE_NORMAL,
+          "#include <lights_physical_fragment>": SURFACE_GLASS,
+          "#include <lights_fragment_begin>": SURFACE_SUN,
+          "#include <aomap_fragment>": SURFACE_CAVITY,
+          "#include <dithering_fragment>": finish,
+        },
+      });
     };
     return this.#lights.illuminate(material);
   }
@@ -142,9 +144,9 @@ export class SurfaceMaterials {
     };
     return {
       ...mapValues(whole, String),
-      ...mapValues(real, (value) => value.toFixed(5)),
-      ROOM_COLOUR: vectorText(glass.room),
-      ASPHALT_TINT: vectorText(streets.asphalt),
+      ...mapValues(real, (value) => float(value)),
+      ROOM_COLOUR: vector(new Color(glass.room).toArray()),
+      ASPHALT_TINT: vector(new Color(streets.asphalt).toArray()),
     };
   }
 
@@ -177,11 +179,6 @@ export class SurfaceMaterials {
 
 function photoVector({ tileM, relief, roughness, contrast }: PhotoLook): Vector4 {
   return new Vector4(1 / tileM, relief, roughness, contrast);
-}
-
-function vectorText(hex: string): string {
-  const { r, g, b } = new Color(hex);
-  return `vec3( ${[r, g, b].map((channel) => channel.toFixed(5)).join(", ")} )`;
 }
 
 function mapValues(source: Record<string, number>, change: (value: number) => string): Record<string, string> {

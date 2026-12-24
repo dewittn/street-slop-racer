@@ -1,6 +1,7 @@
 import { Color, DoubleSide, MeshStandardMaterial, ShaderChunk } from "three";
 import { createRandom, pick } from "../../../geo/random";
 import type { CityLights } from "../../lights/city-lights";
+import { changeShader, float, replaceIn } from "../../shader-text";
 import { look } from "../look";
 import type { LeafPhotos } from "./photo-store";
 
@@ -37,7 +38,7 @@ vec4 leafTexel = texture2D( map, vMapUv );
 diffuseColor.rgb *= leafTexel.rgb;
 diffuseColor.a = clamp( leafTexel.a * ( 1.0 + leafLevel * DISTANT_FILL ), 0.0, 1.0 );`;
 
-const LEAF_NORMAL = ShaderChunk.normal_fragment_begin.replace("gl_FrontFacing ? 1.0 : - 1.0", "1.0");
+const LEAF_NORMAL = replaceIn(ShaderChunk.normal_fragment_begin, "normal_fragment_begin", "gl_FrontFacing ? 1.0 : - 1.0", "1.0");
 
 const LAMPS_ON_LEAVES = 2;
 const LEAF_GLOW = `#include <lights_fragment_begin>
@@ -71,27 +72,30 @@ export function createLeafMaterial({ colours, relief }: LeafPhotos, lights: City
   });
   const time = { value: 0 };
   Object.assign(material.defines ?? {}, {
-    HIDDEN_FROM_M: style.hiddenFromM.toFixed(1),
-    HIDDEN_TO_M: style.hiddenToM.toFixed(1),
-    FAR_FROM_M: style.farFromM.toFixed(1),
-    FAR_TO_M: style.farToM.toFixed(1),
-    SWAY_M: style.swayM.toFixed(4),
-    DISTANT_FILL: style.distantFill.toFixed(4),
-    LEAF_WRAP: style.wrap.toFixed(4),
-    LEAF_THROUGH: style.through.toFixed(4),
-    LEAF_FACE: style.face.toFixed(4),
-    LEAF_GLOSS: style.gloss.toFixed(4),
-    LEAF_SKY: style.sky.toFixed(4),
-    LEAF_SCATTER: style.scatter.toFixed(4),
+    HIDDEN_FROM_M: float(style.hiddenFromM, 1),
+    HIDDEN_TO_M: float(style.hiddenToM, 1),
+    FAR_FROM_M: float(style.farFromM, 1),
+    FAR_TO_M: float(style.farToM, 1),
+    SWAY_M: float(style.swayM, 4),
+    DISTANT_FILL: float(style.distantFill, 4),
+    LEAF_WRAP: float(style.wrap, 4),
+    LEAF_THROUGH: float(style.through, 4),
+    LEAF_FACE: float(style.face, 4),
+    LEAF_GLOSS: float(style.gloss, 4),
+    LEAF_SKY: float(style.sky, 4),
+    LEAF_SCATTER: float(style.scatter, 4),
   });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.swayTime = time;
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", SWAY_INPUTS).replace("#include <begin_vertex>", SWAY);
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <map_fragment>", LEAF_COLOUR)
-      .replace("#include <normal_fragment_begin>", LEAF_NORMAL)
-      .replace("#include <lights_fragment_begin>", LEAF_GLOW)
-      .replace("#include <aomap_fragment>", LEAF_CAVITY);
+    changeShader(shader, {
+      vertex: { "#include <common>": SWAY_INPUTS, "#include <begin_vertex>": SWAY },
+      fragment: {
+        "#include <map_fragment>": LEAF_COLOUR,
+        "#include <normal_fragment_begin>": LEAF_NORMAL,
+        "#include <lights_fragment_begin>": LEAF_GLOW,
+        "#include <aomap_fragment>": LEAF_CAVITY,
+      },
+    });
   };
   return { material: lights.illuminate(material, LAMPS_ON_LEAVES), sway: (dt) => (time.value = (time.value + dt) % 1000) };
 }

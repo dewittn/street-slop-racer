@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import settings from "../../../../config/city-lights.json";
+import { float } from "../../shader-text";
 import type { Fullscreen } from "./fullscreen";
 import { VIEW_POSITION } from "./occlusion";
 
 const { mirror } = settings.rain;
-const float = (value: number): string => value.toFixed(5);
 
 const MIRROR = `
 varying vec2 vUv;

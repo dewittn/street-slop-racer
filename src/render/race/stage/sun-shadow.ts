@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { replaceIn, vector } from "../../shader-text";
 
 const TAPS = 5;
 const GOLDEN_ANGLE = 2.399963229728653;
@@ -30,7 +31,7 @@ const FIND_SPOTS = `vSunShadowDepth = - mvPosition.z;
 function disk(): string {
   const spots = Array.from({ length: TAPS }, (_, i) => {
     const [away, angle] = [Math.sqrt((i + 0.5) / TAPS), i * GOLDEN_ANGLE];
-    return `vec2( ${(Math.cos(angle) * away).toFixed(9)}, ${(Math.sin(angle) * away).toFixed(9)} )`;
+    return vector([Math.cos(angle) * away, Math.sin(angle) * away], 9);
   });
   return `const vec2 SUN_DISK[ ${TAPS} ] = vec2[ ${TAPS} ]( ${spots.join(", ")} );`;
 }
@@ -73,8 +74,6 @@ const CHANGES: readonly [Chunk, RegExp, string][] = [
 export function installSunShadow(): void {
   for (const [chunk, from, to] of CHANGES) {
     const source = THREE.ShaderChunk[chunk];
-    if (source.includes(to)) continue;
-    if (!from.test(source)) throw new Error(`Three.js has changed its "${chunk}" shader, so the sun shadow doesn't fit it any more.`);
-    THREE.ShaderChunk[chunk] = source.replace(from, () => to);
+    if (!source.includes(to)) THREE.ShaderChunk[chunk] = replaceIn(source, chunk, from, to);
   }
 }

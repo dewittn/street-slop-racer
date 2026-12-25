@@ -52,7 +52,7 @@ export class Geocoder {
 
   async #load<T>(url: string): Promise<T> {
     const data = await this.#cache.getOrFetch("place", url, async () => {
-      const response = await this.#request(url, { headers: { "User-Agent": this.#userAgent } });
+      const response = await this.#request(url, { headers: { "User-Agent": this.#userAgent }, signal: AbortSignal.timeout(this.#settings.requestTimeoutMs) });
       if (!response.ok) throw new HttpError(502, `The place search replied with HTTP ${response.status}.`);
       return new Uint8Array(await response.arrayBuffer());
     });

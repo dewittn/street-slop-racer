@@ -18,6 +18,7 @@
     "zoom": 14,
     "requestTimeoutMs": 30000
   },
+  "survey": { "patienceMs": 25000 },
   "overture": {
     "catalogUrl": "https://stac.overturemaps.org/catalog.json",
     "archiveUrl": "https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/{release}/{theme}.pmtiles",
@@ -36,6 +37,7 @@
   "canopy": {
     "tileUrl": "https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm/{quadkey}.tif",
     "zoom": 10,
+    "pixelM": { "detailed": 1.25, "wide": 2.5 },
     "requestTimeoutMs": 60000,
     "lowestTreeM": 3,
     "leastCrownM2": 4,
@@ -52,7 +54,6 @@
     "satellite": {
       "searchUrl": "https://earth-search.aws.element84.com/v1/search",
       "collection": "sentinel-2-l2a",
-      "yearsBack": 2,
       "mostCloud": 5,
       "scenes": 3,
       "requestTimeoutMs": 45000
@@ -67,6 +68,7 @@
   "geocoder": {
     "searchUrl": "https://nominatim.openstreetmap.org/search",
     "reverseUrl": "https://nominatim.openstreetmap.org/reverse",
+    "requestTimeoutMs": 15000,
     "maxResults": 5
   },
   "area": { "minSizeM": 400, "maxSizeM": 10000, "detailedMaxM": 3000 },

@@ -60,7 +60,7 @@ export function runCall({ area }: City, game: RunId, changes: Partial<RunStreets
 }
 
 export function hillWorld(city: City): RoomWorld {
-  return { network: () => Promise.resolve(city.network), city: () => Promise.resolve(city) };
+  return { network: () => Promise.resolve(city.network), surveysOf: () => Promise.resolve(city.surveyed), city: () => Promise.resolve(city) };
 }
 
 export function hillCourseToSend(city: City): SavedCourse {

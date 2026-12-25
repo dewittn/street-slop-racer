@@ -1,6 +1,7 @@
 import type { Area } from "../../src/geo/projection";
 import { areaKey, isDetailed } from "../area";
 import type { ServiceConfig } from "../config";
+import { within } from "../deadline";
 import type { DiskCache } from "../disk-cache";
 import { gridOver } from "../terrain";
 import { aerialGreen } from "./aerial-green";
@@ -28,7 +29,9 @@ export class Greenness {
       const seen = await Promise.race([photos.catch(reportMissing), Bun.sleep(greenness.aerial.patienceMs)]);
       if (seen) return seen;
     }
-    return this.#cache.getOrFetch("satellite-green", key, () => satelliteGreen(area, grid, greenness.satellite, userAgent));
+    return this.#cache.getOrFetch("satellite-green", key, () =>
+      within(satelliteGreen(area, grid, greenness.satellite, userAgent), greenness.satellite.requestTimeoutMs, "The satellite image"),
+    );
   }
 }
 

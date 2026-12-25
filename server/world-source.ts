@@ -3,6 +3,7 @@ import { buildCity } from "../src/world/build-city";
 import type { City, DrivingSide } from "../src/world/city";
 import type { OsmData } from "../src/world/osm";
 import { buildRoadNetwork } from "../src/world/road-network";
+import { haveSameSources, SURVEY_SOURCES, type SurveySource } from "../src/world/survey-sources";
 import { TreeSurvey } from "../src/world/tree-survey";
 import type { Area } from "../src/geo/projection";
 import { areaKey, isDetailed, parseArea } from "./area";
@@ -38,14 +39,14 @@ export class WorldSource {
     return this.#overpass.load("streets", area);
   }
 
-  scenery(area: Area): Promise<OsmData> {
+  scenery(area: Area, wanted?: readonly SurveySource[]): Promise<OsmData> {
     const hasOwnShapes = isDetailed(area);
     const mapped = hasOwnShapes ? loadDetailedScenery(area, this.#overpass, this.tiles) : this.tiles.load(area);
-    return this.#surveyor.improve(area, mapped, hasOwnShapes);
+    return this.#surveyor.improve(area, mapped, hasOwnShapes, wanted);
   }
 
-  trees(area: Area): Promise<Uint8Array> {
-    return this.#surveyor.treesIn(area);
+  trees(area: Area, isNeeded = false): Promise<Uint8Array> {
+    return this.#surveyor.treesIn(area, isNeeded);
   }
 
   greenness(area: Area): Promise<Uint8Array> {
@@ -61,15 +62,23 @@ export class WorldSource {
     return buildRoadNetwork(JSON.parse(new TextDecoder().decode(streets)) as OsmData, area);
   }
 
-  async city(area: Area, network: RoadNetwork): Promise<City> {
+  async surveysOf(area: Area): Promise<SurveySource[]> {
+    const built = this.#built?.key === areaKey(area) ? this.#built.city.surveyed : [];
+    if (haveSameSources(built, SURVEY_SOURCES)) return built;
+    const wanted = checkedArea(area);
+    const [{ surveyed = [] }, trees] = await Promise.all([this.scenery(wanted), this.trees(wanted).catch(() => undefined)]);
+    return trees ? [...surveyed, "trees"] : surveyed;
+  }
+
+  async city(area: Area, network: RoadNetwork, surveyed: readonly SurveySource[]): Promise<City> {
     const key = areaKey(area);
-    if (this.#built?.key === key) return this.#built.city;
+    if (this.#built?.key === key && haveSameSources(this.#built.city.surveyed, surveyed)) return this.#built.city;
     const wanted = checkedArea(area);
     const [scenery, { header, heights }, drivingSide, trees] = await Promise.all([
-      this.scenery(wanted),
+      this.scenery(wanted, surveyed),
       this.terrain(wanted),
       this.geocoder.drivingSide(wanted).catch((): DrivingSide => "right"),
-      this.trees(wanted).catch(() => undefined),
+      surveyed.includes("trees") ? this.trees(wanted, true) : undefined,
     ]);
     const survey = { trees: trees && new TreeSurvey(new Uint8Array(trees).buffer) };
     const city = buildCity({ area, network, scenery, terrain: { shape: header, elevations: heights }, drivingSide, survey });

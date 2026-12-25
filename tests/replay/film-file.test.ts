@@ -67,8 +67,9 @@ describe("a saved film", () => {
 
 test("the course of a saved replay comes back as it was", () => {
   const { route } = course;
-  const stage = structuredClone(stageOf({ route, draft: { isCircuit: false, isOpen: false, usesStops: true, laps: 1, stops: [], closedEdges: new Set([4, 7]) } }));
+  const stage = structuredClone(stageOf({ route, draft: { isCircuit: false, isOpen: false, usesStops: true, laps: 1, stops: [], closedEdges: new Set([4, 7]) } }, ["buildings", "trees"]));
   expect(stage.closedEdges).toEqual([4, 7]);
+  expect(stage.surveyed).toEqual(["buildings", "trees"]);
   const { line, ...rest } = routeOn(stage);
   const { line: original, ...expected } = route;
   expect(rest).toEqual(expected);

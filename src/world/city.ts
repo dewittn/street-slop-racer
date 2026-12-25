@@ -10,6 +10,7 @@ import type { Path } from "./paths";
 import type { RoadNetwork } from "./road-network";
 import type { RoadIndex } from "./road-index";
 import type { SignalPhase, SignalPlan } from "./signals";
+import type { SurveySource } from "./survey-sources";
 import type { TreeSurvey } from "./tree-survey";
 
 export type DrivingSide = "left" | "right";
@@ -44,6 +45,7 @@ export type City = {
   ground: Ground;
   buildings: PlacedBuilding[];
   hasSurroundings: boolean;
+  surveyed: SurveySource[];
   landscape: Landscape;
   waterLevels: Map<Surface, number>;
   barriers: Barriers;

@@ -3,6 +3,7 @@ import { boundsOf, Projection, toTilePosition, widened, type Area } from "../../
 import { packTrees, type SurveyedTree } from "../../src/world/tree-survey";
 import { areaKey, isDetailed } from "../area";
 import type { ServiceConfig } from "../config";
+import { within } from "../deadline";
 import type { DiskCache } from "../disk-cache";
 import { toLatLon } from "../tile-scenery";
 import { findTrees, type CanopyImage } from "./tree-finder";
@@ -10,10 +11,10 @@ import { findTrees, type CanopyImage } from "./tree-finder";
 export type CanopyWindow = { left: number; top: number; right: number; bottom: number };
 export type CanopySheet = { size: number; read(window: CanopyWindow): Promise<Uint8Array> };
 type CanopyConfig = Pick<ServiceConfig, "canopy" | "terrain" | "userAgent">;
-export type OpenCanopy = (url: string, isDetailed: boolean) => Promise<CanopySheet>;
+export type OpenCanopy = (url: string, leastWidth: number) => Promise<CanopySheet | undefined>;
 
 const FORMAT_VERSION = 2;
-const HALF_SIZE = 2;
+const NOT_FOUND = 404;
 
 export class Canopy {
   readonly #settings: ServiceConfig["canopy"];
@@ -29,7 +30,9 @@ export class Canopy {
   }
 
   treesIn(area: Area): Promise<Uint8Array> {
-    return this.#cache.getOrFetch("trees", `v${FORMAT_VERSION}:${areaKey(area)}`, async () => packTrees(await this.#find(area)));
+    return this.#cache.getOrFetch("trees", `v${FORMAT_VERSION}:${areaKey(area)}`, async () =>
+      packTrees(await within(this.#find(area), this.#settings.requestTimeoutMs, "The tree map")),
+    );
   }
 
   async #find(area: Area): Promise<SurveyedTree[]> {
@@ -48,10 +51,12 @@ export class Canopy {
   }
 
   async #findOnSheet(area: Area, x: number, y: number, part: CanopyWindow): Promise<SurveyedTree[]> {
-    const { zoom, tileUrl } = this.#settings;
-    const sheet = await this.#open(tileUrl.replace("{quadkey}", quadkey(x, y, zoom)), isDetailed(area));
-    const window = { left: Math.floor(part.left * sheet.size), top: Math.floor(part.top * sheet.size), right: Math.ceil(part.right * sheet.size), bottom: Math.ceil(part.bottom * sheet.size) };
+    const { zoom, tileUrl, pixelM } = this.#settings;
     const projection = new Projection(area);
+    const sheetM = projection.toLocal(toLatLon(x + 1, y, 2 ** zoom)).x - projection.toLocal(toLatLon(x, y, 2 ** zoom)).x;
+    const sheet = await this.#open(tileUrl.replace("{quadkey}", quadkey(x, y, zoom)), sheetM / (isDetailed(area) ? pixelM.detailed : pixelM.wide));
+    if (!sheet) return [];
+    const window = { left: Math.floor(part.left * sheet.size), top: Math.floor(part.top * sheet.size), right: Math.ceil(part.right * sheet.size), bottom: Math.ceil(part.bottom * sheet.size) };
     const placeOf = (column: number, row: number) =>
       projection.toLocal(toLatLon(x + (window.left + column + 0.5) / sheet.size, y + (window.top + row + 0.5) / sheet.size, 2 ** zoom));
     const image: CanopyImage = {
@@ -72,11 +77,12 @@ export function quadkey(x: number, y: number, zoom: number): string {
 }
 
 function openerFor({ requestTimeoutMs }: ServiceConfig["canopy"], userAgent: string): OpenCanopy {
-  return async (url, isDetailed) => {
+  const headers = { "User-Agent": userAgent };
+  return async (url, leastWidth) => {
     const signal = AbortSignal.timeout(requestTimeoutMs);
-    const file = await fromUrl(url, { headers: { "User-Agent": userAgent } }, signal);
-    const full = await file.getImage();
-    const image = isDetailed ? full : await smallerImage(file, full.getWidth() / HALF_SIZE);
+    const { status } = await fetch(url, { method: "HEAD", headers, signal });
+    if (status === NOT_FOUND) return undefined;
+    const image = await smallestImage(await fromUrl(url, { headers }, signal), leastWidth);
     return {
       size: image.getWidth(),
       read: async ({ left, top, right, bottom }) =>
@@ -85,11 +91,12 @@ function openerFor({ requestTimeoutMs }: ServiceConfig["canopy"], userAgent: str
   };
 }
 
-async function smallerImage(file: Awaited<ReturnType<typeof fromUrl>>, width: number) {
+async function smallestImage(file: Awaited<ReturnType<typeof fromUrl>>, leastWidth: number) {
+  let best = await file.getImage();
   const count = await file.getImageCount();
   for (let i = 1; i < count; i++) {
     const image = await file.getImage(i);
-    if (image.getWidth() === width) return image;
+    if (image.getWidth() >= leastWidth && image.getWidth() < best.getWidth()) best = image;
   }
-  throw new Error("The tree map has no smaller copy.");
+  return best;
 }

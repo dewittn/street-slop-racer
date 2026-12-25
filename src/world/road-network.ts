@@ -203,6 +203,10 @@ export function alongSidewalk(network: RoadNetwork, edge: RoadEdge, spacing: num
   for (let s = start + spacing * 0.3; s < end; s += spacing) visit(s);
 }
 
+export function laneWidth({ halfWidth, lanesForward, lanesBackward }: Pick<RoadEdge, "halfWidth" | "lanesForward" | "lanesBackward">): number {
+  return Math.min(roads.laneWidthM, (halfWidth * 2) / (lanesForward + lanesBackward));
+}
+
 export function junctionRadius(network: RoadNetwork, nodeId: number): number {
   const { edges } = network.nodes[nodeId];
   if (edges.length < 3) return 0;

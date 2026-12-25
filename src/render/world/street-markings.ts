@@ -1,6 +1,5 @@
-import roads from "../../../config/roads.json";
 import type { City, DrivingSide } from "../../world/city";
-import type { RoadEdge } from "../../world/road-network";
+import { laneWidth, type RoadEdge } from "../../world/road-network";
 import { linear, look, type Rgb } from "./look";
 import type { MeshBuilder, Surface } from "./mesh-builder";
 import { layStrip, type StreetSpan, type Uv } from "./street-frame";
@@ -20,11 +19,11 @@ const ROAD_PAINT: Surface = { photo: photoLayer("asphalt") };
 
 function planLanes(edge: RoadEdge, drivingSide: DrivingSide): LanePlan {
   const lanes = edge.lanesForward + edge.lanesBackward;
-  const laneWidth = Math.min(roads.laneWidthM, (edge.halfWidth * 2) / lanes);
+  const width = laneWidth(edge);
   const lanesOnRight = drivingSide === "right" ? edge.lanesForward : edge.lanesBackward;
   const lanesLeftOfZero = edge.isOneway ? lanes / 2 : lanes - lanesOnRight;
   const limit = edge.halfWidth - KERB_CLEARANCE_M;
-  const offsets = Array.from({ length: lanes + 1 }, (_, i) => (i - lanesLeftOfZero) * laneWidth);
+  const offsets = Array.from({ length: lanes + 1 }, (_, i) => (i - lanesLeftOfZero) * width);
   const inner = offsets.slice(1, -1).filter((offset) => Math.abs(offset) < limit);
   return {
     left: Math.max(-limit, offsets[0]),

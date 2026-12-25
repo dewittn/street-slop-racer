@@ -5,6 +5,8 @@ import { buildFarCar } from "../car-shape/far-car";
 import { CarBatch, type CarMaterials } from "./car-batch";
 import { carPaint, carSeed, type CarPose } from "./car-rig";
 
+type Standing = Omit<TrafficCar, "speed" | "isBraking" | "isWrecked">;
+
 const ONE = new THREE.Vector3(1, 1, 1);
 
 export class FarTraffic {
@@ -28,7 +30,7 @@ export class FarTraffic {
     for (const batch of this.#batches.values()) batch.begin();
   }
 
-  add({ id, x, y, z, heading, pitch, roll, kind, paint }: TrafficCar, brake: number): CarPose {
+  add({ id, x, y, z, heading, pitch, roll, kind, paint }: Standing, brake = 0): CarPose {
     this.#turn.setFromEuler(this.#euler.set(pitch, -heading, -roll));
     this.#matrix.compose(this.#place.set(x, y, z), this.#turn, ONE);
     this.#pose.brake = brake;

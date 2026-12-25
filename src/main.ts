@@ -31,6 +31,7 @@ import type { RushScore } from "./sim/rush-run";
 import { fill } from "./ui/dom";
 import { MapScreen } from "./ui/map/map-screen";
 import { WorldApi } from "./world/api";
+import { NO_PARKED_CARS } from "./world/parked-cars";
 import type { SurveySource } from "./world/survey-sources";
 
 type RerunOptions = Partial<Pick<RaceSessionOptions, "onRestart" | "rush" | "derby">>;
@@ -178,7 +179,7 @@ class Game {
         film,
         route: routeOn(stage),
         closedEdges: new Set(stage.closedEdges),
-        loaded,
+        loaded: stage.hasParkedCars ? loaded : { ...loaded, city: { ...loaded.city, parked: NO_PARKED_CARS } },
         settings: this.#settings,
         sharpness: this.#sharpness,
         soundCard: this.#soundCard,

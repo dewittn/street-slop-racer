@@ -3,6 +3,7 @@ import physics from "../../config/physics.json";
 import trafficSettings from "../../config/traffic.json";
 import { closureWalls } from "../sim/closures";
 import { findCar, tuneCar } from "../sim/cars";
+import { propLostIn } from "../sim/news";
 import type { DriveInput, RaceEvent, Racer, RacePhase, ScoredRaceView, StyleView, TrafficCar } from "../sim/types";
 import type { RunView } from "../sim/timed-run";
 import type { City } from "../world/city";
@@ -54,7 +55,7 @@ export class RemoteRace implements ScoredRaceView {
     this.player = everyone[seat];
     this.racers = [this.player, ...everyone.filter((racer) => racer !== this.player)];
     const closures = closureWalls(city, new Set(stage.closedEdges));
-    this.#own = new OwnCar(tuneCar(findCar(this.player.carId), setup.speed), first.own.state, { city, closures, bouncesOffCars: rules.bouncesOffCars });
+    this.#own = new OwnCar(tuneCar(findCar(this.player.carId), setup.speed), first.own.state, { city, closures, brokenProps: this.brokenProps, bouncesOffCars: rules.bouncesOffCars });
     this.receive(first);
   }
 
@@ -70,8 +71,8 @@ export class RemoteRace implements ScoredRaceView {
     for (const row of tick.traffic) this.#seeTraffic(tick.step, row);
     this.#forgetTraffic(tick.step);
     for (const racer of this.racers) this.#seeRacer(tick, racer);
-    this.#catchUp(tick);
     this.#hear(tick.events);
+    this.#catchUp(tick);
     Object.assign(this.player, { lapTimes: tick.own.lapTimes, courseAlert: tick.own.courseAlert, isGoingWrongWay: tick.own.isGoingWrongWay });
     this.style = tick.own.style;
     this.cleanRun = tick.own.cleanRun;
@@ -150,7 +151,10 @@ export class RemoteRace implements ScoredRaceView {
   }
 
   #hear(events: readonly RaceEvent[]): void {
-    for (const event of events) if (event.type === "prop") this.brokenProps.add(event.propId);
+    for (const event of events) {
+      const propId = propLostIn(event);
+      if (propId !== undefined) this.brokenProps.add(propId);
+    }
     this.#events = [...this.#events, ...events].slice(-settings.mostEventsPerFrame);
   }
 

@@ -1,3 +1,4 @@
+import { propLostIn } from "../sim/news";
 import type { RaceEvent, Racer, RacePhase, RaceView, TrafficCar, VehicleState } from "../sim/types";
 import { RACER_FLAG, type Film } from "./film";
 import { TRAFFIC_FLAG, type TrafficReel } from "./traffic-reel";
@@ -30,7 +31,8 @@ export class FilmView implements RaceView {
     this.#goAt = film.events.find(({ event }) => event.type === "go")?.at ?? film.startsAt;
     for (const { at, event } of film.events) {
       if (event.type === "finish") this.#finishes.set(event.racerId, event.seconds);
-      if (event.type === "prop") this.#breaks.push({ at, propId: event.propId });
+      const propId = propLostIn(event);
+      if (propId !== undefined) this.#breaks.push({ at, propId });
     }
     this.show(film.startsAt);
   }

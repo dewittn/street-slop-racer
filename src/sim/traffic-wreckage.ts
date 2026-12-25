@@ -1,6 +1,7 @@
 import settings from "../../config/traffic.json";
 import type { Polyline } from "../geo/polyline";
 import type { City } from "../world/city";
+import { clearHalfWidth } from "../world/kerbs";
 import type { RoadEdge } from "../world/road-network";
 import { RoadLocator } from "./road-locator";
 import type { TrafficDriver } from "./traffic-driver";
@@ -17,14 +18,14 @@ const JUNCTION_REACH_M = 40;
 const SAME_LEVEL_M = 3;
 
 export class Wreckage {
-  readonly #roads: City["roads"];
+  readonly #city: City;
   readonly #lanes: LaneMap;
   readonly #locator: RoadLocator;
   readonly #marks = new Map<TrafficDriver, Mark>();
   readonly #away = new Set<TrafficDriver>();
 
   constructor(city: City, lanes: LaneMap) {
-    this.#roads = city.roads;
+    this.#city = city;
     this.#lanes = lanes;
     this.#locator = new RoadLocator(city);
   }
@@ -70,7 +71,7 @@ export class Wreckage {
   }
 
   #markRoads(wreck: TrafficDriver, mark: Mark): void {
-    for (const edge of this.#roads.edgesNear(wreck, JUNCTION_REACH_M)) {
+    for (const edge of this.#city.roads.edgesNear(wreck, JUNCTION_REACH_M)) {
       if (!this.#lanes.isOpen(edge)) continue;
       const { distance, s } = edge.line.nearest(wreck);
       if (Math.abs(this.#locator.heightOn(edge, s) - wreck.y) > SAME_LEVEL_M) continue;
@@ -80,11 +81,12 @@ export class Wreckage {
   }
 
   #markLanes(wreck: TrafficDriver, edge: RoadEdge, { since, lanes }: Mark): void {
+    const clearWidth = clearHalfWidth(edge, this.#city.drivingSide);
     for (const lane of this.#lanes.lanesOf(edge)) {
       const fit = fitOn(lane.line, wreck);
       if (!fit) continue;
       const { s, along, side, room } = fit;
-      lane.obstruct({ wreck, from: s - along, to: s + along, since, side, room, ways: waysPast(lane, fit) });
+      lane.obstruct({ wreck, from: s - along, to: s + along, since, side, room, ways: waysPast(lane, fit, clearWidth) });
       lanes.push(lane);
     }
   }
@@ -110,8 +112,8 @@ function fitOn(line: Polyline, wreck: TrafficDriver, fromS = 0): Fit | undefined
   return Math.abs(side) < room + swerveM && pastTheEnd < along ? { s, side, along, room } : undefined;
 }
 
-function waysPast({ side: laneSide, edge }: Lane, { side, room }: Fit): number[] {
-  const outside = Math.max(Math.abs(laneSide), edge.halfWidth - halfWidthM);
+function waysPast({ side: laneSide }: Lane, { side, room }: Fit, clearWidth: number): number[] {
+  const outside = Math.max(Math.abs(laneSide), clearWidth - halfWidthM);
   const beside = [side - room, side + room].filter((way) => Math.abs(way) <= swerveM && Math.abs(laneSide + way) <= outside);
   return Math.abs(side) >= room ? [0, ...beside] : beside;
 }

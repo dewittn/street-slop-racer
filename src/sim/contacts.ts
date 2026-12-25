@@ -7,9 +7,10 @@ import { distance } from "../geo/polyline";
 import type { Point } from "../geo/projection";
 import type { SpatialGrid } from "../geo/spatial-grid";
 import type { City, Wall } from "../world/city";
-import { collideBodies, collideWithWalls, firstRams, type Heft, type Impact, type WallImpact } from "./collision";
+import { collideBodies, collideWithWalls, firstRams, type Body, type Heft, type Impact, type WallImpact } from "./collision";
 import type { Driver } from "./driver";
 import type { News } from "./news";
+import { touchParked, type ParkedContact } from "./parked-contact";
 import type { Seat } from "./seat";
 import { TakedownWatch } from "./takedowns";
 import type { Traffic } from "./traffic";
@@ -97,9 +98,12 @@ export class Contacts {
     const { racers, traffic: street } = this.#scene;
     racers.forEach((racer, i) => {
       for (const other of racers.slice(i + 1)) this.#collideRacers(racer, other);
+      this.#collideWithParked(racer);
       for (const car of street.near(racer.vehicle, COLLISION_REACH_M)) this.#collideWithTraffic(racer, car);
     });
-    for (const car of street.wrecks) if (car.speed > traffic.wreck.pileUpSpeed) this.#pileUp(car);
+    const thrown = street.wrecks.filter(({ speed }) => speed > traffic.wreck.pileUpSpeed);
+    for (const car of [...thrown, ...street.frightened]) this.#touchParked(car, { mass: car.mass, steadiness: 0 });
+    for (const car of thrown) this.#pileUp(car);
     for (const car of street.overrunning) this.#runInto(car);
     for (const car of street.frightened) this.#bumpInto(car);
   }
@@ -176,6 +180,26 @@ export class Contacts {
     if (impact && impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact, velocity);
   }
 
+  #collideWithParked(racer: Driver): void {
+    const velocity = velocityOf(racer.vehicle);
+    this.#touchParked(racer.vehicle, this.#ramHeft(racer, ram.traffic), (contact) => {
+      if (contact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, contact, velocity);
+    });
+  }
+
+  #touchParked(body: Body, heft: Heft, onHeld: (contact: ParkedContact) => void = () => undefined): void {
+    const { city, brokenProps, traffic: street, news } = this.#scene;
+    city.parked.forEachNear(body.x, body.z, COLLISION_REACH_M, (parked) => {
+      if (brokenProps.has(parked.id)) return;
+      const contact = touchParked(body, heft, parked);
+      if (contact && !contact.knocksLoose) onHeld(contact);
+      if (!contact?.knocksLoose) return;
+      brokenProps.add(parked.id);
+      news.tell({ type: "unpark", propId: parked.id });
+      street.knockLoose(parked);
+    });
+  }
+
   #collideWithTraffic(racer: Driver, car: TrafficDriver): void {
     const velocity = velocityOf(racer.vehicle);
     const impact = collideBodies(racer.vehicle, this.#ramHeft(racer, ram.traffic), car, { mass: car.mass, steadiness: 0 });
@@ -240,7 +264,7 @@ export class Contacts {
   #creditWreck(car: TrafficDriver, racerId: number, isPileUp: boolean): void {
     car.wreckedBy = racerId;
     const { news, seats } = this.#scene;
-    const ramming = seats[racerId]?.ram(car.id, isPileUp);
+    const ramming = car.wasParked ? undefined : seats[racerId]?.ram(car.id, isPileUp);
     if (ramming) news.tell(ramming, racerId);
   }
 

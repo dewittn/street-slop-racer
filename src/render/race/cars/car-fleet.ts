@@ -20,13 +20,14 @@ import { Sight } from "./sight";
 import { clamp } from "../easing";
 import { ContactShadows } from "./contact-shadows";
 import type { LooseParts } from "./loose-parts";
+import { ParkedRow } from "./parked-row";
 import { createPlateGlyphs } from "./plate-glyphs";
 import { WHEELS } from "./wheels";
 import { WreckYard } from "./wreck-yard";
 
 const HAZARD_RATE = 5;
 const SMALLEST_SHARE = 0.02;
-const { traffic: limits } = look.cars;
+const { traffic: limits, parked: parkedLimits } = look.cars;
 const SPARE_RIGS = 60;
 const TRAFFIC_KINDS: readonly TrafficCar["kind"][] = ["sedan", "suv", "van", "taxi"];
 
@@ -44,6 +45,7 @@ export class CarFleet {
   readonly #wheels = new Map<WheelStyle, CarBatch>();
   readonly #shadows: ContactShadows;
   readonly #yard: WreckYard;
+  readonly #parked: ParkedRow;
   readonly #racerRigs = new Map<number, CarRig>();
   readonly #trafficRigs = new Map<number, CarRig>();
   readonly #capacity: number;
@@ -53,16 +55,17 @@ export class CarFleet {
   readonly #sample = createCarSample();
   readonly #matrix = new THREE.Matrix4();
 
-  constructor(race: RaceView, city: Pick<City, "ground" | "walls">, raceLook: RaceLook, lights: CityLights) {
+  constructor(race: RaceView, city: Pick<City, "ground" | "walls" | "parked">, raceLook: RaceLook, lights: CityLights) {
     const textures = { glyphs: this.#glyphs, surroundings: this.#surroundings, beacon: this.#beacon };
     this.#materials = { surface: createCarMaterial(textures, raceLook, lights), shadow: createCarShadowMaterial() };
     this.#cityLights = lights;
     this.#ground = city.ground;
     this.#yard = new WreckYard(city, this.#wheels);
-    this.#capacity = race.racers.length + limits.mostUpClose;
+    this.#parked = new ParkedRow(city.parked);
+    this.#capacity = race.racers.length + limits.mostUpClose + parkedLimits.mostUpClose;
     const everyCar = race.racers.length + limits.most;
-    this.#far = new FarTraffic(TRAFFIC_KINDS, this.#materials, limits.most);
-    this.#shadows = new ContactShadows(everyCar);
+    this.#far = new FarTraffic(TRAFFIC_KINDS, this.#materials, limits.most + parkedLimits.most);
+    this.#shadows = new ContactShadows(everyCar + parkedLimits.most + parkedLimits.mostUpClose);
     this.group.add(this.#shadows.mesh, this.#yard.group, this.#far.group);
     if (lights.look) this.#lights = new CarLights(everyCar, lights.look.cars);
     if (this.#lights) this.group.add(this.#lights.group);
@@ -105,7 +108,9 @@ export class CarFleet {
     this.#lights?.begin();
     for (const racer of race.racers) this.#drawRacer(racer, dt);
     this.#flashBeacon(race);
-    this.#drawTraffic(race, camera, dt);
+    this.#sight.aim(camera);
+    this.#drawTraffic(race, dt);
+    this.#drawParked(race, camera);
     this.#yard.draw(camera.position, dt);
     for (const batch of this.#bodies.values()) batch.commit();
     for (const batch of this.#wheels.values()) batch.commit();
@@ -132,8 +137,7 @@ export class CarFleet {
     this.#glyphs.dispose();
   }
 
-  #drawTraffic({ traffic, worldTime }: RaceView, camera: THREE.PerspectiveCamera, dt: number): void {
-    this.#sight.aim(camera);
+  #drawTraffic({ traffic, worldTime }: RaceView, dt: number): void {
     const nearestFirst = traffic.filter((car) => this.#sight.covers(car)).sort((a, b) => this.#sight.rangeTo(a) - this.#sight.rangeTo(b));
     let upClose = 0;
     for (const car of nearestFirst.slice(0, limits.most)) {
@@ -143,6 +147,12 @@ export class CarFleet {
       } else this.#drawFar(car, worldTime);
     }
     if (this.#trafficRigs.size > this.#mostRigs) this.#forgetRigs(traffic);
+  }
+
+  #drawParked({ brokenProps }: RaceView, camera: THREE.PerspectiveCamera): void {
+    const { upClose, far } = this.#parked.seenFrom(camera, this.#sight, brokenProps);
+    for (const car of upClose) this.#draw(this.#parked.rigFor(car), car.kind, car.y, car.y);
+    for (const car of far) this.#shadows.addFar(this.#far.add(car).chassis);
   }
 
   #needsDetail(car: TrafficCar): boolean {

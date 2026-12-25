@@ -5,6 +5,7 @@ import { rampUpToBridges, roadsNearBridges } from "./approaches";
 import { planBarriers } from "./barriers";
 import { BlockMap } from "./blocks";
 import { buildDecks } from "./bridges";
+import { BuildingIndex } from "./building-index";
 import { buildBuildings, type Building } from "./buildings";
 import { separateCarriageways } from "./carriageways";
 import type { City, CitySurvey, DrivingSide, PlacedBuilding } from "./city";
@@ -16,6 +17,7 @@ import { markHighways } from "./highways";
 import { LandCover } from "./land-cover";
 import { buildLandscape } from "./landscape";
 import type { OsmData } from "./osm";
+import { ParkedCars } from "./parked-cars";
 import { readPaths } from "./paths";
 import { Planting } from "./planting";
 import { placeFixtures } from "./props";
@@ -61,9 +63,11 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
   const cover = new LandCover({ ground, landscape, buildings, blocks, survey });
   const paths = readPaths([...(streets?.elements ?? []), ...scenery.elements], area, roads);
   const fixtures = placeFixtures({ network, roads, ground, signals, drivingSide });
+  const props = new CityProps(fixtures, new Planting({ network, roads, buildings, ground, landscape, cover, paths, survey: survey.trees }));
+  const { half } = network;
   return {
     area,
-    half: network.half,
+    half,
     network,
     roads,
     paths,
@@ -74,9 +78,10 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
     landscape,
     waterLevels,
     barriers,
-    walls: buildWalls(buildings, barriers, network.half),
+    walls: buildWalls(buildings, barriers, half),
     cover,
-    props: new CityProps(fixtures, new Planting({ network, roads, buildings, ground, landscape, cover, paths, survey: survey.trees })),
+    props,
+    parked: new ParkedCars({ network, roads, paths, ground, cover, half, props, drivingSide, buildings: new BuildingIndex(buildings) }),
     signals,
     drivingSide,
   };

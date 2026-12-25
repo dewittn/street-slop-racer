@@ -60,6 +60,7 @@
     "ram": { "traffic": { "weight": 5.5, "steadiness": 0.75 }, "rival": { "weight": 1.7, "steadiness": 0.55 } },
     "shaken": { "secondsPerSpeed": 0.05, "longestSeconds": 0.8, "grip": 2.2, "steering": 0.35, "helm": 1 },
     "propSpeedKept": 0.9,
+    "parkedHoldsBelow": 3.5,
     "maxTravelM": 0.6
   },
   "wreck": {

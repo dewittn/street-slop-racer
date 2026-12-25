@@ -135,6 +135,7 @@ export type RaceEvent =
   | { type: "slingshot"; racerId: number; seconds: number; isPlayer: boolean }
   | { type: "drift-end"; score: number; seconds: number }
   | { type: "prop"; propId: number; at: Point & { y: number }; speed: number }
+  | { type: "unpark"; propId: number }
   | { type: "gate"; index: number; total: number }
   | { type: "course-alert"; alert: CourseAlert; nextGate: number }
   | { type: "lap"; lap: number; seconds: number }

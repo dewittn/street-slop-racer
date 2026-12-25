@@ -2,6 +2,7 @@ import horns from "../../config/horns.json";
 import settings from "../../config/traffic.json";
 import type { City } from "../world/city";
 import type { Ground } from "../world/ground";
+import type { ParkedCar } from "../world/parked-cars";
 import type { Obstacle } from "./traffic";
 import type { Lane, Leg } from "./traffic-lanes";
 import type { Reaction, Side } from "./traffic-manners";
@@ -10,7 +11,8 @@ import type { TrafficCar, TrafficKind } from "./types";
 
 export type Lead = { gap: number; speed: number; isWreck?: boolean };
 export type Orders = { leads: readonly Lead[]; stopIn?: number; pace: number; lean: number; sideways?: number; push?: number };
-type Start = { id: number; kind: TrafficKind; paint: string; leg: Leg; s: number; speed: number; lean: number; y: number };
+type Identity = Pick<TrafficCar, "id" | "kind" | "paint">;
+type OnLane = { leg: Leg; s: number; speed: number; lean: number; y: number };
 
 export const CAR_LENGTH_M = 4.6;
 export const NOSE_M = CAR_LENGTH_M / 2;
@@ -33,7 +35,7 @@ export class TrafficDriver implements TrafficCar {
   readonly paint: string;
   readonly mass: number;
   x = 0;
-  y: number;
+  y = 0;
   z = 0;
   heading = 0;
   pitch = 0;
@@ -41,16 +43,17 @@ export class TrafficDriver implements TrafficCar {
   vx = 0;
   vz = 0;
   yawRate = 0;
-  speed: number;
-  isBraking: boolean;
+  speed = 0;
+  isBraking = false;
+  wasParked = false;
   hasLeft = false;
   isInLane = false;
   waited = 0;
   isHeldUp = false;
   wreckedBy?: number;
-  leg: Leg;
+  leg!: Leg;
   plan: Leg[] = [];
-  s: number;
+  s = 0;
   drift = 0;
   driftTo = 0;
   claims: readonly number[] = [];
@@ -69,20 +72,26 @@ export class TrafficDriver implements TrafficCar {
   #shownZ = 0;
   #tumble?: Tumble;
 
-  constructor({ id, kind, paint, leg, s, speed, lean, y }: Start, ground: Ground) {
+  private constructor({ id, kind, paint }: Identity) {
     this.id = id;
     this.kind = kind;
     this.paint = paint;
     this.mass = settings.kinds[kind].massKg;
-    this.leg = leg;
-    this.s = s;
-    this.speed = speed;
-    this.drift = lean;
-    this.driftTo = lean;
-    this.isBraking = speed < RESTING_SPEED;
-    this.y = y;
-    this.#takePose(ground, 0);
-    this.pitch = Math.atan(this.#slope);
+  }
+
+  static onLane(identity: Identity, { leg, s, speed, lean, y }: OnLane, ground: Ground): TrafficDriver {
+    const car = new TrafficDriver(identity);
+    Object.assign(car, { leg, s, speed, y, drift: lean, driftTo: lean, isBraking: speed < RESTING_SPEED });
+    car.#takePose(ground, 0);
+    car.pitch = Math.atan(car.#slope);
+    return car;
+  }
+
+  static knockedLoose(id: number, { kind, paint, x, y, z, heading, pitch, roll }: ParkedCar): TrafficDriver {
+    const car = new TrafficDriver({ id, kind, paint });
+    Object.assign(car, { x, y, z, heading, pitch, roll, wasParked: true });
+    car.wreck(0);
+    return car;
   }
 
   get isWrecked(): boolean {

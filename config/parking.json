@@ -1,0 +1,18 @@
+{
+  "cellM": 100,
+  "kinds": { "sedan": 0.52, "suv": 0.36, "van": 0.12 },
+  "kerb": {
+    "leastRoomM": 1.75,
+    "kerbGapM": 0.15,
+    "clearRoadM": 5.6,
+    "spacingM": [5.5, 6.6],
+    "junctionGapM": 7,
+    "drivewayGapM": 2.8,
+    "busy": { "wallWithinM": 9, "share": 0.72 },
+    "quietShare": 0.13,
+    "crookedM": 0.12,
+    "crookedAngle": 0.025
+  },
+  "lots": { "share": [0.3, 0.85], "nosedInShare": 0.7, "treeGapM": 1.8, "wallGapM": 1.6, "crookedM": 0.2, "crookedAngle": 0.04 },
+  "driveways": { "share": 0.55, "longestM": 45, "shortestM": 7, "fromEndM": 3.2, "roadGapM": 2.6, "wallGapM": 1.1, "treeGapM": 1.4 }
+}

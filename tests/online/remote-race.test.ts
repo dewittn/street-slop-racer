@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { NO_INPUT } from "../../src/sim/vehicle";
 import { requestDerby } from "../../src/course/derby";
 import { requestFreeDrive } from "../../src/course/free-drive";
+import { FIRST_PARKED_ID } from "../../src/world/parked-cars";
 import { gameOn, hillCourse, streetsOf, type HillCourse } from "../hill-race";
 import { loadRussianHill } from "../russian-hill";
 import { TwoComputers } from "./two-computers";
@@ -39,6 +40,19 @@ describe("a race that runs on another computer", () => {
     const both = new TwoComputers(course, 30);
     both.run(12);
     expect(at(both.errorsOf(BEN, COUNTDOWN_STEPS), 0.9)).toBeLessThan(1);
+  });
+
+  test("a parked car you ram is gone on both sides, and you stay where the server has you", () => {
+    const both = new TwoComputers(course, 80);
+    both.pilot = () => ({ ...NO_INPUT, throttle: 1 });
+    const isParkedCar = (id: number) => id >= FIRST_PARKED_ID;
+    for (let i = 0; i < 40 && ![...both.race.brokenProps].some(isParkedCar); i++) both.run(1);
+    both.run(1);
+    const gone = [...both.race.brokenProps].filter(isParkedCar);
+    const seenGone = [...both.client!.brokenProps].filter(isParkedCar);
+    expect(seenGone.length).toBeGreaterThan(0);
+    expect(gone.slice(0, seenGone.length)).toEqual(seenGone);
+    expect(at(both.errorsOf(ME, COUNTDOWN_STEPS), 0.9)).toBeLessThan(0.05);
   });
 
   test("stands still on the line until the server starts, then counts down once", () => {

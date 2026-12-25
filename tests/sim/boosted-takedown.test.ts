@@ -6,7 +6,7 @@ import type { Race } from "../../src/sim/race";
 import type { RaceEvent, VehicleState } from "../../src/sim/types";
 import { NO_INPUT } from "../../src/sim/vehicle";
 import { FRAME, hillCourse, type HillCourse } from "../hill-race";
-import { loadRussianHill } from "../russian-hill";
+import { loadHillWithEmptyKerbs } from "../russian-hill";
 
 const { boosted } = duels.takedown;
 const PLAYER = 0;
@@ -16,7 +16,7 @@ const BUMPER_TO_BUMPER_M = 4.65;
 let course: HillCourse;
 
 beforeAll(async () => {
-  course = hillCourse(await loadRussianHill(), false);
+  course = hillCourse(await loadHillWithEmptyKerbs(), false);
 });
 
 type Attack = { by?: number; closing?: number; isBoosting?: boolean; isBehind?: boolean; aheadM?: number };

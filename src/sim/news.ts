@@ -30,6 +30,10 @@ export class News {
   }
 }
 
+export function propLostIn(event: RaceEvent): number | undefined {
+  return event.type === "prop" || event.type === "unpark" ? event.propId : undefined;
+}
+
 function storiesFor(racerId: number, items: readonly Item[]): RaceEvent[] {
   return items.filter(({ event, about }) => about === racerId || !PRIVATE.has(event.type)).map(({ event }) => seenBy(racerId, event));
 }

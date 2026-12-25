@@ -1,11 +1,10 @@
-import roads from "../../config/roads.json";
 import settings from "../../config/traffic.json";
 import { distance, Polyline, type Pose } from "../geo/polyline";
 import type { Point } from "../geo/projection";
 import type { Random } from "../geo/random";
 import type { City } from "../world/city";
 import type { RoadIndex } from "../world/road-index";
-import { junctionRadius, type RoadEdge, type RoadNetwork } from "../world/road-network";
+import { junctionRadius, laneWidth, type RoadEdge, type RoadNetwork } from "../world/road-network";
 import { HeightProfile } from "./height-profile";
 import type { TrafficDriver } from "./traffic-driver";
 
@@ -342,10 +341,6 @@ export class LaneMap {
     const inner = heading === 1 ? edge.lanesForward : edge.lanesBackward;
     return this.#side * width * (Math.min(index, inner - 1) + 0.5);
   }
-}
-
-export function laneWidth(edge: RoadEdge): number {
-  return Math.min(roads.laneWidthM, (edge.halfWidth * 2) / (edge.lanesForward + edge.lanesBackward));
 }
 
 function lanesHalfWidth(edge: RoadEdge): number {

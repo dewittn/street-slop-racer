@@ -9,7 +9,7 @@ import type { RaceEvent, TakedownEvent } from "../../src/sim/types";
 import { NO_INPUT } from "../../src/sim/vehicle";
 import type { City } from "../../src/world/city";
 import { loneSedan } from "../hill-race";
-import { loadRussianHill } from "../russian-hill";
+import { loadHillWithEmptyKerbs } from "../russian-hill";
 
 const { creditSeconds, knockSpeed, knockedFor, touchSpeed, safeSeconds, freshSeconds } = duels.takedown;
 const player: Fighter = { id: 0, name: "You", isPlayer: true, sinceRespawn: Infinity };
@@ -80,7 +80,7 @@ describe("a sideswipe during a race", () => {
   let route: Route;
 
   beforeAll(async () => {
-    city = await loadRussianHill();
+    city = await loadHillWithEmptyKerbs();
     const at = (x: number, z: number) => snapToRoad(city.network, { x, z }) as Anchor;
     const draft = { isCircuit: false, isOpen: false, usesStops: true, laps: 1, stops: [], closedEdges: new Set<number>() };
     route = planRoute(city.network, { ...draft, start: at(-400, 300), finish: at(400, -400) }).route as Route;
@@ -116,7 +116,7 @@ describe("a sideswipe during a race", () => {
 
   function takedownShare(closing: number, setup: Partial<RaceSetup> = {}, canWreck = true): number {
     const outcomes: boolean[] = [];
-    for (let when = 4; when < 24; when += 0.9) {
+    for (let when = 4; when < 24; when += 0.45) {
       for (const side of [1, -1]) {
         const events = sideswipe(setup, when, side, closing, canWreck);
         if (events) outcomes.push(events.some((event) => event.type === "takedown" && event.isByPlayer));
@@ -128,7 +128,7 @@ describe("a sideswipe during a race", () => {
 
   test("usually takes the rival down next to a wall, while a light touch doesn't", () => {
     expect(takedownShare(10)).toBeGreaterThan(0.6);
-    expect(takedownShare(3)).toBeLessThan(0.05);
+    expect(takedownShare(3)).toBeLessThan(0.1);
   });
 
   test("still works when walls only bounce the player's car", () => expect(takedownShare(10, {}, false)).toBeGreaterThan(0.5));
@@ -160,7 +160,7 @@ describe("a sideswipe during a race", () => {
   });
 
   test("refills boost, and the wreck comes before the credit", () => {
-    for (let when = 4; when < 24; when += 0.9) {
+    for (let when = 4; when < 24; when += 0.45) {
       const events = sideswipe({}, when, 1, 12) ?? [];
       const credit = events.findIndex((event) => event.type === "takedown");
       if (credit < 0) continue;

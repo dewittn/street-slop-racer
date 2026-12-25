@@ -156,6 +156,7 @@ Ram as many cars as you can in 90 seconds. Pick **Demolition Derby** in **Build*
 - Every new car you hit counts once and fills a quarter of your boost meter. Hitting the same car again doesn't count.
 - Pile-ups count for you as well: when a car you hit is thrown into another, or a driver runs into a wreck of yours, that car is one
   more. So are the cars it takes with it.
+- Parked cars don't count, but a car in traffic counts when you knock a parked one into it.
 - Hits build a style chain like drifts and near misses do. In a derby, a wreck banks the chain instead of losing it.
 - Heavy traffic means more to hit. If you had traffic off, the derby uses heavy.
 - Each area keeps the most cars you've hit for every speed and traffic level. You can watch the replay afterwards.
@@ -248,6 +249,9 @@ Hitting traffic doesn't wreck you. You plough through and lose some speed, while
 traffic with it. To lose no speed at all, set **Hitting another car** to **Drive straight through** in the settings. Rivals can still
 shove you or take you down.
 
+Cars are parked along kerbs with room for them, in car parks and on driveways. They're in the same places every time. Hit one hard and
+it flies off like any other car, and its spot stays empty for the rest of the game. Nudge one and it stays put and stops you.
+
 The steering gets sharper as you go faster. Sound, steering sensitivity, miles or kilometers, whether walls wreck cars and whether other cars knock you back
 are under **Settings**, in the pause menu and behind the button with the sliders at the top right of the map.
 
@@ -269,7 +273,7 @@ Time slows down for about two seconds while the camera swings around to watch, a
 at full speed. A light touch does nothing, and a car that's just back on the course can't be taken down for two seconds.
 
 Without boost you need a wall. Swerve into a rival next to one: a solid hit throws it sideways and leaves it without grip for a
-moment, and while it slides, a wall or a car in traffic wrecks it.
+moment, and while it slides, a wall, a parked car or a car in traffic wrecks it.
 
 Rivals can take you down the same way. Most of them drive clean, but Dot and Big Lou lean on you when you're beside them. They honk
 first, their name shows on the side they're coming from, and then they boost into you if they have enough boost left. Only one does it
@@ -303,6 +307,7 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | `config/duels.json` | Takedowns, the slipstream, and how pushy rivals lean on you |
 | `config/scoring.json` | Points and boost for drifts, near misses, jumps and chains, and boost for clean runs and checkpoints |
 | `config/traffic.json` | How many cars each size of road holds in light and heavy traffic, how other drivers behave, how struck cars tumble, and how many wrecks stay on the road |
+| `config/parking.json` | Where cars park, how full kerbs, car parks and driveways are, and how much room they keep |
 | `config/horns.json` | How far each horn and the siren reach, how many drivers move over, and what panicking drivers do |
 | `config/bridges.json` | Room under bridges, how steep they get, and highway barriers |
 | `config/roads.json`, `config/buildings.json`, `config/scenery.json` | How map data becomes a city |

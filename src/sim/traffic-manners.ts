@@ -2,12 +2,13 @@ import settings from "../../config/horns.json";
 import type { Point } from "../geo/projection";
 import { createRandom } from "../geo/random";
 import type { City } from "../world/city";
-import type { RoadEdge } from "../world/road-network";
+import { clearHalfWidth } from "../world/kerbs";
+import { laneWidth, type RoadEdge } from "../world/road-network";
 import type { SignalRules } from "./horn";
 import { RoadLocator } from "./road-locator";
 import type { Obstacle } from "./traffic";
 import { CAR_LENGTH_M, type Orders, type TrafficDriver } from "./traffic-driver";
-import { laneWidth, type Heading, type Lane, type LaneMap } from "./traffic-lanes";
+import type { Heading, Lane, LaneMap } from "./traffic-lanes";
 
 export type Call = { from: Obstacle; rules: SignalRules; blast: number };
 export type Side = "left" | "right";
@@ -125,7 +126,7 @@ export class TrafficManners {
 
   #swerveOf({ leg: { lane } }: TrafficDriver): number {
     const { from, to } = panic.swerveM;
-    const most = lane.edge.halfWidth - makeWay.edgeM;
+    const most = this.#mostAside(lane.edge);
     const jump = (from + (to - from) * this.#random()) * (this.#random() < 0.5 ? -1 : 1);
     const wanted = Math.abs(lane.side + jump) > most ? lane.side - jump : lane.side + jump;
     return Math.min(most, Math.max(-most, wanted)) - lane.side;
@@ -169,11 +170,15 @@ export class TrafficManners {
   }
 
   #roomOn(edge: RoadEdge, heading: Heading): Room {
-    const most = edge.halfWidth - makeWay.edgeM;
+    const most = this.#mostAside(edge);
     if (edge.isOneway) return { left: -most, right: most };
     const sides = this.#lanes.lanesAlong(edge, heading).map(({ side }) => side);
     const toLine = laneWidth(edge) / 2 - makeWay.edgeM;
     return this.#city.drivingSide === "right" ? { left: Math.min(...sides) - toLine, right: most } : { left: -most, right: Math.max(...sides) + toLine };
+  }
+
+  #mostAside(edge: RoadEdge): number {
+    return clearHalfWidth(edge, this.#city.drivingSide) - makeWay.edgeM;
   }
 
   #isAlone({ edge, heading }: Lane): boolean {

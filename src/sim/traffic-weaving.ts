@@ -31,8 +31,9 @@ export class LaneChanges {
   }
 
   #tryLanes(car: TrafficDriver, racers: readonly Obstacle[]): void {
+    if (car.isWrecked) return;
     const { lane } = car.leg;
-    if (car.reaction || car.isWrecked || car.hasLeft || car.claims.length > 0 || car.isChangingLane) return;
+    if (car.reaction || car.hasLeft || car.claims.length > 0 || car.isChangingLane) return;
     if (car.s < CLEAR_OF_START_M || car.s > lane.length - CLEAR_OF_END_M) return;
     const siblings = this.#lanes.lanesAlong(lane.edge, lane.heading);
     if (siblings.length < 2) return;

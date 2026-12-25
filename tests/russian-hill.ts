@@ -2,6 +2,7 @@ import area from "../fixtures/russian-hill/area.json";
 import { buildCity } from "../src/world/build-city";
 import type { City } from "../src/world/city";
 import type { OsmData } from "../src/world/osm";
+import { NO_PARKED_CARS } from "../src/world/parked-cars";
 import { buildRoadNetwork, type RoadNetwork } from "../src/world/road-network";
 
 const FOLDER = new URL("../fixtures/russian-hill/", import.meta.url);
@@ -19,12 +20,21 @@ export async function loadRussianHillNetwork(): Promise<RoadNetwork> {
 }
 
 export async function loadRussianHill(): Promise<City> {
-  const elevations = await unzip("terrain.bin.gz");
+  const [streets, elevations] = await Promise.all([loadOsm("streets.json.gz"), unzip("terrain.bin.gz")]);
   return buildCity({
     area,
-    network: await loadRussianHillNetwork(),
+    streets,
+    network: buildRoadNetwork(streets, area),
     scenery: await loadOsm("scenery.json.gz"),
     terrain: { shape: area.grid, elevations: new Float32Array(elevations.slice().buffer) },
     drivingSide: "right",
   });
+}
+
+export function emptyKerbs(city: City): City {
+  return { ...city, parked: NO_PARKED_CARS };
+}
+
+export async function loadHillWithEmptyKerbs(): Promise<City> {
+  return emptyKerbs(await loadRussianHill());
 }

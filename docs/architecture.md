@@ -143,7 +143,22 @@ park look like there, because photos differ in light and season. Ground under tr
 Footpaths, driveways and parking lanes are on the map with the streets, but no traffic uses them. `src/world/paths.ts` reads them, and
 `PathMesher` lays them on the ground that is really drawn (`DrawnLand`), in the same mesh as the streets, so they cost no extra draw call.
 A parking lane gets marked bays on both sides, except where the photos show green. Pavements and crossings are left out, because the street
-already draws its own. Paths are only drawn: cars and online games don't notice them. `paths` in `config/scenery.json` holds their widths and surfaces.
+already draws its own. `paths` in `config/scenery.json` holds their widths and surfaces.
+
+### Parked cars
+
+`City.parked` (`src/world/parked-cars.ts`) places cars at kerbs (`kerbs.ts`), in car parks (`stalls.ts`, which `PathMesher` also uses for
+the painted bays) and on driveways. A row of cars, one per street or path, is worked out the first time something looks near it.
+
+- **Every computer must get the same cars.** The seed and the ids depend only on the street or path, never on the order rows are opened. A car
+  park that meets another first fills the one with the lower index, so the same car always gives way. Never use `cover.isSeenGreen` here:
+  only the browser has the photos.
+- They aren't in `Traffic` until something hits them hard (`parkedHoldsBelow` in `config/physics.json`). Then `Contacts` puts the id in
+  `brokenProps`, tells an `unpark` event, and `Traffic.knockLoose` makes a wreck with an ordinary traffic id. Films and online races
+  follow the event.
+- `clearHalfWidth` is the part of a street that parked cars leave free. Rivals and traffic that moves aside keep to it.
+- A saved replay from before parked cars has no `hasParkedCars`, so it's shown without them.
+- `ParkedRow` picks the ones to draw, and `CarFleet` draws them like traffic. The limits are under `cars.parked` in `config/race-look.json`.
 
 ## Drawing large cities
 

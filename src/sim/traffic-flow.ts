@@ -3,11 +3,12 @@ import type { TrafficLevel } from "../course/types";
 import { valueNoise } from "../geo/noise";
 import type { Point } from "../geo/projection";
 import type { Random } from "../geo/random";
-import type { RoadClass, RoadEdge } from "../world/road-network";
+import { clearHalfWidth } from "../world/kerbs";
+import { laneWidth, type RoadClass, type RoadEdge } from "../world/road-network";
 import type { City } from "../world/city";
 import { phaseFor, signalColour, type SignalColour } from "../world/signals";
 import { CAR_LENGTH_M } from "./traffic-driver";
-import { laneWidth, type Lane } from "./traffic-lanes";
+import type { Lane } from "./traffic-lanes";
 
 type Level = { maxCars: number; carsPerLaneKm: Partial<Record<RoadClass, number>>; jam: { onHighways: boolean; slowest: number; fastest: number } };
 
@@ -52,7 +53,7 @@ export class TrafficFlow {
     const place = Math.round((side * heading) / width + (count - 1) / 2);
     const openAt = Math.min(count - 1, Math.max(1, 1 + Math.floor(this.#gapShare(edge) * (count - 1))));
     const towards = place === openAt ? 1 : place === openAt - 1 ? -1 : 0;
-    const most = Math.max(0, Math.min(count === 1 ? lean.mostAloneM : lean.mostM, edge.halfWidth - Math.abs(side) - lean.kerbM));
+    const most = Math.max(0, Math.min(count === 1 ? lean.mostAloneM : lean.mostM, clearHalfWidth(edge, this.#city.drivingSide) - Math.abs(side) - lean.kerbM));
     return towards * heading * most;
   }
 

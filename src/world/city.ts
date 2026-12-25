@@ -6,6 +6,7 @@ import type { CityProps } from "./city-props";
 import type { Ground } from "./ground";
 import type { LandCover } from "./land-cover";
 import type { Landscape, Surface } from "./landscape";
+import type { Parking } from "./parked-cars";
 import type { Path } from "./paths";
 import type { RoadNetwork } from "./road-network";
 import type { RoadIndex } from "./road-index";
@@ -52,6 +53,7 @@ export type City = {
   walls: SpatialGrid<Wall>;
   cover: LandCover;
   props: CityProps;
+  parked: Parking;
   signals: SignalPlan;
   drivingSide: DrivingSide;
 };

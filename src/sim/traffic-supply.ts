@@ -62,6 +62,10 @@ export class TrafficSupply {
     for (const [edge, span] of this.#filled) this.#feed(edge, span, moment);
   }
 
+  takeId(): number {
+    return this.#nextId++;
+  }
+
   #carsWanted(): number {
     let wanted = 0;
     for (const [edge, { from, to }] of this.#filled) {
@@ -180,7 +184,7 @@ export class TrafficSupply {
     const paint = "paint" in spec ? spec.paint : pick(settings.paints, random);
     const chainage = lane.heading === 1 ? lane.startsAt + s : lane.edge.line.length - lane.startsAt - s;
     const y = this.#locator.heightOn(lane.edge, chainage);
-    const car = new TrafficDriver({ id: this.#nextId++, kind, paint, leg, s, speed, lean, y }, city.ground);
+    const car = TrafficDriver.onLane({ id: this.takeId(), kind, paint }, { leg, s, speed, lean, y }, city.ground);
     car.plan = lanes.planAfter(leg, [], random);
     this.cars.push(car);
     this.#driving++;

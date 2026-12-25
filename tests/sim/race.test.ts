@@ -11,7 +11,7 @@ import type { City } from "../../src/world/city";
 import rules from "../../config/scoring.json";
 import { flatCity, way } from "../flat-world";
 import { loneSedan } from "../hill-race";
-import { loadRussianHill } from "../russian-hill";
+import { emptyKerbs, loadRussianHill } from "../russian-hill";
 
 const FRAME = 1 / 60;
 let city: City;
@@ -40,9 +40,9 @@ beforeAll(async () => {
   });
 });
 
-function startRace(course: Route, setup: Partial<RaceSetup> = {}): Race {
+function startRace(course: Route, setup: Partial<RaceSetup> = {}, streets = city): Race {
   const full: RaceSetup = { traffic: "none", rivals: 0, carId: "comet", speed: "street", ...setup };
-  return new Race({ city, route: course, setup: full, closedEdges: new Set(), playerName: "You" });
+  return new Race({ city: streets, route: course, setup: full, closedEdges: new Set(), playerName: "You" });
 }
 
 function runToEnd(race: Race, limitSeconds: number): RaceEvent[] {
@@ -153,7 +153,7 @@ describe("hitting a wall", () => {
   };
 
   test("hard wrecks the car, which returns to the course from a stop", () => {
-    const race = startRace(route);
+    const race = startRace(route, {}, emptyKerbs(city));
     expect(ram(race, 40, Math.PI / 2)).toMatchObject([{ isWreck: true, isPlayer: true, severity: 1 }]);
     expect(race.player.isWrecked).toBe(true);
     const events: RaceEvent[] = [];

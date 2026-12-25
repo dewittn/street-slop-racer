@@ -106,6 +106,7 @@
   },
   "cars": {
     "traffic": { "most": 1000, "mostUpClose": 170, "upCloseWithinM": 60, "damageWithinM": 170, "sightMarginM": 10 },
+    "parked": { "most": 700, "mostUpClose": 90, "upCloseWithinM": 45, "withinM": 300, "mostRigs": 600 },
     "clearcoat": 1,
     "clearcoatRoughness": 0.03,
     "paintSaturation": 1,

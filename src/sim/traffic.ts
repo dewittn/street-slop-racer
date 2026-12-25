@@ -1,10 +1,12 @@
 import settings from "../../config/traffic.json";
 import type { TrafficLevel } from "../course/types";
+import { pointBox } from "../geo/polygon";
 import type { Point } from "../geo/projection";
 import { createRandom } from "../geo/random";
 import { SpatialGrid } from "../geo/spatial-grid";
 import type { City } from "../world/city";
-import type { Lead, TrafficDriver } from "./traffic-driver";
+import type { ParkedCar } from "../world/parked-cars";
+import { TrafficDriver, type Lead } from "./traffic-driver";
 import { TrafficFlow } from "./traffic-flow";
 import { JunctionControl } from "./traffic-junctions";
 import { LaneMap, type Lane } from "./traffic-lanes";
@@ -43,6 +45,7 @@ export class Traffic {
   readonly #wreckage: Wreckage;
   #grid = new SpatialGrid<TrafficDriver>(GRID_CELL_M);
   #steps = 0;
+  #isStill: boolean;
 
   constructor(city: City, level: TrafficLevel, closedEdges: ReadonlySet<number>, viewers: readonly Viewer[], racers: readonly Point[] = []) {
     const random = createRandom(SEED);
@@ -55,17 +58,18 @@ export class Traffic {
     this.#changes = new LaneChanges(this.#lanes, this.#queues, random);
     this.#manners = new TrafficManners(city, this.#lanes);
     this.#wreckage = new Wreckage(city, this.#lanes);
-    if (this.#flow.maxCars > 0) this.#supply.refresh({ viewers, racers, time: 0, isStart: true });
+    this.#isStill = this.#flow.maxCars === 0;
+    if (!this.#isStill) this.#supply.refresh({ viewers, racers, time: 0, isStart: true });
     this.#mapCars();
   }
 
   update(dt: number, worldTime: number, viewers: readonly Viewer[], racers: readonly Obstacle[], calls: readonly Call[] = []): void {
-    if (this.#flow.maxCars === 0) return;
+    if (this.#isStill) return;
     const step = this.#steps++;
     if (step % REFRESH_EVERY_STEPS === 0) {
       this.#dropCars(viewers);
       this.#keepWrecks(viewers, worldTime);
-      this.#supply.refresh({ viewers, racers, time: worldTime, isStart: false });
+      if (this.#flow.maxCars > 0) this.#supply.refresh({ viewers, racers, time: worldTime, isStart: false });
       for (const lane of this.#queues.busy) lane.isFar = viewers.every((viewer) => lane.isBeyond(viewer, FAR_M));
     }
     if (step % GRID_EVERY_STEPS === 0) this.#mapCars();
@@ -93,6 +97,13 @@ export class Traffic {
 
   get overrunning(): TrafficDriver[] {
     return this.cars.filter(({ hazard, isWrecked, speed }) => !isWrecked && hazard?.isWreck && hazard.gap < 0 && speed > settings.wreck.pileUpSpeed);
+  }
+
+  knockLoose(parked: ParkedCar): void {
+    const car = TrafficDriver.knockedLoose(this.#supply.takeId(), parked);
+    this.cars.push(car);
+    this.#grid.insert(car, pointBox(car));
+    this.#isStill = false;
   }
 
   near(point: Point, radius: number): TrafficDriver[] {
@@ -134,7 +145,7 @@ export class Traffic {
     for (const car of this.cars) car.hazard = undefined;
     const spot = (obstacle: Obstacle, look: (car: TrafficDriver) => Lead | undefined) => {
       this.forEachNear(obstacle, NOTICE_M, (car) => {
-        if (car === obstacle) return;
+        if (car === obstacle || car.isWrecked) return;
         const lead = look(car);
         if (lead && (!car.hazard || lead.gap < car.hazard.gap)) car.hazard = lead;
       });
@@ -157,7 +168,7 @@ export class Traffic {
     let kept = 0;
     for (const car of this.cars) {
       if (this.#isDone(car, viewers)) {
-        this.#queues.leave(car);
+        if (car.isInLane || !car.isWrecked) this.#queues.leave(car);
         this.#manners.forget(car);
         if (car.isWrecked) this.#wreckage.putAway(car);
       } else this.cars[kept++] = car;
@@ -175,7 +186,7 @@ export class Traffic {
 
   #mapCars(): void {
     this.#grid = new SpatialGrid(GRID_CELL_M);
-    for (const car of this.cars) this.#grid.insert(car, { minX: car.x, maxX: car.x, minZ: car.z, maxZ: car.z });
+    for (const car of this.cars) this.#grid.insert(car, pointBox(car));
   }
 }
 

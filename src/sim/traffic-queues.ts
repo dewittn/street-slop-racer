@@ -91,7 +91,7 @@ export class LaneQueues {
   #lookAround(car: TrafficDriver, leads: Lead[]): void {
     const { edge } = car.leg.lane;
     this.#nearby(car, SHARED_NOTICE_M + car.speed, (other) => {
-      if (other.leg.lane.edge === edge || other.isWrecked || Math.cos(other.heading - car.heading) < SAME_WAY_COSINE) return;
+      if (other.isWrecked || other.leg.lane.edge === edge || Math.cos(other.heading - car.heading) < SAME_WAY_COSINE) return;
       const lead = car.sees(other, 0, SHARED_HALF_WIDTH_M);
       if (lead && !goesFirst(car, lead, other)) leads.push(lead);
     });

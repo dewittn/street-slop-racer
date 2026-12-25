@@ -3,7 +3,7 @@ import { shownDials } from "../../src/ui/map/setup-step";
 
 const sprint = { isCircuit: false, isOpen: false, stops: [] };
 const checkpoint = { x: 0, z: 0, edgeId: 0, s: 0 };
-const EVERYWHERE = ["speed", "traffic", "timeOfDay"] as const;
+const EVERYWHERE = ["speed", "traffic", "timeOfDay", "carHits", "wallHits"] as const;
 
 test("laps show for circuits only", () => {
   expect(shownDials("race", sprint)).toEqual(["rivals", ...EVERYWHERE, "ghost"]);

@@ -1,22 +1,19 @@
 import controls from "../../config/controls.json";
 import text from "../../config/text/settings.json";
 import unitNames from "../../config/text/units.json";
-import { CAR_HITS, type Settings, type SettingsStore } from "../settings/settings-store";
+import type { SettingsStore } from "../settings/settings-store";
 import type { Units } from "../settings/units";
 import { el, fill } from "./dom";
 
 const { min, max, step } = controls.sensitivity;
 const UNITS: readonly Units[] = ["mi", "km"];
 
-export type ChoiceName = Exclude<keyof Settings, "steering" | "units">;
-type Option = { value: Settings[ChoiceName]; label: string };
-type Choice = { name: ChoiceName; label: string; options: readonly Option[]; hint: string };
+export type ChoiceName = "sound" | "ghost";
+type Choice = { name: ChoiceName; label: string; on: string; off: string; hint: string };
 
 const CHOICES: readonly Choice[] = [
-  { name: "sound", label: text.sound, options: onOrOff(text.soundOn, text.soundOff), hint: text.soundHint },
-  { name: "wallCrashes", label: text.wallCrashes, options: onOrOff(text.wrecks, text.bounces), hint: text.wallCrashesHint },
-  { name: "carHits", label: text.carHits, options: CAR_HITS.map((value) => ({ value, label: text[value] })), hint: text.carHitsHint },
-  { name: "ghost", label: text.ghost, options: onOrOff(text.ghostOn, text.ghostOff), hint: text.ghostHint },
+  { name: "sound", label: text.sound, on: text.soundOn, off: text.soundOff, hint: text.soundHint },
+  { name: "ghost", label: text.ghost, on: text.ghostOn, off: text.ghostOff, hint: text.ghostHint },
 ];
 
 export class SettingsPanel {
@@ -26,7 +23,7 @@ export class SettingsPanel {
   readonly #less: HTMLButtonElement;
   readonly #more: HTMLButtonElement;
   readonly #units: Map<Units, HTMLButtonElement>;
-  readonly #choices: { name: ChoiceName; value: Option["value"]; button: HTMLButtonElement }[] = [];
+  readonly #choices: { name: ChoiceName; isOn: boolean; button: HTMLButtonElement }[] = [];
   readonly #stopListening: () => void;
 
   constructor(settings: SettingsStore, leftOut: readonly ChoiceName[] = []) {
@@ -44,13 +41,13 @@ export class SettingsPanel {
     this.#show();
   }
 
-  #choiceGroup({ name, label, options, hint }: Choice): HTMLElement {
-    const buttons = options.map((option) => {
-      const button = settingButton(option.label, () => this.#settings.change({ [name]: option.value }));
-      this.#choices.push({ name, value: option.value, button });
+  #choiceGroup({ name, label, on, off, hint }: Choice): HTMLElement {
+    const buttons = [true, false].map((isOn) => {
+      const button = settingButton(isOn ? on : off, () => this.#settings.change({ [name]: isOn }));
+      this.#choices.push({ name, isOn, button });
       return button;
     });
-    return group(label, [el("div", { class: options.length > 2 ? "settings__list" : "settings__units" }, buttons)], hint);
+    return group(label, [el("div", { class: "settings__units" }, buttons)], hint);
   }
 
   dispose(): void {
@@ -63,12 +60,8 @@ export class SettingsPanel {
     this.#less.setAttribute("aria-disabled", String(steering <= min));
     this.#more.setAttribute("aria-disabled", String(steering >= max));
     for (const [name, button] of this.#units) button.setAttribute("aria-pressed", String(name === units));
-    for (const { name, value, button } of this.#choices) button.setAttribute("aria-pressed", String(value === this.#settings[name]));
+    for (const { name, isOn, button } of this.#choices) button.setAttribute("aria-pressed", String(isOn === this.#settings[name]));
   }
-}
-
-function onOrOff(on: string, off: string): Option[] {
-  return [{ value: true, label: on }, { value: false, label: off }];
 }
 
 function group(label: string, content: HTMLElement[], hint?: string): HTMLElement {

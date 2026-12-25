@@ -47,7 +47,7 @@ type Options = {
 type DerbyEnding = { onReplay?: () => void; record?: DerbyRecord };
 type RushEnding = { onSameCorners: () => void; onReplay?: () => void; record?: RushRecord };
 
-const HOST_DECIDES: readonly ChoiceName[] = ["wallCrashes", "carHits", "ghost"];
+const NOT_ONLINE: readonly ChoiceName[] = ["ghost"];
 
 export class RaceHud {
   usesGamepad = false;
@@ -82,7 +82,7 @@ export class RaceHud {
     if (options.run) this.#run = options.run.game === "rush" ? new RushHud(options.run) : new DerbyHud(options.run);
     this.#count.show(false);
     this.#wrongWay.show(false);
-    this.#settingsPanel = new SettingsPanel(options.settings, options.isLive ? HOST_DECIDES : []);
+    this.#settingsPanel = new SettingsPanel(options.settings, options.isLive ? NOT_ONLINE : []);
     this.#element = el("div", { class: "hud" }, [
       ...(this.#run?.elements ?? (options.route.isFree ? [] : [this.#standing.element, this.#timing.element])),
       ...(options.run && options.isLive ? [this.#scores.element] : []),

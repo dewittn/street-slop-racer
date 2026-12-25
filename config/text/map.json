@@ -169,6 +169,17 @@
       "sunset": { "label": "Sunset", "detail": "Low sun, long shadows, and the first lights coming on." },
       "night": { "label": "Night", "detail": "Street lamps, lit windows and wet streets. Your headlights show the way." }
     },
+    "carHitsLabel": "Hit a car",
+    "carHits": {
+      "through": { "label": "Drive on", "detail": "Costs no speed. Rivals can still shove you or take you down." },
+      "bounce": { "label": "Bounce", "detail": "Knocks you back. Your car stays in one piece." },
+      "damage": { "label": "Damage", "detail": "Knocks you back, and hits add up until your car breaks down." }
+    },
+    "wallHitsLabel": "Hit a wall",
+    "wallHits": {
+      "wreck": { "label": "Wreck", "detail": "A hard hit wrecks the car. It comes back on the course, starting from a stop." },
+      "bounce": { "label": "Bounce", "detail": "You bounce off, however hard you hit." }
+    },
     "ghostLabel": "Ghost",
     "ghost": {
       "on": { "label": "Best run", "detail": "{ghost}" },

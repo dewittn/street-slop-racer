@@ -57,7 +57,7 @@ export class RaceSession {
     const rivalRoutes = route.isOpen && !route.isFree ? planRivalRoutes(network, draft, setup.rivals) : [];
     const course = { city: loaded.city, route, rivalRoutes, closedEdges: draft.closedEdges };
     this.#makeRace = () => new Race({ ...course, setup, playerName: text.playerName });
-    this.race = this.#makeRace();
+    this.race = Object.assign(this.#makeRace(), options.settings.crashRules);
     this.#tape = new RaceTape(options.isDemo, route.isFree && !route.isDerby ? 0 : undefined);
     this.#bestRun = new BestRun(options.ghost, route);
     this.#run = timedRunFor(request);
@@ -96,7 +96,6 @@ export class RaceSession {
     if (isPaused) return;
 
     renderer.keepPace(sinceLastFrame);
-    Object.assign(this.race, this.#options.settings.crashRules);
     const raceDt = this.#slowMotion.scale(dt);
     const events = this.#followRun(this.#tape.drive(this.race, raceDt, input));
     this.#slowMotion.watch(events);

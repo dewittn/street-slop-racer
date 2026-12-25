@@ -1,6 +1,7 @@
 .settings {
   display: grid;
-  gap: var(--space-m);
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: var(--space-m) 1.6rem;
 }
 
 .settings__label {
@@ -18,11 +19,6 @@
 .settings__units {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-xs);
-}
-
-.settings__list {
-  display: grid;
   gap: var(--space-xs);
 }
 
@@ -113,6 +109,5 @@
 }
 
 .map-dialog .settings {
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  gap: 1.4rem 1.6rem;
+  row-gap: 1.4rem;
 }

@@ -4,7 +4,7 @@ import rush from "../../../config/text/rush.json";
 import { derbySetup } from "../../course/derby";
 import type { GameId, RaceSetup } from "../../course/types";
 
-export type DialName = "rivals" | "laps" | "checkpoints" | "speed" | "traffic" | "timeOfDay" | "ghost";
+export type DialName = "rivals" | "laps" | "checkpoints" | "speed" | "traffic" | "timeOfDay" | "carHits" | "wallHits" | "ghost";
 export type Game = {
   name: string;
   pitch: string;
@@ -14,7 +14,7 @@ export type Game = {
   setupFor: (setup: RaceSetup) => RaceSetup;
 };
 
-const EVERYWHERE: readonly DialName[] = ["speed", "traffic", "timeOfDay"];
+const EVERYWHERE: readonly DialName[] = ["speed", "traffic", "timeOfDay", "carHits", "wallHits"];
 const { race, drive } = text.setup;
 const asChosen = (setup: RaceSetup): RaceSetup => setup;
 

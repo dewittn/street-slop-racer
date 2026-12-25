@@ -45,7 +45,11 @@
   }
 
   .dial-hint {
+    position: sticky;
+    bottom: calc(-1 * var(--space-m));
     min-height: 2.7em;
+    padding-block: 0.3rem;
+    background: var(--color-asphalt);
   }
 
   .dial-hint strong {
@@ -149,9 +153,21 @@
       min-height: 2.9rem;
     }
 
-    .dial .choice {
+    .dial.choices--row .choice {
       min-height: 2.25rem;
       padding-block: 0.2rem 0.1rem;
+    }
+  }
+}
+
+@media (max-height: 800px) {
+  .map-screen {
+    .pick-row {
+      min-height: 2.6rem;
+    }
+
+    .dial.choices--row .choice {
+      min-height: 2.1rem;
     }
   }
 }

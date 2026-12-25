@@ -32,6 +32,8 @@ Three tabs, and each one owns one kind of thing. Before adding a control, ask wh
 - A `CourseSession` has two editors. `editor` holds the race course. `runEditor` holds the start and closed streets of the other games. It copies the
   course until you change it, and nothing done in it touches the course. `RaceTab.editorOf` picks the one the current game uses.
 - Settings that hold for every run, such as units and steering, are in a `MapDialog` on the map and not in a tab. So are the saved replays.
+- What hitting cars and walls does is on the Race tab for every game, but it's stored in `SettingsStore` (`crashRules`) and not in the
+  `RaceSetup`: best times and ghosts don't depend on it. A run takes the rules when it starts, so the pause menu doesn't offer them.
 - `RaceChoices` keeps the game in `streetview-racer.last-game`, and the car and settings in `streetview-racer.last-setup`. They belong
   to the player and not to the course, so switching courses doesn't change them. Saved courses still store the setup they were saved
   with, and the latest one is the first choice in a browser that has no `last-setup` yet.

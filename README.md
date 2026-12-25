@@ -252,23 +252,26 @@ the cars behind it back up, and the queue is longer the longer you were gone. Wh
 One who can't stop in time makes the pile-up bigger. Racers leave no wreck behind.
 
 Hitting traffic doesn't wreck you. You plough through and lose some speed, while the other car is thrown and can take more
-traffic with it. **Hitting another car** in the settings has three choices:
+traffic with it. **Hit a car** in **Race** has three choices:
 
-- **Knocks you back** is the usual one.
-- **Drive straight through** costs no speed at all.
-- **Damages your car** knocks you back, and every hit adds to the damage bar above your speed. The faster the hit, the more it does. Trees
+- **Bounce** knocks you back. It's the usual one.
+- **Drive on** costs no speed at all.
+- **Damage** knocks you back, and every hit adds to the damage bar above your speed. The faster the hit, the more it does. Trees
   and posts do a little, and so do walls if they can wreck you. Your windows crack, parts come off and the engine starts to smoke. When
   the bar is full, or after one really hard hit, the car rolls over and breaks down, and you're back on the course in a repaired car.
   Putting yourself back on the course doesn't repair it. Rivals don't take damage.
 
 Rivals can always shove you or take you down.
 
+**Hit a wall**, just below it, decides whether a hard hit wrecks your car or you bounce off. Both hold for every game until you change
+them, and in a game with others the host's choice counts for everyone.
+
 A few cars are parked along side streets and on driveways, and some more in car parks. They're in the same places every time, in light and
 heavy traffic alike. With traffic set to **None** there aren't any. Hit one hard and
 it flies off like any other car, and its spot stays empty for the rest of the game. Nudge one and it stays put and stops you.
 
-The steering gets sharper as you go faster. Sound, steering sensitivity, miles or kilometers, whether walls wreck cars and what hitting another car does
-are under **Settings**, in the pause menu and behind the button with the sliders at the top right of the map.
+The steering gets sharper as you go faster. Sound, steering sensitivity and miles or kilometers are in the pause menu, and behind the
+button with the sliders at the top right of the map.
 
 ### Horns and the police car
 
@@ -293,7 +296,7 @@ moment, and while it slides, a wall, a parked car or a car in traffic wrecks it.
 Rivals can take you down the same way. Most of them drive clean, but Dot and Big Lou lean on you when you're beside them. They honk
 first, their name shows on the side they're coming from, and then they boost into you if they have enough boost left. Only one does it
 at a time, and they leave you alone when you're slow or just back on the course. You can't wreck in the second and a half after a
-takedown of your own. The setting for hitting walls has no effect on takedowns, in either direction.
+takedown of your own. **Hit a wall** has no effect on takedowns, in either direction.
 
 ### Slipstream
 

@@ -94,8 +94,8 @@ export class RaceTab {
       players: this.playersPage,
       problem: this.#problemWith(session),
       world,
-      units: settings.units,
-      ghost: { isShown: settings.ghost, seconds: this.#ghostSeconds(session) },
+      settings,
+      ghostSeconds: this.#ghostSeconds(session),
     });
     this.carPage.show(setup);
     room.pickCar(setup.carId, readHorn(setup.horn));
@@ -118,11 +118,14 @@ export class RaceTab {
     this.#options.onChange();
   }
 
-  #turnDials({ laps, checkpoints, ghost, ...changes }: Partial<DialValues>): void {
+  #turnDials({ laps, checkpoints, carHits, wallHits, ghost, ...changes }: Partial<DialValues>): void {
+    const { settings } = this.#options;
     const editor = this.#options.sessionNow()?.editor;
     if (laps) editor?.setLaps(laps);
     if (checkpoints) editor?.setUsesStops(checkpoints === "on");
-    if (ghost) this.#options.settings.change({ ghost: ghost === "on" });
+    if (carHits) settings.change({ carHits });
+    if (wallHits) settings.change({ wallCrashes: wallHits === "wreck" });
+    if (ghost) settings.change({ ghost: ghost === "on" });
     if (Object.keys(changes).length > 0) this.#change(changes);
   }
 }

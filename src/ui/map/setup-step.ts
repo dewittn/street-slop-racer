@@ -2,7 +2,7 @@ import text from "../../../config/text/map.json";
 import onlineText from "../../../config/text/online.json";
 import { readTimeOfDay } from "../../course/time-of-day";
 import type { CourseDraft, GameId, RaceSetup } from "../../course/types";
-import type { Units } from "../../settings/units";
+import type { Settings } from "../../settings/settings-store";
 import { findCar } from "../../sim/cars";
 import { el, fill } from "../dom";
 import { hornNote } from "./car-page";
@@ -26,8 +26,8 @@ export type SetupView = {
   players: { row: PickRowView; startNote?: string; hasCompany: boolean };
   problem: string | undefined;
   world: WorldStatus;
-  units: Units;
-  ghost: { isShown: boolean; seconds: number | undefined };
+  settings: Pick<Settings, "units" | "carHits" | "wallCrashes" | "ghost">;
+  ghostSeconds: number | undefined;
 };
 
 export class SetupStep implements Step {
@@ -55,18 +55,18 @@ export class SetupStep implements Step {
     this.footer = el("div", { class: "actions" }, [this.#status, this.#race]);
   }
 
-  update({ gameId, setup, draft, players, problem, world, units, ghost }: SetupView): void {
+  update({ gameId, setup, draft, players, problem, world, settings, ghostSeconds }: SetupView): void {
     const { go } = GAMES[gameId];
     const car = findCar(setup.carId);
     this.car.show({ name: car.name, note: hornNote(setup), icon: carIcon(car.paint, car.hasSiren) });
     this.players.show(players.row);
     this.#dials.show({
-      values: { ...dialValues(setup, draft), ghost: ghost.isShown ? "on" : "off" },
+      values: dialValues(setup, draft, settings),
       shown: shownDials(gameId, draft).filter((name) => name !== "ghost" || !players.hasCompany),
       allows: (traffic) => GAMES[gameId].setupFor({ ...setup, traffic }).traffic === traffic,
       carId: setup.carId,
-      units,
-      ghostSeconds: ghost.seconds,
+      units: settings.units,
+      ghostSeconds,
     });
     this.#race.textContent = go;
     this.#race.disabled = problem !== undefined;
@@ -87,6 +87,20 @@ export function shownDials(gameId: GameId, { isCircuit, isOpen, stops }: Pick<Co
   return GAMES[gameId].dials.filter((name) => fits[name] ?? true);
 }
 
-function dialValues({ rivals, speed, traffic, timeOfDay }: RaceSetup, { laps, usesStops }: CourseDraft): Omit<DialValues, "ghost"> {
-  return { rivals, speed, traffic, timeOfDay: readTimeOfDay(timeOfDay), laps, checkpoints: usesStops ? "on" : "off" };
+function dialValues(
+  { rivals, speed, traffic, timeOfDay }: RaceSetup,
+  { laps, usesStops }: CourseDraft,
+  { carHits, wallCrashes, ghost }: SetupView["settings"],
+): DialValues {
+  return {
+    rivals,
+    speed,
+    traffic,
+    timeOfDay: readTimeOfDay(timeOfDay),
+    laps,
+    checkpoints: usesStops ? "on" : "off",
+    carHits,
+    wallHits: wallCrashes ? "wreck" : "bounce",
+    ghost: ghost ? "on" : "off",
+  };
 }

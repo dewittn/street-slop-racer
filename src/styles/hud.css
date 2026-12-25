@@ -447,6 +447,10 @@
   text-shadow: none;
 }
 
+.hud-dialog:has(.settings) {
+  width: min(720px, 100%);
+}
+
 .hud-dialog .settings {
   align-self: stretch;
   padding-top: var(--space-m);

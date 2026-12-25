@@ -3,6 +3,7 @@ import text from "../../../config/text/map.json";
 import { SPEED_CLASSES, TRAFFIC_LEVELS } from "../../course/course-store";
 import { TIMES_OF_DAY, type TimeOfDay } from "../../course/time-of-day";
 import type { SpeedClass, TrafficLevel } from "../../course/types";
+import { CAR_HITS, type CarHits } from "../../settings/settings-store";
 import { speedIn, type Units } from "../../settings/units";
 import { findCar, tuneCar } from "../../sim/cars";
 import { el, fill } from "../dom";
@@ -11,7 +12,17 @@ import { countOf, formatTime } from "./format";
 import type { DialName } from "./games";
 
 type Toggle = "on" | "off";
-export type DialValues = { rivals: number; laps: number; checkpoints: Toggle; speed: SpeedClass; traffic: TrafficLevel; timeOfDay: TimeOfDay; ghost: Toggle };
+export type DialValues = {
+  rivals: number;
+  laps: number;
+  checkpoints: Toggle;
+  speed: SpeedClass;
+  traffic: TrafficLevel;
+  timeOfDay: TimeOfDay;
+  carHits: CarHits;
+  wallHits: "wreck" | "bounce";
+  ghost: Toggle;
+};
 export type DialsView = {
   values: DialValues;
   shown: readonly DialName[];
@@ -42,6 +53,8 @@ const DIALS: { [Name in DialName]: Dial<DialValues[Name]> } = {
   speed: { legend: setup.speedLabel, values: SPEED_CLASSES, describe: (value) => setup.speed[value] },
   traffic: { legend: setup.trafficLabel, values: TRAFFIC_LEVELS, describe: (value) => setup.traffic[value] },
   timeOfDay: { legend: setup.timeOfDayLabel, values: TIMES_OF_DAY, describe: (value) => setup.timeOfDay[value] },
+  carHits: { legend: setup.carHitsLabel, values: CAR_HITS, describe: (value) => setup.carHits[value] },
+  wallHits: { legend: setup.wallHitsLabel, values: ["wreck", "bounce"], describe: (value) => setup.wallHits[value] },
   ghost: { legend: setup.ghostLabel, values: ["on", "off"], describe: (value) => setup.ghost[value] },
 };
 const NAMES = Object.keys(DIALS) as DialName[];
@@ -74,6 +87,8 @@ export class RaceDials {
       speed: dial("speed"),
       traffic: dial("traffic"),
       timeOfDay: dial("timeOfDay"),
+      carHits: dial("carHits"),
+      wallHits: dial("wallHits"),
       ghost: dial("ghost"),
     };
     this.elements = NAMES.map((name) => this.#dials[name].element);

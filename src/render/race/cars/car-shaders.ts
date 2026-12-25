@@ -165,7 +165,8 @@ void dressTyre( inout Dressing d ) {
   float cut = smoothstep( 0.1, 0.18, abs( fract( turn * 54.0 + abs( vBody.x ) * 1.4 ) - 0.5 ) );
   float ring = smoothstep( 0.0, 0.012, abs( radius - 0.9 ) ) * smoothstep( 0.0, 0.01, abs( radius - 0.76 ) );
   d.color *= mix( 0.75 + 0.25 * ring, 0.3 + 0.9 * rib * mix( 1.0, cut, 0.6 ), tread );
-  d.color = mix( d.color, grimeColor, 0.12 + 0.12 * tread );
+  float worn = 0.5 + 0.5 * sin( turn * 18.849556 + vBody.x * 2.0 );
+  d.color = mix( d.color, grimeColor, 0.12 + tread * ( 0.04 + 0.3 * worn * worn ) );
 }`;
 
 const BADGE_GLYPHS = glyphNumbers(bodies.badge);

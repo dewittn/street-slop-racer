@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import type { Point } from "../../../geo/projection";
+import bodies from "../../../../config/car-bodies.json";
 import type { BodySpec } from "../car-shape/body-spec";
 import { blend, clamp } from "../easing";
 import { BodyMotion, type MotionSample } from "./body-motion";
@@ -17,7 +18,7 @@ const FULL_CIRCLE = 360;
 const FULL_TURN = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
 const paints = new Map<string, THREE.Color>();
-const { maxSteer, maxSpin, steerSmoothing, brakeSmoothing, paintSaturation, maxPaintSaturation, warmReds, paintDepth, neutralDepth } = look.cars;
+const { maxSteer, mostSpokeStep, steerSmoothing, brakeSmoothing, paintSaturation, maxPaintSaturation, warmReds, paintDepth, neutralDepth } = look.cars;
 
 export class CarRig {
   readonly spec: BodySpec;
@@ -29,6 +30,7 @@ export class CarRig {
   readonly damage = new CarDamage();
   readonly outline: Outline;
   readonly height: number;
+  readonly #mostTurn: number;
   brake = 0;
   steer = 0;
   spin = 0;
@@ -46,6 +48,7 @@ export class CarRig {
     this.spec = spec;
     this.paint = carPaint(paint);
     this.outline = { halfWidth: Math.max(...spec.hull.map((row) => widthOf(row))), front: spec.hull[0][0], rear: spec.hull[spec.hull.length - 1][0] };
+    this.#mostTurn = (mostSpokeStep * FULL_TURN) / bodies.wheels[spec.wheel.style].spokes;
     this.height = Math.max(...spec.cabin.map((row) => row[row.length - 1]));
   }
 
@@ -59,8 +62,8 @@ export class CarRig {
     this.#heading = sample.heading;
     this.brake += ((sample.isBraking ? 1 : 0) - this.brake) * blend(brakeSmoothing, dt);
     this.steer += (clamp(sample.steer, -1, 1) * maxSteer - this.steer) * blend(steerSmoothing, dt);
-    const spinRate = Math.min(maxSpin, Math.abs(sample.speed) / this.spec.wheel.radius) * Math.sign(sample.speed);
-    this.spin = (this.spin + spinRate * dt) % FULL_TURN;
+    const turn = (sample.speed / this.spec.wheel.radius) * dt;
+    this.spin = (this.spin + clamp(turn, -this.#mostTurn, this.#mostTurn)) % FULL_TURN;
 
     const { pitch, roll, squat, lean, heave } = this.motion;
     this.#turn.setFromEuler(this.#euler.set(pitch, -sample.heading, -roll));

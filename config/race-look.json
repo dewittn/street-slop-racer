@@ -123,7 +123,7 @@
     "shadowHalfWidth": 1.22,
     "shadowHalfLength": 2.65,
     "maxSteer": 0.52,
-    "maxSpin": 38,
+    "mostSpokeStep": 0.3,
     "steerSmoothing": 14,
     "brakeSmoothing": 22
   },

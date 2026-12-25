@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import bodies from "../../config/car-bodies.json";
 import look from "../../config/race-look.json";
 import { bodySpecFor } from "../../src/render/race/car-shape/body-spec";
 import { CarRig, type CarSample } from "../../src/render/race/cars/car-rig";
@@ -19,6 +20,29 @@ test("very sensitive steering never turns the front wheels past their stop", () 
   expect(rig.steer).toBeCloseTo(look.cars.maxSteer, 3);
   for (let i = 0; i < 240; i++) rig.update({ ...still, steer: -1.6 }, FRAME);
   expect(rig.steer).toBeCloseTo(-look.cars.maxSteer, 3);
+});
+
+describe("the wheels of a moving car", () => {
+  const cars = Object.keys(bodies.bodies);
+
+  test.each(cars)("%s: never turn so far in a frame that they seem to stand still or roll back", (id) => {
+    const spec = bodySpecFor(id);
+    const spacing = FULL_TURN / bodies.wheels[spec.wheel.style].spokes;
+    for (const speed of [3, 12, 13, 25, 60, 110]) {
+      const rig = new CarRig(spec, "#c02020", 3);
+      rig.update({ ...still, speed }, FRAME);
+      expect(rig.spin / spacing).toBeGreaterThan(0.05);
+      expect(rig.spin / spacing).toBeLessThan(0.4);
+      rig.update({ ...still, speed: -speed }, FRAME);
+      expect(rig.spin).toBeCloseTo(0);
+    }
+  });
+
+  test("turn as fast as the road passes at walking pace", () => {
+    const rig = newRig();
+    rig.update({ ...still, speed: 2 }, FRAME);
+    expect(rig.spin).toBeCloseTo((2 * FRAME) / rig.spec.wheel.radius);
+  });
 });
 
 describe("a tumbling car", () => {

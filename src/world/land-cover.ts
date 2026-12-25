@@ -15,7 +15,7 @@ type LandSources = { ground: Ground; landscape: Landscape; buildings: readonly B
 
 const KINDS = Object.keys(settings.ground) as SurfaceKind[];
 const { greenPatchM, greenEdge, builtReachM } = settings;
-const { shadedByBlockAbove, shadedBuiltBelow, parkBareShare } = settings.greenness;
+const { seenGreenAbove, shadedByBlockAbove, shadedBuiltBelow, parkBareShare } = settings.greenness;
 const PLANTED: readonly (SurfaceKind | undefined)[] = ["park", "grass", "garden", "wood", "meadow", "scrub"];
 const DECK_SAMPLE_M = 4;
 const DECK_MARGIN_M = 8;
@@ -75,6 +75,11 @@ export class LandCover {
   guessedShareAt(point: Point): number {
     const patch = layeredNoise(point.x / greenPatchM + NOISE_START, point.z / greenPatchM + NOISE_START, 2);
     return Math.min(1, Math.max(0, (this.blockAt(point).green - patch) / greenEdge + 0.5));
+  }
+
+  isSeenGreen(point: Point): boolean {
+    const index = this.#terrain.indexAt(point.x, point.z);
+    return this.#green !== undefined && this.#isShaded[index] === 0 && this.#green.shareAt(index) > seenGreenAbove;
   }
 
   bareShareAt(index: number): number {

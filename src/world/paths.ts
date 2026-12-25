@@ -1,0 +1,47 @@
+import settings from "../../config/scenery.json";
+import { Polyline } from "../geo/polyline";
+import { Projection, type Area } from "../geo/projection";
+import { parseMetres, type OsmElement, type OsmWay, type Tags } from "./osm";
+import type { RoadIndex } from "./road-index";
+import { clipToSquare } from "./road-network";
+
+export type PathKind = keyof typeof settings.paths.kinds;
+export type PathSurface = "asphalt" | "slabs" | "paving" | "gravel";
+export type Path = { kind: PathKind; line: Polyline; widthM: number; surface: PathSurface };
+
+const { kinds, surfaces, widestM, besideRoadM, mostBesideRoad, sampleM, leastM } = settings.paths;
+const DRAWN_WITH_THE_ROAD = ["sidewalk", "crossing", "traffic_island"];
+const OUT_OF_SIGHT = ["tunnel", "bridge", "indoor", "covered"];
+
+export function readPaths(elements: readonly OsmElement[], area: Area, roads: RoadIndex): Path[] {
+  const projection = new Projection(area);
+  const ways = elements.filter((element): element is OsmWay => element.type === "way" && element.tags?.highway !== undefined);
+  return ways.flatMap(({ geometry, tags = {} }) => {
+    const kind = pathKind(tags);
+    if (!kind) return [];
+    const usual = kinds[kind];
+    const widthM = Math.min(widestM, parseMetres(tags.width) || usual.widthM);
+    const surface = (surfaces as Record<string, PathSurface>)[tags.surface] ?? (usual.surface as PathSurface);
+    return clipToSquare(geometry.map((position) => projection.toLocal(position)), area.size / 2)
+      .filter((run) => isLongEnough(run))
+      .map((run) => ({ kind, line: new Polyline(run), widthM, surface }))
+      .filter((path) => !followsRoad(path, roads));
+  });
+}
+
+export function pathKind(tags: Tags): PathKind | undefined {
+  if (tags.area === "yes" || DRAWN_WITH_THE_ROAD.includes(tags.footway)) return undefined;
+  if (OUT_OF_SIGHT.some((key) => tags[key] && tags[key] !== "no") || Number(tags.layer) < 0) return undefined;
+  const name = tags.highway === "service" ? tags.service : tags.highway;
+  return name in kinds ? (name as PathKind) : undefined;
+}
+
+function isLongEnough(run: readonly { x: number; z: number }[]): boolean {
+  return run.slice(1).reduce((total, { x, z }, i) => total + Math.hypot(x - run[i].x, z - run[i].z), 0) > leastM;
+}
+
+function followsRoad({ line }: Path, roads: RoadIndex): boolean {
+  const spots = line.resampled(sampleM);
+  const beside = spots.filter((spot) => !roads.isClearOfRoads(spot, besideRoadM));
+  return beside.length / spots.length > mostBesideRoad;
+}

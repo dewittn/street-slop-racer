@@ -4,6 +4,7 @@ import { PbfReader } from "pbf";
 import type { LatLon } from "../src/geo/projection";
 import { surfaceTags } from "../src/world/landscape";
 import type { OsmElement, OsmRelation, OsmWay, Tags } from "../src/world/osm";
+import { pathKind } from "../src/world/paths";
 import { clipRing, type TilePoint } from "./clip-ring";
 
 export type TilePlace = { x: number; y: number; zoom: number };
@@ -17,6 +18,7 @@ const COORDINATE_SCALE = 1e6;
 const ID_SPAN = 2 ** 26;
 
 const ZONE_LAYER = "landuse";
+const PATH_LAYER = "transportation";
 const WATER_TAGS: Record<string, Tags> = {
   lake: { natural: "water" },
   pond: { natural: "water" },
@@ -32,7 +34,8 @@ const TAGS_BY_LAYER: Record<string, TagReader> = {
 };
 
 export function readTile(data: Uint8Array, place: TilePlace): OsmElement[] {
-  return readLayers(new VectorTile(new PbfReader(data)).layers, place, TAGS_BY_LAYER);
+  const { layers } = new VectorTile(new PbfReader(data));
+  return [...readLayers(layers, place, TAGS_BY_LAYER), ...readPaths(layers[PATH_LAYER], place)];
 }
 
 export function readZones(data: Uint8Array, place: TilePlace): OsmElement[] {
@@ -66,6 +69,22 @@ export function readShapes<T>(
     }
   }
   return found;
+}
+
+function readPaths(layer: VectorTileLayer | undefined, place: TilePlace): OsmWay[] {
+  const found: OsmWay[] = [];
+  for (let i = 0; layer && i < layer.length; i++) {
+    const feature = layer.feature(i);
+    const tags = pathTags(feature);
+    if (tags) found.push(...feature.loadGeometry().filter((line) => line.length > 1).map((line) => toWay(line, tags, place, layer.extent)));
+  }
+  return found;
+}
+
+function pathTags({ properties }: VectorTileFeature): Tags | undefined {
+  const { class: road, subclass, service, surface, brunnel } = properties;
+  const tags = { highway: String(road === "path" ? subclass : road), ...(service && { service: String(service) }), ...(surface && { surface: String(surface) }) };
+  return !brunnel && pathKind(tags) ? tags : undefined;
 }
 
 function zoneTags({ properties }: VectorTileFeature): Tags | undefined {
@@ -110,15 +129,24 @@ function clipToTile(rings: TilePoint[][], extent: number): TilePoint[][][] {
   return outer.length < 3 ? [] : [[outer, ...holes.filter((hole) => hole.length >= 3)]];
 }
 
+function toWay(line: readonly TilePoint[], tags: Tags, { x, y, zoom }: TilePlace, extent: number): OsmWay {
+  const geometry = line.map((point) => toLatLon(x + point.x / extent, y + point.y / extent, 2 ** zoom));
+  return { type: "way", id: idAt(line[0], { x, y, zoom }, extent), nodes: [], geometry, tags };
+}
+
 function toElement(rings: TilePoint[][], { x, y, zoom }: TilePlace, extent: number): OsmWay | OsmRelation {
   const scale = 2 ** zoom;
   const geometries = rings.map((ring) => closed(ring).map((point) => toLatLon(x + point.x / extent, y + point.y / extent, scale)));
   const [first] = rings[0];
-  const column = Math.round(x * extent + first.x) % ID_SPAN;
-  const id = column * ID_SPAN + (Math.round(y * extent + first.y) % ID_SPAN);
+  const id = idAt(first, { x, y, zoom }, extent);
   if (geometries.length === 1) return { type: "way", id, nodes: [], geometry: geometries[0] };
   const members = geometries.map((geometry, i) => ({ type: "way", role: i === 0 ? "outer" : "inner", geometry }));
   return { type: "relation", id, members };
+}
+
+function idAt(first: TilePoint, { x, y }: TilePlace, extent: number): number {
+  const column = Math.round(x * extent + first.x) % ID_SPAN;
+  return column * ID_SPAN + (Math.round(y * extent + first.y) % ID_SPAN);
 }
 
 function closed(ring: TilePoint[]): TilePoint[] {

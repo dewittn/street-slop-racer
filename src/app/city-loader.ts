@@ -40,9 +40,9 @@ export class CityLoader {
     await announce("scenery");
     const scenery = await this.#api.loadScenery(area);
     await announce("terrain");
-    const [terrain, drivingSide, survey] = await Promise.all([terrainRequest, sideRequest, surveyRequest]);
+    const [streets, terrain, drivingSide, survey] = await Promise.all([this.#api.loadStreets(area), terrainRequest, sideRequest, surveyRequest]);
     await announce("city");
-    const city = buildCity({ area, network, scenery, terrain, drivingSide, survey });
+    const city = buildCity({ area, network, scenery, terrain, drivingSide, survey, streets });
     await announce("paint");
     await texturesRequest;
     const view = buildCityView(city, draft.closedEdges, start);

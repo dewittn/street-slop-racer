@@ -6,6 +6,7 @@ import type { CityProps } from "./city-props";
 import type { Ground } from "./ground";
 import type { LandCover } from "./land-cover";
 import type { Landscape, Surface } from "./landscape";
+import type { Path } from "./paths";
 import type { RoadNetwork } from "./road-network";
 import type { RoadIndex } from "./road-index";
 import type { SignalPhase, SignalPlan } from "./signals";
@@ -39,6 +40,7 @@ export type City = {
   half: number;
   network: RoadNetwork;
   roads: RoadIndex;
+  paths: readonly Path[];
   ground: Ground;
   buildings: PlacedBuilding[];
   landscape: Landscape;

@@ -106,10 +106,10 @@ wins, and `elsewhere` is San Francisco's look. A region chooses:
 To add a region, add it to `regions` and a place to `config/views.json`, then compare it with photos of the real place:
 
 ```bash
-bun run views newton paris --to dev/views/after
+bun run views newton paris --to after
 ```
 
-This takes pictures of the places in `config/views.json` from fixed spots, with its own server and hidden Chrome.
+This photographs the places in `config/views.json` from fixed spots into `dev/views/after`, with its own server and hidden Chrome.
 
 ## Trees and green ground
 
@@ -125,6 +125,13 @@ park look like there, because photos differ in light and season. Ground under tr
   stay 4 m from the road.
 
 `ground` and `blocks` in `config/scenery.json` set how green each kind of place is.
+
+## Paths and car parks
+
+Footpaths, driveways and parking lanes are on the map with the streets, but no traffic uses them. `src/world/paths.ts` reads them, and
+`PathMesher` lays them on the ground that is really drawn (`DrawnLand`), in the same mesh as the streets, so they cost no extra draw call.
+A parking lane gets marked bays on both sides, except where the photos show green. Pavements and crossings are left out, because the street
+already draws its own. Paths are only drawn: cars and online games don't notice them. `paths` in `config/scenery.json` holds their widths and surfaces.
 
 ## Drawing large cities
 

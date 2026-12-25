@@ -13,7 +13,9 @@
         { "name": "homes", "lat": 42.3437, "lon": -71.2288, "facing": 60 },
         { "name": "shops", "lat": 42.3493, "lon": -71.2262, "facing": 285 },
         { "name": "field", "lat": 42.3428, "lon": -71.2352, "facing": 225 },
-        { "name": "highway", "lat": 42.347, "lon": -71.2366, "facing": 90 }
+        { "name": "highway", "lat": 42.347, "lon": -71.2366, "facing": 90 },
+        { "name": "parking", "lat": 42.34782, "lon": -71.24006, "facing": 274 },
+        { "name": "side-street", "lat": 42.35363, "lon": -71.22264, "facing": 90 }
       ]
     },
     {
@@ -63,8 +65,9 @@
       "name": "estero",
       "area": { "lat": 26.442, "lon": -81.7985, "size": 2400 },
       "spots": [
-        { "name": "homes", "lat": 26.4408, "lon": -81.7955, "facing": 90 },
-        { "name": "trail", "lat": 26.4366, "lon": -81.8108, "facing": 160 }
+        { "name": "homes", "lat": 26.44734, "lon": -81.79811, "facing": 83 },
+        { "name": "bend", "lat": 26.4408, "lon": -81.7955, "facing": 90 },
+        { "name": "parking", "lat": 26.45013, "lon": -81.79095, "facing": 178 }
       ]
     },
     {

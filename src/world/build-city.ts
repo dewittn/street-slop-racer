@@ -16,6 +16,7 @@ import { markHighways } from "./highways";
 import { LandCover } from "./land-cover";
 import { buildLandscape } from "./landscape";
 import type { OsmData } from "./osm";
+import { readPaths } from "./paths";
 import { Planting } from "./planting";
 import { placeFixtures } from "./props";
 import { RoadGrades } from "./road-grades";
@@ -35,9 +36,10 @@ export type CitySources = {
   terrain: TerrainData;
   drivingSide: DrivingSide;
   survey?: CitySurvey;
+  streets?: OsmData;
 };
 
-export function buildCity({ area, network: mapped, scenery, terrain: elevation, drivingSide, survey = {} }: CitySources): City {
+export function buildCity({ area, network: mapped, scenery, terrain: elevation, drivingSide, survey = {}, streets }: CitySources): City {
   const standing = openPassages(buildBuildings(scenery, area), mapped);
   const wide = markHighways(narrowRoads(mapped, standing));
   const contacts = new SurfaceContacts(wide, new RoadIndex(wide), roadsNearBridges(wide), bridges.sampleM);
@@ -57,12 +59,14 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
   const signals = planSignals(network);
   const blocks = new BlockMap(network.half, buildings, new ZoneMap(scenery, new Projection(area)));
   const cover = new LandCover({ ground, landscape, buildings, blocks, survey });
+  const paths = readPaths([...(streets?.elements ?? []), ...scenery.elements], area, roads);
   const fixtures = placeFixtures({ network, roads, ground, signals, drivingSide });
   return {
     area,
     half: network.half,
     network,
     roads,
+    paths,
     ground,
     buildings,
     landscape,
@@ -70,7 +74,7 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
     barriers,
     walls: buildWalls(buildings, barriers, network.half),
     cover,
-    props: new CityProps(fixtures, new Planting({ network, roads, buildings, ground, landscape, cover, survey: survey.trees })),
+    props: new CityProps(fixtures, new Planting({ network, roads, buildings, ground, landscape, cover, paths, survey: survey.trees })),
     signals,
     drivingSide,
   };

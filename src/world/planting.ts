@@ -9,6 +9,7 @@ import type { Habitat, PlacedBuilding, Prop } from "./city";
 import type { Ground } from "./ground";
 import type { LandCover } from "./land-cover";
 import type { Landscape, Surface } from "./landscape";
+import type { Path } from "./paths";
 import type { RoadIndex } from "./road-index";
 import { alongSidewalk, type RoadEdge, type RoadNetwork } from "./road-network";
 import type { SurveyedTree, TreeSurvey } from "./tree-survey";
@@ -21,6 +22,7 @@ export type PlantingSite = {
   ground: Ground;
   landscape: Landscape;
   cover: LandCover;
+  paths: readonly Path[];
   survey?: TreeSurvey;
 };
 
@@ -37,6 +39,7 @@ const NUDGE_TURNS = 8;
 const USUAL_HEIGHT_M = 7.4;
 const TREES_PER_CELL = 1024;
 const TREE_RADIUS_M = 0.35;
+const PATH_CELL_M = 10;
 const M2_PER_HA = 10_000;
 const NOTHING: Growth = { treesPerM2: 0, bushesPerM2: 0, habitat: "park" };
 const GROVE_EDGES = [0.36, 0.64];
@@ -47,6 +50,7 @@ export class Planting {
   readonly #buildings: BuildingIndex<PlacedBuilding>;
   readonly #waters = new SpatialGrid<Surface>(planting.cellM);
   readonly #mapped = new SpatialGrid<Point>(planting.cellM);
+  readonly #paths = new SpatialGrid<Path>(PATH_CELL_M);
   readonly #surveyed = new Map<number, SurveyedTree[]>();
   readonly #trees = new Map<number, readonly Prop[]>();
 
@@ -58,6 +62,9 @@ export class Planting {
       if (surface.kind === "water") this.#waters.insert(surface, boxOf(surface.ring));
     }
     for (const tree of site.landscape.trees) this.#mapped.insert(tree, pointBox(tree));
+    for (const path of site.paths) {
+      for (const spot of path.line.resampled(PATH_CELL_M / 2)) this.#paths.insert(path, pointBox(spot));
+    }
     if (site.survey) this.#sortSurvey(site.survey);
   }
 
@@ -92,7 +99,7 @@ export class Planting {
     const random = createRandom(BUSH_SEED + cell * SEED_STRIDE);
     const bushes: Bush[] = [];
     forEachSpot(this.#boxOf(cell), random, (spot, roll) => {
-      if (roll >= this.#growthAt(spot, cover.greenShareAt(spot)).bushesPerM2 || !this.#isOpen(spot, planting.roadGapM, planting.bushWallGapM)) return;
+      if (roll >= this.#growthAt(spot, cover.greenShareAt(spot)).bushesPerM2 || !this.#isOpen(spot, planting.roadGapM, planting.bushWallGapM) || this.#isOnPath(spot)) return;
       bushes.push({ ...spot, y: this.#heightAt(spot), heading: random() * Math.PI * 2, scale: rangeOf(planting.bushScale, random) });
     });
     return bushes;
@@ -191,6 +198,13 @@ export class Planting {
     if (treesPerHa + bushesPerHa === 0) return NOTHING;
     const share = (1 + (groveAt(spot) - 1) * groves) / M2_PER_HA;
     return { treesPerM2: treesPerHa * share, bushesPerM2: bushesPerHa * share, habitat: kind === "wood" ? "wood" : "park" };
+  }
+
+  #isOnPath(spot: Point): boolean {
+    for (const { line, widthM } of this.#paths.near(spot.x, spot.z, PATH_CELL_M)) {
+      if (line.nearest(spot).distance < widthM / 2 + planting.bushPathGapM) return true;
+    }
+    return false;
   }
 
   #isOpen(point: Point, roadGap: number, wallGap: number): boolean {

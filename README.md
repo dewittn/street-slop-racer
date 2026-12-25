@@ -332,8 +332,16 @@ Open <http://127.0.0.1:5180/?demo> to let the autopilot drive your car, which is
 
 ## Data and privacy
 
-Streets, buildings and place search come from OpenStreetMap (© OpenStreetMap contributors, ODbL), elevation from Mapzen
-terrain tiles on AWS, and the map picture from OpenFreeMap. The photos of walls, streets, leaves and sky are CC0 and listed
+The world comes from open data, and none of it needs an account or a key:
+
+- **Streets, buildings and place search:** [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, ODbL). The map picture and the zones come from [OpenFreeMap](https://openfreemap.org).
+- **Building heights and kinds:** [Overture Maps](https://docs.overturemaps.org/attribution/) (© OpenStreetMap contributors, Overture Maps Foundation, ODbL), with heights measured by USGS among others.
+- **What buildings in the US are used for:** [USA Structures](https://gis-fema.hub.arcgis.com/pages/usa-structures) by FEMA and Oak Ridge National Laboratory.
+- **Trees:** the [canopy height map](https://registry.opendata.aws/dataforgood-fb-forests/) by Meta and the World Resources Institute (CC BY 4.0).
+- **What is green:** aerial photos by the [USGS](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer) in the US, and contains modified [Copernicus Sentinel data](https://registry.opendata.aws/sentinel-2-l2a-cogs/) elsewhere.
+- **Elevation:** Mapzen terrain tiles on AWS.
+
+The photos of walls, streets, leaves and sky are CC0 and listed
 in [assets/README.md](assets/README.md). The places you search for and the squares you choose are sent
 to those services. The public servers are meant for light, personal use, so a public release would need its own copy of the
 data.

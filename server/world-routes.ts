@@ -34,8 +34,14 @@ export function worldRoutes(world: WorldSource, check: (area: Area) => void = ()
         headers: { "Content-Type": "application/octet-stream", "X-Grid": JSON.stringify(header) },
       });
     }),
+    "/api/trees": route(async (query) => bytesResponse(await world.trees(areaIn(query)))),
+    "/api/greenness": route(async (query) => bytesResponse(await world.greenness(areaIn(query)))),
     "/api/driving-side": route(async (query) => Response.json({ side: await world.geocoder.drivingSide(areaIn(query)) })),
   };
+}
+
+function bytesResponse(data: Uint8Array): Response {
+  return new Response(new Uint8Array(data), { headers: { "Content-Type": "application/octet-stream" } });
 }
 
 function jsonResponse(data: Uint8Array): Response {

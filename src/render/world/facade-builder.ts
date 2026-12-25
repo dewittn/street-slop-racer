@@ -72,7 +72,7 @@ export class FacadeBuilder {
     if (top <= bottom) return;
     const pattern = paintingPattern(this.#paintings.layerOf(design), isShopFront(design));
     this.#paint({ ...this.#plan.wall, pattern }, this.#plan.tint);
-    const share = (top - bottom) / style.doorBandM;
+    const share = (top - bottom) / this.#plan.doorBand;
     const span = { u0: CELL_INSET, u1: 1 - CELL_INSET, v0: CELL_INSET, v1: CELL_INSET + (1 - CELL_INSET * 2) * share };
     this.#panel(frame, { along: left, out: 0 }, { along: right, out: 0 }, bottom, top, span, FOOT_SHADE);
   }
@@ -103,7 +103,7 @@ export class FacadeBuilder {
 
   cornice(frame: WallFrame): void {
     const { depthM, heightM } = style.cornice;
-    const top = this.#plan.building.topY + CORNICE_LIP_M;
+    const top = this.#plan.eavesY + CORNICE_LIP_M;
     const bottom = top - heightM;
     const spots: Spot[] = [
       { along: 0, out: 0 },

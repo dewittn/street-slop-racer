@@ -1,10 +1,11 @@
-import { boundsOf, toTilePosition, type Area } from "../src/geo/projection";
+import type { Area } from "../src/geo/projection";
 import type { OsmData, OsmElement } from "../src/world/osm";
 import { pickAreaName, readPlaceLabels } from "./area-name";
 import type { ServiceConfig } from "./config";
 import type { DiskCache } from "./disk-cache";
 import { HttpError } from "./http-error";
 import { readTile, readZones, type TilePlace } from "./tile-scenery";
+import { tilesOver } from "./tiles-over";
 
 export class SceneryTiles {
   #settings: ServiceConfig["sceneryTiles"];
@@ -33,20 +34,8 @@ export class SceneryTiles {
   }
 
   async #read<T>(area: Area, reader: (tile: Uint8Array, place: TilePlace) => T[]): Promise<T[]> {
-    const tiles = await Promise.all(this.#tilesOver(area).map(async (place) => reader(await this.#loadTile(place), place)));
+    const tiles = await Promise.all(tilesOver(area, this.#settings.zoom).map(async (place) => reader(await this.#loadTile(place), place)));
     return tiles.flat();
-  }
-
-  #tilesOver(area: Area): TilePlace[] {
-    const { zoom } = this.#settings;
-    const { north, south, east, west } = boundsOf(area);
-    const first = toTilePosition({ lat: north, lon: west }, zoom);
-    const last = toTilePosition({ lat: south, lon: east }, zoom);
-    const places: TilePlace[] = [];
-    for (let y = Math.floor(first.y); y <= Math.floor(last.y); y++) {
-      for (let x = Math.floor(first.x); x <= Math.floor(last.x); x++) places.push({ x, y, zoom });
-    }
-    return places;
   }
 
   #loadTile({ x, y, zoom }: TilePlace): Promise<Uint8Array> {

@@ -4,6 +4,13 @@
   "lampToneShares": [0.5, 0.25, 0.17, 0.08],
   "roomTones": ["#ff9d4a", "#ffb261", "#ffc684", "#ffdcae", "#fff0d8", "#e3ecff", "#7ea6ff"],
   "windows": {
+    "sash": { "share": 0.36, "together": 0, "tones": [0, 4] },
+    "sash-pair": { "share": 0.36, "together": 0, "tones": [0, 4] },
+    "villa": { "share": 0.34, "together": 0, "tones": [0, 5] },
+    "french": { "share": 0.36, "together": 0, "tones": [0, 4] },
+    "dormer": { "share": 0.3, "together": 0, "tones": [0, 4] },
+    "lancet": { "share": 0.2, "together": 1, "tones": [0, 3] },
+    "deck": { "share": 0.7, "together": 0.9, "tones": [4, 6] },
     "victorian": { "share": 0.34, "together": 0, "tones": [0, 4] },
     "edwardian": { "share": 0.36, "together": 0, "tones": [0, 4] },
     "marina": { "share": 0.36, "together": 0, "tones": [0, 5] },

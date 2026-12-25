@@ -25,7 +25,7 @@ export class TerrainClient {
   }
 
   async loadGrid(area: Area): Promise<{ header: HeightGridHeader; heights: Float32Array }> {
-    const header = this.#gridFor(area);
+    const header = gridOver(area, this.#settings);
     const projection = new Projection(area);
     const toPixel = (point: Point): Pixel => {
       const tile = toTilePosition(projection.toLatLon(point), this.#settings.zoom);
@@ -40,12 +40,6 @@ export class TerrainClient {
       heights[index] = sampleBilinear(tiles, toPixel({ x: column * cellSize - half, z: row * cellSize - half }));
     }
     return { header, heights };
-  }
-
-  #gridFor(area: Area): HeightGridHeader {
-    const { cellSizeM, marginM } = this.#settings;
-    const intervals = Math.ceil((area.size + marginM * 2) / cellSizeM);
-    return { cells: intervals + 1, cellSize: cellSizeM, half: (intervals * cellSizeM) / 2 };
   }
 
   async #loadTilesBetween(first: Pixel, last: Pixel): Promise<TileSet> {
@@ -70,6 +64,11 @@ export class TerrainClient {
     if (!response.ok) throw new HttpError(502, `The elevation service replied with HTTP ${response.status}.`);
     return new Uint8Array(await response.arrayBuffer());
   }
+}
+
+export function gridOver(area: Area, { cellSizeM, marginM }: ServiceConfig["terrain"]): HeightGridHeader {
+  const intervals = Math.ceil((area.size + marginM * 2) / cellSizeM);
+  return { cells: intervals + 1, cellSize: cellSizeM, half: (intervals * cellSizeM) / 2 };
 }
 
 export function elevationAt(image: RgbImage, x: number, y: number): number {

@@ -14,6 +14,27 @@
     "groveM": 38,
     "shoreRiseM": 0.5
   },
+  "surveyed": {
+    "smallestM": 3,
+    "mostSpread": 0.52,
+    "nudgesM": [1.5, 3, 4.5, 6],
+    "roadGapM": 0.9,
+    "wallGapM": 1.1,
+    "trunkPerM": 0.028,
+    "trunkM": [0.12, 0.6],
+    "mappedReachM": 4,
+    "streetReachM": 5
+  },
+  "greenness": {
+    "leastSpread": 14,
+    "leastSamples": 40,
+    "greenRank": 0.85,
+    "bareBelow": 0.25,
+    "lushAbove": 0.75,
+    "shadedByBlockAbove": 0.5,
+    "shadedBuiltBelow": 0.27,
+    "parkBareShare": 0.85
+  },
   "ground": {
     "wood": { "treesPerHa": 190, "bushesPerHa": 90, "groves": 0.35 },
     "park": { "treesPerHa": 60, "bushesPerHa": 35, "groves": 1 },

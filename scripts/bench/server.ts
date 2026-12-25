@@ -25,7 +25,9 @@ export class BenchServer {
       routes: {
         "/": page,
         "/api/streets": saved("streets.json.gz", "application/json"),
-        "/api/scenery": saved("scenery.json.gz", "application/json"),
+        "/api/scenery": saved("surveyed-scenery.json.gz", "application/json"),
+        "/api/trees": saved("trees.bin.gz", "application/octet-stream"),
+        "/api/greenness": saved("greenness.bin.gz", "application/octet-stream"),
         "/api/terrain": saved("terrain.bin.gz", "application/octet-stream", { "X-Grid": JSON.stringify(area.grid) }),
         "/api/driving-side": () => Response.json({ side: "right" }),
         "/picture/:name": async (request) => {

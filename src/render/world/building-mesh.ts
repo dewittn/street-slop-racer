@@ -31,7 +31,7 @@ export class BuildingMaker implements ChunkMaker {
     const add = (building: PlacedBuilding) => {
       const plan = planBuilding(building, this.#region);
       this.#walls.addWalls(builder, plan);
-      this.#roofs.addRoof(builder, plan);
+      this.#roofs.addRoof(builder, plan, plan.insetM > 0 ? this.#walls.partySides(plan) : []);
     };
     return [...inBatches(this.#groups.at(key), look.stream.buildingsPerStep, add), showing(show, builder, this.#look)];
   }

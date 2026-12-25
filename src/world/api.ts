@@ -1,7 +1,9 @@
 import type { Area, LatLon } from "../geo/projection";
 import type { DrivingSide } from "./city";
 import type { OsmData } from "./osm";
+import type { CitySurvey } from "./city";
 import type { GridShape } from "./terrain";
+import { TreeSurvey } from "./tree-survey";
 
 export type Place = LatLon & { name: string };
 export type TerrainData = { shape: GridShape; elevations: Float32Array };
@@ -32,8 +34,16 @@ export class WorldApi {
     });
   }
 
+  async loadSurvey(area: Area): Promise<CitySurvey> {
+    const [trees, greenness] = await Promise.allSettled([this.#loadBytes("/api/trees", area), this.#loadBytes("/api/greenness", area)]);
+    return {
+      trees: trees.status === "fulfilled" ? new TreeSurvey(trees.value) : undefined,
+      greenness: greenness.status === "fulfilled" ? new Uint8Array(greenness.value) : undefined,
+    };
+  }
+
   preload(area: Area): void {
-    const loads = [this.loadStreets(area), this.loadScenery(area), this.loadTerrain(area), this.loadDrivingSide(area)];
+    const loads = [this.loadStreets(area), this.loadScenery(area), this.loadTerrain(area), this.loadDrivingSide(area), this.loadSurvey(area)];
     for (const load of loads) load.catch(() => undefined);
   }
 
@@ -46,6 +56,10 @@ export class WorldApi {
 
   searchPlaces(text: string): Promise<Place[]> {
     return this.#once(`/api/places?${new URLSearchParams({ q: text })}`, (response) => response.json() as Promise<Place[]>);
+  }
+
+  #loadBytes(path: string, area: Area): Promise<ArrayBuffer> {
+    return this.#once(`${path}?${areaQuery(area)}`, (response) => response.arrayBuffer());
   }
 
   #once<T>(url: string, read: (response: Response) => Promise<T>): Promise<T> {

@@ -135,11 +135,11 @@ export class TerrainMaker implements ChunkMaker {
     const tone = 0.86 + layeredNoise(x / TONE_NOISE_M + 40, z / TONE_NOISE_M + 40, 3) * 0.28;
     if (heights[index] < seaLevel + SHORE_RISE_M) return { share: land.shore, tone: [tone * 0.8, tone * 0.8, tone * 0.8] };
     const kind = this.#cover.kindAt(index);
-    if (kind) return { share: land[kind], tone: kind === "wood" ? [tone * 0.7, tone * 0.76, tone * 0.7] : [tone, tone, tone] };
+    const bare = kind ? this.#cover.bareShareAt(index) : 0;
+    if (kind) return { share: mixed(land[kind], land.bare, bare), tone: kind === "wood" ? [tone * 0.7, tone * 0.76, tone * 0.7] : [tone, tone, tone] };
     const yard = this.#cover.greenShareAt({ x, z });
     const steepness = Math.min(1, Math.max(0, (slope - style.steepSlope * 0.6) / (style.steepSlope * 0.4)));
-    const base = land.urban.map((part, i) => part + (land.yard[i] - part) * yard);
-    return { share: base.map((part, i) => part + (land.hillside[i] - part) * steepness), tone: [tone, tone, tone] };
+    return { share: mixed(mixed(land.urban, land.yard, yard), land.hillside, steepness), tone: [tone, tone, tone] };
   }
 
   #drawnHeight(index: number): number {
@@ -173,4 +173,8 @@ export class TerrainMaker implements ChunkMaker {
     });
     for (let i = 0; i < pairs.length - 1; i++) builder.quad(pairs[i][0], pairs[i + 1][0], pairs[i + 1][1], pairs[i][1]);
   }
+}
+
+function mixed(from: Share, to: Share, share: number): Share {
+  return share === 0 ? from : from.map((part, i) => part + (to[i] - part) * share);
 }

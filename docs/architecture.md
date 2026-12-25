@@ -52,23 +52,70 @@ extracting roads or collision shapes from its tiles.
 Squares over 3 km (`area.detailedMaxM` in `config/services.json`) ask Overpass only for the streets. Their buildings, parks
 and water come from OpenFreeMap vector tiles, because Overpass can't return that much detail for a whole city.
 
+## The survey
+
+OpenStreetMap knows where buildings are, but often not how high they are, what they're used for, or where trees stand. `server/survey/` asks
+other open sources and `Surveyor` puts the answers together. None of them needs a key.
+
+| What | Source | Where | Code |
+|---|---|---|---|
+| Heights, floors, kinds, roof shapes, unmapped buildings | Overture Maps | worldwide, best in the US | `building-tiles.ts`, `survey-buildings.ts` |
+| What a building is used for | USA Structures (FEMA) | US | `building-uses.ts` |
+| Every tree with its height and crown | canopy height map by Meta and WRI | worldwide | `canopy.ts`, `tree-finder.ts` |
+| How green the ground is | aerial photos with infrared (USGS), else Sentinel-2 | US squares up to 3 km, else worldwide | `greenness.ts` |
+
+- **The map's own tags win.** `mergeBuildings` only fills in what OpenStreetMap leaves out, and adds a building only where nothing stands yet.
+  Overture's facts become ordinary OpenStreetMap tags, so the rest of the game doesn't know about it. Uses become the tag `building:use`.
+- **Buildings come with `/api/scenery`.** Trees and greenness have their own addresses and reach `buildCity` as `survey`.
+- **Everything is optional.** When a source fails, the game guesses that part as it did before the survey existed.
+- **Greenness** has one byte per point of the terrain grid: 0 is unknown, and 128 is halfway between bare and green.
+  `greenness.aerial.patienceMs` is how long a player waits for the photos before satellite images stand in. The photos keep loading for next time.
+- **Server and browser must agree on anything solid.** Both build the city in an online game. So trees and buildings never depend on greenness,
+  which only the browser loads.
+
 ## What kind of building
 
 Most buildings on the map are only labelled "building", so `src/world/buildings.ts` works out the rest, in this order:
 
 1. The building's own label, such as `apartments` or `warehouse`. It always wins.
-2. The zone it stands in. The smallest zone wins where they overlap. Zones come from OpenFreeMap tiles for every size of
+2. Its use from the survey. `uses` in `config/buildings.json` says which label each use stands for. A home that touches no other
+   building is a detached house (`attachment.ts`).
+3. The zone it stands in. The smallest zone wins where they overlap. Zones come from OpenFreeMap tiles for every size of
    square, so areas saved before zones existed don't need a new download from Overpass.
-3. Its neighbours within 90 m. Small, narrow buildings count as homes. In San Francisco and New York about four out of five
+4. Its neighbours within 90 m. Small, narrow buildings count as homes. In San Francisco and New York about four out of five
    buildings are outside any zone, so this step decides most of them.
-4. A guess from its size and height.
+5. A guess from its size and height.
 
 The result is a `District`, and `districts` in `config/buildings.json` lists which kinds each one may use for each size.
 
+A building without a height gets the middle height of its neighbours of the same size within 130 m (`known-heights.ts`), or a guess when
+too few are known.
+
+## What a place looks like
+
+`regions` in `config/world-look.json` says how each part of the world builds. The first region whose `bounds` hold the middle of the square
+wins, and `elsewhere` is San Francisco's look. A region chooses:
+
+- the front for each kind of building (`facades`), and what the ground floor of a home has (`groundFloor`: garages, porches or plain)
+- its pitched roofs: photo, colours, steepness, how many are hipped, and whether rows have them too
+- a mansard, for the kinds and heights in `mansard`
+- which trees grow there
+
+`roof-parts.ts` cuts a house into rectangles, so an L-shaped house gets two ridges. A house it can't cut well gets a flat roof.
+
+To add a region, add it to `regions` and a place to `config/views.json`, then compare it with photos of the real place:
+
+```bash
+bun run views newton paris --to dev/views/after
+```
+
+This takes pictures of the places in `config/views.json` from fixed spots, with its own server and hidden Chrome.
+
 ## Trees and green ground
 
-The map data holds parks, lawns, gardens and woods, but few single trees, and none at all in the vector tiles. So the game
-plants its own:
+Trees come from the survey, at their real place and size. They move up to a few metres when they'd stand on a road or in a wall. Without a
+survey the game plants its own. The ground is as green as the survey's photos show. `GreenMap` learns from each place what a street and a
+park look like there, because photos differ in light and season. Ground under trees can't be seen, so it follows its block.
 
 - `src/world/land-cover.ts` decides what the ground is. Mapped parks and woods come first. The rest of each block gets lawns,
   and how much depends on what stands there: a lot around homes, little in dense or industrial blocks.

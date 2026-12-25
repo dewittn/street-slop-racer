@@ -6,7 +6,9 @@ import { rangeOf } from "../../geo/random";
 import type { BuildingPlan } from "./building-plan";
 import { linear, look, mix, type Rgb } from "./look";
 import { photoLayer } from "./surface/photo-files";
+import { addMansard } from "./mansard-roof";
 import type { MeshBuilder, Surface } from "./mesh-builder";
+import { addPitchedRoof } from "./pitched-roof";
 
 const { buildings: style } = look;
 const PLASTER: Surface = { photo: photoLayer("stucco") };
@@ -18,11 +20,16 @@ const TRIM = linear(style.trim);
 const BOX_TRIES = 6;
 
 export class RoofMesher {
-  addRoof(mesh: MeshBuilder, plan: BuildingPlan): void {
+  addRoof(mesh: MeshBuilder, plan: BuildingPlan, sides: readonly (readonly boolean[])[]): void {
     const { building, rings, eavesY } = plan;
     if (plan.isRaised) this.#addSurface(mesh, rings, building.baseY, false, plan.roofTint);
-    if (eavesY < building.topY) {
-      this.#addGable(mesh, plan);
+    if (plan.roofParts.length > 0) {
+      this.#addSurface(mesh, rings, eavesY, true, plan.roofTint);
+      addPitchedRoof(mesh, plan);
+      return;
+    }
+    if (plan.insetM > 0) {
+      this.#addSurface(mesh, addMansard(mesh, plan, sides), building.topY, true, plan.roofTint);
       return;
     }
     const roofY = building.topY - style.parapetM;
@@ -54,60 +61,6 @@ export class RoofMesher {
       mesh.tinted(mix(plan.tint, TRIM, 0.5)).shaded(PARAPET_SHADE).facing(-(c.z - d.z) / length, 0, (c.x - d.x) / length);
       mesh.quad(mesh.vertex(d.x, roofY, d.z), mesh.vertex(c.x, roofY, c.z), mesh.vertex(c.x, topY, c.z), mesh.vertex(d.x, topY, d.z));
     });
-  }
-
-  #addGable(mesh: MeshBuilder, plan: BuildingPlan): void {
-    const { building, eavesY } = plan;
-    const [ring] = plan.rings;
-    const isLongFirst = distance(ring[0], ring[1]) >= distance(ring[1], ring[2]);
-    const [a, b, c, d] = isLongFirst ? ring : [ring[1], ring[2], ring[3], ring[0]];
-    const nearRidge = between(d, a, 0.5);
-    const farRidge = between(b, c, 0.5);
-    this.#addGableEnd(mesh, plan, b, c, farRidge);
-    this.#addGableEnd(mesh, plan, d, a, nearRidge);
-    const { overhangM } = style.gable;
-    const reach = overhangM / (distance(a, d) / 2);
-    const stretch = overhangM / (distance(nearRidge, farRidge) || 1);
-    const near = between(nearRidge, farRidge, -stretch);
-    const far = between(nearRidge, farRidge, 1 + stretch);
-    const drop = (building.topY - eavesY) * reach;
-    const eave = (corner: Point, ridge: Point, end: Point) => {
-      const out = between(ridge, corner, 1 + reach);
-      return { x: out.x + end.x - ridge.x, z: out.z + end.z - ridge.z };
-    };
-    const lowY = eavesY - drop;
-    this.#addSlope(mesh, plan, [eave(a, nearRidge, near), eave(b, farRidge, far), far, near], lowY);
-    this.#addSlope(mesh, plan, [eave(c, farRidge, far), eave(d, nearRidge, near), near, far], lowY);
-  }
-
-  #addGableEnd(mesh: MeshBuilder, plan: BuildingPlan, a: Point, b: Point, ridge: Point): void {
-    const { building, eavesY } = plan;
-    const length = distance(a, b) || 1;
-    mesh.covered(plan.wall).tinted(plan.tint).shaded(1).facing((b.z - a.z) / length, 0, -(b.x - a.x) / length);
-    mesh.triangle(mesh.vertex(b.x, eavesY, b.z), mesh.vertex(a.x, eavesY, a.z), mesh.vertex(ridge.x, building.topY, ridge.z));
-  }
-
-  #addSlope(mesh: MeshBuilder, plan: BuildingPlan, [a, b, c, d]: readonly Point[], lowY: number): void {
-    const highY = plan.building.topY;
-    const length = distance(a, b) || 1;
-    const run = distance(a, d) || 1;
-    const rise = highY - lowY;
-    const slant = Math.hypot(run, rise);
-    const outX = ((b.z - a.z) / length) * (rise / slant);
-    const outZ = (-(b.x - a.x) / length) * (rise / slant);
-    const tiles: Surface = { photo: photoLayer(plan.roof) };
-    for (const side of [1, -1]) {
-      mesh.covered(side > 0 ? tiles : PLASTER).tinted(side > 0 ? plan.roofTint : TRIM);
-      mesh.shaded(side > 0 ? 1 : UNDERSIDE_SHADE).facing(outX * side, (run / slant) * side, outZ * side);
-      const corners = [
-        mesh.vertex(b.x, lowY, b.z),
-        mesh.vertex(a.x, lowY, a.z),
-        mesh.vertex(d.x, highY, d.z),
-        mesh.vertex(c.x, highY, c.z),
-      ];
-      if (side < 0) corners.reverse();
-      mesh.quad(corners[0], corners[1], corners[2], corners[3]);
-    }
   }
 
   #addRooftopBox(mesh: MeshBuilder, plan: BuildingPlan, roofY: number): void {
@@ -147,10 +100,6 @@ export class RoofMesher {
 
 function facesUp(a: Point, b: Point, c: Point): boolean {
   return (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z) > 0;
-}
-
-function between(a: Point, b: Point, t: number): Point {
-  return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
 }
 
 function inset(ring: readonly Point[], depth: number): Point[] {

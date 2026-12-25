@@ -34,14 +34,15 @@ export class CityLoader {
     });
     const terrainRequest = this.#api.loadTerrain(area);
     terrainRequest.catch(() => undefined);
+    const surveyRequest = this.#api.loadSurvey(area);
     const texturesRequest = loadCityTextures();
     texturesRequest.catch(() => undefined);
     await announce("scenery");
     const scenery = await this.#api.loadScenery(area);
     await announce("terrain");
-    const [terrain, drivingSide] = await Promise.all([terrainRequest, sideRequest]);
+    const [terrain, drivingSide, survey] = await Promise.all([terrainRequest, sideRequest, surveyRequest]);
     await announce("city");
-    const city = buildCity({ area, network, scenery, terrain, drivingSide });
+    const city = buildCity({ area, network, scenery, terrain, drivingSide, survey });
     await announce("paint");
     await texturesRequest;
     const view = buildCityView(city, draft.closedEdges, start);

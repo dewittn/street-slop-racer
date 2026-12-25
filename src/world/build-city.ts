@@ -7,7 +7,7 @@ import { BlockMap } from "./blocks";
 import { buildDecks } from "./bridges";
 import { buildBuildings, type Building } from "./buildings";
 import { separateCarriageways } from "./carriageways";
-import type { City, DrivingSide, PlacedBuilding } from "./city";
+import type { City, CitySurvey, DrivingSide, PlacedBuilding } from "./city";
 import { CityProps } from "./city-props";
 import { ZoneMap } from "./districts";
 import { clearDecks, narrowRoads, openPassages } from "./fit-streets";
@@ -34,9 +34,10 @@ export type CitySources = {
   scenery: OsmData;
   terrain: TerrainData;
   drivingSide: DrivingSide;
+  survey?: CitySurvey;
 };
 
-export function buildCity({ area, network: mapped, scenery, terrain: elevation, drivingSide }: CitySources): City {
+export function buildCity({ area, network: mapped, scenery, terrain: elevation, drivingSide, survey = {} }: CitySources): City {
   const standing = openPassages(buildBuildings(scenery, area), mapped);
   const wide = markHighways(narrowRoads(mapped, standing));
   const contacts = new SurfaceContacts(wide, new RoadIndex(wide), roadsNearBridges(wide), bridges.sampleM);
@@ -55,7 +56,7 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
   const buildings = clearDecks(placed, decks.filter(({ edge }) => edge.isBridge));
   const signals = planSignals(network);
   const blocks = new BlockMap(network.half, buildings, new ZoneMap(scenery, new Projection(area)));
-  const cover = new LandCover({ ground, landscape, buildings, blocks });
+  const cover = new LandCover({ ground, landscape, buildings, blocks, survey });
   const fixtures = placeFixtures({ network, roads, ground, signals, drivingSide });
   return {
     area,
@@ -69,7 +70,7 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
     barriers,
     walls: buildWalls(buildings, barriers, network.half),
     cover,
-    props: new CityProps(fixtures, new Planting({ network, roads, buildings, ground, landscape, cover })),
+    props: new CityProps(fixtures, new Planting({ network, roads, buildings, ground, landscape, cover, survey: survey.trees })),
     signals,
     drivingSide,
   };

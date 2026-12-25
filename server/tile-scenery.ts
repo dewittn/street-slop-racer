@@ -1,12 +1,14 @@
 import buildings from "../config/buildings.json";
-import { classifyRings, VectorTile, type VectorTileFeature } from "@mapbox/vector-tile";
+import { classifyRings, VectorTile, type VectorTileFeature, type VectorTileLayer } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
 import type { LatLon } from "../src/geo/projection";
 import { surfaceTags } from "../src/world/landscape";
-import type { OsmElement, Tags } from "../src/world/osm";
+import type { OsmElement, OsmRelation, OsmWay, Tags } from "../src/world/osm";
 import { clipRing, type TilePoint } from "./clip-ring";
 
 export type TilePlace = { x: number; y: number; zoom: number };
+export type TileShape = { element: OsmWay | OsmRelation; properties: VectorTileFeature["properties"] };
+type ShapeKind = "building" | "land";
 type TagReader = (feature: VectorTileFeature) => Tags | undefined;
 
 const BUFFER_SHARE = 64 / 4096;
@@ -38,19 +40,32 @@ export function readZones(data: Uint8Array, place: TilePlace): OsmElement[] {
 }
 
 function readLayers(layers: VectorTile["layers"], place: TilePlace, readers: Record<string, TagReader>): OsmElement[] {
-  const elements: OsmElement[] = [];
-  for (const [name, readTags] of Object.entries(readers)) {
-    const layer = layers[name];
-    for (let i = 0; i < (layer?.length ?? 0); i++) {
-      const feature = layer.feature(i);
+  return Object.entries(readers).flatMap(([name, readTags]) =>
+    readShapes(layers[name], place, name === "building" ? "building" : "land", ({ element, feature }) => {
       const tags = readTags(feature);
-      if (!tags) continue;
-      const fit = name === "building" ? fitBuilding : clipToTile;
-      const shapes = classifyRings(feature.loadGeometry()).flatMap((rings) => fit(rings, layer.extent));
-      for (const rings of shapes) elements.push(toElement(rings, tags, place, layer.extent));
+      return tags && { ...element, tags };
+    }),
+  );
+}
+
+export function readShapes<T>(
+  layer: VectorTileLayer | undefined,
+  place: TilePlace,
+  kind: ShapeKind,
+  describe: (shape: TileShape & { feature: VectorTileFeature }) => T | undefined,
+): T[] {
+  const found: T[] = [];
+  if (!layer) return found;
+  const fit = kind === "building" ? fitBuilding : clipToTile;
+  for (let i = 0; i < layer.length; i++) {
+    const feature = layer.feature(i);
+    const shapes = classifyRings(feature.loadGeometry()).flatMap((rings) => fit(rings, layer.extent));
+    for (const rings of shapes) {
+      const described = describe({ element: toElement(rings, place, layer.extent), properties: feature.properties, feature });
+      if (described) found.push(described);
     }
   }
-  return elements;
+  return found;
 }
 
 function zoneTags({ properties }: VectorTileFeature): Tags | undefined {
@@ -95,15 +110,15 @@ function clipToTile(rings: TilePoint[][], extent: number): TilePoint[][][] {
   return outer.length < 3 ? [] : [[outer, ...holes.filter((hole) => hole.length >= 3)]];
 }
 
-function toElement(rings: TilePoint[][], tags: Tags, { x, y, zoom }: TilePlace, extent: number): OsmElement {
+function toElement(rings: TilePoint[][], { x, y, zoom }: TilePlace, extent: number): OsmWay | OsmRelation {
   const scale = 2 ** zoom;
   const geometries = rings.map((ring) => closed(ring).map((point) => toLatLon(x + point.x / extent, y + point.y / extent, scale)));
   const [first] = rings[0];
   const column = Math.round(x * extent + first.x) % ID_SPAN;
   const id = column * ID_SPAN + (Math.round(y * extent + first.y) % ID_SPAN);
-  if (geometries.length === 1) return { type: "way", id, nodes: [], geometry: geometries[0], tags };
+  if (geometries.length === 1) return { type: "way", id, nodes: [], geometry: geometries[0] };
   const members = geometries.map((geometry, i) => ({ type: "way", role: i === 0 ? "outer" : "inner", geometry }));
-  return { type: "relation", id, members, tags };
+  return { type: "relation", id, members };
 }
 
 function closed(ring: TilePoint[]): TilePoint[] {

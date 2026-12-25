@@ -6,7 +6,7 @@ import type { FilmedPoint } from "./film";
 
 const { stepM, crown, trunkRadiusM, groundGapM } = settings.sight;
 const DECK_LIFT_M = 1;
-const TREE_REACH_M = 4;
+const TREE_REACH_M = 9;
 
 export class Sight {
   readonly #city: City;
@@ -81,16 +81,22 @@ function crossesTree(eye: FilmedPoint, target: FilmedPoint, tree: Prop): boolean
   const share = Math.min(1, Math.max(0, ((tree.x - eye.x) * dx + (tree.z - eye.z) * dz) / flat));
   const gap = Math.hypot(eye.x + dx * share - tree.x, eye.z + dz * share - tree.z);
   const height = eye.y + dy * share - tree.y;
-  const top = (crown.y + crown.halfHeightM) * tree.scale;
+  const { tall, wide } = growthOf(tree);
+  const top = (crown.y + crown.halfHeightM) * tall;
   if (height < 0 || height > top) return false;
-  const rise = (height / tree.scale - crown.y) / crown.halfHeightM;
-  const width = Math.abs(rise) < 1 ? crown.radiusM * tree.scale * Math.sqrt(1 - rise * rise) : 0;
+  const rise = (height / tall - crown.y) / crown.halfHeightM;
+  const width = Math.abs(rise) < 1 ? crown.radiusM * wide * Math.sqrt(1 - rise * rise) : 0;
   return gap < Math.max(trunkRadiusM, width);
 }
 
-function isApart({ kind, x, y, z, scale }: Prop, spot: FilmedPoint, gapM: number): boolean {
-  const isInCrown = kind === "tree" && spot.y - y > (crown.y - crown.halfHeightM) * scale - gapM;
-  return Math.hypot(x - spot.x, z - spot.z) > gapM + (isInCrown ? crown.radiusM * scale : 0);
+function isApart(prop: Prop, spot: FilmedPoint, gapM: number): boolean {
+  const { tall, wide } = growthOf(prop);
+  const isInCrown = prop.kind === "tree" && spot.y - prop.y > (crown.y - crown.halfHeightM) * tall - gapM;
+  return Math.hypot(prop.x - spot.x, prop.z - spot.z) > gapM + (isInCrown ? crown.radiusM * wide : 0);
+}
+
+function growthOf({ scale, size }: Prop): { tall: number; wide: number } {
+  return size ? { tall: size.heightM / (crown.y + crown.halfHeightM), wide: size.crownM / crown.radiusM } : { tall: scale, wide: scale };
 }
 
 function between(a: FilmedPoint, b: FilmedPoint, share: number): FilmedPoint {

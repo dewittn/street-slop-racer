@@ -1,4 +1,4 @@
-import { boxOf, crossingsAt, type Box } from "../geo/polygon";
+import { boxOf, crossingsAt, type Box, type Polygon } from "../geo/polygon";
 import type { Polyline } from "../geo/polyline";
 import { FineCuts } from "./fine-cuts";
 import type { Surface } from "./landscape";
@@ -164,7 +164,7 @@ export class Terrain {
     return levels;
   }
 
-  forEachVertexInside(surface: Surface, visit: (index: number) => void): void {
+  forEachVertexInside(surface: Polygon, visit: (index: number) => void): void {
     let row = NaN;
     let outline: RowScan | undefined;
     let holes: RowScan[] = [];

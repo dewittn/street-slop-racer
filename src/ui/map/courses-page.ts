@@ -24,7 +24,6 @@ export type CoursesView = {
   unsaved: readonly CourseSession[];
   style: RaceStyle;
   units: Units;
-  canManage: boolean;
 };
 export type CourseRow = {
   name: string;
@@ -106,15 +105,15 @@ export class CoursesPage implements Page {
     this.#add.hidden = isBlank(view.current);
     this.#current = nameOf(view.current);
     this.#rows = courseRows(view, this.#handlers);
-    const shown = JSON.stringify([view.canManage, this.#rows]);
+    const shown = JSON.stringify(this.#rows);
     if (shown === this.#shown) return;
     this.#shown = shown;
-    this.#draw(view.canManage);
+    this.#draw();
   }
 
-  #draw(canManage: boolean): void {
+  #draw(): void {
     const hadFocus = this.#list.contains(document.activeElement);
-    this.#list.replaceChildren(...this.#rows.map((row, i) => el("li", {}, [canManage ? this.#managed(row, i) : this.#button(row, i)])));
+    this.#list.replaceChildren(...this.#rows.map((row, i) => el("li", {}, [this.#managed(row, i)])));
     if (hadFocus) this.#list.querySelector<HTMLElement>("[aria-current]")?.focus();
   }
 

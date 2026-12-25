@@ -29,39 +29,62 @@ beforeEach(() => {
 
 describe("where a game without a course starts", () => {
   test("on a main street while nothing is marked", () => {
-    expect(network.edges[session.runStart!.edgeId].name).toBe("North Street");
+    expect(network.edges[session.runEditor.start!.edgeId].name).toBe("North Street");
   });
 
-  test("at the start marker, even when the course isn't finished", () => {
+  test("at the course's start marker, even when the course isn't finished", () => {
     place("start", -250, 0);
     expect(session.editor.start).toBeUndefined();
-    expect(session.runStart).toMatchObject({ x: expect.closeTo(-250), z: expect.closeTo(0) });
+    expect(session.runEditor.start).toMatchObject({ x: expect.closeTo(-250), z: expect.closeTo(0) });
   });
 
-  test("facing the way the course does", () => {
+  test("facing the way the course does, with the same streets closed", () => {
     place("start", -250, 0);
     place("finish", 0, 280);
     session.editor.turnStart();
-    expect(session.runStart).toEqual(session.editor.start!);
+    session.editor.toggleClosure(1);
+    expect(session.runEditor.start?.facing).toBeCloseTo(session.editor.start!.facing);
+    expect([...session.runEditor.draft.closedEdges]).toEqual([1]);
   });
 
-  test("turning around for a game leaves the course as it was", () => {
+  test("a start of its own leaves the course as it was", () => {
     place("start", -250, 0);
     place("finish", 0, 280);
     session.save(new CourseStore(new MemoryStorage()), SETUP);
-    const usual = session.runStart!;
-    session.turnRun();
-    expect(isOpposite(session.runStart!.facing, usual.facing)).toBe(true);
-    expect(session.runStart!.heading).toBe(usual.heading === 1 ? -1 : 1);
+    const usual = session.editor.start!;
+    session.runEditor.place(snapToRoad(network, { x: 0, z: -200 }) as Anchor, 10);
+    session.runEditor.turnStart();
+    expect(session.runEditor.start).toMatchObject({ x: expect.closeTo(0), z: expect.closeTo(-200) });
     expect(session.editor.start).toEqual(usual);
     expect(session.isSaved).toBe(true);
-    session.turnRun();
-    expect(session.runStart).toEqual(usual);
+    place("start", -100, 0);
+    expect(session.runEditor.start).toMatchObject({ z: expect.closeTo(-200) });
+  });
+
+  test("turning around turns the car on the spot", () => {
+    place("start", -250, 0);
+    const usual = session.runEditor.start!;
+    session.runEditor.turnStart();
+    expect(isOpposite(session.runEditor.start!.facing, usual.facing)).toBe(true);
+    session.runEditor.turnStart();
+    expect(session.runEditor.start!.facing).toBeCloseTo(usual.facing);
+  });
+
+  test("undoing your own start goes back to following the course", () => {
+    session.runEditor.place(snapToRoad(network, { x: 0, z: -200 }) as Anchor, 10);
+    session.runEditor.undo();
+    place("start", -250, 0);
+    expect(session.runEditor.start).toMatchObject({ x: expect.closeTo(-250) });
   });
 
   test("nowhere when every street is closed", () => {
-    for (const { id } of network.edges) session.editor.toggleClosure(id);
-    expect(session.runStart).toBeUndefined();
+    for (const { id } of network.edges) session.runEditor.toggleClosure(id);
+    expect(session.runEditor.start).toBeUndefined();
+  });
+
+  test("only a start and closed streets can be picked", () => {
+    const tools: Tool[] = ["start", "checkpoint", "finish", "erase"];
+    expect(tools.filter((tool) => session.runEditor.allows(tool))).toEqual(["start", "erase"]);
   });
 });
 

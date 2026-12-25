@@ -4,7 +4,7 @@ Street View Racer turns a square of the real world into an arcade race track, in
 
 ## Flow
 
-1. **Map screen** (`src/ui/map/`): pick an area, load its streets once, build courses in it, choose a game, a car and traffic.
+1. **Map screen** (`src/ui/map/`): pick an area, load its streets once, choose a game and where it happens, then a car and traffic.
 2. **City build** (`src/world/`): streets, buildings, landscape and elevation become one `City`.
 3. **Race** (`src/sim/`): a fixed-step simulation with no DOM and no Three.js. It runs headless in tests.
 4. **Drawing** (`src/render/`): reads `City` once and `RaceView` every frame. It never changes simulation state.
@@ -21,13 +21,16 @@ Three tabs, and each one owns one kind of thing. Before adding a control, ask wh
 | Tab | Class | Owns | Its one yellow button |
 |---|---|---|---|
 | Find | `FindStep` | The place: search, size and the areas used before | Use this area |
-| Build | `BuildStep` | The course: type, markers and closed streets | Use this course, or go on without one |
-| Race | `RaceTab` with `SetupStep` | The run: game, car, rivals, speed, traffic, time of day | Race |
+| Build | `BuildStep` | What you drive and where: game, course type, markers and closed streets | Use this course, or this start |
+| Race | `RaceTab` with `SetupStep` | The conditions: car, players, rivals, laps, speed, traffic, time of day | Race |
 
 - Nothing starts a run except the button in Race.
 - Long lists don't go in a tab. A `PickRow` shows what's picked and opens a page (`CoursesPage`, `CarPage`) in the same panel. Esc or
   **Done** goes back, and the focus returns to the row.
-- The green sign belongs to whatever is open. In Race it's the game's name, what it's about and the best result (`bestLine`).
+- The green sign belongs to whatever is open. In Build it's the course, or the game and what it's about. In Race it
+  says what you're about to start, with the best result (`bestLine`).
+- A `CourseSession` has two editors. `editor` holds the race course. `runEditor` holds the start and closed streets of the other games. It copies the
+  course until you change it, and nothing done in it touches the course. `RaceTab.editorOf` picks the one the current game uses.
 - Settings that hold for every run, such as units and steering, are in a `MapDialog` on the map and not in a tab. So are the saved replays.
 - `RaceChoices` keeps the game for as long as the page is open, and the car and settings in `streetview-racer.last-setup`. They belong
   to the player and not to the course, so switching courses doesn't change them. Saved courses still store the setup they were saved
@@ -36,7 +39,7 @@ Three tabs, and each one owns one kind of thing. Before adding a control, ask wh
 ### Adding a game
 
 `GAMES` in `src/ui/map/games.ts` has one entry per game: its name, pitch and button, where it starts (`startsOn`), and which dials it
-shows. The Race tab, its sign and the map follow from that. A new game also needs an icon in `game-signs.ts`, a line in `bestLine` and
+shows. Both tabs, their signs and the map follow from that. A new game also needs an icon in `game-signs.ts`, a line in `bestLine` and
 a way to start it under `runs` in `src/main.ts`.
 
 - Something that only one game needs is a dial. Something with a list behind it, such as the players in a multiplayer game, is

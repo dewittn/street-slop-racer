@@ -1,40 +1,29 @@
 import text from "../../../config/text/map.json";
 import onlineText from "../../../config/text/online.json";
 import { readTimeOfDay } from "../../course/time-of-day";
-import type { StartPose } from "../../course/start-pose";
 import type { CourseDraft, GameId, RaceSetup } from "../../course/types";
 import type { Units } from "../../settings/units";
 import { findCar } from "../../sim/cars";
-import type { RoadNetwork } from "../../world/road-network";
 import { el, fill } from "../dom";
 import { hornNote } from "./car-page";
-import { ChoiceGroup } from "./choice-group";
-import { gameSign } from "./game-signs";
-import { GAME_IDS, GAMES, type DialName } from "./games";
+import { GAMES, type DialName } from "./games";
 import type { Step } from "./guide-panel";
 import { PickRow, type PickRowView } from "./pick-row";
 import { RaceDials, type DialValues } from "./race-dials";
 import { carIcon } from "./sign-shapes";
-import { StartRow } from "./start-line";
 
 export type WorldStatus = "loading" | "ready" | "failed";
 export type SetupHandlers = {
-  onGame: (gameId: GameId) => void;
-  onOpenCourses: () => void;
   onOpenCar: () => void;
   onOpenPlayers: () => void;
   onDials: (changes: Partial<DialValues>) => void;
-  onTurnStart: () => void;
   onRace: () => void;
 };
 export type SetupView = {
   gameId: GameId;
   setup: RaceSetup;
   draft: CourseDraft;
-  course: PickRowView;
   players: { row: PickRowView; startNote?: string; hasCompany: boolean };
-  start: StartPose | undefined;
-  network: RoadNetwork;
   problem: string | undefined;
   world: WorldStatus;
   units: Units;
@@ -42,23 +31,17 @@ export type SetupView = {
 };
 
 export class SetupStep implements Step {
-  readonly course: PickRow;
   readonly car: PickRow;
   readonly players: PickRow;
   readonly body: HTMLElement;
   readonly footer: HTMLElement;
-  readonly #games: ChoiceGroup<GameId>;
-  readonly #start: StartRow;
   readonly #dials: RaceDials;
   readonly #status = el("p", { attributes: { id: "race-status", role: "status" } });
   readonly #race: HTMLButtonElement;
 
   constructor(handlers: SetupHandlers) {
-    this.#games = gameChoice(handlers.onGame);
-    this.course = new PickRow(text.setup.courseLabel, handlers.onOpenCourses);
     this.car = new PickRow(text.setup.carLabel, handlers.onOpenCar);
     this.players = new PickRow(onlineText.row.label, handlers.onOpenPlayers);
-    this.#start = new StartRow(handlers.onTurnStart);
     this.#dials = new RaceDials(handlers.onDials);
     this.#race = el("button", {
       class: "button button--primary button--race",
@@ -66,21 +49,15 @@ export class SetupStep implements Step {
       on: { click: handlers.onRace },
     });
     this.body = el("div", { class: "step step--race" }, [
-      this.#games.element,
-      el("div", { class: "sheet" }, [this.course.element, this.#start.element, this.car.element, this.players.element, ...this.#dials.elements]),
+      el("div", { class: "sheet" }, [this.car.element, this.players.element, ...this.#dials.elements]),
       this.#dials.hint,
     ]);
     this.footer = el("div", { class: "actions" }, [this.#status, this.#race]);
   }
 
-  update({ gameId, setup, draft, course, players, start, network, problem, world, units, ghost }: SetupView): void {
-    const { startsOn, go } = GAMES[gameId];
+  update({ gameId, setup, draft, players, problem, world, units, ghost }: SetupView): void {
+    const { go } = GAMES[gameId];
     const car = findCar(setup.carId);
-    this.#games.value = gameId;
-    this.course.element.hidden = startsOn !== "course";
-    this.course.show(course);
-    this.#start.element.hidden = startsOn === "course";
-    this.#start.show(start, network);
     this.car.show({ name: car.name, note: hornNote(setup), icon: carIcon(car.paint, car.hasSiren) });
     this.players.show(players.row);
     this.#dials.show({
@@ -112,9 +89,4 @@ export function shownDials(gameId: GameId, { isCircuit, isOpen, stops }: Pick<Co
 
 function dialValues({ rivals, speed, traffic, timeOfDay }: RaceSetup, { laps, usesStops }: CourseDraft): Omit<DialValues, "ghost"> {
   return { rivals, speed, traffic, timeOfDay: readTimeOfDay(timeOfDay), laps, checkpoints: usesStops ? "on" : "off" };
-}
-
-function gameChoice(onPick: (gameId: GameId) => void): ChoiceGroup<GameId> {
-  const choices = GAME_IDS.map((value) => ({ value, label: GAMES[value].name, icon: gameSign(value), title: GAMES[value].pitch }));
-  return new ChoiceGroup({ legend: text.setup.gameLabel, name: "game", choices, onPick, class: "choices--tools choices--games" });
 }

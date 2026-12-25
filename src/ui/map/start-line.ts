@@ -24,26 +24,3 @@ export function turnButton(onTurn: () => void): HTMLButtonElement {
     on: { click: onTurn },
   });
 }
-
-export class StartRow {
-  readonly #name = el("span", { class: "pick-row__name" });
-  readonly #note = el("span", { class: "pick-row__note", attributes: { role: "status" } });
-  readonly #turn: HTMLButtonElement;
-  readonly element: HTMLElement;
-
-  constructor(onTurn: () => void) {
-    this.#turn = turnButton(onTurn);
-    this.element = el("div", { class: "pick-row pick-row--fixed" }, [
-      el("span", { class: "dial__label", text: text.setup.startLabel }),
-      el("span", { class: "pick-row__text" }, [this.#name, this.#note]),
-      this.#turn,
-    ]);
-  }
-
-  show(start: StartPose | undefined, network: RoadNetwork): void {
-    const { name, detail } = text.setup.anyCorner;
-    this.#turn.hidden = start === undefined;
-    this.#name.textContent = start ? streetName(network.edges[start.edgeId]) : name;
-    this.#note.textContent = start ? describeStart(text.build.heading, start, network) : detail;
-  }
-}

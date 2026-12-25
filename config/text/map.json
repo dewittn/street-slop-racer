@@ -76,6 +76,7 @@
   },
   "build": {
     "title": "Build your course",
+    "gameLabel": "Game",
     "coursesLabel": "Courses",
     "countIn": { "one": "1 in {area}", "other": "{count} in {area}" },
     "countHere": { "one": "1 here", "other": "{count} here" },
@@ -102,6 +103,8 @@
       "erase": "Pick a marker to remove it, or a street to close it. Pick a closed street to reopen it."
     },
     "freeStartHint": "Pick where you want to begin. Leave it out and you begin on a main street.",
+    "cornerStartHint": "Pick where you want to begin. Leave it out and you begin at a new corner each time.",
+    "anyCorner": { "name": "Any corner", "detail": "A new one each time" },
     "openCheckpointHint": "Pick a street everyone has to pass, in order. On the dashed line, it lands between the markers around it.",
     "signs": { "start": "GO", "finish": "END" },
     "heading": "Heading {compass}",
@@ -124,7 +127,8 @@
     "noStreetNearby": "No street close enough. Pick a spot on one of the dark streets.",
     "doublesBack": "The course turns back on itself on {street}. If you don't want a U-turn there, drag the nearest marker to a through street.",
     "useCourse": "Use this course",
-    "noCourse": "Go on without a course",
+    "useStart": "Use this start",
+    "startAnywhere": "Start at any corner",
     "alarm": { "no-path": "No way through", "too-short": "Too short to race" }
   },
   "problems": {
@@ -154,13 +158,9 @@
     "service": "Service road"
   },
   "setup": {
-    "notReady": { "title": "This race needs a course", "detail": "Pick one below, finish yours in Build, or play a game that needs none." },
-    "gameLabel": "Game",
-    "courseLabel": "Course",
-    "noCourse": { "name": "None yet", "note": "Pick one or build it" },
-    "unfinished": "Not finished yet",
-    "startLabel": "Start",
-    "anyCorner": { "name": "Any corner", "detail": "A new one each time" },
+    "notReady": { "title": "This race needs a course", "detail": "Finish yours in Build, or pick a game there that needs none." },
+    "startsOn": "Starts on {street}, heading {compass}.",
+    "startsAnywhere": "Starts at any corner, a new one each time.",
     "best": "Best here: {time}",
     "choice": "{label}, {choice}:",
     "timeOfDayLabel": "Time",

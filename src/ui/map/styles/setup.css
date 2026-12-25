@@ -64,10 +64,6 @@
     cursor: pointer;
   }
 
-  .pick-row--fixed {
-    cursor: default;
-  }
-
   .pick-row__value {
     display: flex;
     align-items: center;
@@ -98,7 +94,7 @@
     font-size: 0.88rem;
   }
 
-  .pick-row:not(.pick-row--fixed):hover .pick-row__name {
+  .pick-row:hover .pick-row__name {
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }

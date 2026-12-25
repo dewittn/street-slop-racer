@@ -22,7 +22,7 @@ import { el, fill } from "../dom";
 import { SettingsPanel } from "../settings-panel";
 import { AreaNamer } from "./area-namer";
 import { BuildStep } from "./build-step";
-import type { MarkerRef, Tool } from "./course-editor";
+import type { CourseEditor, MarkerRef, Tool } from "./course-editor";
 import { CourseDesk } from "./course-desk";
 import type { CourseSession } from "./course-session";
 import { CoursesPage } from "./courses-page";
@@ -122,6 +122,10 @@ export class MapScreen {
     return this.#desk.current;
   }
 
+  get #editor(): CourseEditor | undefined {
+    return this.#session && this.#race.editorOf(this.#session);
+  }
+
   show(): void {
     this.#element.hidden = false;
     this.#map.resize();
@@ -152,11 +156,11 @@ export class MapScreen {
       onFrameMoved: () => this.#showFramed(),
       onProblem: (message) => this.#notice.show(message),
       onPick: (ref) => this.#pickMarker(ref),
-      onRemove: (ref) => this.#session?.editor.remove(ref),
-      onMoveStart: () => this.#session?.editor.beginMove(),
+      onRemove: (ref) => this.#editor?.remove(ref),
+      onMoveStart: () => this.#editor?.beginMove(),
       onMove: (ref, point) => this.#moveMarker(ref, point),
       onMoveEnd: () => this.#refresh(),
-      onTurnStart: () => this.#turnStart(),
+      onTurnStart: () => this.#editor?.turnStart(),
     });
   }
 
@@ -180,15 +184,19 @@ export class MapScreen {
 
   #createBuildStep(): BuildStep {
     return new BuildStep({
+      onGame: (gameId) => {
+        this.#race.choices.gameId = gameId;
+        this.#refresh();
+      },
       onOpenCourses: () => this.#openPage("courses"),
-      onShape: (shape) => this.#session?.editor.setShape(shape),
-      onTool: (tool) => this.#session?.editor.pickTool(tool),
-      onUndo: () => this.#session?.editor.undo(),
-      onClear: () => this.#session?.editor.clear(),
-      onRemove: (ref) => this.#session?.editor.remove(ref),
-      onReopen: (edgeId) => this.#session?.editor.toggleClosure(edgeId),
-      onNext: () => this.#useCourse(),
-      onTurnStart: () => this.#turnStart(),
+      onShape: (shape) => this.#editor?.setShape(shape),
+      onTool: (tool) => this.#editor?.pickTool(tool),
+      onUndo: () => this.#editor?.undo(),
+      onClear: () => this.#editor?.clear(),
+      onRemove: (ref) => this.#editor?.remove(ref),
+      onReopen: (edgeId) => this.#editor?.toggleClosure(edgeId),
+      onNext: () => this.#finishBuilding(),
+      onTurnStart: () => this.#editor?.turnStart(),
     });
   }
 
@@ -200,7 +208,6 @@ export class MapScreen {
       settings: this.#options.settings,
       sessionNow: () => this.#session,
       onChange: () => this.#refresh(),
-      onOpenCourses: () => this.#openPage("courses"),
       onOpenCar: () => this.#openPage("car"),
       onOpenPlayers: () => this.#openPage("players"),
       room: this.#options.room,
@@ -212,8 +219,8 @@ export class MapScreen {
 
   #createCoursesPage(): CoursesPage {
     return new CoursesPage({
-      onPickCourse: (course) => void this.#load({ area: course.area, course, step: this.#step }),
-      onPickUnsaved: (session) => this.#work(this.#desk.resume(session), this.#step),
+      onPickCourse: (course) => void this.#load({ area: course.area, course, step: "build" }),
+      onPickUnsaved: (session) => this.#work(this.#desk.resume(session), "build"),
       onNewCourse: () => this.#session && this.#work(this.#desk.start(this.#session), "build"),
       onRenameCourse: ({ id }, name) => this.#showAreas(({ store }) => this.#desk.noteRenamed(store.rename(id, name))),
       onRenameUnsaved: (session, name) => {
@@ -226,15 +233,6 @@ export class MapScreen {
           this.#desk.noteRemoved(id);
         }),
     }, () => this.#closePage());
-  }
-
-  get #isRun(): boolean {
-    return this.#step === "setup" && !this.#race.needsCourse;
-  }
-
-  #turnStart(): void {
-    if (this.#isRun) this.#race.turnStart();
-    else this.#session?.editor.turnStart();
   }
 
   #openPage(page: PageName): void {
@@ -250,8 +248,7 @@ export class MapScreen {
   get #pageOpener(): PickRow | undefined {
     if (!this.#page) return undefined;
     if (this.#page === "car") return this.#race.step.car;
-    if (this.#page === "players") return this.#race.step.players;
-    return this.#step === "build" ? this.#build.courses : this.#race.step.course;
+    return this.#page === "players" ? this.#race.step.players : this.#build.courses;
   }
 
   get #openedPage(): Page | undefined {
@@ -265,13 +262,8 @@ export class MapScreen {
     this.#panel.showStep(this.#step, this.#openedPage ?? steps[this.#step]);
   }
 
-  #useCourse(): void {
-    const session = this.#session;
-    if (!session) return;
-    const { route } = session.editor.plan;
-    if (route) this.#race.choices.gameId = route.isFree ? "free" : "race";
-    else this.#race.choices.playWithoutCourse();
-    if (route && !session.isSaved) this.#saveCourse();
+  #finishBuilding(): void {
+    if (this.#race.needsCourse && this.#session?.isSaved === false) this.#saveCourse();
     this.#goTo("setup");
   }
 
@@ -322,7 +314,7 @@ export class MapScreen {
   #open({ area, course, step }: AreaRequest, network: RoadNetwork): void {
     const session = course ? this.#desk.open(course, network) : this.#desk.start({ area, network });
     const { lostPoints } = session;
-    if (course && step === "setup") this.#race.choices.gameId = course.isFree ? "free" : "race";
+    if (course && step) this.#race.choices.gameId = course.isFree ? "free" : "race";
     this.#work(session, step ?? "build");
     if (lostPoints > 0) this.#notice.show(fill(text.saved.lostPoints, { count: lostPoints }));
   }
@@ -398,13 +390,13 @@ export class MapScreen {
   }
 
   #drawCourse(session: CourseSession): void {
-    const { draft, plan, markers, start: courseStart } = session.editor;
+    const { draft, plan, markers } = this.#race.editorOf(session);
     const { closedEdges, isFree } = draft;
-    const start = this.#isRun ? this.#race.startOf(session) : courseStart;
+    const start = this.#race.startOf(session);
     this.#map.drawCourse({
-      markers: this.#isRun ? [] : markers,
+      markers,
       closedEdges,
-      route: this.#isRun || isFree ? undefined : plan.route,
+      route: isFree ? undefined : plan.route,
       start: start && { pose: start, car: findCar(this.#race.choices.setup.carId) },
     });
   }
@@ -413,8 +405,10 @@ export class MapScreen {
     const saved = this.#group?.courses ?? [];
     const drafts = this.#desk.unsavedIn(session.area).filter(({ savedId }) => savedId === undefined);
     this.#build.update({
-      editor: session.editor,
-      doublesBackOn: session.doublesBackOn,
+      gameId: this.#race.choices.gameId,
+      editor: this.#race.editorOf(session),
+      start: this.#race.startOf(session),
+      doublesBackOn: this.#race.needsCourse ? session.doublesBackOn : undefined,
       areaName: this.#group?.name,
       courseCount: saved.length + drafts.length,
     });
@@ -428,7 +422,6 @@ export class MapScreen {
       unsaved: this.#desk.unsavedIn(session.area),
       style: this.#race.choices.setup,
       units: this.#options.settings.units,
-      canManage: this.#step === "build",
     });
   }
 
@@ -440,18 +433,19 @@ export class MapScreen {
     }
     if (this.#openedPage) return this.#openedPage.sign;
     if (this.#step === "find" || !this.#session) return { title: text.find.title, detail: text.find.subtitle };
-    if (this.#step === "build") return this.#session.sign;
+    const { name, pitch } = this.#race.choices.game;
+    if (this.#step === "build") return this.#race.needsCourse ? this.#session.sign : { title: name, detail: pitch };
     try {
       return this.#race.signFor(this.#session);
     } catch (error) {
       this.#notice.show(messageOf(error));
-      return { title: this.#race.choices.game.name, detail: this.#race.choices.game.pitch };
+      return { title: name, detail: pitch };
     }
   }
 
   #useTool(point: Point): void {
-    if (this.#step !== "build" || this.#page || !this.#session) return;
-    const { editor } = this.#session;
+    const editor = this.#editor;
+    if (this.#step !== "build" || this.#page || !this.#session || !editor) return;
     const hit = this.#session.snap(point, this.#snapDistance);
     if (!hit) return this.#notice.showBriefly(text.build.noStreetNearby);
     const { anchor, street } = hit;
@@ -466,8 +460,9 @@ export class MapScreen {
   #hover(point: Point | undefined): void {
     this.#hoverPoint = point;
     const hit = point && this.#step !== "find" ? this.#session?.snap(point, this.#snapDistance) : undefined;
-    if (!hit || !this.#session) return this.#map.clearHighlight();
-    const { tool, draft } = this.#session.editor;
+    const editor = this.#editor;
+    if (!hit || !editor) return this.#map.clearHighlight();
+    const { tool, draft } = editor;
     const { anchor, edge, street } = hit;
     const isErasing = this.#step === "build" && tool === "erase";
     const isClosed = draft.closedEdges.has(edge.id);
@@ -477,13 +472,13 @@ export class MapScreen {
 
   #moveMarker(ref: MarkerRef, point: Point): void {
     const hit = this.#session?.snap(point, settings.maxSnapM);
-    if (!hit || this.#session?.editor.draft.closedEdges.has(hit.edge.id)) return;
-    this.#session?.editor.move(ref, hit.anchor);
+    if (!hit || this.#editor?.draft.closedEdges.has(hit.edge.id)) return;
+    this.#editor?.move(ref, hit.anchor);
     this.#hover(point);
   }
 
   #pickMarker(ref: MarkerRef): void {
-    const editor = this.#session?.editor;
+    const editor = this.#editor;
     if (this.#step === "build" && editor?.tool === "erase") editor.remove(ref);
   }
 
@@ -549,7 +544,7 @@ export class MapScreen {
   }
 
   readonly #onKey = (event: KeyboardEvent): void => {
-    const editor = this.#session?.editor;
+    const editor = this.#editor;
     if (this.#loading || !editor || this.#settings.isOpen || this.#replays.dialog.isOpen) return;
     if (event.target instanceof Element && event.target.matches(TYPING_TARGETS)) return;
     if (this.#page && event.key === "Escape") return this.#closePage();

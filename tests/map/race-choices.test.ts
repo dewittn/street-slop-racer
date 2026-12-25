@@ -42,12 +42,3 @@ test("a derby always has traffic, and your own choice comes back in the next gam
   choices.gameId = "race";
   expect(choices.setup).toMatchObject({ traffic: "none", rivals: 3 });
 });
-
-test("going on without a course picks a game that needs none, unless you already have one", () => {
-  const choices = new RaceChoices(storage, noCourses);
-  choices.playWithoutCourse();
-  expect(choices.gameId).toBe("rush");
-  choices.gameId = "derby";
-  choices.playWithoutCourse();
-  expect(choices.gameId).toBe("derby");
-});

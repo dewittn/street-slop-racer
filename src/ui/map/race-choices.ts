@@ -2,7 +2,7 @@ import settings from "../../../config/map.json";
 import { readSetup, type CourseStore } from "../../course/course-store";
 import type { GameId, RaceSetup, SpeedClass, TrafficLevel } from "../../course/types";
 import { findCar } from "../../sim/cars";
-import { FIRST_WITHOUT_COURSE, GAMES, type Game } from "./games";
+import { GAMES, type Game } from "./games";
 
 const STORAGE_KEY = "streetview-racer.last-setup";
 const { traffic, speed, rivals, carId } = settings.defaults;
@@ -29,10 +29,6 @@ export class RaceChoices {
   change(changes: Partial<RaceSetup>): void {
     this.#picked = { ...this.#picked, ...changes };
     this.#storage.setItem(STORAGE_KEY, JSON.stringify(this.#picked));
-  }
-
-  playWithoutCourse(): void {
-    if (this.game.startsOn === "course") this.gameId = FIRST_WITHOUT_COURSE;
   }
 }
 

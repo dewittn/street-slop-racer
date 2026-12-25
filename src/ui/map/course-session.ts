@@ -2,12 +2,10 @@ import settings from "../../../config/map.json";
 import race from "../../../config/race.json";
 import text from "../../../config/text/map.json";
 import type { CourseLayout, CourseStore, SavedCourse } from "../../course/course-store";
-import { planFreeDrive } from "../../course/free-drive";
 import { snapToRoad } from "../../course/planner";
 import { rulesOf } from "../../course/race-rules";
 import { isSameArea } from "../../course/same-area";
-import { startPoseOf, turnedAround, type StartPose } from "../../course/start-pose";
-import type { Anchor, RaceSetup, Route, RouteProblem } from "../../course/types";
+import type { Anchor, CourseDraft, RaceSetup, Route, RouteProblem } from "../../course/types";
 import type { Area, Point } from "../../geo/projection";
 import type { SettingsStore } from "../../settings/settings-store";
 import { formatDistance, type Units } from "../../settings/units";
@@ -27,6 +25,8 @@ type SessionOptions = {
   onChange: () => void;
 };
 
+type RunBasis = Pick<CourseDraft, "start" | "startHeading" | "closedEdges">;
+
 const ALARMS: Partial<Record<RouteProblem, string>> = text.build.alarm;
 
 export class CourseSession {
@@ -37,10 +37,12 @@ export class CourseSession {
   typedName = "";
   readonly #settings: SettingsStore;
   #saved?: SavedCourse;
-  #isRunTurned = false;
+  #run?: { basis: RunBasis; editor: CourseEditor };
+  readonly #onChange: () => void;
 
   constructor({ area, network, settings: preferences, course, onChange }: SessionOptions) {
     this.#settings = preferences;
+    this.#onChange = onChange;
     const { draft, lostPoints } = course ? restoreDraft(network, course) : { draft: emptyDraft(), lostPoints: 0 };
     this.area = area;
     this.network = network;
@@ -79,9 +81,14 @@ export class CourseSession {
     return this.editor.shape === "free" ? text.problems["is-free"] : this.problem;
   }
 
-  get runStart(): StartPose | undefined {
-    const usual = this.editor.start ?? this.#mainStreetStart;
-    return usual && this.#isRunTurned ? turnedAround(usual) : usual;
+  get runEditor(): CourseEditor {
+    const { start, startHeading, closedEdges } = this.editor.draft;
+    const basis: RunBasis = { start, startHeading: this.editor.start?.heading ?? startHeading, closedEdges };
+    const isStillFitting = this.#run && (this.#run.editor.canUndo || isSameBasis(this.#run.basis, basis));
+    if (this.#run && isStillFitting) return this.#run.editor;
+    const draft = { ...emptyDraft(), ...basis, isOpen: true, isFree: true };
+    this.#run = { basis, editor: new CourseEditor(this.network, draft, this.#onChange) };
+    return this.#run.editor;
   }
 
   get doublesBackOn(): string | undefined {
@@ -105,10 +112,6 @@ export class CourseSession {
     if (!anchor) return undefined;
     const edge = this.network.edges[anchor.edgeId];
     return { anchor, edge, street: streetName(edge) };
-  }
-
-  turnRun(): void {
-    this.#isRunTurned = !this.#isRunTurned;
   }
 
   save(store: CourseStore, setup: RaceSetup): SavedCourse {
@@ -140,12 +143,6 @@ export class CourseSession {
     return store.list().filter(({ area }) => isSameArea(area, this.area)).map(({ name }) => name);
   }
 
-  get #mainStreetStart(): StartPose | undefined {
-    const { draft, network } = this.editor;
-    const { route } = planFreeDrive(network, draft);
-    return route && startPoseOf(network, draft, route);
-  }
-
   get #layout(): CourseLayout | undefined {
     const { plan, draft } = this.editor;
     if (!plan.route) return undefined;
@@ -158,6 +155,10 @@ export class CourseSession {
     const layout = this.#layout;
     return this.#saved && layout && hasSameLayout(this.#saved, layout) ? this.#saved : undefined;
   }
+}
+
+function isSameBasis(a: RunBasis, b: RunBasis): boolean {
+  return a.start === b.start && a.startHeading === b.startHeading && a.closedEdges === b.closedEdges;
 }
 
 function describeRoute({ isCircuit, isOpen, laps, lapLength, turns }: Route, units: Units): string {

@@ -11,11 +11,12 @@ import { bestLine, type Scores } from "./best-line";
 import { CarPage } from "./car-page";
 import { PlayersPage } from "./players-page";
 import type { CourseSession } from "./course-session";
-import { isBlank } from "./courses-page";
+import type { CourseEditor } from "./course-editor";
 import type { SignMessage } from "./guide-panel";
 import { RaceChoices } from "./race-choices";
 import type { DialValues } from "./race-dials";
 import { SetupStep, type WorldStatus } from "./setup-step";
+import { describeStart } from "./start-line";
 
 export type RaceTabOptions = {
   storage: Storage;
@@ -24,7 +25,6 @@ export type RaceTabOptions = {
   settings: SettingsStore;
   sessionNow: () => CourseSession | undefined;
   onChange: () => void;
-  onOpenCourses: () => void;
   onOpenCar: () => void;
   onOpenPlayers: () => void;
   room: RoomClient;
@@ -41,21 +41,15 @@ export class RaceTab {
   readonly #options: RaceTabOptions;
 
   constructor(options: RaceTabOptions) {
-    const { storage, scores, onChange, onOpenCourses, onOpenCar, onOpenPlayers, onDone, onRace, room, player } = options;
+    const { storage, scores, onOpenCar, onOpenPlayers, onDone, onRace, room, player } = options;
     this.#options = options;
     this.choices = new RaceChoices(storage, scores.store);
     this.carPage = new CarPage((changes) => this.#change(changes), onDone);
     this.playersPage = new PlayersPage(room, player, onDone);
     this.step = new SetupStep({
-      onGame: (gameId) => {
-        this.choices.gameId = gameId;
-        onChange();
-      },
-      onOpenCourses,
       onOpenCar,
       onOpenPlayers,
       onDials: (changes) => this.#turnDials(changes),
-      onTurnStart: () => this.turnStart(),
       onRace,
     });
   }
@@ -64,46 +58,41 @@ export class RaceTab {
     return this.choices.game.startsOn === "course";
   }
 
-  startOf({ editor, runStart }: CourseSession): StartPose | undefined {
-    const { startsOn } = this.choices.game;
-    if (startsOn === "course") return editor.start;
-    return startsOn === "any-corner" && !editor.draft.start ? undefined : runStart;
+  editorOf({ editor, runEditor }: CourseSession): CourseEditor {
+    return this.needsCourse ? editor : runEditor;
   }
 
-  turnStart(): void {
-    const session = this.#options.sessionNow();
-    if (this.needsCourse) return session?.editor.turnStart();
-    session?.turnRun();
-    this.#options.onChange();
+  startOf(session: CourseSession): StartPose | undefined {
+    const { draft, start } = this.editorOf(session);
+    return this.choices.game.startsOn === "any-corner" && !draft.start ? undefined : start;
   }
 
   signFor(session: CourseSession): SignMessage {
     const { gameId, game, setup } = this.choices;
     if (this.needsCourse && session.raceProblem) return text.setup.notReady;
-    return { title: game.name, detail: game.pitch, best: bestLine(gameId, session, setup, this.#options.scores) };
+    const best = bestLine(gameId, session, setup, this.#options.scores);
+    if (this.needsCourse) return { ...session.sign, best };
+    const start = this.startOf(session);
+    return { title: game.name, detail: start ? describeStart(text.setup.startsOn, start, session.network) : text.setup.startsAnywhere, best };
   }
 
   runChoice(session: CourseSession): RunChoice {
-    const { area, network, editor } = session;
+    const { area, network } = session;
+    const { closedEdges } = this.editorOf(session).draft;
     const start = this.startOf(session);
     const from = start && { start: startAnchorOf(network, start), startHeading: start.heading };
-    return { area, network, setup: this.choices.setup, closedEdges: editor.draft.closedEdges, ...from };
+    return { area, network, setup: this.choices.setup, closedEdges, ...from };
   }
 
   show(session: CourseSession, world: WorldStatus): void {
     const { gameId, setup } = this.choices;
-    const { editor, network } = session;
     const { settings, room } = this.#options;
-    const start = this.startOf(session);
     this.step.update({
       gameId,
       setup,
-      draft: editor.draft,
-      course: courseLine(session),
+      draft: session.editor.draft,
       players: this.playersPage,
-      start,
-      network,
-      problem: this.#problemWith(session, start),
+      problem: this.#problemWith(session),
       world,
       units: settings.units,
       ghost: { isShown: settings.ghost, seconds: this.#ghostSeconds(session) },
@@ -119,9 +108,9 @@ export class RaceTab {
     return this.#options.ghosts.find({ ...this.choices.setup, courseId: savedId, rules: editor.rules })?.seconds;
   }
 
-  #problemWith(session: CourseSession, start: StartPose | undefined): string | undefined {
+  #problemWith(session: CourseSession): string | undefined {
     if (this.needsCourse) return session.raceProblem;
-    return this.choices.game.startsOn === "main-street" && !start ? appText.problems.noStart : undefined;
+    return this.choices.game.startsOn === "main-street" && !this.startOf(session) ? appText.problems.noStart : undefined;
   }
 
   #change(changes: Partial<RaceSetup>): void {
@@ -136,9 +125,4 @@ export class RaceTab {
     if (ghost) this.#options.settings.change({ ghost: ghost === "on" });
     if (Object.keys(changes).length > 0) this.#change(changes);
   }
-}
-
-function courseLine(session: CourseSession): { name: string; note: string } {
-  if (isBlank(session)) return text.setup.noCourse;
-  return { name: session.name, note: session.editor.plan.route ? session.sign.detail : text.setup.unfinished };
 }

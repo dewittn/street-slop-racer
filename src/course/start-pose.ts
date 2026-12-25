@@ -25,7 +25,3 @@ export function startAnchorOf({ edges }: RoadNetwork, pose: StartPose): Anchor {
   const { x, z, edgeId } = pose;
   return { x, z, edgeId, s: edges[edgeId].line.nearest(pose).s };
 }
-
-export function turnedAround(pose: StartPose): StartPose {
-  return { ...pose, heading: pose.heading === 1 ? -1 : 1, facing: pose.facing + Math.PI };
-}

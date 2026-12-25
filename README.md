@@ -19,12 +19,11 @@ To try another branch, stop it with Ctrl+C and name the branch, for example `bun
 best times are there too.
 
 1. **Find** a place and frame the area you want, up to 10 km (6.2 miles) across, or go back to an area you've used.
-2. **Build** a course: set a start, checkpoints and a finish. Erase streets to close them. You can make as many courses in an
-   area as you like, and switch between them.
-   Then press **Use this course**, or **Go on without a course**, because not every game needs one.
-3. **Race**: pick a game, a car and how hard it should be, then press **Race**.
+2. **Build**: pick a game and where it happens. For a race you set a start, checkpoints and a finish. You can make as many courses in an
+   area as you like, and switch between them. The other games only need a start. Erase streets to close them.
+3. **Race**: pick a car, players, rivals, traffic and the rest, then press **Race**.
 
-There are four games. The sign at the top says what each one is about and shows your best result.
+There are four games. The sign at the top of **Build** says what each one is about, and the one in **Race** shows your best result.
 
 - **Race:** your own course, against rivals and the clock.
 - **Street Rush:** reach one corner after another before time runs out.
@@ -47,10 +46,10 @@ There are three course types:
 - **Circuit:** laps around a loop.
 
 The little car on the map shows where you start and which way it faces. Click it, or press **Turn around**, to start the other way
-along the street. In a marked race the route then leaves in that direction, even if it's longer. In the other games it only turns the
-car for now and leaves your course alone.
+along the street. In a marked race the route then leaves in that direction, even if it's longer.
 
-A Demolition Derby and a Free drive begin at your start marker, or on a main street near the middle if there is none.
+The other three games have their own start and closed streets. They begin where your course does, until you pick another street in **Build**. Your
+course stays as it was. With no start at all, a Demolition Derby and a Free drive begin on a main street near the middle.
 
 Miss a checkpoint or leave the route and an orange arrow points the way back. Press R to jump back on course.
 
@@ -98,7 +97,7 @@ can drive together, in any of the four games:
 - **Demolition Derby:** one clock for everyone, and the most cars hit wins. Taking another person down counts as a car.
 - **Free drive:** drive around together. People out of range sit at the edge of the minimap, so you can find each other.
 
-1. Pick a game and its settings under **Race**, press **Players** and then **Create a link**.
+1. Pick a game in **Build** and its settings in **Race**, press **Players** and then **Create a link**.
 2. Send one of the links:
    - **Same network** is for people on your Wi-Fi or cable.
    - **Tailscale** is for people on your tailnet. It shows up when Tailscale is running.
@@ -125,8 +124,7 @@ whether to allow incoming connections. While you're inviting, `bun run play` wai
 An area is a square on the map. **Find** lists the ones you've used. Click one to go back to it, with its latest course. It's named after the place
 you searched for or the part of town it's in, and you can rename it with the **⋯** button.
 
-**Courses** in **Build** and **Course** in **Race** open the list of courses in that area. Picking one takes you straight back to where
-you were. From **Build** you can also rename and delete them with the **⋯** button. **New course** starts another one.
+**Courses** in **Build** opens the list of courses in that area. Pick one to use it, or rename and delete them with the **⋯** button. **New course** starts another one.
 A course marked **Not saved** stays in the list while you work on another, until you close or reload the page. **Use this course**
 saves it.
 
@@ -137,7 +135,7 @@ change its size to get a new one.
 
 ## Street Rush
 
-A race against the clock that needs no course. Pick **Street Rush** under **Race**.
+A race against the clock that needs no course. Pick **Street Rush** in **Build**.
 
 - You get a real corner to reach, such as Hyde St and Lombard St. Its two streets are on yellow signs at the top of the screen,
   and they turn yellow over the road and on the minimap too. Take any streets you like.
@@ -153,7 +151,7 @@ start, put down a start marker in **Build**. Closed streets stay closed, and the
 
 ## Demolition Derby
 
-Ram as many cars as you can in 90 seconds. Pick **Demolition Derby** under **Race**. It needs no course either.
+Ram as many cars as you can in 90 seconds. Pick **Demolition Derby** in **Build**. It needs no course either.
 
 - Every new car you hit counts once and fills a quarter of your boost meter. Hitting the same car again doesn't count.
 - Pile-ups count for you as well: when a car you hit is thrown into another, or a driver runs into a wreck of yours, that car is one

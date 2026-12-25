@@ -44,7 +44,7 @@ function savedCourse(finishZ: number): SavedCourse {
 
 function listed(style = SETUP): CourseRow[] {
   if (!desk.current) return [];
-  const view = { current: desk.current, saved: store.list(), unsaved: desk.unsavedIn(AREA), units: "km" as const, style, canManage: true };
+  const view = { current: desk.current, saved: store.list(), unsaved: desk.unsavedIn(AREA), units: "km" as const, style };
   return courseRows(view, nothing);
 }
 

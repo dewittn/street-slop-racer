@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import bench from "../../config/bench.json";
 
-const { width, height, pixelRatio } = bench.screen;
+type Screen = { width: number; height: number; pixelRatio: number };
+
 const FLAGS = [
   "--headless=new",
   "--no-first-run",
@@ -13,8 +14,6 @@ const FLAGS = [
   "--disable-component-update",
   "--disable-sync",
   "--mute-audio",
-  `--window-size=${width},${height}`,
-  `--force-device-scale-factor=${pixelRatio}`,
 ];
 
 export class BenchBrowser {
@@ -26,10 +25,11 @@ export class BenchBrowser {
     this.#profile = profile;
   }
 
-  static async open(url: string): Promise<BenchBrowser> {
+  static async open(url: string, { width, height, pixelRatio }: Screen = bench.screen): Promise<BenchBrowser> {
     const profile = await mkdtemp(join(tmpdir(), "streetview-racer-bench-"));
     const program = process.env.BENCH_BROWSER ?? bench.browser;
-    const started = Bun.spawn([program, ...FLAGS, `--user-data-dir=${profile}`, url], { stdio: ["ignore", "ignore", "ignore"] });
+    const size = [`--window-size=${width},${height}`, `--force-device-scale-factor=${pixelRatio}`];
+    const started = Bun.spawn([program, ...FLAGS, ...size, `--user-data-dir=${profile}`, url], { stdio: ["ignore", "ignore", "ignore"] });
     return new BenchBrowser(started, profile);
   }
 

@@ -1,0 +1,79 @@
+{
+  "picture": { "width": 1600, "height": 900 },
+  "timeoutSeconds": 600,
+  "aerial": { "heightM": 700, "fov": 32 },
+  "street": { "backM": 7.5, "heightM": 2.5, "aimAheadM": 22, "aimHeightM": 2.2, "fov": 62 },
+  "settleFrames": 4,
+  "setup": { "traffic": "none", "speed": "street", "rivals": 0, "carId": "comet", "timeOfDay": "afternoon" },
+  "places": [
+    {
+      "name": "newton",
+      "area": { "lat": 42.3451, "lon": -71.233, "size": 2400 },
+      "spots": [
+        { "name": "homes", "lat": 42.3437, "lon": -71.2288, "facing": 60 },
+        { "name": "shops", "lat": 42.3493, "lon": -71.2262, "facing": 285 },
+        { "name": "field", "lat": 42.3428, "lon": -71.2352, "facing": 225 },
+        { "name": "highway", "lat": 42.347, "lon": -71.2366, "facing": 90 }
+      ]
+    },
+    {
+      "name": "russian-hill",
+      "area": { "lat": 37.8017, "lon": -122.4172, "size": 1400 },
+      "spots": [
+        { "name": "homes", "lat": 37.8003, "lon": -122.4189, "facing": 80 },
+        { "name": "park", "lat": 37.802, "lon": -122.4209, "facing": 80 },
+        { "name": "shops", "lat": 37.8003, "lon": -122.4103, "facing": 320 }
+      ]
+    },
+    {
+      "name": "brooklyn",
+      "area": { "lat": 40.7005, "lon": -73.99, "size": 1400 },
+      "spots": [
+        { "name": "bridge-park", "lat": 40.6995, "lon": -73.9905, "facing": 180 },
+        { "name": "dumbo", "lat": 40.7032, "lon": -73.9896, "facing": 0 },
+        { "name": "heights", "lat": 40.6978, "lon": -73.9945, "facing": 270 }
+      ]
+    },
+    {
+      "name": "paris",
+      "area": { "lat": 48.869, "lon": 2.3075, "size": 1400 },
+      "spots": [
+        { "name": "champs", "lat": 48.8699, "lon": 2.3075, "facing": 297 },
+        { "name": "gardens", "lat": 48.8676, "lon": 2.3135, "facing": 120 },
+        { "name": "montaigne", "lat": 48.8662, "lon": 2.3045, "facing": 45 }
+      ]
+    },
+    {
+      "name": "tokyo",
+      "area": { "lat": 35.671, "lon": 139.7642, "size": 1400 },
+      "spots": [
+        { "name": "ginza", "lat": 35.6712, "lon": 139.765, "facing": 35 },
+        { "name": "park", "lat": 35.6722, "lon": 139.7598, "facing": 210 }
+      ]
+    },
+    {
+      "name": "monaco",
+      "area": { "lat": 43.739, "lon": 7.4215, "size": 1500 },
+      "spots": [
+        { "name": "harbour", "lat": 43.7362, "lon": 7.4215, "facing": 10 },
+        { "name": "casino", "lat": 43.7393, "lon": 7.4275, "facing": 270 }
+      ]
+    },
+    {
+      "name": "estero",
+      "area": { "lat": 26.442, "lon": -81.7985, "size": 2400 },
+      "spots": [
+        { "name": "homes", "lat": 26.4408, "lon": -81.7955, "facing": 90 },
+        { "name": "trail", "lat": 26.4366, "lon": -81.8108, "facing": 160 }
+      ]
+    },
+    {
+      "name": "newton-wide",
+      "area": { "lat": 42.3331, "lon": -71.2071, "size": 10000 },
+      "spots": [
+        { "name": "homes", "lat": 42.3437, "lon": -71.2288, "facing": 60 },
+        { "name": "college", "lat": 42.3355, "lon": -71.1685, "facing": 90 }
+      ]
+    }
+  ]
+}

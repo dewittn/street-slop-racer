@@ -9,16 +9,12 @@ import { skyPhotoLoaded } from "../render/race/stage/sky-photo";
 import { SettingsStore } from "../settings/settings-store";
 import { WorldApi } from "../world/api";
 import { buildRoadNetwork } from "../world/road-network";
+import { post, postPicture } from "./post";
 import type { BenchReport } from "./report";
 import { requestScene } from "./scene-request";
 import { SceneRun } from "./scene-run";
 
 const { screen, picture, scenes } = bench;
-
-async function send(path: string, body: BodyInit): Promise<void> {
-  const response = await fetch(path, { method: "POST", body });
-  if (!response.ok) throw new Error(`The benchmark server refused ${path}.`);
-}
 
 function checkSize({ width, height }: HTMLCanvasElement): string {
   const [wantedWidth, wantedHeight] = [screen.width * screen.pixelRatio, screen.height * screen.pixelRatio];
@@ -34,12 +30,6 @@ function shrink(canvas: HTMLCanvasElement): HTMLCanvasElement {
   if (!paper) throw new Error("The browser can't make a small picture.");
   paper.drawImage(canvas, 0, 0, picture.width, picture.height);
   return small;
-}
-
-async function sendPicture(name: string, canvas: HTMLCanvasElement): Promise<void> {
-  const file = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!file) throw new Error(`The picture of ${name} could not be saved.`);
-  await send(`/picture/${name}`, file);
 }
 
 async function runScenes(): Promise<BenchReport> {
@@ -61,12 +51,12 @@ async function runScenes(): Promise<BenchReport> {
     report.scenes.push(run.measure());
     const small = shrink(run.canvas);
     run.dispose();
-    await sendPicture(scene.name, small);
+    await postPicture(scene.name, small);
   }
   return report;
 }
 
 runScenes().then(
-  (report) => send("/report", JSON.stringify(report)),
-  (error: unknown) => send("/failure", reasonFor(error)),
+  (report) => post("/report", JSON.stringify(report)),
+  (error: unknown) => post("/failure", reasonFor(error)),
 );

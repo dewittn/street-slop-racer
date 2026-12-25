@@ -1,5 +1,4 @@
-import type { LatLon } from "../../src/geo/projection";
-import type { OsmElement, OsmRelation, OsmWay, Tags } from "../../src/world/osm";
+import type { OsmRelation, OsmWay, Tags } from "../../src/world/osm";
 
 type BuildingElement = OsmWay | OsmRelation;
 export type SurveyedBuilding = { element: BuildingElement; mapId?: number; key: string; partOf?: string; hasParts: boolean };
@@ -9,15 +8,14 @@ const PART = "building:part";
 const INHERITED = ["building", "building:colour", "building:material", "building:levels"];
 
 export function joinParts(outlines: readonly SurveyedBuilding[], parts: readonly SurveyedBuilding[]): SurveyedBuilding[] {
-  const partsOf = new Map<string | undefined, SurveyedBuilding[]>();
-  for (const part of parts) partsOf.set(part.partOf, [...(partsOf.get(part.partOf) ?? []), part]);
-  return outlines.flatMap((outline) => {
-    const own = outline.hasParts ? (partsOf.get(outline.key) ?? []) : [];
-    if (own.length === 0) return [outline];
-    const pieces = own.map((part, i) => ({ ...part, mapId: outline.mapId, element: { ...part.element, id: outline.element.id + i / own.length, tags: partTags(outline, part) } }));
+  const partsOf = Map.groupBy(parts, ({ partOf }) => partOf);
+  return [...Map.groupBy(outlines, ({ key }) => key)].flatMap(([key, pieces]) => {
+    const own = pieces.some(({ hasParts }) => hasParts) ? (partsOf.get(key) ?? []) : [];
+    if (own.length === 0) return pieces;
+    const [outline] = pieces;
+    const joined = own.map((part, i) => ({ ...part, mapId: outline.mapId, element: { ...part.element, id: outline.element.id + i / own.length, tags: partTags(outline, part) } }));
     const onGround = own.filter(({ element }) => !(Number(element.tags?.min_height) > 0));
-    const cover = onGround.reduce((total, { element }) => total + sizeOf(element), 0) / sizeOf(outline.element);
-    return cover >= LEAST_COVER ? pieces : [withoutTop(outline, own), ...pieces];
+    return totalSize(onGround) >= LEAST_COVER * totalSize(pieces) ? joined : [...pieces.map((piece) => withoutTop(piece, own)), ...joined];
   });
 }
 
@@ -39,14 +37,12 @@ function withoutTop(outline: SurveyedBuilding, parts: readonly SurveyedBuilding[
   return { ...outline, element: { ...outline.element, tags: { ...outline.element.tags, height: String(lowest) } } };
 }
 
-export function outlineOf(element: OsmElement): LatLon[] {
-  if (element.type === "node") return [];
-  if (element.type === "way") return element.geometry;
-  return element.members.find(({ role }) => role === "outer")?.geometry ?? [];
+function totalSize(buildings: readonly SurveyedBuilding[]): number {
+  return buildings.reduce((total, { element }) => total + sizeOf(element), 0);
 }
 
 function sizeOf(element: BuildingElement): number {
-  const ring = outlineOf(element);
+  const ring = element.type === "way" ? element.geometry : (element.members.find(({ role }) => role === "outer")?.geometry ?? []);
   let twice = 0;
   for (let i = 0; i < ring.length - 1; i++) twice += ring[i].lon * ring[i + 1].lat - ring[i + 1].lon * ring[i].lat;
   return Math.abs(twice);

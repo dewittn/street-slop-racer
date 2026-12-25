@@ -45,10 +45,33 @@ describe("merging the survey with the map", () => {
     expect(mergeBuildings(AREA, 300, [], [surveyed(9, {}, 700, 10, unknown), surveyed(10, {}, 900, 10, unknown)]).map(({ id }) => id)).toEqual([9]);
   });
 
+  test("a building cut in two by a tile edge stays whole, with its own height", () => {
+    const mapped = [square(1, { building: "yes", height: "109.8" }, { x: 0, z: 0 }, 20)];
+    const merged = mergeBuildings(AREA, 0, mapped, [surveyed(1, { height: "9.9" }, 0, 10), surveyed(1, { height: "9.9" }, 10, 10)]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ geometry: mapped[0].geometry, tags: { height: "109.8" } });
+  });
+
+  test("parts keep their own sizes and take the rest from the map", () => {
+    const mapped = [square(1, { building: "hotel", name: "Grand", height: "50" }, { x: 0, z: 0 }, 20)];
+    const isPart = { "building:part": "yes" };
+    const merged = mergeBuildings(AREA, 0, mapped, [surveyed(1, { height: "12", ...isPart }, 0), surveyed(1, isPart, 0, 10)]);
+    expect(merged.map(({ tags }) => tags)).toEqual([
+      { building: "hotel", name: "Grand", height: "12", ...isPart },
+      { building: "hotel", name: "Grand", height: "50", ...isPart },
+    ]);
+  });
+
+  test("a building site stays a building site", () => {
+    const mapped = [square(1, { building: "construction" }, { x: 0, z: 0 }, 20)];
+    const merged = mergeBuildings(AREA, 0, mapped, [surveyed(1, { building: "office", height: "80" }, 0), surveyed(1, { building: "office" }, 0, 10)]);
+    expect(merged).toEqual(mapped);
+  });
+
   test("a use belongs to the building it lies in", () => {
     const [home, shop] = [square(1, { building: "yes" }, { x: 0, z: 0 }, 20), square(2, { building: "yes" }, { x: 60, z: 0 }, 20)];
     const inside = square(3, {}, { x: 70, z: 10 }, 1).geometry[0];
-    expect(addUses(AREA, [home, shop], [{ ...inside, use: "Retail Trade" }]).map(({ tags }) => tags?.["building:use"])).toEqual([undefined, "Retail Trade"]);
+    expect(addUses(AREA, [home, shop], [{ ...inside, use: "Retail Trade" }]).map(({ tags }) => tags?.["survey:use"])).toEqual([undefined, "Retail Trade"]);
   });
 });
 
@@ -60,6 +83,11 @@ describe("buildings made of parts", () => {
     expect(joined.map(({ element }) => element.tags?.height)).toEqual(["12", "90"]);
     expect(joined.every(({ element }) => element.tags?.building === "office")).toBe(true);
     expect(new Set(joined.map(({ element }) => element.id)).size).toBe(2);
+  });
+
+  test("are there once when a tile edge cuts the outline", () => {
+    const half = (x: number) => surveyed(1, { height: "90" }, x, 10, { hasParts: true });
+    expect(joinParts([half(0), half(10)], [part(5, 20, { height: "12" }), part(6, 10, { height: "90", min_height: "12" })])).toHaveLength(2);
   });
 
   test("keep a lower outline when only the top is drawn in parts", () => {

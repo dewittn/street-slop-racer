@@ -1,10 +1,14 @@
+import buildingSettings from "../../config/buildings.json";
 import { boxOf, isInsideBox } from "../../src/geo/polygon";
 import { Projection, type Area, type Point } from "../../src/geo/projection";
 import { USE_TAG } from "../../src/world/building-kind";
-import type { OsmElement } from "../../src/world/osm";
-import { outlineOf, type SurveyedBuilding } from "./building-parts";
+import type { OsmElement, Tags } from "../../src/world/osm";
+import { isPart, type SurveyedBuilding } from "./building-parts";
 import type { BuildingUse } from "./building-uses";
-import { Footprints } from "./footprints";
+import { Footprints, ringsOf } from "./footprints";
+
+const TOTAL_SIZES = ["height", "building:levels"];
+const OWN_TO_PARTS = /^(height|min_height|roof:.*|building:(min_)?levels?)$/;
 
 export function mergeBuildings(area: Area, marginM: number, mapped: readonly OsmElement[], surveyed: readonly SurveyedBuilding[]): OsmElement[] {
   const known = new Map<number, SurveyedBuilding[]>();
@@ -19,7 +23,7 @@ export function mergeBuildings(area: Area, marginM: number, mapped: readonly Osm
   const reach = area.size / 2 + marginM;
   const missing = surveyed.filter(({ element, mapId }) => {
     if (mapId !== undefined && mapIds.has(mapId)) return false;
-    const middle = middleOf(outlineOf(element).map((point) => projection.toLocal(point)));
+    const middle = middleOf(ringsOf(element, projection).flat());
     return isInsideBox(middle, { minX: -reach, maxX: reach, minZ: -reach, maxZ: reach }) && !covered.at(middle);
   });
   return [...land, ...standing, ...missing.map(({ element }) => element)];
@@ -38,12 +42,24 @@ export function addUses(area: Area, elements: readonly OsmElement[], uses: reado
   });
 }
 
-function withFacts(element: OsmElement, facts: readonly SurveyedBuilding[] | undefined): OsmElement[] {
-  if (!facts || facts.length === 0) return [element];
-  if (facts.length > 1) return facts.map((part) => part.element);
-  const { building, ...own } = element.tags ?? {};
-  const surveyed = facts[0].element.tags;
-  return [{ ...element, tags: { ...surveyed, ...own, building: building === "yes" ? (surveyed?.building ?? "yes") : building } }];
+function withFacts(element: OsmElement, facts: readonly SurveyedBuilding[] = []): OsmElement[] {
+  if (facts.length === 0 || buildingSettings.skippedTags.includes(element.tags?.building ?? "")) return [element];
+  const parts = facts.filter((fact) => isPart(fact.element.tags));
+  const outline = facts.find((fact) => !isPart(fact.element.tags));
+  if (parts.length === 0) return [{ ...element, tags: joinedTags(element.tags, outline?.element.tags) }];
+  const lowered = outline?.element.tags?.height;
+  const base = outline && { ...element, tags: { ...joinedTags(element.tags, outline.element.tags), ...(lowered && { height: lowered }) } };
+  return [...(base ? [base] : []), ...parts.map((part) => ({ ...part.element, tags: tagsOfPart(element.tags, part.element.tags) }))];
+}
+
+function joinedTags({ building = "yes", ...mapped }: Tags = {}, surveyed: Tags = {}): Tags {
+  return { ...surveyed, ...mapped, building: building === "yes" ? (surveyed.building ?? "yes") : building };
+}
+
+function tagsOfPart(mapped: Tags = {}, part: Tags = {}): Tags {
+  const isSized = TOTAL_SIZES.some((key) => part[key] !== undefined);
+  const shared = Object.entries(mapped).filter(([key]) => !OWN_TO_PARTS.test(key) || (!isSized && TOTAL_SIZES.includes(key)));
+  return { ...joinedTags(Object.fromEntries(shared), part), ...Object.fromEntries(Object.entries(part).filter(([key]) => key !== "building")) };
 }
 
 function middleOf(ring: readonly Point[]): Point {

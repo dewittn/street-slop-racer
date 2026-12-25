@@ -40,7 +40,7 @@ describe("what places say about a building", () => {
   });
 
   test("a use from the building survey stays", () => {
-    expect(tagsAfter({ "building:use": "Religious" }, many("office", 10, 10, 5))["building:use"]).toBe("Religious");
+    expect(tagsAfter({ "survey:use": "Religious" }, many("office", 10, 10, 5))["survey:use"]).toBe("Religious");
   });
 
   test("where hardly any place is known, shops are left to be guessed", () => {

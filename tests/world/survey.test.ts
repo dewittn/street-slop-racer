@@ -74,24 +74,24 @@ test("guessed trees don't depend on the photo, so every computer in an online ra
 
 describe("known uses", () => {
   test("a family home standing alone is a house with a pitched roof", () => {
-    const alone = kindOf([home(1, 0, { "building:use": "Multi - Family Dwelling", height: "11" })]);
+    const alone = kindOf([home(1, 0, { "survey:use": "Multi - Family Dwelling", height: "11" })]);
     expect(alone).toMatchObject({ kind: "house", isDetached: true, hasPitchedRoof: true });
   });
 
   test("the same home between neighbours is a row house", () => {
-    const row = [0, 10, 20].map((x, i) => home(i + 1, x, { "building:use": "Single Family Dwelling", height: "11" }));
+    const row = [0, 10, 20].map((x, i) => home(i + 1, x, { "survey:use": "Single Family Dwelling", height: "11" }));
     const [, middle] = buildBuildings({ elements: row }, AREA);
     expect(middle).toMatchObject({ kind: "rowhouse", isDetached: false });
   });
 
   test("shops, churches and car parks look like themselves", () => {
-    expect(kindOf([home(1, 0, { "building:use": "Retail Trade", height: "6" })])).toMatchObject({ kind: "shop", hasShops: true });
-    expect(kindOf([home(1, 0, { "building:use": "Religious" })]).kind).toBe("church");
-    expect(kindOf([home(1, 0, { "building:use": "Parking" })]).kind).toBe("parking");
+    expect(kindOf([home(1, 0, { "survey:use": "Retail Trade", height: "6" })])).toMatchObject({ kind: "shop", hasShops: true });
+    expect(kindOf([home(1, 0, { "survey:use": "Religious" })]).kind).toBe("church");
+    expect(kindOf([home(1, 0, { "survey:use": "Parking" })]).kind).toBe("parking");
   });
 
   test("the map's own tag wins", () => {
-    expect(kindOf([home(1, 0, { building: "school", "building:use": "Retail Trade" })]).kind).toBe("civic");
+    expect(kindOf([home(1, 0, { building: "school", "survey:use": "Retail Trade" })]).kind).toBe("civic");
   });
 });
 

@@ -1,10 +1,9 @@
 import settings from "../../config/places.json";
 import { signedArea } from "../../src/geo/polygon";
-import { Projection, type Area } from "../../src/geo/projection";
+import { Projection, type Area, type Point } from "../../src/geo/projection";
 import { SHOPS_TAG, USE_TAG } from "../../src/world/building-kind";
 import type { OsmElement } from "../../src/world/osm";
-import { outlineOf } from "./building-parts";
-import { Footprints } from "./footprints";
+import { Footprints, ringsOf } from "./footprints";
 import type { KnownPlace, PlaceGroup } from "./places";
 
 type Tally = Partial<Record<PlaceGroup, number>>;
@@ -26,9 +25,13 @@ export function addPlaces(area: Area, elements: readonly OsmElement[], places: r
   return elements.map((element) => {
     if (!element.tags?.building) return element;
     const tally = tallies.get(element) ?? {};
-    const use = element.tags[USE_TAG] ?? useFrom(tally, Math.abs(signedArea(outlineOf(element).map((point) => projection.toLocal(point)))));
+    const use = element.tags[USE_TAG] ?? useFrom(tally, footprintOf(ringsOf(element, projection)));
     return { ...element, tags: { ...element.tags, [SHOPS_TAG]: tally.storefront ? "yes" : "no", ...(use && { [USE_TAG]: use }) } };
   });
+}
+
+function footprintOf(rings: readonly Point[][]): number {
+  return rings.reduce((total, ring) => total + Math.abs(signedArea(ring)), 0);
 }
 
 function useFrom(tally: Tally, footprint: number): string | undefined {

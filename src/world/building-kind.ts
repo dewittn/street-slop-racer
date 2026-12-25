@@ -8,8 +8,8 @@ export type BuildingShape = { footprint: number; height?: number; isDetached?: b
 export type BuildingLabel = { kind?: BuildingKind; district?: District; isHome?: boolean; hasShops?: boolean };
 export type SizeClass = keyof (typeof settings.districts)["unknown"];
 
-export const USE_TAG = "building:use";
-export const SHOPS_TAG = "building:shops";
+export const USE_TAG = "survey:use";
+export const SHOPS_TAG = "survey:shops";
 const SMALL_FOOTPRINT_M2 = 240;
 const LOW_HEIGHT_M = 9;
 const TALL_HEIGHT_M = 18;

@@ -2,8 +2,7 @@ import { boxOf, isInsideRing } from "../../src/geo/polygon";
 import { Projection, type Area, type Point } from "../../src/geo/projection";
 import { SpatialGrid } from "../../src/geo/spatial-grid";
 import { squaredGap } from "../../src/world/building-index";
-import type { OsmElement } from "../../src/world/osm";
-import { outlineOf } from "./building-parts";
+import { polygonsOf, type OsmElement } from "../../src/world/osm";
 
 type Footprint = { element: OsmElement; ring: Point[] };
 
@@ -15,8 +14,7 @@ export class Footprints {
   constructor(area: Area, elements: readonly OsmElement[]) {
     const projection = new Projection(area);
     for (const element of elements) {
-      const ring = outlineOf(element).map((point) => projection.toLocal(point));
-      if (ring.length > 0) this.#grid.insert({ element, ring }, boxOf(ring));
+      for (const ring of ringsOf(element, projection)) this.#grid.insert({ element, ring }, boxOf(ring));
     }
   }
 
@@ -37,4 +35,8 @@ export class Footprints {
     }
     return best?.element;
   }
+}
+
+export function ringsOf(element: OsmElement, projection: Projection): Point[][] {
+  return element.type === "node" ? [] : polygonsOf(element, projection).map(({ ring }) => ring);
 }

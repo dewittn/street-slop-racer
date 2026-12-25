@@ -30,7 +30,7 @@ import type { RushScore } from "./sim/rush-run";
 import { fill } from "./ui/dom";
 import { MapScreen } from "./ui/map/map-screen";
 import { WorldApi } from "./world/api";
-import { NO_PARKED_CARS } from "./world/parked-cars";
+import { NO_PARKED_CARS, PARKING_VERSION } from "./world/parked-cars";
 import type { SurveySource } from "./world/survey-sources";
 
 type RerunOptions = Partial<Pick<RaceSessionOptions, "onRestart" | "rush" | "derby">>;
@@ -137,6 +137,7 @@ class Game {
     const { onRestart = () => void this.#startRace(request, rerun), rush, derby } = rerun;
     await this.#runner.present({
       title: request.courseName,
+      setup: request.setup,
       failure: text.problems.raceFailed,
       order: () => request,
       stage: (loaded) => new RaceSession({
@@ -163,6 +164,7 @@ class Game {
     let film: Film;
     await this.#runner.present({
       title: replay.name,
+      setup: replay.setup,
       failure: text.problems.replayFailed,
       order: async () => {
         film = await this.#replays.filmOf(id);
@@ -174,7 +176,7 @@ class Game {
         film,
         route: routeOn(stage),
         closedEdges: new Set(stage.closedEdges),
-        loaded: stage.hasParkedCars ? loaded : { ...loaded, city: { ...loaded.city, parked: NO_PARKED_CARS } },
+        loaded: stage.parking === PARKING_VERSION ? loaded : { ...loaded, city: { ...loaded.city, parked: NO_PARKED_CARS } },
         settings: this.#settings,
         sharpness: this.#sharpness,
         soundCard: this.#soundCard,

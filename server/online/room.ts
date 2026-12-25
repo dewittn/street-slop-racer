@@ -10,6 +10,7 @@ import { Race } from "../../src/sim/race";
 import { fieldOf, type Entrant } from "../../src/sim/starting-grid";
 import { timedRunFor } from "../../src/sim/timed-run";
 import type { City } from "../../src/world/city";
+import { cityFor } from "../../src/world/parked-cars";
 import type { RoadNetwork } from "../../src/world/road-network";
 import type { SurveySource } from "../../src/world/survey-sources";
 import { fill } from "../../src/ui/dom";
@@ -189,7 +190,7 @@ function tell({ socket }: Member, message: FromServer): void {
 function makeRace({ network, draft, route, setup }: RaceRequest, city: City, entrants: readonly Entrant[]): Race {
   const rivalRoutes = route.isOpen && !route.isFree ? planRivalRoutes(network, draft, setup.rivals) : [];
   const [{ name }, ...guests] = entrants;
-  return new Race({ city, route, rivalRoutes, setup, closedEdges: draft.closedEdges, playerName: name, guests });
+  return new Race({ city: cityFor(setup, city), route, rivalRoutes, setup, closedEdges: draft.closedEdges, playerName: name, guests });
 }
 
 function entrantsFrom(players: readonly Member[]): Entrant[] {

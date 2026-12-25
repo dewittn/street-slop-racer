@@ -4,8 +4,9 @@ import { BuildingIndex } from "../../src/world/building-index";
 import { collideBodies } from "../../src/sim/collision";
 import type { City } from "../../src/world/city";
 import { clearHalfWidth, kerbParkingOn, PARKED_HALF_WIDTH_M } from "../../src/world/kerbs";
-import type { ParkedCar } from "../../src/world/parked-cars";
+import { cityFor, type ParkedCar } from "../../src/world/parked-cars";
 import { junctionRadius } from "../../src/world/road-network";
+import { isAisle, stallLines } from "../../src/world/stalls";
 import { flatCity, square, way } from "../flat-world";
 import { loadRussianHill } from "../russian-hill";
 
@@ -31,20 +32,39 @@ beforeAll(async () => {
 });
 
 describe("cars parked on Russian Hill", () => {
-  test("stand at kerbs and in car parks, each with its own number", () => {
-    const { edges } = hill.network;
-    const isAtKerb = (car: ParkedCar) => hill.roads.hitsNear(car, 10).some(({ edge, distance }) => distance < edge.halfWidth);
-    expect(cars.filter(isAtKerb).length).toBeGreaterThan(edges.length);
-    expect(cars.filter((car) => !isAtKerb(car)).length).toBeGreaterThan(100);
+  const streetOf = (car: ParkedCar) => hill.roads.hitsNear(car, 10).find(({ edge, distance }) => distance < edge.halfWidth)?.edge;
+
+  test("each have their own number", () => {
     expect(new Set(cars.map(({ id }) => id)).size).toBe(cars.length);
+  });
+
+  test("are a few on each side street, and none on main streets", () => {
+    const streets = cars.flatMap((car) => streetOf(car) ?? []);
+    expect(streets.filter(({ kind }) => kind !== "residential")).toEqual([]);
+    const length = hill.network.edges.filter(({ kind }) => kind === "residential").reduce((sum, { line }) => sum + line.length, 0);
+    const per100M = (streets.length / length) * 100;
+    expect(per100M).toBeGreaterThan(1);
+    expect(per100M).toBeLessThan(4);
+  });
+
+  test("leave most of a car park empty", () => {
+    const bays = hill.paths.filter(isAisle).reduce((sum, path) => sum + (stallLines(path).length - 1) * 2, 0);
+    const taken = cars.filter((car) => !streetOf(car)).length;
+    expect(taken).toBeGreaterThan(bays * 0.1);
+    expect(taken).toBeLessThan(bays * 0.35);
+  });
+
+  test("are the same in light and heavy traffic, and gone without any", () => {
+    for (const traffic of ["light", "heavy"] as const) expect(parkedIn(cityFor({ traffic }, hill))).toEqual(cars);
+    expect(parkedIn(cityFor({ traffic: "none" }, hill))).toEqual([]);
   });
 
   test("are the same whichever way you arrive, and on every computer", async () => {
     const other = await loadRussianHill();
     const spot = cars[Math.floor(cars.length / 2)];
-    const nearby = parkedIn(other, spot.x, spot.z, 60);
+    const nearby = parkedIn(other, spot.x, spot.z, 150);
     expect(nearby.length).toBeGreaterThan(3);
-    expect(nearby).toEqual(parkedIn(hill, spot.x, spot.z, 60));
+    expect(nearby).toEqual(parkedIn(hill, spot.x, spot.z, 150));
     expect(parkedIn(other)).toEqual(cars);
   });
 
@@ -73,20 +93,27 @@ describe("cars parked on Russian Hill", () => {
 describe("the kerb of a street", () => {
   test("has cars facing the way that side drives", () => {
     const found = parkedIn(streetWith({}));
-    expect(found.length).toBeGreaterThan(30);
+    expect(found.length).toBeGreaterThan(3);
     for (const { x, heading } of found) expect(Math.cos(heading) * Math.sign(x)).toBeGreaterThan(0.99);
   });
 
   test("has every car facing along a one-way street", () => {
     const found = parkedIn(streetWith({ oneway: "yes" }));
-    expect(new Set(found.map(({ x }) => Math.sign(x))).size).toBeGreaterThan(0);
+    expect(found.length).toBeGreaterThan(3);
     for (const { heading } of found) expect(Math.cos(heading)).toBeGreaterThan(0.99);
   });
 
   test("stays empty where there is no room", () => {
-    const [edge] = hill.network.edges.filter(({ isHighway, isBridge }) => !isHighway && !isBridge);
+    const edge = hill.network.edges.find((street) => kerbParkingOn(street, "right"))!;
     expect(kerbParkingOn({ ...edge, halfWidth: 2.6 }, "right")).toBeUndefined();
     expect(clearHalfWidth({ ...edge, halfWidth: 2.6 }, "right")).toBe(2.6);
     expect(kerbParkingOn({ ...edge, isBridge: true }, "right")).toBeUndefined();
+  });
+
+  test("stays empty on a main street, which leaves its whole width to drive on", () => {
+    const main = streetWith({ highway: "tertiary" });
+    expect(parkedIn(main)).toEqual([]);
+    const [edge] = main.network.edges;
+    expect(clearHalfWidth(edge, "right")).toBe(edge.halfWidth);
   });
 });

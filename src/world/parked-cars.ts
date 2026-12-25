@@ -1,13 +1,14 @@
 import settings from "../../config/parking.json";
 import scenery from "../../config/scenery.json";
-import traffic from "../../config/traffic.json";
+import street from "../../config/traffic.json";
+import type { RaceSetup } from "../course/types";
 import { isInsideBox, pointBox, type Box } from "../geo/polygon";
 import type { Pose } from "../geo/polyline";
 import type { Point } from "../geo/projection";
 import { createRandom, pick, rangeOf, type Random } from "../geo/random";
 import { SpatialGrid } from "../geo/spatial-grid";
 import type { BuildingIndex } from "./building-index";
-import type { DrivingSide, PlacedBuilding } from "./city";
+import type { City, DrivingSide, PlacedBuilding } from "./city";
 import type { CityProps } from "./city-props";
 import { kerbParkingOn } from "./kerbs";
 import type { Path } from "./paths";
@@ -28,6 +29,7 @@ type Place = Point & { heading: number };
 type Crookedness = { crookedM: number; crookedAngle: number };
 
 export const NO_PARKED_CARS: Parking = { forEachNear: () => undefined };
+export const PARKING_VERSION = settings.version;
 
 const { cellM, kerb, lots, driveways } = settings;
 const { stall } = scenery.paths;
@@ -194,8 +196,12 @@ export class ParkedCars {
     const [front, back, right, left] = [heightAt(ahead, AXLE_M), heightAt(ahead, -AXLE_M), heightAt(beside, TRACK_M), heightAt(beside, -TRACK_M)];
     const pitch = Math.atan2(front - back, AXLE_M * 2);
     const roll = Math.atan2(left - right, TRACK_M * 2);
-    cars.push({ id: firstId + cars.length, kind: pickKind(random), paint: pick(traffic.paints, random), ...at, y: (front + back) / 2, heading, pitch, roll });
+    cars.push({ id: firstId + cars.length, kind: pickKind(random), paint: pick(street.paints, random), ...at, y: (front + back) / 2, heading, pitch, roll });
   }
+}
+
+export function cityFor({ traffic }: Pick<RaceSetup, "traffic">, city: City): City {
+  return traffic === "none" ? { ...city, parked: NO_PARKED_CARS } : city;
 }
 
 function areApart(car: Place, other: Place): boolean {

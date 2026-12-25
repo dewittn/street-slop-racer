@@ -160,8 +160,11 @@ the painted bays) and on driveways. A row of cars, one per street or path, is wo
 - They aren't in `Traffic` until something hits them hard (`parkedHoldsBelow` in `config/physics.json`). Then `Contacts` puts the id in
   `brokenProps`, tells an `unpark` event, and `Traffic.knockLoose` makes a wreck with an ordinary traffic id. Films and online races
   follow the event.
+- Only the street kinds in `kerb.streets` have cars at the kerb. How many there are doesn't depend on the traffic, except that `cityFor` takes
+  them all out for a game without traffic. `ShowRunner` and the server's `Room` both call it, so a new way to start a game has to as well.
 - `clearHalfWidth` is the part of a street that parked cars leave free. Rivals and traffic that moves aside keep to it.
-- A saved replay from before parked cars has no `hasParkedCars`, so it's shown without them.
+- A saved replay names cars by id, and the ids follow from `config/parking.json`. Raise `version` there with any change that moves cars.
+  Replays from another version, or from before parked cars, are shown without them.
 - `ParkedRow` picks the ones to draw, and `CarFleet` draws them like traffic. The limits are under `cars.parked` in `config/race-look.json`.
 
 ## Drawing large cities

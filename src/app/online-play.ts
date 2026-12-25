@@ -75,6 +75,7 @@ export class OnlinePlay {
     this.#known = new Set(this.#readyOthers.map(({ id }) => id));
     await runner.present({
       title: order.name,
+      setup: order.setup,
       failure: text.problems.raceFailed,
       order: () => orderFor(api, order.area, order.stage),
       everyoneIn,

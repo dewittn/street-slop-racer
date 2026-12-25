@@ -1,8 +1,10 @@
 import text from "../../config/text/app.json";
 import { routeOn, type ReplayStage } from "../replay/saved-replay";
+import type { RaceSetup } from "../course/types";
 import type { Area } from "../geo/projection";
 import { fill } from "../ui/dom";
 import type { WorldApi } from "../world/api";
+import { cityFor } from "../world/parked-cars";
 import { buildRoadNetwork } from "../world/road-network";
 import { CityLoader, type CityOrder, type CityPlan, type LoadedCity } from "./city-loader";
 import { LoadingScreen } from "./loading-screen";
@@ -10,6 +12,7 @@ import { LoadingScreen } from "./loading-screen";
 export type Performance = { start: () => void; dispose: () => void };
 export type Show = {
   title: string;
+  setup: RaceSetup;
   failure: string;
   order: () => CityOrder | Promise<CityOrder>;
   everyoneIn?: Promise<unknown>;
@@ -48,7 +51,7 @@ export class ShowRunner {
     this.prepare({ area, network });
   }
 
-  async present({ title, failure, order, everyoneIn, stage }: Show): Promise<void> {
+  async present({ title, setup, failure, order, everyoneIn, stage }: Show): Promise<void> {
     const { onCurtain, onProblem, raceRoot } = this.#options;
     const attempt = ++this.#attempt;
     this.#isShowing = true;
@@ -64,7 +67,7 @@ export class ShowRunner {
       if (attempt !== this.#attempt) return;
       onCurtain(true);
       raceRoot.hidden = false;
-      this.#current = stage(loaded);
+      this.#current = stage({ ...loaded, city: cityFor(setup, loaded.city) });
       this.#loading.hide();
       this.#current.start();
     } catch (error) {

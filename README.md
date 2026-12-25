@@ -263,7 +263,8 @@ traffic with it. **Hitting another car** in the settings has three choices:
 
 Rivals can always shove you or take you down.
 
-Cars are parked along kerbs with room for them, in car parks and on driveways. They're in the same places every time. Hit one hard and
+A few cars are parked along side streets and on driveways, and some more in car parks. They're in the same places every time, in light and
+heavy traffic alike. With traffic set to **None** there aren't any. Hit one hard and
 it flies off like any other car, and its spot stays empty for the rest of the game. Nudge one and it stays put and stops you.
 
 The steering gets sharper as you go faster. Sound, steering sensitivity, miles or kilometers, whether walls wreck cars and what hitting another car does

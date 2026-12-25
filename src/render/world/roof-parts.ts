@@ -2,7 +2,7 @@ import { isInsideRing, signedArea } from "../../geo/polygon";
 import { distance } from "../../geo/polyline";
 import type { Point } from "../../geo/projection";
 
-export type RoofPart = { centre: Point; along: Point; halfLength: number; halfWidth: number; isWing: boolean };
+export type RoofPart = { centre: Point; along: Point; halfLength: number; halfWidth: number };
 type Span = { u0: number; u1: number; v0: number; v1: number };
 type Frame = { cos: number; sin: number };
 type Find = { left: number; right: number; top: number; bottom: number; fresh: number; size: number };
@@ -25,7 +25,7 @@ export function roofParts(ring: readonly Point[]): RoofPart[] | undefined {
   if (!spans || spans.length === 0) return undefined;
   const [body, ...wings] = spans;
   const isBodyAlongU = body.u1 - body.u0 >= body.v1 - body.v0;
-  return [toPart(body, isBodyAlongU, false, frame), ...wings.map((wing) => wingPart(wing, body, isBodyAlongU, frame))];
+  return [toPart(body, isBodyAlongU, frame), ...wings.map((wing) => wingPart(wing, body, isBodyAlongU, frame))];
 }
 
 function frameOf(ring: readonly Point[]): Frame {
@@ -138,10 +138,10 @@ function wingPart(wing: Span, body: Span, isBodyAlongU: boolean, frame: Frame): 
     if (Math.abs(wing.u1 - body.u1) < SNAP_M) clipped.u1 = middleU;
     if (Math.abs(wing.u0 - body.u0) < SNAP_M) clipped.u0 = middleU;
   }
-  return toPart(clipped, isAcross ? !isBodyAlongU : isBodyAlongU, true, frame);
+  return toPart(clipped, isAcross ? !isBodyAlongU : isBodyAlongU, frame);
 }
 
-function toPart({ u0, u1, v0, v1 }: Span, isAlongU: boolean, isWing: boolean, { cos, sin }: Frame): RoofPart {
+function toPart({ u0, u1, v0, v1 }: Span, isAlongU: boolean, { cos, sin }: Frame): RoofPart {
   const [u, v] = [(u0 + u1) / 2, (v0 + v1) / 2];
   const [halfU, halfV] = [(u1 - u0) / 2, (v1 - v0) / 2];
   return {
@@ -149,7 +149,6 @@ function toPart({ u0, u1, v0, v1 }: Span, isAlongU: boolean, isWing: boolean, { 
     along: isAlongU ? { x: cos, z: sin } : { x: -sin, z: cos },
     halfLength: isAlongU ? halfU : halfV,
     halfWidth: isAlongU ? halfV : halfU,
-    isWing,
   };
 }
 

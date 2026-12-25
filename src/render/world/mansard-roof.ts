@@ -1,5 +1,7 @@
-import { distance } from "../../geo/polyline";
+import { isInsideRing } from "../../geo/polygon";
+import { distance, segmentsCross } from "../../geo/polyline";
 import type { Point } from "../../geo/projection";
+import { squaredGap } from "../../world/building-index";
 import type { BuildingPlan } from "./building-plan";
 import { look } from "./look";
 import type { MeshBuilder } from "./mesh-builder";
@@ -9,14 +11,18 @@ import { windowPattern } from "./surface/surface-material";
 
 const LEAST_TURN = 0.2;
 const MOST_REACH = 2.5;
+const DEPTH_SHARES = [1, 0.6, 0.3, 0.1];
+const EDGE_M = 0.05;
 
 export function addMansard(mesh: MeshBuilder, plan: BuildingPlan, sides: readonly (readonly boolean[])[]): Point[][] {
-  return plan.rings.map((ring, i) => addSkirt(mesh, plan, ring, sides[i] ?? []));
+  const { rings, insetM } = plan;
+  const inner = insetRings(rings, rings.map((ring, i) => ring.map((_, side) => (sides[i]?.[side] ? 0 : insetM))));
+  rings.forEach((ring, i) => addSkirt(mesh, plan, ring, inner[i], sides[i] ?? []));
+  return inner;
 }
 
-function addSkirt(mesh: MeshBuilder, plan: BuildingPlan, ring: readonly Point[], isParty: readonly boolean[]): Point[] {
-  const { eavesY, building, insetM } = plan;
-  const inner = insetBy(ring, ring.map((_, i) => (isParty[i] ? 0 : insetM)));
+function addSkirt(mesh: MeshBuilder, plan: BuildingPlan, ring: readonly Point[], inner: readonly Point[], isParty: readonly boolean[]): void {
+  const { eavesY, building } = plan;
   ring.forEach((a, i) => {
     const j = (i + 1) % ring.length;
     const [b, c, d] = [ring[j], inner[j], inner[i]];
@@ -33,7 +39,37 @@ function addSkirt(mesh: MeshBuilder, plan: BuildingPlan, ring: readonly Point[],
     mesh.covered({ photo: photoLayer(plan.roof), pattern, seed: plan.seed }).tinted(plan.roofTint).shaded(1);
     addFace(mesh, corners, normalOf(corners), [[0, 0], [bays, 0], [bays, 1], [0, 1]]);
   });
-  return inner;
+}
+
+export function insetRings(rings: readonly Point[][], depths: readonly (readonly number[])[]): Point[][] {
+  for (const share of DEPTH_SHARES) {
+    const insets = rings.map((ring, i) => insetBy(ring, depths[i].map((depth) => depth * share)));
+    if (areSound(insets, rings[0])) return insets;
+  }
+  return rings.map((ring) => [...ring]);
+}
+
+function areSound(insets: readonly Point[][], outline: readonly Point[]): boolean {
+  return insets.every(
+    (ring, i) => !crossesItself(ring) && ring.every((corner) => isWithin(corner, outline)) && !insets.slice(0, i).some((other) => areCrossing(ring, other)),
+  );
+}
+
+function isWithin(corner: Point, ring: readonly Point[]): boolean {
+  return isInsideRing(corner, ring) || squaredGap(corner, ring) < EDGE_M ** 2;
+}
+
+function crossesItself(ring: readonly Point[]): boolean {
+  const last = ring.length - 1;
+  return ring.some((_, i) => ring.some((_, j) => j > i + 1 && !(i === 0 && j === last) && sidesCross(ring, i, ring, j)));
+}
+
+function areCrossing(a: readonly Point[], b: readonly Point[]): boolean {
+  return a.some((_, i) => b.some((_, j) => sidesCross(a, i, b, j)));
+}
+
+function sidesCross(a: readonly Point[], i: number, b: readonly Point[], j: number): boolean {
+  return segmentsCross(a[i], a[(i + 1) % a.length], b[j], b[(j + 1) % b.length]) !== undefined;
 }
 
 export function insetBy(ring: readonly Point[], depths: readonly number[]): Point[] {

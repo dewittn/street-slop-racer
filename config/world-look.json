@@ -160,7 +160,7 @@
     "projection": { "depthM": 0.85, "baseM": 2.7, "faceM": 1.6, "minSetbackM": 1.5 },
     "cornice": { "depthM": 0.5, "heightM": 0.55 },
     "awning": { "share": 0.55, "depthM": 1.15, "topM": 2.32, "dropM": 0.36, "valanceM": 0.24 },
-    "gable": { "riseShare": 0.36, "maxRiseM": 2.8, "overhangM": 0.35 },
+    "gable": { "overhangM": 0.35 },
     "columns": { "spacingM": 6.5, "insetM": 0.6, "widthM": 0.7, "roadGapM": 0.8 },
     "rooftop": { "minFootprintM2": 95, "share": 0.6, "sizeM": [1.6, 3.2], "heightM": [1.2, 2.6] },
     "roofTints": ["#8f897f", "#6c6863", "#a19888", "#5b5856", "#7f7468"],

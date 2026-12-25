@@ -22,7 +22,6 @@ describe("roofs over houses", () => {
   test("a wing gets its own ridge, which stops at the main one", () => {
     const [body, wing] = roofParts(ell) ?? [];
     expect([body.halfLength, body.halfWidth]).toEqual([8, 4]);
-    expect(wing.isWing).toBe(true);
     expect(wing.halfWidth).toBeCloseTo(3, 3);
     expect(wing.centre.z - wing.halfLength).toBeCloseTo(4, 3);
     expect(wing.centre.z + wing.halfLength).toBeCloseTo(15, 3);

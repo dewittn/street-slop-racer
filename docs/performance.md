@@ -52,6 +52,20 @@ Commit `ae4eb3d` on an Apple M4 Max, 5120x2880, 2026-12-24.
 These times of heavy-traffic, and nearly all others from that day, are with a plain gray sky, because the scene started before the sky photo was there.
 The benchmark now waits for the photo. The baseline's picture of heavy-traffic was taken again with it.
 
+## Surveyed cities
+
+Since cities are built from surveys, the saved copy of Russian Hill holds other buildings and trees. So a comparison with a baseline from before that
+says "same race: NO" and shows a changed picture. Make a new baseline before you measure anything else.
+
+Commit `8cb80b0` against `d34fa64`, the last one without surveys, one run each on a computer in use, 2026-12-24. Newton was put in place of the
+saved city for this, because it has many more trees.
+
+| Scene | Russian Hill median | p95 | Newton median | p95 |
+|---|---|---|---|---|
+| heavy-traffic | 11.3 → 11.4 ms | 15.0 → 14.2 ms | 13.1 → 13.5 ms | 17.1 → 17.4 ms |
+| wet-night | 14.8 → 14.9 ms | 17.6 → 17.8 ms | 16.2 → 17.4 ms | 21.0 → 19.8 ms |
+| derby-pile-up | 11.9 → 13.2 ms | 14.9 → 15.4 ms | 13.8 → 15.0 ms | 17.8 → 18.1 ms |
+
 ## Where the time goes
 
 Measured on the baseline by freezing one frame of each scene and leaving out one thing at a time.

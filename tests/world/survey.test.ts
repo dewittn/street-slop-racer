@@ -38,6 +38,13 @@ describe("surveyed trees", () => {
     expect(trees[0].habitat).toBe("street");
   });
 
+  test("also stand past the edge, where the ground goes on", () => {
+    const far = { ...oak, x: 700 };
+    const beyond = { minX: 600, maxX: 800, minZ: 0, maxZ: 200 };
+    expect(cityWith([], { trees: surveyOf([far]) }).props.treesWithin(beyond)).toHaveLength(1);
+    expect(cityWith([], {}).props.treesWithin(beyond)).toEqual([]);
+  });
+
   test("never share a number with guessed ones, so old replays fell no wrong tree", () => {
     const guessed = cityWith([], {}).props.treesWithin(WHOLE);
     const known = cityWith([], { trees: surveyOf([oak]) }).props.treesWithin(WHOLE);

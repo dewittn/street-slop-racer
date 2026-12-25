@@ -33,15 +33,16 @@ describe("facts from the building survey", () => {
 describe("merging the survey with the map", () => {
   test("adds what the map leaves out and keeps what it says", () => {
     const mapped = [square(1, { building: "yes" }, { x: 0, z: 0 }, 20), square(2, { building: "church", height: "30" }, { x: 60, z: 0 }, 20)];
-    const merged = mergeBuildings(AREA, mapped, [surveyed(1, { height: "8", building: "house" }, 0), surveyed(2, { height: "12", building: "school" }, 60)]);
+    const merged = mergeBuildings(AREA, 0, mapped, [surveyed(1, { height: "8", building: "house" }, 0), surveyed(2, { height: "12", building: "school" }, 60)]);
     expect(merged.map(({ tags }) => tags)).toEqual([{ building: "house", height: "8" }, { building: "church", height: "30" }]);
   });
 
   test("adds unmapped buildings only where nothing stands and inside the area", () => {
     const mapped = [square(1, { building: "yes" }, { x: 0, z: 0 }, 20)];
     const unknown = { mapId: undefined };
-    const merged = mergeBuildings(AREA, mapped, [surveyed(7, {}, 4, 10, unknown), surveyed(8, {}, 100, 10, unknown), surveyed(9, {}, 700, 10, unknown)]);
+    const merged = mergeBuildings(AREA, 0, mapped, [surveyed(7, {}, 4, 10, unknown), surveyed(8, {}, 100, 10, unknown), surveyed(9, {}, 700, 10, unknown)]);
     expect(merged.map(({ id }) => id)).toEqual([1, 8]);
+    expect(mergeBuildings(AREA, 300, [], [surveyed(9, {}, 700, 10, unknown), surveyed(10, {}, 900, 10, unknown)]).map(({ id }) => id)).toEqual([9]);
   });
 
   test("a use belongs to the building it lies in", () => {

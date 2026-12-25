@@ -7,7 +7,7 @@ export type OsmWay = { type: "way"; id: number; nodes: number[]; geometry: LatLo
 export type OsmMember = { type: string; role: string; geometry?: LatLon[] };
 export type OsmRelation = { type: "relation"; id: number; members: OsmMember[]; tags?: Tags };
 export type OsmElement = OsmNode | OsmWay | OsmRelation;
-export type OsmData = { elements: OsmElement[] };
+export type OsmData = { elements: OsmElement[]; hasSurroundings?: boolean };
 
 const MIN_RING_POINTS = 3;
 

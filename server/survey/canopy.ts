@@ -1,5 +1,5 @@
 import { fromUrl } from "geotiff";
-import { boundsOf, Projection, toTilePosition, type Area } from "../../src/geo/projection";
+import { boundsOf, Projection, toTilePosition, widened, type Area } from "../../src/geo/projection";
 import { packTrees, type SurveyedTree } from "../../src/world/tree-survey";
 import { areaKey, isDetailed } from "../area";
 import type { ServiceConfig } from "../config";
@@ -9,18 +9,21 @@ import { findTrees, type CanopyImage } from "./tree-finder";
 
 export type CanopyWindow = { left: number; top: number; right: number; bottom: number };
 export type CanopySheet = { size: number; read(window: CanopyWindow): Promise<Uint8Array> };
+type CanopyConfig = Pick<ServiceConfig, "canopy" | "terrain" | "userAgent">;
 export type OpenCanopy = (url: string, isDetailed: boolean) => Promise<CanopySheet>;
 
-const FORMAT_VERSION = 1;
+const FORMAT_VERSION = 2;
 const HALF_SIZE = 2;
 
 export class Canopy {
   readonly #settings: ServiceConfig["canopy"];
+  readonly #marginM: number;
   readonly #cache: DiskCache;
   readonly #open: OpenCanopy;
 
-  constructor(settings: ServiceConfig["canopy"], userAgent: string, cache: DiskCache, open: OpenCanopy = openerFor(settings, userAgent)) {
-    this.#settings = settings;
+  constructor({ canopy, terrain, userAgent }: CanopyConfig, cache: DiskCache, open: OpenCanopy = openerFor(canopy, userAgent)) {
+    this.#settings = canopy;
+    this.#marginM = terrain.marginM;
     this.#cache = cache;
     this.#open = open;
   }
@@ -31,7 +34,7 @@ export class Canopy {
 
   async #find(area: Area): Promise<SurveyedTree[]> {
     const { zoom } = this.#settings;
-    const { north, south, east, west } = boundsOf(area);
+    const { north, south, east, west } = boundsOf(widened(area, this.#marginM));
     const first = toTilePosition({ lat: north, lon: west }, zoom);
     const last = toTilePosition({ lat: south, lon: east }, zoom);
     const sheets: Promise<SurveyedTree[]>[] = [];

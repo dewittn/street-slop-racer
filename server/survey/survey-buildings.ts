@@ -10,7 +10,7 @@ type Footprint = { element: OsmElement; ring: Point[] };
 const CELL_M = 50;
 export const USE_TAG = "building:use";
 
-export function mergeBuildings(area: Area, mapped: readonly OsmElement[], surveyed: readonly SurveyedBuilding[]): OsmElement[] {
+export function mergeBuildings(area: Area, marginM: number, mapped: readonly OsmElement[], surveyed: readonly SurveyedBuilding[]): OsmElement[] {
   const known = new Map<number, SurveyedBuilding[]>();
   for (const building of surveyed) {
     if (building.mapId !== undefined) known.set(building.mapId, [...(known.get(building.mapId) ?? []), building]);
@@ -20,11 +20,11 @@ export function mergeBuildings(area: Area, mapped: readonly OsmElement[], survey
   const covered = new Footprints(area, standing);
   const mapIds = new Set(mapped.map(({ id }) => id));
   const projection = new Projection(area);
-  const half = area.size / 2;
+  const reach = area.size / 2 + marginM;
   const missing = surveyed.filter(({ element, mapId }) => {
     if (mapId !== undefined && mapIds.has(mapId)) return false;
     const middle = middleOf(outlineOf(element).map((point) => projection.toLocal(point)));
-    return isInsideBox(middle, { minX: -half, maxX: half, minZ: -half, maxZ: half }) && !covered.at(middle);
+    return isInsideBox(middle, { minX: -reach, maxX: reach, minZ: -reach, maxZ: reach }) && !covered.at(middle);
   });
   return [...land, ...standing, ...missing.map(({ element }) => element)];
 }

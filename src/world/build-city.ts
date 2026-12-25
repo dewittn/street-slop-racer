@@ -57,7 +57,7 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
   const placed = standing.map((building) => placeBuilding(building, terrain));
   const buildings = clearDecks(placed, decks.filter(({ edge }) => edge.isBridge));
   const signals = planSignals(network);
-  const blocks = new BlockMap(network.half, buildings, new ZoneMap(scenery, new Projection(area)));
+  const blocks = new BlockMap(terrain.shape.half, buildings, new ZoneMap(scenery, new Projection(area)));
   const cover = new LandCover({ ground, landscape, buildings, blocks, survey });
   const paths = readPaths([...(streets?.elements ?? []), ...scenery.elements], area, roads);
   const fixtures = placeFixtures({ network, roads, ground, signals, drivingSide });
@@ -69,6 +69,7 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
     paths,
     ground,
     buildings,
+    hasSurroundings: scenery.hasSurroundings ?? false,
     landscape,
     waterLevels,
     barriers,

@@ -43,6 +43,7 @@ export type City = {
   paths: readonly Path[];
   ground: Ground;
   buildings: PlacedBuilding[];
+  hasSurroundings: boolean;
   landscape: Landscape;
   waterLevels: Map<Surface, number>;
   barriers: Barriers;

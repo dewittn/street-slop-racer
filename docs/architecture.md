@@ -67,6 +67,8 @@ other open sources and `Surveyor` puts the answers together. None of them needs 
 - **The map's own tags win.** `mergeBuildings` only fills in what OpenStreetMap leaves out, and adds a building only where nothing stands yet.
   Overture's facts become ordinary OpenStreetMap tags, so the rest of the game doesn't know about it. Uses become the tag `building:use`.
 - **Buildings come with `/api/scenery`.** Trees and greenness have their own addresses and reach `buildCity` as `survey`.
+- **It reaches past the edge.** The ground goes on for `terrain.marginM` beyond the square, and so do surveyed buildings and trees. Only without
+  a survey does `BackdropMaker` fill that ring with made-up blocks (`hasSurroundings`).
 - **Everything is optional.** When a source fails, the game guesses that part as it did before the survey existed.
 - **Greenness** has one byte per point of the terrain grid: 0 is unknown, and 128 is halfway between bare and green.
   `greenness.aerial.patienceMs` is how long a player waits for the photos before satellite images stand in. The photos keep loading for next time.

@@ -42,6 +42,7 @@ export class BackdropMaker implements ChunkMaker {
   }
 
   stepsFor(key: number, show: Show): Step[] {
+    if (this.#city.hasSurroundings) return [];
     const { minX, maxX, minZ, maxZ } = this.#layout.boxOf(key);
     if (Math.max(-minX, maxX, -minZ, maxZ) <= this.#city.half) return [];
     const builder = new MeshBuilder();

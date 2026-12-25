@@ -46,6 +46,7 @@ const GROVE_EDGES = [0.36, 0.64];
 
 export class Planting {
   readonly #site: PlantingSite;
+  readonly #half: number;
   readonly #perSide: number;
   readonly #buildings: BuildingIndex<PlacedBuilding>;
   readonly #waters = new SpatialGrid<Surface>(planting.cellM);
@@ -56,7 +57,8 @@ export class Planting {
 
   constructor(site: PlantingSite) {
     this.#site = site;
-    this.#perSide = Math.ceil((site.network.half * 2) / planting.cellM);
+    this.#half = site.survey ? site.ground.terrain.shape.half : site.network.half;
+    this.#perSide = Math.ceil((this.#half * 2) / planting.cellM);
     this.#buildings = new BuildingIndex(site.buildings);
     for (const surface of site.landscape.surfaces) {
       if (surface.kind === "water") this.#waters.insert(surface, boxOf(surface.ring));
@@ -208,8 +210,8 @@ export class Planting {
   }
 
   #isOpen(point: Point, roadGap: number, wallGap: number): boolean {
-    const { network, roads, ground, landscape, cover } = this.#site;
-    if (Math.max(Math.abs(point.x), Math.abs(point.z)) > network.half) return false;
+    const { roads, ground, landscape, cover } = this.#site;
+    if (Math.max(Math.abs(point.x), Math.abs(point.z)) > this.#half) return false;
     const index = ground.terrain.indexAt(point.x, point.z);
     if (cover.kindAt(index) === "water") return false;
     if (cover.isBuiltAt(index) && !this.#buildings.isClearOf(point, wallGap)) return false;
@@ -234,9 +236,8 @@ export class Planting {
   }
 
   #boxOf(cell: number): Box {
-    const { half } = this.#site.network;
-    const minX = (cell % this.#perSide) * planting.cellM - half;
-    const minZ = Math.floor(cell / this.#perSide) * planting.cellM - half;
+    const minX = (cell % this.#perSide) * planting.cellM - this.#half;
+    const minZ = Math.floor(cell / this.#perSide) * planting.cellM - this.#half;
     return { minX, maxX: minX + planting.cellM, minZ, maxZ: minZ + planting.cellM };
   }
 
@@ -245,7 +246,7 @@ export class Planting {
   }
 
   #slot(value: number): number {
-    const slot = Math.floor((value + this.#site.network.half) / planting.cellM);
+    const slot = Math.floor((value + this.#half) / planting.cellM);
     return Math.min(this.#perSide - 1, Math.max(0, slot));
   }
 }

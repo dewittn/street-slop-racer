@@ -18,9 +18,9 @@
     "zoom": 14,
     "requestTimeoutMs": 30000
   },
-  "buildingTiles": {
+  "overture": {
     "catalogUrl": "https://stac.overturemaps.org/catalog.json",
-    "archiveUrl": "https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/{release}/buildings.pmtiles",
+    "archiveUrl": "https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/{release}/{theme}.pmtiles",
     "zoom": 14,
     "requestTimeoutMs": 30000
   },

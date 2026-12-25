@@ -1,14 +1,10 @@
-import { boxOf, isInsideBox, isInsideRing } from "../../src/geo/polygon";
+import { boxOf, isInsideBox } from "../../src/geo/polygon";
 import { Projection, type Area, type Point } from "../../src/geo/projection";
-import { SpatialGrid } from "../../src/geo/spatial-grid";
+import { USE_TAG } from "../../src/world/building-kind";
 import type { OsmElement } from "../../src/world/osm";
 import { outlineOf, type SurveyedBuilding } from "./building-parts";
 import type { BuildingUse } from "./building-uses";
-
-type Footprint = { element: OsmElement; ring: Point[] };
-
-const CELL_M = 50;
-export const USE_TAG = "building:use";
+import { Footprints } from "./footprints";
 
 export function mergeBuildings(area: Area, marginM: number, mapped: readonly OsmElement[], surveyed: readonly SurveyedBuilding[]): OsmElement[] {
   const known = new Map<number, SurveyedBuilding[]>();
@@ -53,24 +49,4 @@ function withFacts(element: OsmElement, facts: readonly SurveyedBuilding[] | und
 function middleOf(ring: readonly Point[]): Point {
   const { minX, maxX, minZ, maxZ } = boxOf(ring);
   return { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
-}
-
-class Footprints {
-  readonly #grid = new SpatialGrid<Footprint>(CELL_M);
-
-  constructor(area: Area, elements: readonly OsmElement[]) {
-    const projection = new Projection(area);
-    for (const element of elements) {
-      const ring = outlineOf(element).map((point) => projection.toLocal(point));
-      if (ring.length > 0) this.#grid.insert({ element, ring }, boxOf(ring));
-    }
-  }
-
-  at(point: Point): OsmElement | undefined {
-    return this.allAt(point)[0];
-  }
-
-  allAt(point: Point): OsmElement[] {
-    return [...this.#grid.near(point.x, point.z, 0)].filter(({ ring }) => isInsideRing(point, ring)).map(({ element }) => element);
-  }
 }

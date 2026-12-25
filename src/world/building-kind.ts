@@ -8,7 +8,8 @@ export type BuildingShape = { footprint: number; height?: number; isDetached?: b
 export type BuildingLabel = { kind?: BuildingKind; district?: District; isHome?: boolean; hasShops?: boolean };
 export type SizeClass = keyof (typeof settings.districts)["unknown"];
 
-const USE_TAG = "building:use";
+export const USE_TAG = "building:use";
+export const SHOPS_TAG = "building:shops";
 const SMALL_FOOTPRINT_M2 = 240;
 const LOW_HEIGHT_M = 9;
 const TALL_HEIGHT_M = 18;
@@ -25,7 +26,12 @@ export function labelOf(tags: Tags): BuildingLabel {
   const isTagged = tags.building in tagKinds || tags.building in tagDistricts;
   const kind = tagKinds[tags.building] ?? (isTagged ? undefined : known.kind) ?? (tags.shop ? "shop" : undefined);
   const district = kind ? (kindSpecs[kind].district as District | undefined) : (tagDistricts[tags.building] ?? known.district ?? (isHome ? "homes" : undefined));
-  return { kind, district, isHome, hasShops: known.hasShops || tags.shop !== undefined || kind === "shop" };
+  return { kind, district, isHome, hasShops: known.hasShops || kind === "shop" || shopsIn(tags) };
+}
+
+function shopsIn(tags: Tags): boolean | undefined {
+  if (tags.shop !== undefined) return true;
+  return tags[SHOPS_TAG] === undefined ? undefined : tags[SHOPS_TAG] === "yes";
 }
 
 export function isShed({ footprint, height = 0 }: BuildingShape): boolean {

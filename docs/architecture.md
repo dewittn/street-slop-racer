@@ -61,11 +61,14 @@ other open sources and `Surveyor` puts the answers together. None of them needs 
 |---|---|---|---|
 | Heights, floors, kinds, roof shapes, unmapped buildings | Overture Maps | worldwide, best in the US | `building-tiles.ts`, `survey-buildings.ts` |
 | What a building is used for | USA Structures (FEMA) | US | `building-uses.ts` |
+| Shops, offices, churches and schools in a building | Overture Maps places | worldwide, squares up to 3 km | `places.ts`, `place-facts.ts` |
 | Every tree with its height and crown | canopy height map by Meta and WRI | worldwide | `canopy.ts`, `tree-finder.ts` |
 | How green the ground is | aerial photos with infrared (USGS), else Sentinel-2 | US squares up to 3 km, else worldwide | `greenness.ts` |
 
 - **The map's own tags win.** `mergeBuildings` only fills in what OpenStreetMap leaves out, and adds a building only where nothing stands yet.
   Overture's facts become ordinary OpenStreetMap tags, so the rest of the game doesn't know about it. Uses become the tag `building:use`.
+- **Places** turn into a use where no better one is known, by the rules in `config/places.json`. They also decide the tag `building:shops`: a
+  building with a shop in it gets shop fronts, and one without gets none. Where fewer than `leastPlaces` are known, shops are guessed.
 - **Buildings come with `/api/scenery`.** Trees and greenness have their own addresses and reach `buildCity` as `survey`.
 - **It reaches past the edge.** The ground goes on for `terrain.marginM` beyond the square, and so do surveyed buildings and trees. Only without
   a survey does `BackdropMaker` fill that ring with made-up blocks (`hasSurroundings`).

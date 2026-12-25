@@ -96,7 +96,7 @@ export function planBuilding(building: PlacedBuilding, region: Region): Building
 
 export function groundDesignsFor({ building, random, groundFloor }: BuildingPlan, columns: number, streetRank: number): string[] {
   const isLikelyShop = building.kind !== "house" && (building.district === "retail" || (streetRank >= style.shopRank && random() < style.shopShare));
-  const isShop = building.hasShops || (isLikelyShop && !NEVER_SHOPS.includes(building.kind));
+  const isShop = building.hasShops ?? (isLikelyShop && !NEVER_SHOPS.includes(building.kind));
   if (isShop) {
     const first = Math.floor(random() * groundFloors.shops.length);
     return Array.from({ length: columns }, (_, i) => shopDesign(first + i));

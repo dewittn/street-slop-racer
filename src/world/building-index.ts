@@ -44,7 +44,7 @@ function isApart(point: Point, building: Building, gap: number): boolean {
   return [building.ring, ...building.holes].every((ring) => squaredGap(point, ring) >= gap * gap);
 }
 
-function squaredGap(point: Point, ring: readonly Point[]): number {
+export function squaredGap(point: Point, ring: readonly Point[]): number {
   let best = Infinity;
   for (let i = 0; i < ring.length; i++) {
     best = Math.min(best, projectOnSegment(point, ring[i], ring[(i + 1) % ring.length]).distanceSquared);

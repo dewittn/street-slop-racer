@@ -20,7 +20,7 @@ export type Building = Polygon & {
   roofShape?: string;
   isDetached: boolean;
   isUpper: boolean;
-  hasShops: boolean;
+  hasShops?: boolean;
 };
 
 type Draft = {
@@ -94,7 +94,7 @@ function describeBuilding(draft: Draft, district: District | undefined, heights:
     roofShape: tags["roof:shape"],
     isDetached,
     isUpper: tags["building:part"] === "yes" && (parseMetres(tags.min_height) ?? 0) > 0,
-    hasShops: label.hasShops ?? false,
+    hasShops: label.hasShops,
   };
 }
 

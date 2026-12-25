@@ -42,6 +42,10 @@ export function readZones(data: Uint8Array, place: TilePlace): OsmElement[] {
   return readLayers(new VectorTile(new PbfReader(data)).layers, place, { [ZONE_LAYER]: zoneTags });
 }
 
+export function readSea(data: Uint8Array, place: TilePlace): OsmElement[] {
+  return readLayers(new VectorTile(new PbfReader(data)).layers, place, { water: ({ properties }) => (properties.class === "ocean" ? WATER_TAGS.ocean : undefined) });
+}
+
 function readLayers(layers: VectorTile["layers"], place: TilePlace, readers: Record<string, TagReader>): OsmElement[] {
   return Object.entries(readers).flatMap(([name, readTags]) =>
     readShapes(layers[name], place, name === "building" ? "building" : "land", ({ element, feature }) => {

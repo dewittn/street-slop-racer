@@ -2,6 +2,7 @@
   "picture": { "width": 1600, "height": 900 },
   "timeoutSeconds": 600,
   "aerial": { "heightM": 700, "fov": 32 },
+  "slant": { "backM": 620, "heightM": 240, "fov": 48 },
   "street": { "backM": 7.5, "heightM": 2.5, "aimAheadM": 22, "aimHeightM": 2.2, "fov": 62 },
   "settleFrames": 4,
   "setup": { "traffic": "none", "speed": "street", "rivals": 0, "carId": "comet", "timeOfDay": "afternoon" },
@@ -25,6 +26,15 @@
         { "name": "homes", "lat": 37.8003, "lon": -122.4189, "facing": 80 },
         { "name": "park", "lat": 37.802, "lon": -122.4209, "facing": 80 },
         { "name": "shops", "lat": 37.8003, "lon": -122.4103, "facing": 320 }
+      ]
+    },
+    {
+      "name": "hollywood",
+      "area": { "lat": 34.118, "lon": -118.35, "size": 2000 },
+      "spots": [
+        { "name": "canyon", "lat": 34.11479, "lon": -118.35967, "facing": 40 },
+        { "name": "ridge", "lat": 34.11554, "lon": -118.34914, "facing": 278 },
+        { "name": "hillside", "lat": 34.12336, "lon": -118.34613, "facing": 200 }
       ]
     },
     {

@@ -4,7 +4,8 @@ import { citySteps } from "../src/world/build-city";
 import type { City, DrivingSide } from "../src/world/city";
 import type { OsmData } from "../src/world/osm";
 import { buildRoadNetwork } from "../src/world/road-network";
-import { haveSameSources, SURVEY_SOURCES, type SurveySource } from "../src/world/survey-sources";
+import { haveSameSources, sceneryPart, sourcesOf, SURVEY_SOURCES, type SurveySource } from "../src/world/survey-sources";
+import type { TerrainData } from "../src/world/terrain";
 import { TreeSurvey } from "../src/world/tree-survey";
 import type { Area } from "../src/geo/projection";
 import { areaKey, isDetailed, parseArea } from "./area";
@@ -17,8 +18,6 @@ import { Parcels } from "./parcels";
 import { SceneryTiles } from "./scenery-tiles";
 import { Surveyor } from "./survey/surveyor";
 import { TerrainClient } from "./terrain";
-
-export type Terrain = Awaited<ReturnType<TerrainClient["loadGrid"]>>;
 
 export class WorldSource {
   readonly geocoder: Geocoder;
@@ -34,7 +33,7 @@ export class WorldSource {
     this.parcels = new Parcels(config.parcels);
     this.#overpass = new OverpassClient(config.overpass, config.userAgent, cache);
     this.tiles = new SceneryTiles(config.sceneryTiles, config.userAgent, cache);
-    this.#terrain = new TerrainClient(config.terrain, config.userAgent, cache);
+    this.#terrain = new TerrainClient(config.terrain, { userAgent: config.userAgent, cache, request: fetch }, (ring) => this.tiles.seaIn(ring));
     this.geocoder = new Geocoder(config, cache);
     this.#surveyor = new Surveyor(config, cache, this.geocoder);
   }
@@ -57,8 +56,8 @@ export class WorldSource {
     return this.#surveyor.greennessOf(area);
   }
 
-  terrain(area: Area): Promise<Terrain> {
-    return this.#terrain.loadGrid(area);
+  terrain(area: Area, wanted?: readonly SurveySource[]): Promise<TerrainData> {
+    return this.#terrain.loadGrid(area, wanted);
   }
 
   async network(area: Area): Promise<RoadNetwork> {
@@ -72,8 +71,8 @@ export class WorldSource {
   async surveysOf(area: Area): Promise<SurveySource[]> {
     if (this.#isWholeCityOf(area)) return [...SURVEY_SOURCES];
     const wanted = checkedArea(area);
-    const [{ surveyed = [] }, trees] = await Promise.all([this.scenery(wanted), this.trees(wanted).catch(() => undefined)]);
-    return trees ? [...surveyed, "trees"] : surveyed;
+    const [scenery, trees, terrain] = await Promise.all([this.scenery(wanted), this.trees(wanted).catch(() => undefined), this.terrain(wanted)]);
+    return sourcesOf({ scenery, survey: { trees: readTrees(trees) }, terrain });
   }
 
   async prepare(area: Area): Promise<void> {
@@ -99,16 +98,19 @@ export class WorldSource {
 
   async #buildCity(area: Area, network: RoadNetwork, surveyed: readonly SurveySource[]): Promise<City> {
     const wanted = checkedArea(area);
-    const [streets, scenery, { header, heights }, drivingSide, trees] = await Promise.all([
+    const [streets, scenery, terrain, drivingSide, trees] = await Promise.all([
       this.#mappedStreets(wanted),
-      this.scenery(wanted, surveyed),
-      this.terrain(wanted),
+      this.scenery(wanted, sceneryPart(surveyed)),
+      this.terrain(wanted, surveyed),
       this.geocoder.drivingSide(wanted).catch((): DrivingSide => "right"),
       surveyed.includes("trees") ? this.trees(wanted, true) : undefined,
     ]);
-    const survey = { trees: trees && new TreeSurvey(new Uint8Array(trees).buffer) };
-    return finishBetweenOtherWork(citySteps({ area, network, scenery, terrain: { shape: header, elevations: heights }, drivingSide, survey, streets }));
+    return finishBetweenOtherWork(citySteps({ area, network, scenery, terrain, drivingSide, survey: { trees: readTrees(trees) }, streets }));
   }
+}
+
+function readTrees(packed?: Uint8Array): TreeSurvey | undefined {
+  return packed && new TreeSurvey(new Uint8Array(packed).buffer);
 }
 
 async function finishBetweenOtherWork<T>(steps: Steps<T>): Promise<T> {

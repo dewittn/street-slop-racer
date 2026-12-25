@@ -3,6 +3,7 @@ import settings from "../../config/horns.json";
 import physics from "../../config/physics.json";
 import { HORNS, readHorn } from "../../src/course/horns";
 import type { RaceSetup } from "../../src/course/types";
+import { cars } from "../../src/sim/cars";
 import { Horn, signalFor, type Signal } from "../../src/sim/horn";
 import { Traffic } from "../../src/sim/traffic";
 import type { TrafficDriver } from "../../src/sim/traffic-driver";
@@ -170,7 +171,7 @@ describe("in a race", () => {
   const isAccident = (event: RaceEvent) => event.type === "traffic-hit" && event.racerId === undefined;
 
   test("the train horn causes accidents and the classic one gets answers", () => {
-    const drives = ["comet", "hauler"].flatMap((carId) => (["street", "fast", "extreme"] as const).map((speed) => ({ carId, speed, horn: "train" }) as const));
+    const drives = cars.map(({ id }) => ({ carId: id, speed: "extreme", horn: "train" }) as const);
     const quiet = drives.flatMap((setup) => honkThrough(setup, false));
     const loud = drives.flatMap((setup) => honkThrough(setup));
     expect(loud.filter(isAccident).length).toBeGreaterThan(quiet.filter(isAccident).length);

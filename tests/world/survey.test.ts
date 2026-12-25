@@ -5,7 +5,7 @@ import { buildCity } from "../../src/world/build-city";
 import type { OsmData, Tags } from "../../src/world/osm";
 import { buildRoadNetwork } from "../../src/world/road-network";
 import { packTrees, TreeSurvey, type SurveyedTree } from "../../src/world/tree-survey";
-import { AREA, flatTerrain, square, way } from "../flat-world";
+import { AREA, flatTerrain, square, way, levelTerrain } from "../flat-world";
 
 const WHOLE = { minX: -500, maxX: 500, minZ: -500, maxZ: 500 };
 const street = way(1, { highway: "residential", name: "Elm Street" }, [{ x: -480, z: 0, node: 1 }, { x: 480, z: 0, node: 2 }]);
@@ -16,7 +16,7 @@ const home = (id: number, x: number, tags: Tags = {}) => square(id, { building: 
 function cityWith(scenery: OsmData["elements"], survey: CitySurvey) {
   const { shape, heights } = flatTerrain();
   const network = buildRoadNetwork({ elements: [street] }, AREA);
-  return buildCity({ area: AREA, network, scenery: { elements: scenery }, terrain: { shape, elevations: heights }, drivingSide: "right", survey });
+  return buildCity({ area: AREA, network, scenery: { elements: scenery }, terrain: levelTerrain({ shape, heights }), drivingSide: "right", survey });
 }
 
 describe("surveyed trees", () => {

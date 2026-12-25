@@ -16,7 +16,7 @@ export type Place = (typeof views.places)[number];
 type Spot = Place["spots"][number];
 type Stand = { x: number; y: number; z: number; heading: number };
 
-const { street, aerial, settleFrames } = views;
+const { street, aerial, slant, settleFrames } = views;
 const UP = { x: 0, y: 1, z: 0 };
 const NORTH = { x: 0, y: 0, z: -1 };
 const SETTLE_SECONDS = 0.5;
@@ -53,6 +53,11 @@ export class Photographer {
     const y = this.#loaded.city.ground.terrain.at(0, 0);
     const eye = { x: 0, y: y + aerial.heightM, z: 0 };
     this.#shoot({ x: 0, y, z: 0, heading: 0 }, { eye, aim: { x: 0, y, z: 0 }, up: NORTH, fov: aerial.fov });
+  }
+
+  fromSouth(): void {
+    const y = this.#loaded.city.ground.terrain.at(0, 0);
+    this.#shoot({ x: 0, y, z: 0, heading: 0 }, { eye: { x: 0, y: y + slant.heightM, z: slant.backM }, aim: { x: 0, y, z: 0 }, up: UP, fov: slant.fov });
   }
 
   fromStreet(spot: Spot): void {

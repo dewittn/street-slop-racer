@@ -21,6 +21,8 @@ async function photograph(place: Place, root: HTMLElement, api: WorldApi, cities
   const photographer = new Photographer(canvas, request, loaded);
   photographer.fromAbove();
   await postPicture(`${name}-above`, canvas);
+  photographer.fromSouth();
+  await postPicture(`${name}-slant`, canvas);
   for (const spot of place.spots) {
     photographer.fromStreet(spot);
     await postPicture(`${name}-${spot.name}`, canvas);

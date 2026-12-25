@@ -1,1 +1,1 @@
-{ "lat": 37.8022, "lon": -122.4175, "size": 1200, "grid": { "cells": 361, "cellSize": 5, "half": 900 } }
+{ "lat":37.8022, "lon":-122.4175, "size":1200, "grid":{ "shape":{ "cells":361, "cellSize":5, "half":900}, "base":46.28125, "isSurveyed":true, "isFine":true}}

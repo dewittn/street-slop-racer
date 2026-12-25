@@ -4,13 +4,13 @@ import type { Point } from "../../src/geo/projection";
 import type { CityView } from "../../src/render/world/city-view";
 import type { WorldApi } from "../../src/world/api";
 import type { City } from "../../src/world/city";
-import type { SurveySource } from "../../src/world/survey-sources";
+import { sceneryPart, type SurveySource } from "../../src/world/survey-sources";
 import { areaOfHill, hillSources, type HillSources } from "../russian-hill";
 import { Idle } from "./idle";
 
 const START = { x: 120, z: -80 };
 const ELSEWHERE = { ...areaOfHill, lat: areaOfHill.lat + 1 };
-const SURVEYED: SurveySource[] = ["buildings", "uses", "places"];
+const SURVEYED: SurveySource[] = ["buildings", "uses", "places", "ground"];
 
 let sources: HillSources;
 let idle: Idle;
@@ -49,8 +49,8 @@ beforeEach(async () => {
   const give = <T>(value: T) => (isOffline ? Promise.reject(new Error("offline")) : Promise.resolve(value));
   const api = {
     loadStreets: () => give(sources.streets),
-    loadScenery: (_: unknown, wanted: SurveySource[] = SURVEYED) => give({ ...sources.scenery, surveyed: wanted }),
-    loadTerrain: () => give(sources.terrain),
+    loadScenery: (_: unknown, wanted: SurveySource[] = SURVEYED) => give({ ...sources.scenery, surveyed: sceneryPart(wanted) }),
+    loadTerrain: (_: unknown, wanted: SurveySource[] = SURVEYED) => give({ ...sources.terrain, isSurveyed: wanted.includes("ground") }),
     loadDrivingSide: () => Promise.reject(new Error("unknown")),
     loadSurvey: () => give({}),
   };

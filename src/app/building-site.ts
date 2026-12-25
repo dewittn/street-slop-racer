@@ -6,7 +6,7 @@ import { citySteps } from "../world/build-city";
 import type { City, DrivingSide } from "../world/city";
 import type { OsmData } from "../world/osm";
 import type { RoadNetwork } from "../world/road-network";
-import { haveSameSources, SURVEY_SOURCES, type SurveySource } from "../world/survey-sources";
+import { haveSameSources, sourcesOf, SURVEY_SOURCES, type SurveySource } from "../world/survey-sources";
 
 export type Plot = { area: Area; network: RoadNetwork; surveyed?: readonly SurveySource[] };
 export type Painter = { ready: () => Promise<void>; paint: (city: City) => CityView };
@@ -89,9 +89,9 @@ export class BuildingSite {
       this.#isSideGuessed = true;
       return "right";
     });
-    const loads = [api.loadStreets(area), this.scenery, api.loadTerrain(area), side, api.loadSurvey(area, surveyed), painterReady] as const;
+    const loads = [api.loadStreets(area), this.scenery, api.loadTerrain(area, surveyed), side, api.loadSurvey(area, surveyed), painterReady] as const;
     const [streets, scenery, terrain, drivingSide, survey] = await Promise.all(loads);
-    this.#surveyed = [...(scenery.surveyed ?? []), ...(survey.trees ? (["trees"] as const) : [])];
+    this.#surveyed = sourcesOf({ scenery, survey, terrain });
     this.#steps = citySteps({ area, network, scenery, terrain, drivingSide, survey, streets });
   }
 }

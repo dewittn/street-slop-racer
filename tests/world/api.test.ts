@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { WorldApi } from "../../src/world/api";
+import { packHeights } from "../../src/world/height-code";
 import { AREA } from "../flat-world";
 
 const realFetch = globalThis.fetch;
@@ -59,5 +60,36 @@ describe("the trees of a race", () => {
   test("aren't asked for when the host has none", async () => {
     expect((await withoutTrees().loadSurvey(AREA, ["buildings"])).trees).toBeUndefined();
     expect(asked).toEqual(["/api/greenness"]);
+  });
+});
+
+describe("the ground of a race", () => {
+  const shape = { cells: 2, cellSize: 5, half: 2.5 };
+  const groundWith = (isSurveyed: boolean) =>
+    serve((_, surveys) => {
+      const grid = { shape, base: 0, isFine: true, isSurveyed: surveys === null ? isSurveyed : surveys === "ground" };
+      return new Response(packHeights(Float32Array.from([1, 2, 3, 4]), shape.cells), { headers: { "X-Grid": JSON.stringify(grid) } });
+    });
+
+  test("is reused when the host's city stands on the same", async () => {
+    const api = groundWith(true);
+    expect([...(await api.loadTerrain(AREA)).elevations]).toEqual([1, 2, 3, 4]);
+    await api.loadTerrain(AREA, ["trees", "ground"]);
+    expect(asked).toEqual(["/api/terrain"]);
+  });
+
+  test("is the plain one for a host or an old replay without the survey", async () => {
+    const api = groundWith(true);
+    await api.loadTerrain(AREA);
+    expect((await api.loadTerrain(AREA, ["trees"])).isSurveyed).toBe(false);
+    expect(asked).toEqual(["/api/terrain", "/api/terrain:"]);
+  });
+
+  test("gets another chance when the survey was missing", async () => {
+    const api = groundWith(false);
+    await api.loadTerrain(AREA);
+    expect((await api.loadTerrain(AREA, ["ground"])).isSurveyed).toBe(true);
+    await api.loadTerrain(AREA);
+    expect(asked).toEqual(["/api/terrain", "/api/terrain:ground", "/api/terrain"]);
   });
 });

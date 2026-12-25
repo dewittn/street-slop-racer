@@ -2,7 +2,7 @@ import { fromUrl } from "geotiff";
 import { boundsOf, Projection, type Area } from "../../src/geo/projection";
 import type { ServiceConfig } from "../config";
 import { HttpError } from "../http-error";
-import type { HeightGridHeader } from "../terrain";
+import type { GridShape } from "../../src/world/grid-points";
 import { greenByte, UNKNOWN_GREEN } from "./green-scale";
 import { toUtm } from "./utm";
 
@@ -17,7 +17,7 @@ const TROPIC_DEGREES = 23.5;
 const OFFSET = 1000;
 const EDGE_PIXELS = 2;
 
-export async function satelliteGreen(area: Area, grid: HeightGridHeader, settings: Settings, userAgent: string): Promise<Uint8Array> {
+export async function satelliteGreen(area: Area, grid: GridShape, settings: Settings, userAgent: string): Promise<Uint8Array> {
   const scenes = await findScenes(area, settings, userAgent);
   const green = new Uint8Array(grid.cells ** 2);
   for (const scene of scenes) {
@@ -53,7 +53,7 @@ export function growingSeason(lat: number, year: number): string {
   return lat > 0 ? `${year}-05-20T00:00:00Z/${year}-09-10T00:00:00Z` : `${year - 1}-11-20T00:00:00Z/${year}-03-10T00:00:00Z`;
 }
 
-async function paintScene(green: Uint8Array, area: Area, grid: HeightGridHeader, scene: Scene, settings: Settings, userAgent: string): Promise<void> {
+async function paintScene(green: Uint8Array, area: Area, grid: GridShape, scene: Scene, settings: Settings, userAgent: string): Promise<void> {
   const { properties, assets } = scene;
   const epsg = properties["proj:epsg"] ?? Number(properties["proj:code"]?.split(":")[1]);
   const offset = properties["earthsearch:boa_offset_applied"] === false ? OFFSET : 0;

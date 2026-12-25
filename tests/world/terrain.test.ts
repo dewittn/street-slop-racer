@@ -78,7 +78,27 @@ describe("Terrain", () => {
     expect(found).toEqual(expected);
   });
 
+  test("keeps the detail of well-known land, but not under a street", () => {
+    const { shape, heights } = flatTerrain();
+    const terrain = new Terrain({ shape, elevations: heights.map((_, i) => (i % 2 === 0 ? 1 : 0)), base: 0, isFine: true });
+    expect(terrain.at(100, 100) - terrain.at(105, 100)).toBeCloseTo(1, 3);
+    expect(terrain.roadLevelAt(100, 100)).toBeCloseTo(0.5, 1);
+    expect(terrain.roadLevelAt(105, 100)).toBeCloseTo(0.5, 1);
+  });
+
+  test("doesn't let a quay wall or a cliff pull on the street beside it", () => {
+    const { shape, heights } = flatTerrain();
+    const quay = heights.map((_, i) => ((i % shape.cells) * shape.cellSize - shape.half > 108 ? -9 : 0));
+    expect(new Terrain({ shape, elevations: quay, base: 0, isFine: true }).roadLevelAt(100, 40)).toBeCloseTo(0, 5);
+  });
+
+  test("gives a street the slope of the land under it", () => {
+    const { shape, heights } = flatTerrain((x) => x * 0.2);
+    const terrain = new Terrain({ shape, elevations: heights, base: 0, isFine: true });
+    for (const x of [-203, 11.7, 148]) expect(terrain.roadLevelAt(x, 40)).toBeCloseTo(x * 0.2, 1);
+  });
+
   test("refuses a grid that doesn't match its header", () => {
-    expect(() => new Terrain({ cells: 3, cellSize: 5, half: 5 }, new Float32Array(4))).toThrow("does not match");
+    expect(() => new Terrain({ shape: { cells: 3, cellSize: 5, half: 5 }, elevations: new Float32Array(4), base: 0, isFine: true })).toThrow("does not match");
   });
 });

@@ -5,7 +5,7 @@ import { damageFromHit, damageFromProp } from "../../src/sim/damage";
 import type { Race } from "../../src/sim/race";
 import type { DamageEvent, RaceEvent } from "../../src/sim/types";
 import { NO_INPUT } from "../../src/sim/vehicle";
-import { FRAME, hillCourse, loneSedan, type HillCourse } from "../hill-race";
+import { FRAME, hillCourse, waitForLoneSedan, type HillCourse } from "../hill-race";
 import { loadHillWithEmptyKerbs } from "../russian-hill";
 
 const { breaksAt, harmlessBelow } = tuning.car;
@@ -24,7 +24,7 @@ function racing(takesDamage = true): Race {
 }
 
 function ram(race: Race, closing: number): RaceEvent[] {
-  const target = loneSedan(race);
+  const target = waitForLoneSedan(race);
   const [dirX, dirZ] = [Math.sin(target.heading), -Math.cos(target.heading)];
   const speed = target.speed + closing;
   Object.assign(race.player.vehicle, { x: target.x - dirX * 6, z: target.z - dirZ * 6, y: target.y, heading: target.heading, vx: dirX * speed, vz: dirZ * speed, yawRate: 0 });

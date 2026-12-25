@@ -2,12 +2,12 @@ import type { Area, LatLon } from "../geo/projection";
 import type { DrivingSide } from "./city";
 import type { OsmData } from "./osm";
 import type { CitySurvey } from "./city";
-import { haveSameSources, SURVEY_SOURCES, type SurveySource } from "./survey-sources";
-import type { GridShape } from "./terrain";
+import { unpackHeights } from "./height-code";
+import { haveSameSources, SCENERY_SOURCES, sceneryPart, type SurveySource } from "./survey-sources";
+import type { TerrainData } from "./terrain";
 import { TreeSurvey } from "./tree-survey";
 
 export type Place = LatLon & { name: string };
-export type TerrainData = { shape: GridShape; elevations: Float32Array };
 
 export class WorldApi {
   readonly #loads = new Map<string, Promise<unknown>>();
@@ -21,21 +21,26 @@ export class WorldApi {
     const read = (response: Response) => response.json() as Promise<OsmData>;
     if (!surveyed) {
       const scenery = await this.#once(best, read);
-      if (!haveSameSources(["trees", ...(scenery.surveyed ?? [])], SURVEY_SOURCES)) this.#loads.delete(best);
+      if (!haveSameSources(scenery.surveyed ?? [], SCENERY_SOURCES)) this.#loads.delete(best);
       return scenery;
     }
     const known = await (this.#loads.get(best) as Promise<OsmData> | undefined)?.catch(() => undefined);
-    const wanted = surveyed.filter((source) => source !== "trees");
+    const wanted = sceneryPart(surveyed);
     if (known && haveSameSources(known.surveyed ?? [], wanted)) return known;
     return this.#once(`${best}&surveys=${wanted.join(",")}`, read);
   }
 
-  loadTerrain(area: Area): Promise<TerrainData> {
-    return this.#once(`/api/terrain?${areaQuery(area)}`, async (response) => {
-      const shape = JSON.parse(response.headers.get("X-Grid") ?? "null") as GridShape | null;
-      if (!shape) throw new Error("The elevation data arrived without its grid description.");
-      return { shape, elevations: new Float32Array(await response.arrayBuffer()) };
-    });
+  async loadTerrain(area: Area, surveyed?: readonly SurveySource[]): Promise<TerrainData> {
+    const best = `/api/terrain?${areaQuery(area)}`;
+    if (!surveyed) {
+      const terrain = await this.#once(best, readTerrain);
+      if (!terrain.isSurveyed) this.#loads.delete(best);
+      return terrain;
+    }
+    const isWanted = surveyed.includes("ground");
+    const known = await (this.#loads.get(best) as Promise<TerrainData> | undefined)?.catch(() => undefined);
+    if (known?.isSurveyed === isWanted) return known;
+    return this.#once(`${best}&surveys=${isWanted ? "ground" : ""}`, readTerrain);
   }
 
   loadDrivingSide(area: Area): Promise<DrivingSide> {
@@ -86,6 +91,12 @@ export class WorldApi {
     load.catch(() => this.#loads.delete(url));
     return load;
   }
+}
+
+async function readTerrain(response: Response): Promise<TerrainData> {
+  const grid = JSON.parse(response.headers.get("X-Grid") ?? "null") as Omit<TerrainData, "elevations"> | null;
+  if (!grid) throw new Error("The elevation data arrived without its grid description.");
+  return { ...grid, elevations: unpackHeights(new Uint8Array(await response.arrayBuffer()), grid.shape.cells) };
 }
 
 async function request(url: string): Promise<Response> {

@@ -1,10 +1,11 @@
+import { blurred } from "../src/geo/blur";
 import { Projection, type Area, type Point } from "../src/geo/projection";
 import type { OsmData, OsmWay, Tags } from "../src/world/osm";
 import { buildCity } from "../src/world/build-city";
 import type { City } from "../src/world/city";
 import { Ground } from "../src/world/ground";
 import { buildRoadNetwork } from "../src/world/road-network";
-import { Terrain } from "../src/world/terrain";
+import { Terrain, type TerrainData } from "../src/world/terrain";
 
 export const AREA: Area = { lat: 40, lon: -100, size: 1000 };
 const projection = new Projection(AREA);
@@ -16,7 +17,11 @@ export function flatTerrain(heightAt: (x: number, z: number) => number = () => 0
   for (let i = 0; i < elevations.length; i++) {
     elevations[i] = 100 + heightAt((i % cells) * cellSize - half, Math.floor(i / cells) * cellSize - half);
   }
-  return new Terrain({ cells, cellSize, half }, elevations);
+  return new Terrain({ shape: { cells, cellSize, half }, elevations: blurred(elevations, cells, 2), base: elevations[Math.floor(elevations.length / 2)], isFine: false });
+}
+
+export function levelTerrain({ shape, heights }: Pick<Terrain, "shape" | "heights">): TerrainData {
+  return { shape, elevations: heights, base: heights[Math.floor(heights.length / 2)], isFine: false, isSurveyed: false };
 }
 
 export function flatGround(heightAt?: (x: number, z: number) => number): Ground {
@@ -41,7 +46,7 @@ export function square(id: number, tags: Tags, { x, z }: Point, size: number): O
 export function flatCity(streets: OsmWay[], scenery: OsmData["elements"], heightAt?: (x: number, z: number) => number): City {
   const { shape, heights } = flatTerrain(heightAt);
   const network = buildRoadNetwork({ elements: streets }, AREA);
-  return buildCity({ area: AREA, network, scenery: { elements: scenery }, terrain: { shape, elevations: heights }, drivingSide: "right", streets: { elements: streets } });
+  return buildCity({ area: AREA, network, scenery: { elements: scenery }, terrain: levelTerrain({ shape, heights }), drivingSide: "right", streets: { elements: streets } });
 }
 
 export function crossroads(extra: OsmWay[] = []): OsmData {

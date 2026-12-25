@@ -1,10 +1,11 @@
-import type { Area } from "../src/geo/projection";
-import type { OsmData, OsmElement } from "../src/world/osm";
+import { Projection, type Area } from "../src/geo/projection";
+import type { Polygon } from "../src/geo/polygon";
+import { polygonsOf, type OsmData, type OsmElement } from "../src/world/osm";
 import { pickAreaName, readPlaceLabels } from "./area-name";
 import type { ServiceConfig } from "./config";
 import type { DiskCache } from "./disk-cache";
 import { HttpError } from "./http-error";
-import { readTile, readZones, type TilePlace } from "./tile-scenery";
+import { readSea, readTile, readZones, type TilePlace } from "./tile-scenery";
 import { tilesOver } from "./tiles-over";
 
 export class SceneryTiles {
@@ -27,6 +28,12 @@ export class SceneryTiles {
 
   loadZones(area: Area): Promise<OsmElement[]> {
     return this.#read(area, readZones);
+  }
+
+  async seaIn(area: Area): Promise<Polygon[]> {
+    const projection = new Projection(area);
+    const elements = await this.#read(area, readSea);
+    return elements.flatMap((element) => (element.type === "node" ? [] : polygonsOf(element, projection)));
   }
 
   async nameOf(area: Area): Promise<string | undefined> {

@@ -2,7 +2,6 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deflateSync } from "node:zlib";
 import { parseArea } from "../../server/area";
 import { config } from "../../server/config";
 import { DiskCache } from "../../server/disk-cache";
@@ -10,7 +9,8 @@ import { Geocoder } from "../../server/geocoder";
 import { toErrorResponse, HttpError } from "../../server/http-error";
 import { assertCompleteResult, buildQuery, OverpassClient } from "../../server/overpass";
 import { decodePng } from "../../server/png";
-import { elevationAt } from "../../server/terrain";
+import { elevationAt } from "../../server/height-mosaic";
+import { makePng } from "./png-maker";
 
 const folder = await mkdtemp(join(tmpdir(), "streetview-racer-"));
 afterAll(() => rm(folder, { recursive: true }));
@@ -110,20 +110,3 @@ test("unexpected errors don't leak details", async () => {
   expect(known.status).toBe(400);
   expect(await known.json()).toEqual({ error: "Bad square." });
 });
-
-function makePng(width: number, height: number, raw: Uint8Array): Uint8Array {
-  const chunk = (kind: string, data: Uint8Array) => {
-    const bytes = new Uint8Array(data.length + 12);
-    new DataView(bytes.buffer).setUint32(0, data.length);
-    bytes.set(new TextEncoder().encode(kind), 4);
-    bytes.set(data, 8);
-    return bytes;
-  };
-  const header = new Uint8Array(13);
-  const view = new DataView(header.buffer);
-  view.setUint32(0, width);
-  view.setUint32(4, height);
-  header.set([8, 2, 0, 0, 0], 8);
-  const parts = [Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", header), chunk("IDAT", deflateSync(raw)), chunk("IEND", new Uint8Array())];
-  return Uint8Array.from(parts.flatMap((part) => [...part]));
-}

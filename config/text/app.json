@@ -19,5 +19,5 @@
     "replayFailed": "The replay couldn't be shown: {reason}",
     "resultNotSaved": "Your time wasn't saved: {reason}"
   },
-  "attribution": "Map data from OpenStreetMap contributors, Overture Maps, OpenMapTiles and FEMA. Trees from Meta and WRI. Greenery from USGS and Copernicus. Elevation from Mapzen."
+  "attribution": "Map data from OpenStreetMap contributors, Overture Maps, OpenMapTiles and FEMA. Trees from Meta and WRI. Greenery from USGS and Copernicus. Elevation from Mapterhorn and Mapzen."
 }

@@ -89,7 +89,7 @@ describe("re-running a race from its recorded inputs", () => {
 
 describe("the tape", () => {
   test("replays a Demolition Derby with the same hits and boost", () => {
-    const { route, setup } = requestDerby({ area: city.area, network: city.network, setup: { traffic: "heavy", speed: "extreme", rivals: 0, carId: "comet" }, closedEdges: new Set() })!;
+    const { route, setup } = requestDerby({ area: city.area, network: city.network, setup: { traffic: "heavy", speed: "extreme", rivals: 0, carId: "hauler" }, closedEdges: new Set() })!;
     const makeDerby = () => new Race({ city, route, setup, closedEdges: new Set(), playerName: "You" });
     const race = makeDerby();
     const tape = new RaceTape();

@@ -61,8 +61,22 @@
     }
   },
   "terrain": {
-    "tileUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
-    "zoom": 14,
+    "survey": {
+      "tileUrl": "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp",
+      "tilePixels": 512,
+      "zoom": 14,
+      "leastFineZoom": 13,
+      "lowestZoom": 12,
+      "leastKnown": 0.5,
+      "patienceMs": 12000
+    },
+    "world": {
+      "tileUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+      "tilePixels": 256,
+      "zoom": 14,
+      "lowestZoom": 14
+    },
+    "blurPasses": 2,
     "cellSizeM": 5,
     "marginM": 300
   },

@@ -50,7 +50,7 @@ a way to start it under `runs` in `src/main.ts`.
 
 ## Data
 
-The Bun server (`server/`) fetches from OpenStreetMap (Overpass), AWS elevation tiles and Nominatim, and stores every
+The Bun server (`server/`) fetches from OpenStreetMap (Overpass), elevation tiles (Mapterhorn and AWS) and Nominatim, and stores every
 reply in `.cache/`. An area is downloaded once. Google Maps is not used for the world, because its terms forbid
 extracting roads or collision shapes from its tiles.
 
@@ -72,6 +72,7 @@ other open sources and `Surveyor` puts the answers together. None of them needs 
 | What a building is used for | USA Structures (FEMA) | US | `building-uses.ts` |
 | Shops, offices, churches and schools in a building | Overture Maps places | worldwide, squares up to 3 km | `places.ts`, `place-facts.ts` |
 | Every tree with its height and crown | canopy height map by Meta and WRI | worldwide | `canopy.ts`, `tree-finder.ts` |
+| The shape of the ground | Mapterhorn: laser surveys and other national height data | 0.5 to 10 m detail in the US, much of Europe, Japan and more | `server/terrain.ts`, `height-tiles.ts` |
 | How green the ground is | aerial photos with infrared (USGS), else Sentinel-2 | US squares up to 3 km, else worldwide | `greenness.ts` |
 
 - **The map's own tags win.** `mergeBuildings` only fills in what OpenStreetMap leaves out, and adds a building only where nothing stands yet.
@@ -84,12 +85,20 @@ other open sources and `Surveyor` puts the answers together. None of them needs 
   a survey does `BackdropMaker` fill that ring with made-up blocks (`hasSurroundings`).
 - **Everything is optional.** When a source fails, or takes longer than `survey.patienceMs`, the game guesses that part as it did before the
   survey existed. A slow download goes on in the background and is there for the next visit.
+- **The ground** is worked out on the server and sent finished. `TerrainClient` takes the survey's heights as they are where they're finer
+  than about 10 m. Elsewhere it takes the AWS tiles and blurs them (`terrain` in `config/services.json`). It then digs the sea bed inside the
+  sea's outline from the map tiles, because surveys draw a harbour as flat land. `packHeights` rounds to 1/32 m and sends each height as its
+  difference from what its neighbours suggest, which makes the parcel about a sixth of plain numbers. The server rounds before it builds its
+  own city, so both sides have exactly the same ground.
+- **Streets on surveyed ground** take their level from `Terrain.roadLevelAt`, an average of the land around them that leaves out walls and
+  drops. The land beside them keeps every bump. Without the average, small steps in the survey become bumps in the street.
 - **Greenness** has one byte per point of the terrain grid: 0 is unknown, and 128 is halfway between bare and green.
   `greenness.aerial.patienceMs` is how long a player waits for the photos before satellite images stand in. The photos keep loading for next time.
 - **Server and browser must agree on anything solid.** Both build the city in an online game. So trees and buildings never depend on greenness,
   which only the browser loads. And a city remembers which sources it was made from (`City.surveyed`). The order for an online race and every
   saved replay name them, and the browser then asks for exactly those (`&surveys=`). There a missing source is an error, not a guess.
-  Replays from before the survey name none, so they play in the guessed city they were driven in.
+  Replays from before the survey name none, so they play in the guessed city they were driven in. The ground is one of these
+  sources (`ground`), so older replays also keep the coarser ground they were driven on.
 
 ## What kind of building
 

@@ -1,6 +1,7 @@
 import area from "../fixtures/russian-hill/area.json";
 import { buildCity } from "../src/world/build-city";
 import type { City } from "../src/world/city";
+import { unpackHeights } from "../src/world/height-code";
 import type { OsmData } from "../src/world/osm";
 import { NO_PARKED_CARS } from "../src/world/parked-cars";
 import { buildRoadNetwork, type RoadNetwork } from "../src/world/road-network";
@@ -28,7 +29,7 @@ export async function hillSources() {
     streets,
     network: buildRoadNetwork(streets, area),
     scenery,
-    terrain: { shape: area.grid, elevations: new Float32Array(elevations.slice().buffer) },
+    terrain: { ...area.grid, elevations: unpackHeights(elevations, area.grid.shape.cells) },
     drivingSide: "right" as const,
   };
 }

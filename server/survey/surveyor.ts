@@ -1,6 +1,6 @@
 import { widened, type Area } from "../../src/geo/projection";
 import type { OsmData, OsmElement } from "../../src/world/osm";
-import type { SurveySource } from "../../src/world/survey-sources";
+import { SCENERY_SOURCES, type SurveySource } from "../../src/world/survey-sources";
 import { isDetailed } from "../area";
 import type { ServiceConfig } from "../config";
 import { within } from "../deadline";
@@ -53,7 +53,7 @@ export class Surveyor {
     return {
       elements: addPlaces(area, addUses(area, merged, uses ?? []), places ?? []),
       hasSurroundings: isSurveyed,
-      surveyed: (["buildings", "uses", "places"] as const).filter((source) => found[source] !== undefined),
+      surveyed: SCENERY_SOURCES.filter((source) => found[source] !== undefined),
     };
   }
 

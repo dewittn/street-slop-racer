@@ -114,6 +114,16 @@ describe("a sideswipe during a race", () => {
     return events;
   }
 
+  function firstSideswipe(isWanted: (events: RaceEvent[]) => boolean): RaceEvent[] {
+    for (let when = 4; when < 24; when += 0.45) {
+      for (const side of [1, -1]) {
+        const events = sideswipe({}, when, side, 12);
+        if (events && isWanted(events)) return events;
+      }
+    }
+    throw new Error("no takedown happened");
+  }
+
   function takedownShare(closing: number, setup: Partial<RaceSetup> = {}, canWreck = true): number {
     const outcomes: boolean[] = [];
     for (let when = 4; when < 24; when += 0.45) {
@@ -160,14 +170,10 @@ describe("a sideswipe during a race", () => {
   });
 
   test("refills boost, and the wreck comes before the credit", () => {
-    for (let when = 4; when < 24; when += 0.45) {
-      const events = sideswipe({}, when, 1, 12) ?? [];
-      const credit = events.findIndex((event) => event.type === "takedown");
-      if (credit < 0) continue;
-      expect(events[credit] as TakedownEvent).toMatchObject({ byId: 0, victimId: 1, victim: "Marlowe" });
-      expect(events.findIndex((event) => event.type === "crash" && event.isWreck && event.racerId === 1)).toBeLessThan(credit);
-      return;
-    }
-    throw new Error("no takedown happened");
+    const isCredit = ({ type }: RaceEvent) => type === "takedown";
+    const events = firstSideswipe((found) => found.some(isCredit));
+    const credit = events.findIndex(isCredit);
+    expect(events[credit] as TakedownEvent).toMatchObject({ byId: 0, victimId: 1, victim: "Marlowe" });
+    expect(events.findIndex((event) => event.type === "crash" && event.isWreck && event.racerId === 1)).toBeLessThan(credit);
   });
 });

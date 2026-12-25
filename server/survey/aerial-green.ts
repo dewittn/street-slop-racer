@@ -2,7 +2,7 @@ import { Projection, type Area } from "../../src/geo/projection";
 import type { ServiceConfig } from "../config";
 import { HttpError } from "../http-error";
 import { decodePng } from "../png";
-import type { HeightGridHeader } from "../terrain";
+import type { GridShape } from "../../src/world/grid-points";
 import { greenByte, UNKNOWN_GREEN } from "./green-scale";
 
 const MERCATOR_HALF_M = 20037508.342789244;
@@ -12,7 +12,7 @@ const LEAST_KNOWN = 0.5;
 
 export async function aerialGreen(
   area: Area,
-  { cells, cellSize, half }: HeightGridHeader,
+  { cells, cellSize, half }: GridShape,
   { imageUrl, requestTimeoutMs }: ServiceConfig["greenness"]["aerial"],
   userAgent: string,
   request: typeof fetch,

@@ -1,6 +1,5 @@
 import bridges from "../../config/bridges.json";
 import { Projection, type Area } from "../geo/projection";
-import type { TerrainData } from "./api";
 import { rampUpToBridges, roadsNearBridges } from "./approaches";
 import { planBarriers } from "./barriers";
 import { BlockMap } from "./blocks";
@@ -28,7 +27,8 @@ import { RoadIndex } from "./road-index";
 import type { RoadNetwork } from "./road-network";
 import { planSignals } from "./signals";
 import { SurfaceContacts } from "./surface-contacts";
-import { Terrain } from "./terrain";
+import { sourcesOf } from "./survey-sources";
+import { Terrain, type TerrainData } from "./terrain";
 import { buildWalls } from "./walls";
 
 const FOUNDATION_M = 1.5;
@@ -50,10 +50,10 @@ export function buildCity(sources: CitySources): City {
 export function* citySteps({ area, network: mapped, scenery, terrain: elevation, drivingSide, survey = {}, streets }: CitySources): Steps<City> {
   const { standing, level, contacts } = yield* fitTogether(yield* buildingSteps(scenery, area), mapped);
   const landscape = buildLandscape(scenery, area);
-  const terrain = new Terrain(elevation.shape, elevation.elevations);
+  const terrain = new Terrain(elevation);
   yield;
-  const grades = new RoadGrades(level, contacts, ({ x, z }) => terrain.at(x, z));
-  terrain.flattenRoads(level, landscape.hasCoastline, grades);
+  const grades = new RoadGrades(level, contacts, ({ x, z }) => terrain.roadLevelAt(x, z));
+  yield* terrain.roadSteps(level, landscape.hasCoastline, grades);
   yield;
   const waterLevels = terrain.sinkWater(landscape.surfaces);
   const network = rampUpToBridges(level, contacts, terrain);
@@ -85,7 +85,7 @@ export function* citySteps({ area, network: mapped, scenery, terrain: elevation,
     ground,
     buildings,
     hasSurroundings: scenery.hasSurroundings ?? false,
-    surveyed: [...(scenery.surveyed ?? []), ...(survey.trees ? ["trees" as const] : [])],
+    surveyed: sourcesOf({ scenery, survey, terrain: elevation }),
     landscape,
     waterLevels,
     barriers,

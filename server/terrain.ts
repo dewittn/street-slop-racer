@@ -1,105 +1,67 @@
-import { Projection, toTilePosition, type Area, type Point } from "../src/geo/projection";
+import { blurred } from "../src/geo/blur";
+import type { Polygon } from "../src/geo/polygon";
+import { widened, type Area } from "../src/geo/projection";
+import { forEachPointInside, type GridShape } from "../src/world/grid-points";
+import { roundHeight } from "../src/world/height-code";
+import type { SurveySource } from "../src/world/survey-sources";
+import type { TerrainData } from "../src/world/terrain";
 import type { ServiceConfig } from "./config";
-import type { DiskCache } from "./disk-cache";
-import { HttpError } from "./http-error";
-import { decodePng, type RgbImage } from "./png";
+import { within } from "./deadline";
+import type { HeightMap } from "./height-mosaic";
+import { HeightTiles, type Outside } from "./height-tiles";
 
-export type HeightGridHeader = { cells: number; cellSize: number; half: number };
+export type FindSea = (area: Area) => Promise<Polygon[]>;
 
-type Pixel = { x: number; y: number };
-type TileSet = Map<string, RgbImage>;
-
-const TILE_PIXELS = 256;
+const DEEPEST_SEA_M = -4;
+const SEA_BED_M = -3;
 
 export class TerrainClient {
-  #settings: ServiceConfig["terrain"];
-  #userAgent: string;
-  #cache: DiskCache;
-  #request: typeof fetch;
+  readonly #settings: ServiceConfig["terrain"];
+  readonly #world: HeightTiles;
+  readonly #survey: HeightTiles;
+  readonly #findSea: FindSea;
 
-  constructor(settings: ServiceConfig["terrain"], userAgent: string, cache: DiskCache, request: typeof fetch = fetch) {
+  constructor(settings: ServiceConfig["terrain"], outside: Outside, findSea: FindSea) {
     this.#settings = settings;
-    this.#userAgent = userAgent;
-    this.#cache = cache;
-    this.#request = request;
+    this.#findSea = findSea;
+    this.#world = new HeightTiles("terrain", settings.world, outside);
+    this.#survey = new HeightTiles("ground", settings.survey, outside);
   }
 
-  async loadGrid(area: Area): Promise<{ header: HeightGridHeader; heights: Float32Array }> {
-    const header = gridOver(area, this.#settings);
-    const projection = new Projection(area);
-    const toPixel = (point: Point): Pixel => {
-      const tile = toTilePosition(projection.toLatLon(point), this.#settings.zoom);
-      return { x: tile.x * TILE_PIXELS - 0.5, y: tile.y * TILE_PIXELS - 0.5 };
-    };
-    const { half, cells, cellSize } = header;
-    const tiles = await this.#loadTilesBetween(toPixel({ x: -half, z: -half }), toPixel({ x: half, z: half }));
-    const heights = new Float32Array(cells * cells);
-    for (let index = 0; index < heights.length; index++) {
-      const column = index % cells;
-      const row = (index - column) / cells;
-      heights[index] = sampleBilinear(tiles, toPixel({ x: column * cellSize - half, z: row * cellSize - half }));
-    }
-    return { header, heights };
+  async loadGrid(area: Area, wanted?: readonly SurveySource[]): Promise<TerrainData> {
+    if (wanted && !wanted.includes("ground")) return this.#loadWorld(area);
+    const survey = this.#loadSurvey(area);
+    if (wanted) return survey;
+    return within(survey, this.#settings.survey.patienceMs, "The survey of the ground").catch((error: unknown) => {
+      process.stderr.write(`Using the coarser elevation tiles: ${String(error)}\n`);
+      return this.#loadWorld(area);
+    });
   }
 
-  async #loadTilesBetween(first: Pixel, last: Pixel): Promise<TileSet> {
-    const requests: Promise<[string, RgbImage]>[] = [];
-    for (let y = tileOf(first.y); y <= tileOf(last.y + 1); y++) {
-      for (let x = tileOf(first.x); x <= tileOf(last.x + 1); x++) {
-        requests.push(this.#loadTile(x, y).then((image) => [tileKey(x, y), image]));
-      }
-    }
-    return new Map(await Promise.all(requests));
+  async #loadSurvey(area: Area): Promise<TerrainData> {
+    const shape = gridOver(area, this.#settings);
+    const [found, sea] = await Promise.all([this.#survey.over(area, shape), this.#findSea(widened(area, this.#settings.marginM))]);
+    const known = found.isFine.reduce((total, isFine) => total + isFine, 0) / found.isFine.length;
+    const isFine = known >= this.#settings.survey.leastKnown;
+    const map = isFine ? found : await this.#world.over(area, shape);
+    for (const water of sea) forEachPointInside(shape, water, (index) => (map.heights[index] = Math.min(map.heights[index], SEA_BED_M)));
+    return this.#finish(shape, map, { isSurveyed: true, isFine });
   }
 
-  async #loadTile(x: number, y: number): Promise<RgbImage> {
-    const { zoom, tileUrl } = this.#settings;
-    const url = tileUrl.replace("{z}", String(zoom)).replace("{x}", String(x)).replace("{y}", String(y));
-    const data = await this.#cache.getOrFetch("terrain", url, () => this.#download(url));
-    return decodePng(data);
+  async #loadWorld(area: Area): Promise<TerrainData> {
+    const shape = gridOver(area, this.#settings);
+    return this.#finish(shape, await this.#world.over(area, shape), { isSurveyed: false, isFine: false });
   }
 
-  async #download(url: string): Promise<Uint8Array> {
-    const response = await this.#request(url, { headers: { "User-Agent": this.#userAgent } });
-    if (!response.ok) throw new HttpError(502, `The elevation service replied with HTTP ${response.status}.`);
-    return new Uint8Array(await response.arrayBuffer());
+  #finish(shape: GridShape, { heights, isFine }: HeightMap, kind: Pick<TerrainData, "isSurveyed" | "isFine">): TerrainData {
+    const base = roundHeight(heights[Math.floor(heights.length / 2)]);
+    const raised = heights.map((height) => Math.max(DEEPEST_SEA_M, height));
+    const calm = isFine.includes(0) ? blurred(raised, shape.cells, this.#settings.blurPasses) : raised;
+    return { shape, base, elevations: raised.map((height, i) => roundHeight(isFine[i] ? height : calm[i])), ...kind };
   }
 }
 
-export function gridOver(area: Area, { cellSizeM, marginM }: ServiceConfig["terrain"]): HeightGridHeader {
+export function gridOver(area: Area, { cellSizeM, marginM }: Pick<ServiceConfig["terrain"], "cellSizeM" | "marginM">): GridShape {
   const intervals = Math.ceil((area.size + marginM * 2) / cellSizeM);
   return { cells: intervals + 1, cellSize: cellSizeM, half: (intervals * cellSizeM) / 2 };
-}
-
-export function elevationAt(image: RgbImage, x: number, y: number): number {
-  const index = (y * image.width + x) * image.channels;
-  return image.pixels[index] * 256 + image.pixels[index + 1] + image.pixels[index + 2] / 256 - 32768;
-}
-
-function sampleBilinear(tiles: TileSet, { x, y }: Pixel): number {
-  const left = Math.floor(x);
-  const top = Math.floor(y);
-  const upper = mix(pixelAt(tiles, left, top), pixelAt(tiles, left + 1, top), x - left);
-  const lower = mix(pixelAt(tiles, left, top + 1), pixelAt(tiles, left + 1, top + 1), x - left);
-  return mix(upper, lower, y - top);
-}
-
-function pixelAt(tiles: TileSet, x: number, y: number): number {
-  const tileX = tileOf(x);
-  const tileY = tileOf(y);
-  const image = tiles.get(tileKey(tileX, tileY));
-  if (!image) throw new Error(`elevation tile ${tileX}/${tileY} was not loaded`);
-  return elevationAt(image, x - tileX * TILE_PIXELS, y - tileY * TILE_PIXELS);
-}
-
-function tileOf(pixel: number): number {
-  return Math.floor(pixel / TILE_PIXELS);
-}
-
-function tileKey(x: number, y: number): string {
-  return `${x}/${y}`;
-}
-
-function mix(from: number, to: number, amount: number): number {
-  return from + (to - from) * amount;
 }

@@ -59,6 +59,10 @@ export class RemoteRace implements ScoredRaceView {
     this.receive(first);
   }
 
+  get takesDamage(): boolean {
+    return this.#order.rules.takesDamage;
+  }
+
   get isRunning(): boolean {
     return this.#clock.isRunning;
   }

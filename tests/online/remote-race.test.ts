@@ -5,7 +5,7 @@ import { requestFreeDrive } from "../../src/course/free-drive";
 import { FIRST_PARKED_ID } from "../../src/world/parked-cars";
 import { gameOn, hillCourse, streetsOf, type HillCourse } from "../hill-race";
 import { loadRussianHill } from "../russian-hill";
-import { TwoComputers } from "./two-computers";
+import { RULES, TwoComputers } from "./two-computers";
 
 const ME = 0;
 const BEN = 1;
@@ -53,6 +53,18 @@ describe("a race that runs on another computer", () => {
     expect(seenGone.length).toBeGreaterThan(0);
     expect(gone.slice(0, seenGone.length)).toEqual(seenGone);
     expect(at(both.errorsOf(ME, COUNTDOWN_STEPS), 0.9)).toBeLessThan(0.05);
+  });
+
+  test("damage shows on your screen as the server counts it", () => {
+    const both = new TwoComputers(course, 30, { traffic: "heavy" }, { ...RULES, takesDamage: true });
+    const isHurt = () => both.race.player.vehicle.damage > 0;
+    for (let i = 0; i < 40 && !isHurt(); i++) both.run(1);
+    expect(isHurt()).toBe(true);
+    expect(both.client!.takesDamage).toBe(true);
+    both.pilot = () => ({ ...NO_INPUT, brake: 1 });
+    both.run(4);
+    expect(both.client!.player.vehicle.damage).toBeCloseTo(both.race.player.vehicle.damage);
+    expect(both.shown.flatMap(({ events }) => events).some(({ type }) => type === "damage")).toBe(true);
   });
 
   test("stands still on the line until the server starts, then counts down once", () => {

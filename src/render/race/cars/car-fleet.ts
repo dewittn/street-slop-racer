@@ -3,7 +3,7 @@ import look from "../../../../config/race-look.json";
 import trafficSettings from "../../../../config/traffic.json";
 import type { CityLights } from "../../lights/city-lights";
 import type { RaceLook } from "../../mood";
-import type { RaceEvent, RaceView, Racer, TrafficCar } from "../../../sim/types";
+import type { DamageEvent, RaceEvent, RaceView, Racer, TrafficCar } from "../../../sim/types";
 import type { City } from "../../../world/city";
 import type { Ground } from "../../../world/ground";
 import bodies from "../../../../config/car-bodies.json";
@@ -119,6 +119,11 @@ export class CarFleet {
     this.#lights?.commit();
   }
 
+  restore(race: RaceView, damage: readonly DamageEvent[]): void {
+    for (const event of damage) this.#react(event, race);
+    this.#yard.loose.clear();
+  }
+
   clear(): void {
     for (const rig of this.#racerRigs.values()) rig.damage.repair();
     this.#trafficRigs.clear();
@@ -192,12 +197,12 @@ export class CarFleet {
   }
 
   #react(event: RaceEvent, race: RaceView): void {
-    if (event.type === "crash" && event.isWreck) {
+    if (event.type === "damage" || (event.type === "crash" && event.isWreck)) {
       const racer = race.racers.find(({ id }) => id === event.racerId);
       if (!racer) return;
       const rig = this.rigFor(racer);
       rig.update(this.#sampleRacer(racer), 0);
-      this.#yard.wreckRacer(event, racer.vehicle, racer.carId, rig);
+      this.#yard.hurtRacer(event, racer.vehicle, racer.carId, rig);
     }
     if (event.type !== "traffic-hit") return;
     const car = race.traffic.find(({ id }) => id === event.carId);
@@ -223,7 +228,7 @@ export class CarFleet {
   #drawRacer(racer: Racer, dt: number): void {
     const { vehicle } = racer;
     const rig = this.rigFor(racer);
-    if (!racer.isWrecked) rig.damage.repair();
+    if (!racer.isWrecked && rig.damage.isTotal) rig.damage.repair();
     rig.update(this.#sampleRacer(racer), dt);
     this.#draw(rig, racer.carId, vehicle.isGrounded ? vehicle.y : this.#ground.heightAt(vehicle.x, vehicle.z, vehicle.y), vehicle.y);
     this.#lightUp(rig, racer.carId, racer);

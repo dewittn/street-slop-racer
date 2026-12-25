@@ -31,7 +31,7 @@ describe("what a browser may tell the server", () => {
 
 describe("starting a game without a course", () => {
   const streets = { area: { lat: 37.8, lon: -122.4, size: 1200 }, setup: { traffic: "light", speed: "fast", rivals: 0, carId: "comet" }, closedEdges: [3, 9] };
-  const RUN = { type: "run", game: "rush", streets, seed: 7, rules: { canWreck: true, bouncesOffCars: false } };
+  const RUN = { type: "run", game: "rush", streets, seed: 7, rules: { canWreck: true, bouncesOffCars: false, takesDamage: true } };
 
   test("comes through as the host sent it", () => {
     expect(send(RUN)).toEqual(RUN as never);

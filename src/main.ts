@@ -25,7 +25,6 @@ import { ReplayStore } from "./replay/replay-store";
 import { routeOn, stageOf, type ReplayResult, type SavedReplay } from "./replay/saved-replay";
 import { Sharpness } from "./render/race/picture/sharpness";
 import { SettingsStore } from "./settings/settings-store";
-import type { CrashRules } from "./sim/contacts";
 import type { DerbyScore } from "./sim/derby-run";
 import type { RushScore } from "./sim/rush-run";
 import { fill } from "./ui/dom";
@@ -98,19 +97,14 @@ class Game {
     if (!this.#room.hasCompany) return void this.#startRace(request);
     const course = this.#store.list().find(({ id }) => id === request.courseId);
     if (!course) return this.#map.showProblem(onlineText.problems.notSaved);
-    this.#online.start({ type: "race", course, rules: this.#crashRules });
+    this.#online.start({ type: "race", course, rules: this.#settings.crashRules });
   }
 
   #playTogether(game: RunId, { area, setup, start, startHeading, closedEdges }: RunChoice): boolean {
     if (!this.#room.hasCompany) return false;
     const streets = { area, setup, start, startHeading, closedEdges: [...closedEdges] };
-    this.#online.start({ type: "run", game, streets, seed: newSeed(), rules: this.#crashRules });
+    this.#online.start({ type: "run", game, streets, seed: newSeed(), rules: this.#settings.crashRules });
     return true;
-  }
-
-  get #crashRules(): CrashRules {
-    const { wallCrashes: canWreck, carBounces: bouncesOffCars } = this.#settings;
-    return { canWreck, bouncesOffCars };
   }
 
   #startRush(choice: RunChoice, seed = newSeed()): void {

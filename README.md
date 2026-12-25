@@ -246,13 +246,21 @@ the cars behind it back up, and the queue is longer the longer you were gone. Wh
 One who can't stop in time makes the pile-up bigger. Racers leave no wreck behind.
 
 Hitting traffic doesn't wreck you. You plough through and lose some speed, while the other car is thrown and can take more
-traffic with it. To lose no speed at all, set **Hitting another car** to **Drive straight through** in the settings. Rivals can still
-shove you or take you down.
+traffic with it. **Hitting another car** in the settings has three choices:
+
+- **Knocks you back** is the usual one.
+- **Drive straight through** costs no speed at all.
+- **Damages your car** knocks you back, and every hit adds to the damage bar above your speed. The faster the hit, the more it does. Trees
+  and posts do a little, and so do walls if they can wreck you. Your windows crack, parts come off and the engine starts to smoke. When
+  the bar is full, or after one really hard hit, the car rolls over and breaks down, and you're back on the course in a repaired car.
+  Putting yourself back on the course doesn't repair it. Rivals don't take damage.
+
+Rivals can always shove you or take you down.
 
 Cars are parked along kerbs with room for them, in car parks and on driveways. They're in the same places every time. Hit one hard and
 it flies off like any other car, and its spot stays empty for the rest of the game. Nudge one and it stays put and stops you.
 
-The steering gets sharper as you go faster. Sound, steering sensitivity, miles or kilometers, whether walls wreck cars and whether other cars knock you back
+The steering gets sharper as you go faster. Sound, steering sensitivity, miles or kilometers, whether walls wreck cars and what hitting another car does
 are under **Settings**, in the pause menu and behind the button with the sliders at the top right of the map.
 
 ### Horns and the police car
@@ -307,6 +315,7 @@ it runs out, or when you finish. A wreck loses it. The results show your takedow
 | `config/duels.json` | Takedowns, the slipstream, and how pushy rivals lean on you |
 | `config/scoring.json` | Points and boost for drifts, near misses, jumps and chains, and boost for clean runs and checkpoints |
 | `config/traffic.json` | How many cars each size of road holds in light and heavy traffic, how other drivers behave, how struck cars tumble, and how many wrecks stay on the road |
+| `config/damage.json` | How hard a hit has to be to damage or break your car, and what trees and posts do |
 | `config/parking.json` | Where cars park, how full kerbs, car parks and driveways are, and how much room they keep |
 | `config/horns.json` | How far each horn and the siren reach, how many drivers move over, and what panicking drivers do |
 | `config/bridges.json` | Room under bridges, how steep they get, and highway barriers |

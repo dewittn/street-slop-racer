@@ -1,3 +1,4 @@
+import wear from "../../config/damage.json";
 import duels from "../../config/duels.json";
 import horns from "../../config/horns.json";
 import physics from "../../config/physics.json";
@@ -8,6 +9,7 @@ import type { Point } from "../geo/projection";
 import type { SpatialGrid } from "../geo/spatial-grid";
 import type { City, Wall } from "../world/city";
 import { collideBodies, collideWithWalls, firstRams, type Body, type Heft, type Impact, type WallImpact } from "./collision";
+import { damageFromHit, damageFromProp } from "./damage";
 import type { Driver } from "./driver";
 import type { News } from "./news";
 import { touchParked, type ParkedContact } from "./parked-contact";
@@ -17,7 +19,7 @@ import type { Traffic } from "./traffic";
 import type { TrafficDriver } from "./traffic-driver";
 import type { VehicleState } from "./types";
 
-export type CrashRules = { canWreck: boolean; bouncesOffCars: boolean };
+export type CrashRules = { canWreck: boolean; bouncesOffCars: boolean; takesDamage: boolean };
 type Weighting = { weight: number; steadiness: number };
 type Scene = {
   city: City;
@@ -87,8 +89,11 @@ export class Contacts {
       const ahead = dx * Math.sin(state.heading) - dz * Math.cos(state.heading);
       const side = dx * Math.cos(state.heading) + dz * Math.sin(state.heading);
       if (Math.abs(ahead) > CAR_REACH_M || Math.abs(side) > physics.collision.bodyRadius + prop.radius) return;
+      const { speed } = racer.car;
+      const at = { x: prop.x, y: prop.y + 0.5, z: prop.z };
       brokenProps.add(prop.id);
-      news.tell({ type: "prop", propId: prop.id, at: { x: prop.x, y: prop.y + 0.5, z: prop.z }, speed: racer.car.speed });
+      news.tell({ type: "prop", propId: prop.id, at, speed });
+      this.#hurt(racer, { ...at, speed }, velocityOf(state), damageFromProp(speed, prop.kind));
       state.vx *= physics.collision.propSpeedKept;
       state.vz *= physics.collision.propSpeedKept;
     });
@@ -122,8 +127,24 @@ export class Contacts {
     if (!impact || impact.speed < rules.scrapeMinSpeed) return;
     const { minSpeed, minDirectness } = this.#takedowns.isKnocked(racer) ? takedown.knockedWall : physics.wreck;
     const isHardHit = impact.speed >= minSpeed && impact.directness >= minDirectness;
-    if (isHardHit && this.canWreck(racer)) this.#wreck(racer, impact, velocity);
-    else this.#reportImpact(racer, impact, velocity);
+    if (isHardHit && this.canWreck(racer)) return this.#wreck(racer, impact, velocity);
+    const damage = this.#scene.rules.canWreck ? damageFromHit(impact.speed, "wall") : 0;
+    if (!this.#hurt(racer, impact, velocity, damage)) this.#reportImpact(racer, impact, velocity);
+  }
+
+  #hurt(racer: Driver, impact: Impact, velocity: Point, amount: number): boolean {
+    if (amount <= 0 || !this.#canBeHurt(racer)) return false;
+    const total = racer.takeDamage(amount);
+    this.#scene.news.tell({ type: "damage", severity: amount, total, velocity, ...describeImpact(racer, impact) });
+    if (total < 1) return false;
+    racer.flip(impact.speed);
+    this.#reportWreck(racer, impact, velocity);
+    return true;
+  }
+
+  #canBeHurt(racer: Driver): boolean {
+    if (!this.#scene.rules.takesDamage || !racer.isPlayer || racer.isWrecked || racer.finishTime !== undefined) return false;
+    return racer.sinceRespawn >= wear.graceSeconds && !this.#takedowns.isSafe(racer);
   }
 
   #reportImpact(racer: Driver, impact: Impact, velocity: Point): void {
@@ -162,7 +183,10 @@ export class Contacts {
       return;
     }
     this.#knock(rammer, rammed, impact.speed, rammedBefore);
-    this.#reportImpact(first, impact, first === rammer ? rammerBefore : rammedBefore);
+    const damage = damageFromHit(impact.speed, "car");
+    this.#hurt(rammer, impact, rammerBefore, damage);
+    this.#hurt(rammed, impact, rammedBefore, damage);
+    if (!first.isWrecked) this.#reportImpact(first, impact, first === rammer ? rammerBefore : rammedBefore);
   }
 
   #knock(rammer: Driver, rammed: Driver, impactSpeed: number, before: Point): void {
@@ -177,7 +201,8 @@ export class Contacts {
   #clipWreck(racer: Driver, wreck: Driver): void {
     const velocity = velocityOf(racer.vehicle);
     const impact = collideBodies(racer.vehicle, this.#ramHeft(racer, ram.traffic), wreck.vehicle, { mass: wreck.car.spec.massKg, steadiness: 0 });
-    if (impact && impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact, velocity);
+    if (!impact || impact.speed <= rules.scrapeMinSpeed) return;
+    if (!this.#hurt(racer, impact, velocity, damageFromHit(impact.speed, "car"))) this.#reportImpact(racer, impact, velocity);
   }
 
   #collideWithParked(racer: Driver): void {
@@ -207,8 +232,9 @@ export class Contacts {
     this.#scene.seats[racer.id]?.nearMisses.touch(car.id);
     if (this.#throwTraffic(car, impact, racer)) this.#creditWreck(car, racer.id, false);
     const isKnockedIn = impact.speed >= takedown.knockedTrafficSpeed && this.#takedowns.isKnocked(racer);
-    if (isKnockedIn && this.canWreck(racer)) this.#wreck(racer, impact, velocity);
-    else if (impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact, velocity);
+    if (isKnockedIn && this.canWreck(racer)) return this.#wreck(racer, impact, velocity);
+    const isBroken = this.#hurt(racer, impact, velocity, damageFromHit(impact.speed, "car"));
+    if (!isBroken && impact.speed > rules.scrapeMinSpeed) this.#reportImpact(racer, impact, velocity);
   }
 
   #pileUp(wreck: TrafficDriver): void {

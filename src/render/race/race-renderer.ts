@@ -3,7 +3,7 @@ import look from "../../../config/race-look.json";
 import type { Route } from "../../course/types";
 import type { GhostPose } from "../../ghost/ghost-run";
 import type { StreetGuide } from "../../sim/street-guide";
-import type { RaceEvent, RaceView } from "../../sim/types";
+import type { DamageEvent, RaceEvent, RaceView } from "../../sim/types";
 import type { City } from "../../world/city";
 import { showDepthTwins } from "../depth-twin";
 import type { CityLights } from "../lights/city-lights";
@@ -131,6 +131,10 @@ export class RaceRenderer {
 
   settle(seconds: number): void {
     this.#scenery.update(this.#race, seconds);
+  }
+
+  restore(damage: readonly DamageEvent[]): void {
+    this.#fleet.restore(this.#race, damage);
   }
 
   rehearse(dt: number, events: readonly RaceEvent[]): void {

@@ -125,12 +125,18 @@ export class RaceEffects {
     }
   }
 
-  #smokeEngine({ isWrecked }: Racer, rig: CarRig, wake: Wake, dt: number): void {
-    const { smokePerSecond, smokeRise, smokeScatter, engineY, engineZ } = look.wreck;
-    wake.wreckDebt = isWrecked ? wake.wreckDebt + smokePerSecond * dt : 0;
+  #smokeEngine({ isWrecked, vehicle }: Racer, rig: CarRig, wake: Wake, dt: number): void {
+    const { smokesFrom, smokeScatter, engineY, engineZ, worn } = look.wreck;
+    const { smokePerSecond, smokeRise } = isWrecked ? look.wreck : worn;
+    const perSecond = smokePerSecond * (isWrecked ? 1 : Math.max(0, (rig.damage.wear - smokesFrom) / (1 - smokesFrom)));
+    const carried = isWrecked ? 0 : worn.carried;
+    wake.wreckDebt = perSecond > 0 ? wake.wreckDebt + perSecond * dt : 0;
     for (; wake.wreckDebt >= 1; wake.wreckDebt--) {
       rig.bodyPoint([this.#spread(smokeScatter / 2), engineY, engineZ], this.#point);
-      this.#smoke.emit(particles.wreckSmoke, this.#point, this.#spread(smokeScatter), smokeRise * (0.6 + this.#random()), this.#spread(smokeScatter));
+      const vx = vehicle.vx * carried + this.#spread(smokeScatter);
+      const vz = vehicle.vz * carried + this.#spread(smokeScatter);
+      const climb = Math.tan(vehicle.pitch) * vehicle.forwardSpeed * carried;
+      this.#smoke.emit(isWrecked ? particles.wreckSmoke : particles.wornSmoke, this.#point, vx, climb + smokeRise * (0.6 + this.#random()), vz);
     }
   }
 

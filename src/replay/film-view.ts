@@ -142,7 +142,7 @@ function restingState(): Omit<Racer, "id" | "name" | "isPlayer" | "carId" | "pai
 function restingVehicle(): VehicleState {
   return {
     x: 0, y: 0, z: 0, heading: 0, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, yawRate: 0, forwardSpeed: 0, slipAngle: 0, steer: 0,
-    isGrounded: true, isDrifting: false, isBraking: false, isBoosting: false, isSounding: false, boostCharge: 0, airTime: 0, slipstream: 0,
+    isGrounded: true, isDrifting: false, isBraking: false, isBoosting: false, isSounding: false, boostCharge: 0, damage: 0, airTime: 0, slipstream: 0,
   };
 }
 

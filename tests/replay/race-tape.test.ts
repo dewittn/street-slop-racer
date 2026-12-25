@@ -65,6 +65,7 @@ describe("re-running a race from its recorded inputs", () => {
       if (i === 900) tape.respawn(race);
       race.canWreck = i < 1500;
       race.bouncesOffCars = i % 800 < 400;
+      race.takesDamage = i > 600;
       events.push(...tape.drive(race, unevenFrame(random), race.phase === "countdown" ? NO_INPUT : steer()));
       Object.assign(helper.player.vehicle, race.player.vehicle);
     }
@@ -95,11 +96,13 @@ describe("the tape", () => {
     const events: RaceEvent[] = [];
     for (let i = 0; i < 2400; i++) {
       race.bouncesOffCars = i < 1200;
+      race.takesDamage = i > 300;
       events.push(...tape.drive(race, 1 / 60, { ...race.demoInput(0), throttle: 1, boost: true, brake: 0 }));
     }
     tape.stop(race);
     for (let i = 0; i < 30; i++) events.push(...tape.drive(race, 1 / 60, NO_INPUT));
     expect(events.filter(({ type }) => type === "ram").length).toBeGreaterThan(0);
+    expect(events.filter(({ type }) => type === "damage").length).toBeGreaterThan(0);
     expectSameRace(tape, race, makeDerby(), events);
   });
 

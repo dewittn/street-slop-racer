@@ -104,6 +104,30 @@
   box-shadow: 0 0 0 1.5px rgb(247 246 241 / 0.7), 0 2px 6px rgb(0 0 0 / 0.4);
 }
 
+.hud-damage {
+  --fill: 0%;
+  --wear-color: var(--color-sign-white);
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.hud-damage[hidden] {
+  display: none;
+}
+
+.hud-damage.is-worn {
+  --wear-color: var(--color-detour-orange);
+}
+
+.hud-damage-bar {
+  width: clamp(90px, 9vw, 140px);
+  height: 8px;
+  transform: skewX(-18deg);
+  background: linear-gradient(90deg, var(--wear-color) var(--fill), rgb(23 25 28 / 0.6) 0);
+  box-shadow: 0 0 0 1.5px rgb(247 246 241 / 0.7), 0 2px 6px rgb(0 0 0 / 0.4);
+}
+
 .hud-speed.is-clean > .hud-label {
   color: var(--color-lane-yellow);
 }

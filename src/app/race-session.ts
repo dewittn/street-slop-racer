@@ -96,8 +96,7 @@ export class RaceSession {
     if (isPaused) return;
 
     renderer.keepPace(sinceLastFrame);
-    this.race.canWreck = this.#options.settings.wallCrashes;
-    this.race.bouncesOffCars = this.#options.settings.carBounces;
+    Object.assign(this.race, this.#options.settings.crashRules);
     const raceDt = this.#slowMotion.scale(dt);
     const events = this.#followRun(this.#tape.drive(this.race, raceDt, input));
     this.#slowMotion.watch(events);

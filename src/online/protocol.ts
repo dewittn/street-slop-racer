@@ -134,8 +134,12 @@ function readAnchor(value: unknown, path: string): Anchor {
 }
 
 function readRules(value: unknown): CrashRules {
-  const { canWreck, bouncesOffCars } = readFields(value, "rules");
-  return { canWreck: readFlag(canWreck, "rules.canWreck"), bouncesOffCars: readFlag(bouncesOffCars, "rules.bouncesOffCars") };
+  const { canWreck, bouncesOffCars, takesDamage } = readFields(value, "rules");
+  return {
+    canWreck: readFlag(canWreck, "rules.canWreck"),
+    bouncesOffCars: readFlag(bouncesOffCars, "rules.bouncesOffCars"),
+    takesDamage: readFlag(takesDamage, "rules.takesDamage"),
+  };
 }
 
 function readDrive({ race, from, steps, input }: Fields): ToServer {

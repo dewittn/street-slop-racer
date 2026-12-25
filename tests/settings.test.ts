@@ -33,11 +33,17 @@ describe("SettingsStore", () => {
     let calls = 0;
     const stop = settings.onChange(() => calls++);
     settings.change({ steering: 1.2 });
-    settings.change({ units: "km", wallCrashes: false, carBounces: false, ghost: false, sound: false });
+    settings.change({ units: "km", wallCrashes: false, carHits: "damage", ghost: false, sound: false });
     stop();
     settings.change({ steering: 1.3 });
     expect(calls).toBe(2);
-    expect(new SettingsStore(storage, "en-US")).toMatchObject({ steering: 1.3, units: "km", wallCrashes: false, carBounces: false, ghost: false, sound: false });
+    expect(new SettingsStore(storage, "en-US")).toMatchObject({ steering: 1.3, units: "km", wallCrashes: false, carHits: "damage", ghost: false, sound: false });
+  });
+
+  test.each([[true, "bounce"], [false, "through"]] as const)("reads what was saved before cars could be damaged: %s", (carBounces, carHits) => {
+    const storage = new MemoryStorage();
+    storage.setItem("streetview-racer.settings", JSON.stringify({ carBounces }));
+    expect(new SettingsStore(storage, "en-US").carHits).toBe(carHits);
   });
 
   test("keeps steering on its steps and within its limits", () => {
@@ -48,9 +54,9 @@ describe("SettingsStore", () => {
     expect(settings.steering).toBe(2);
   });
 
-  test.each(["{", "null", "[]", '{"steering":"fast","units":"leagues","wallCrashes":"no","carBounces":0,"ghost":1,"sound":"loud"}'])("falls back when the saved settings are %s", (saved) => {
+  test.each(["{", "null", "[]", '{"steering":"fast","units":"leagues","wallCrashes":"no","carHits":"ram","ghost":1,"sound":"loud"}'])("falls back when the saved settings are %s", (saved) => {
     const storage = new MemoryStorage();
     storage.setItem("streetview-racer.settings", saved);
-    expect(new SettingsStore(storage, "en-US")).toMatchObject({ steering: 1, units: "mi", wallCrashes: true, carBounces: true, ghost: true, sound: true });
+    expect(new SettingsStore(storage, "en-US")).toMatchObject({ steering: 1, units: "mi", wallCrashes: true, carHits: "bounce", ghost: true, sound: true });
   });
 });

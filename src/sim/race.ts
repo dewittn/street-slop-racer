@@ -44,6 +44,7 @@ export class Race implements ScoredRaceView {
   worldTime = 0;
   canWreck = true;
   bouncesOffCars = true;
+  takesDamage = false;
   readonly racers: Driver[];
   readonly seats: readonly Seat[];
   readonly brokenProps = new Set<number>();

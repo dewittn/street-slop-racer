@@ -8,7 +8,7 @@ import { clamp } from "../easing";
 import { WHEELS, wheelPlace } from "./wheels";
 
 export type Outline = { halfWidth: number; front: number; rear: number };
-export type Blow = { at: Point; push: Point; severity: number; isWreck: boolean };
+export type Blow = { at: Point; push: Point; severity: number; isWreck: boolean; wear?: number };
 export type Losses = { panels: PanelName[]; wheels: number[] };
 type Places = ReadonlyMap<PanelName, { center: { x: number; z: number } }>;
 
@@ -21,6 +21,8 @@ export class CarDamage {
   wheelsGone = 0;
   sagPitch = 0;
   sagLean = 0;
+  wear = 0;
+  isTotal = false;
   version = 0;
 
   get isWhole(): boolean {
@@ -33,8 +35,11 @@ export class CarDamage {
 
   dentBy(blow: Blow, outline: Outline): void {
     const { deepest, shallowest } = tuning.dent;
-    const depth = blow.isWreck ? deepest : shallowest + (deepest - shallowest) * blow.severity;
-    this.glass = Math.max(this.glass, blow.isWreck ? 1 : blow.severity);
+    const force = blow.isWreck ? 1 : (blow.wear ?? blow.severity);
+    const depth = shallowest + (deepest - shallowest) * force;
+    this.glass = Math.max(this.glass, force);
+    this.wear = Math.max(this.wear, blow.wear ?? 0);
+    this.isTotal ||= blow.isWreck;
     if (depth <= this.dent.w) return;
     const { x, z } = onOutline(blow, outline);
     this.dent.set(x, z, Math.atan2(blow.push.x, -blow.push.z), depth);
@@ -53,13 +58,14 @@ export class CarDamage {
   repair(): void {
     if (this.isWhole) return;
     this.dent.set(0, 0, 0, 0);
-    this.gone = this.glass = this.wheelsGone = this.sagPitch = this.sagLean = 0;
+    this.gone = this.glass = this.wheelsGone = this.sagPitch = this.sagLean = this.wear = 0;
+    this.isTotal = false;
     this.version++;
   }
 }
 
 export function lossesFor(blow: Blow, damage: CarDamage, places: Places, wheel: WheelSpec, random: Random): Losses {
-  const { from, always, chance, wheelFrom, wheelChances } = blow.isWreck ? tuning.wreck : tuning.hit;
+  const { from, always, chance, wheelFrom, wheelChances } = tuningFor(blow);
   if (blow.severity < from) return { panels: [], wheels: [] };
   const sure = Math.round(always * blow.severity);
   const panels = [...places]
@@ -80,6 +86,11 @@ export function onOutline({ at, push }: Pick<Blow, "at" | "push">, { halfWidth, 
   const toEnd = push.z === 0 ? Infinity : (push.z > 0 ? z - front : z - rear) / push.z;
   const back = Math.min(toSide, toEnd);
   return { x: x - push.x * back, z: z - push.z * back };
+}
+
+function tuningFor({ isWreck, wear }: Blow) {
+  if (isWreck) return tuning.wreck;
+  return wear === undefined ? tuning.hit : tuning.bump;
 }
 
 function gapTo(from: Point, { x, z }: Point): number {

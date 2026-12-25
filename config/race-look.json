@@ -138,7 +138,8 @@
     "sag": 0.035,
     "dent": { "shallowest": 0.08, "deepest": 0.5 },
     "wreck": { "from": 0, "always": 3, "chance": 0.45, "wheelFrom": 0, "wheelChances": [1, 0.55, 0.25] },
-    "hit": { "from": 0.3, "always": 3, "chance": 0.08, "wheelFrom": 0.6, "wheelChances": [0.7, 0.2] }
+    "hit": { "from": 0.3, "always": 3, "chance": 0.08, "wheelFrom": 0.6, "wheelChances": [0.7, 0.2] },
+    "bump": { "from": 0.12, "always": 4, "chance": 0.03, "wheelFrom": 2, "wheelChances": [] }
   },
   "looseParts": {
     "capacity": 110,
@@ -211,6 +212,7 @@
   "particles": {
     "tyreSmoke": { "life": [0.8, 1.5], "size": [0.65, 1.0], "growth": 4.4, "alpha": 0.11, "drag": 1.6, "gravity": -0.25, "stretch": 0, "bounce": 0, "color": "#f7f8fa", "fadeTo": "#e6e9ee" },
     "wreckSmoke": { "life": [0.9, 1.7], "size": [0.5, 0.9], "growth": 3.6, "alpha": 0.3, "drag": 1.3, "gravity": -0.8, "stretch": 0, "bounce": 0, "color": "#4b4d52", "fadeTo": "#8b8f96" },
+    "wornSmoke": { "life": [0.7, 1.2], "size": [0.5, 0.85], "growth": 2.4, "alpha": 1, "drag": 0.22, "gravity": -0.3, "stretch": 0, "bounce": 0, "color": "#1d1e21", "fadeTo": "#5b5e64" },
     "dust": { "life": [0.6, 1.2], "size": [0.6, 1.1], "growth": 3, "alpha": 0.22, "drag": 2.2, "gravity": 0, "stretch": 0, "bounce": 0, "color": "#b9ae9d", "fadeTo": "#cfc8bd" },
     "spark": { "life": [0.25, 0.75], "size": [0.05, 0.09], "growth": 0.5, "alpha": 1, "drag": 0.6, "gravity": 12, "stretch": 0.045, "bounce": 0.45, "color": "#ffc45e", "fadeTo": "#ff5a1f" },
     "glint": { "life": [0.4, 1.1], "size": [0.03, 0.06], "growth": 0.8, "alpha": 0.95, "drag": 0.5, "gravity": 14, "stretch": 0.02, "bounce": 0.3, "brightness": 2.5, "color": "#f4fbff", "fadeTo": "#b9d6e2" },
@@ -233,7 +235,7 @@
     "passesPerSecond": [2, 3.4]
   },
   "speedLines": { "color": "#ffffff", "opacity": 0.2, "response": 7 },
-  "wreck": { "smokePerSecond": 16, "smokeRise": 1.6, "smokeScatter": 0.8, "engineZ": -1.4, "engineY": 0.8, "returnSeconds": 0.35 },
+  "wreck": { "smokesFrom": 0.5, "smokePerSecond": 16, "smokeRise": 1.6, "smokeScatter": 0.8, "worn": { "smokePerSecond": 110, "smokeRise": 1.5, "carried": 0.98 }, "engineZ": -1.4, "engineY": 0.8, "returnSeconds": 0.35 },
   "debris": {
     "capacity": 420,
     "gravity": 16,

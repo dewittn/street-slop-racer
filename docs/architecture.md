@@ -612,6 +612,9 @@ during the race. `tests/replay/race-tape.test.ts` proves that a re-run matches t
 
 - Anything in `src/sim` that isn't seeded, or that depends on the clock or on how often the screen refreshes, breaks replays. The
   tape test fails when that happens.
+- Damage that lasts (`VehicleState.damage`, only for people) is worked out in `Contacts.#hurt` when `takesDamage` is on. Each hit tells a
+  `damage` event with the new total, and `CarFleet` draws from the events alone, so films and online races need nothing else. A wreck or
+  takedown fills it, and the way back to the course repairs a full one. `Film.damageAt` finds what a car had been through when playback jumps.
 - The replay uses the race's own renderer and canvas, so leaving it and restarting cost no more than before. Effects that build up
   over time have a `clear()`. After a jump, the last few seconds are run through them unseen, so skid marks, smoke and damage are
   there.

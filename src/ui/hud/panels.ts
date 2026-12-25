@@ -20,16 +20,19 @@ export class SpeedPanel {
   readonly #fills: number[] = this.#dashes.map(() => 0);
   readonly #meter = el("div", { class: "hud-boost", attributes: { role: "img", "aria-label": labels.boost } }, this.#dashes);
   readonly #label = field("hud-label", labels.boost);
+  readonly #damage = el("div", { class: "hud-damage", attributes: { role: "img" } }, [el("span", { class: "hud-label", text: labels.damage }), el("i", { class: "hud-damage-bar" })]);
   readonly element = el("div", { class: "hud-corner hud-speed" }, [
+    this.#damage,
     el("div", { class: "hud-speed-row" }, [this.#speed.element, this.#unit.element]),
     this.#meter,
     this.#label.element,
   ]);
   #isBoosting = false;
+  #shownDamage = -1;
   #mood: MeterMood = "boost";
 
-  update({ player, cleanRun }: ScoredRaceView, units: Units): void {
-    const { forwardSpeed, boostCharge, isBoosting } = player.vehicle;
+  update({ player, cleanRun, takesDamage }: ScoredRaceView, units: Units): void {
+    const { forwardSpeed, boostCharge, isBoosting, damage } = player.vehicle;
     const { value, label } = speedIn(units, forwardSpeed);
     this.#speed.set(String(value));
     this.#unit.set(label);
@@ -40,6 +43,7 @@ export class SpeedPanel {
       dash.style.setProperty("--fill", String(amount));
     });
     this.#showMood(moodOf(player, cleanRun));
+    this.#showDamage(takesDamage, damage);
     if (isBoosting === this.#isBoosting) return;
     this.#isBoosting = isBoosting;
     this.element.classList.toggle("is-boosting", isBoosting);
@@ -47,6 +51,17 @@ export class SpeedPanel {
 
   celebrate(): void {
     this.#meter.animate?.([{ scale: "1.18", filter: "brightness(1.8)" }, { scale: "1", filter: "none" }], { duration: 450, easing: "ease-out" });
+  }
+
+  #showDamage(isOn: boolean, damage: number): void {
+    this.#damage.hidden = !isOn;
+    const percent = Math.round(damage * 100);
+    if (!isOn || percent === this.#shownDamage) return;
+    if (percent > this.#shownDamage && this.#shownDamage >= 0) this.#damage.animate?.([{ scale: "1.12" }, { scale: "1" }], { duration: 300, easing: "ease-out" });
+    this.#shownDamage = percent;
+    this.#damage.style.setProperty("--fill", `${percent}%`);
+    this.#damage.setAttribute("aria-label", `${labels.damage} ${percent}%`);
+    this.#damage.classList.toggle("is-worn", damage >= settings.wornFrom);
   }
 
   #showMood(mood: MeterMood): void {

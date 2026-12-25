@@ -2,7 +2,7 @@ import * as THREE from "three";
 import look from "../../../../config/race-look.json";
 import { createRandom } from "../../../geo/random";
 import type { Point } from "../../../geo/projection";
-import type { CrashEvent, TrafficHitEvent, VehicleState } from "../../../sim/types";
+import type { CrashEvent, DamageEvent, TrafficHitEvent, VehicleState } from "../../../sim/types";
 import type { City } from "../../../world/city";
 import type { CarPart } from "../car-shape/car-geometry";
 import type { PanelName } from "../car-shape/panels";
@@ -43,15 +43,16 @@ export class WreckYard {
     this.#shelves.set(bodyId, shelf);
   }
 
-  wreckRacer(event: CrashEvent, vehicle: VehicleState, bodyId: string, rig: CarRig): void {
+  hurtRacer(event: CrashEvent | DamageEvent, vehicle: VehicleState, bodyId: string, rig: CarRig): void {
     const { velocity, at, severity } = event;
+    const wear = event.type === "damage" ? event.total : undefined;
     const thrown = { x: velocity.x * tuning.carried + vehicle.vx * (1 - tuning.carried), z: velocity.z * tuning.carried + vehicle.vz * (1 - tuning.carried) };
     const impulse = { x: vehicle.vx - velocity.x, z: vehicle.vz - velocity.z };
-    this.#strike(rig, bodyId, blowOn(rig, at, impulse, severity, true), thrown);
+    this.#strike(rig, bodyId, { ...blowOn(rig, at, impulse, severity), isWreck: wear === undefined, wear }, thrown);
   }
 
   hitTraffic({ at, velocity, severity }: TrafficHitEvent, bodyId: string, rig: CarRig): void {
-    this.#strike(rig, bodyId, blowOn(rig, at, { x: 0, z: 0 }, severity, false), velocity);
+    this.#strike(rig, bodyId, { ...blowOn(rig, at, { x: 0, z: 0 }, severity), isWreck: false }, velocity);
   }
 
   begin(): void {
@@ -111,10 +112,10 @@ export class WreckYard {
   }
 }
 
-function blowOn(rig: CarRig, at: Point, impulse: Point, severity: number, isWreck: boolean): Blow {
+function blowOn(rig: CarRig, at: Point, impulse: Point, severity: number): Omit<Blow, "isWreck"> {
   const local = rig.toBody(at);
   const isClear = Math.hypot(impulse.x, impulse.z) > CLEAR_PUSH;
   const push = isClear ? rig.turnToBody(impulse) : { x: -local.x, z: -local.z };
   const size = Math.hypot(push.x, push.z) || 1;
-  return { at: local, push: { x: push.x / size, z: push.z / size }, severity, isWreck };
+  return { at: local, push: { x: push.x / size, z: push.z / size }, severity };
 }

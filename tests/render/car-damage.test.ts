@@ -65,6 +65,21 @@ describe("the state of a car", () => {
     expect([damage.sagPitch, damage.sagLean, damage.version]).toEqual([0, 0, 1]);
   });
 
+  test("a worn car shows all it has been through, and only a wreck writes it off", () => {
+    const damage = new CarDamage();
+    const bump = { ...headOn, severity: 0.2, isWreck: false };
+    damage.dentBy({ ...bump, wear: 0.2 }, outline);
+    const before = damage.dent.w;
+    damage.dentBy({ ...bump, wear: 0.8 }, outline);
+    expect(damage.dent.w).toBeGreaterThan(before);
+    expect(damage).toMatchObject({ wear: 0.8, glass: 0.8, isTotal: false });
+    expect(lossesFor({ ...bump, severity: 0.9, wear: 0.9 }, damage, places, wheel, createRandom(3)).wheels).toEqual([]);
+    damage.dentBy(headOn, outline);
+    expect(damage.isTotal).toBe(true);
+    damage.repair();
+    expect(damage).toMatchObject({ wear: 0, isTotal: false, isWhole: true });
+  });
+
   test("a lighter blow leaves a deeper dent as it is", () => {
     const damage = new CarDamage();
     damage.dentBy(headOn, outline);

@@ -170,6 +170,7 @@ export class Screening {
     this.#pointCamera();
     renderer.clear();
     this.#view.show(Math.max(startsAt, time - warmUpSeconds));
+    renderer.restore(this.#film.damageAt(this.#view.worldTime));
     while (this.#view.worldTime < time - warmUpStep) renderer.rehearse(warmUpStep, this.#view.advanceTo(this.#view.worldTime + warmUpStep));
     renderer.settle(warmUpSeconds);
   }

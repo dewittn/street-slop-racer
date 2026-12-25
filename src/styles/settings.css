@@ -21,6 +21,11 @@
   gap: var(--space-xs);
 }
 
+.settings__list {
+  display: grid;
+  gap: var(--space-xs);
+}
+
 .stepper {
   grid-template-columns: 3.4rem minmax(5rem, 1fr) 3.4rem;
   align-items: center;

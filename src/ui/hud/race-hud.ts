@@ -13,7 +13,7 @@ import type { SettingsStore } from "../../settings/settings-store";
 import type { StreetGuide } from "../../sim/street-guide";
 import type { City } from "../../world/city";
 import { el, fill } from "../dom";
-import { SettingsPanel, type SwitchName } from "../settings-panel";
+import { SettingsPanel, type ChoiceName } from "../settings-panel";
 import type { Callout } from "./callout-queue";
 import { CalloutBanner, calloutFor } from "./callouts";
 import { ChainPanel } from "./chain-panel";
@@ -47,7 +47,7 @@ type Options = {
 type DerbyEnding = { onReplay?: () => void; record?: DerbyRecord };
 type RushEnding = { onSameCorners: () => void; onReplay?: () => void; record?: RushRecord };
 
-const HOST_DECIDES: readonly SwitchName[] = ["wallCrashes", "carBounces", "ghost"];
+const HOST_DECIDES: readonly ChoiceName[] = ["wallCrashes", "carHits", "ghost"];
 
 export class RaceHud {
   usesGamepad = false;

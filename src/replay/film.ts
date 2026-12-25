@@ -1,5 +1,5 @@
 import settings from "../../config/replay.json";
-import type { RaceEvent, Racer, RaceView, TrafficCar, VehicleState } from "../sim/types";
+import type { DamageEvent, RaceEvent, Racer, RaceView, TrafficCar, VehicleState } from "../sim/types";
 import { TrafficReel, type TrafficRecord } from "./traffic-reel";
 
 export type FilmedEvent = { at: number; event: RaceEvent };
@@ -128,6 +128,16 @@ export class Film {
     const found: RaceEvent[] = [];
     for (let i = this.#firstEventAfter(after); i < this.events.length && this.events[i].at <= until; i++) found.push(this.events[i].event);
     return found;
+  }
+
+  damageAt(time: number): DamageEvent[] {
+    const lasting = new Map<number, DamageEvent[]>();
+    for (const { at, event } of this.events) {
+      if (at > time) break;
+      if (event.type === "damage") lasting.set(event.racerId, [...(lasting.get(event.racerId) ?? []), event]);
+      if (event.type === "crash" && event.isWreck) lasting.delete(event.racerId);
+    }
+    return [...lasting.values()].flat();
   }
 
   #advance(): void {

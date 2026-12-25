@@ -1,6 +1,7 @@
 {
   "settings": {
     "boostDashes": 10,
+    "wornFrom": 0.6,
     "hintSeconds": 8
   },
   "open": {
@@ -36,7 +37,8 @@
     "gates": "Checkpoints",
     "boost": "Boost",
     "cleanRun": "Clean run",
-    "losing": "Losing boost"
+    "losing": "Losing boost",
+    "damage": "Damage"
   },
   "callouts": {
     "go": "GO!",

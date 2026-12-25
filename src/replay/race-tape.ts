@@ -6,11 +6,11 @@ import type { DriveInput, RaceEvent } from "../sim/types";
 const { stepSeconds } = physics;
 const { longestSeconds, afterFinishSeconds } = settings.tape;
 const FIRST_CAPACITY = 4096;
-const FLAG = { eBrake: 1, boost: 2, canWreck: 4, respawn: 8, stop: 16, horn: 32, bouncesOffCars: 64 } as const;
+const FLAG = { eBrake: 1, boost: 2, canWreck: 4, respawn: 8, stop: 16, horn: 32, bouncesOffCars: 64, takesDamage: 128 } as const;
 
 type Reels = { dts: Float64Array; steps: Uint8Array; flags: Uint8Array; pedals: Float32Array };
 
-type CrashRules = Pick<Race, "canWreck" | "bouncesOffCars">;
+type CrashRules = Pick<Race, "canWreck" | "bouncesOffCars" | "takesDamage">;
 export type TapedFrame = { dt: number; steps: number; input: DriveInput; hasRespawned: boolean; isStopped: boolean } & CrashRules;
 
 export class RaceTape {
@@ -58,11 +58,12 @@ export class RaceTape {
     const [throttle, brake, steer] = pedals.subarray(index * 3, index * 3 + 3);
     const has = (flag: number) => (flags[index] & flag) !== 0;
     const input = { throttle, brake, steer, eBrake: has(FLAG.eBrake), boost: has(FLAG.boost), horn: has(FLAG.horn) };
-    const marks = { canWreck: has(FLAG.canWreck), bouncesOffCars: has(FLAG.bouncesOffCars), hasRespawned: has(FLAG.respawn), isStopped: has(FLAG.stop) };
-    return { dt: dts[index], steps: steps[index], input, ...marks };
+    const rules = { canWreck: has(FLAG.canWreck), bouncesOffCars: has(FLAG.bouncesOffCars), takesDamage: has(FLAG.takesDamage) };
+    const marks = { hasRespawned: has(FLAG.respawn), isStopped: has(FLAG.stop) };
+    return { dt: dts[index], steps: steps[index], input, ...rules, ...marks };
   }
 
-  #record(dt: number, steps: number, input: DriveInput, { canWreck, bouncesOffCars, phase }: Race): void {
+  #record(dt: number, steps: number, input: DriveInput, { canWreck, bouncesOffCars, takesDamage, phase }: Race): void {
     if (this.#finishedFor > afterFinishSeconds || this.isCutShort) return;
     if (phase === "finished") this.#finishedFor += dt;
     if (this.seconds > this.#longestSeconds) this.isCutShort = true;
@@ -73,7 +74,7 @@ export class RaceTape {
     counts[index] = steps;
     pedals.set([input.throttle, input.brake, input.steer], index * 3);
     const { eBrake, boost, horn } = input;
-    flags[index] = flagsOf({ eBrake, boost, horn, canWreck, bouncesOffCars, respawn: this.#respawns, stop: this.#stops });
+    flags[index] = flagsOf({ eBrake, boost, horn, canWreck, bouncesOffCars, takesDamage, respawn: this.#respawns, stop: this.#stops });
     this.#respawns = false;
     this.#stops = false;
     this.steps += steps;
@@ -104,6 +105,7 @@ export class TapeDeck {
       if (this.#tape.isDemo) this.race.demoInput(this.#frame.dt);
       this.race.canWreck = this.#frame.canWreck;
       this.race.bouncesOffCars = this.#frame.bouncesOffCars;
+      this.race.takesDamage = this.#frame.takesDamage;
     }
     this.#stepsLeft--;
     return this.race.update(stepSeconds, (this.#frame as TapedFrame).input);

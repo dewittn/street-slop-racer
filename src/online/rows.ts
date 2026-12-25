@@ -33,6 +33,7 @@ export function unpackRacer(row: Row): RacerNews {
     ...pick(MOTION, row),
     ...(Object.fromEntries(SIGNS.map((name, i) => [name, has(2 ** i)])) as Record<(typeof SIGNS)[number], boolean>),
     boostCharge: 0,
+    damage: 0,
   };
   return {
     vehicle,

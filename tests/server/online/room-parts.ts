@@ -11,7 +11,7 @@ import { MemoryStorage } from "../../memory-storage";
 type Of<Type extends FromServer["type"]> = Extract<FromServer, { type: Type }>;
 
 export const SETUP: RaceSetup = { traffic: "none", rivals: 1, carId: "comet", speed: "street" };
-export const RULES = { canWreck: true, bouncesOffCars: true };
+export const RULES = { canWreck: true, bouncesOffCars: true, takesDamage: false };
 export const PROFILE = { type: "profile", name: "Ben", carId: "arrow", horn: "classic", isReady: true } as const;
 
 export class Guest implements Socket {

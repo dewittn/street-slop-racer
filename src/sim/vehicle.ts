@@ -61,6 +61,7 @@ export class Vehicle {
       isBoosting: false,
       isSounding: false,
       boostCharge: boost.initial,
+      damage: 0,
       slipstream: 0,
       airTime: 0,
     };

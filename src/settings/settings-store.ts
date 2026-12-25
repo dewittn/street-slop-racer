@@ -1,8 +1,11 @@
 import controls from "../../config/controls.json";
+import type { CrashRules } from "../sim/contacts";
 import { isUnits, unitsFor, type Units } from "./units";
 
-export type Settings = { steering: number; units: Units; wallCrashes: boolean; carBounces: boolean; ghost: boolean; sound: boolean };
+export type CarHits = "through" | "bounce" | "damage";
+export type Settings = { steering: number; units: Units; wallCrashes: boolean; carHits: CarHits; ghost: boolean; sound: boolean };
 
+export const CAR_HITS: readonly CarHits[] = ["through", "bounce", "damage"];
 const STORAGE_KEY = "streetview-racer.settings";
 const { min, max, step, default: usualSteering } = controls.sensitivity;
 
@@ -13,7 +16,7 @@ export class SettingsStore {
 
   constructor(storage: Storage, language: string) {
     this.#storage = storage;
-    this.#current = { steering: usualSteering, units: unitsFor(language), wallCrashes: true, carBounces: true, ghost: true, sound: true, ...readSaved(storage) };
+    this.#current = { steering: usualSteering, units: unitsFor(language), wallCrashes: true, carHits: "bounce", ghost: true, sound: true, ...readSaved(storage) };
   }
 
   get steering(): number {
@@ -28,8 +31,13 @@ export class SettingsStore {
     return this.#current.wallCrashes;
   }
 
-  get carBounces(): boolean {
-    return this.#current.carBounces;
+  get carHits(): CarHits {
+    return this.#current.carHits;
+  }
+
+  get crashRules(): CrashRules {
+    const { wallCrashes, carHits } = this.#current;
+    return { canWreck: wallCrashes, bouncesOffCars: carHits !== "through", takesDamage: carHits === "damage" };
   }
 
   get ghost(): boolean {
@@ -66,10 +74,16 @@ function readSaved(storage: Storage): Partial<Settings> {
     ...(typeof saved.steering === "number" && Number.isFinite(saved.steering) ? { steering: roundToStep(saved.steering) } : {}),
     ...(isUnits(saved.units) ? { units: saved.units } : {}),
     ...(typeof saved.wallCrashes === "boolean" ? { wallCrashes: saved.wallCrashes } : {}),
-    ...(typeof saved.carBounces === "boolean" ? { carBounces: saved.carBounces } : {}),
+    ...readCarHits(saved),
     ...(typeof saved.ghost === "boolean" ? { ghost: saved.ghost } : {}),
     ...(typeof saved.sound === "boolean" ? { sound: saved.sound } : {}),
   };
+}
+
+function readCarHits({ carHits, carBounces }: Record<string, unknown>): Partial<Settings> {
+  const known = CAR_HITS.find((choice) => choice === carHits);
+  if (known) return { carHits: known };
+  return typeof carBounces === "boolean" ? { carHits: carBounces ? "bounce" : "through" } : {};
 }
 
 function parse(stored: string | null): Record<string, unknown> {

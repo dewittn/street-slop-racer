@@ -143,6 +143,11 @@ export class Driver implements Racer {
     this.car.flip(Math.max(boosted.leastForce, impactSpeed));
   }
 
+  takeDamage(amount: number): number {
+    this.vehicle.damage = Math.min(1, this.vehicle.damage + amount);
+    return this.vehicle.damage;
+  }
+
   tumble(city: City, dt: number): boolean {
     this.car.tumble(city, dt);
     this.#wreckLeft -= dt;
@@ -179,11 +184,13 @@ export class Driver implements Racer {
     this.stuckFor = 0;
     this.sinceRespawn = 0;
     this.#wreckLeft = 0;
+    if (this.vehicle.damage >= 1) this.vehicle.damage = 0;
   }
 
   #loseControl(seconds: number): void {
     this.#slipstream.clear();
     this.loseDrift();
+    this.vehicle.damage = 1;
     this.#wreckLeft = seconds;
   }
 

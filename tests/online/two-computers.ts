@@ -16,7 +16,7 @@ type Shown = { step: number; cars: Map<number, VehicleState>; events: RaceEvent[
 const FRAME_MS = 17;
 const SERVER_MS = 16;
 const STEPS_PER_SECOND = 120;
-export const RULES: CrashRules = { canWreck: true, bouncesOffCars: true };
+export const RULES: CrashRules = { canWreck: true, bouncesOffCars: true, takesDamage: false };
 
 export class TwoComputers {
   readonly race;
@@ -29,14 +29,17 @@ export class TwoComputers {
   readonly #course: HillCourse;
   readonly #order: RaceOrder;
   readonly #delayMs: number;
+  readonly #rules: CrashRules;
   #parcels: Parcel[] = [];
   #now = 0;
 
-  constructor(course: HillCourse, delayMs: number, changes: Partial<RaceSetup> = {}) {
+  constructor(course: HillCourse, delayMs: number, changes: Partial<RaceSetup> = {}, rules = RULES) {
     this.#course = course;
     this.#delayMs = delayMs;
     const setup: RaceSetup = { traffic: "none", rivals: 1, carId: "comet", speed: "street", ...changes };
     this.race = course.makeRace(setup, [{ name: "Ben", carId: "arrow", horn: "classic" }]);
+    Object.assign(this.race, rules);
+    this.#rules = rules;
     this.runs = this.race.seats.flatMap(() => timedRunFor({ ...course, setup }) ?? []);
     this.host = new RaceHost(1, this.race, { runs: this.runs, onOver: () => undefined, now: () => this.#now });
     this.#order = this.#makeOrder(setup);
@@ -101,6 +104,6 @@ export class TwoComputers {
   #makeOrder(setup: RaceSetup): RaceOrder {
     const { city, route } = this.#course;
     const cast = this.race.racers.map(({ id, name, carId, paint }) => ({ id, name, carId, paint, horn: id < 2 ? ("classic" as const) : undefined }));
-    return { race: 1, seat: 0, name: "Hill", area: city.area, stage: stageOf({ route, draft: { closedEdges: new Set<number>() } as never }, city.surveyed), setup, cast, rules: RULES };
+    return { race: 1, seat: 0, name: "Hill", area: city.area, stage: stageOf({ route, draft: { closedEdges: new Set<number>() } as never }, city.surveyed), setup, cast, rules: this.#rules };
   }
 }

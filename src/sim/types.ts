@@ -29,6 +29,7 @@ export type VehicleState = {
   isBoosting: boolean;
   isSounding: boolean;
   boostCharge: number;
+  damage: number;
   slipstream: number;
   airTime: number;
 };
@@ -83,6 +84,7 @@ export type CrashEvent = {
   isWreck: boolean;
   isPlayer: boolean;
 };
+export type DamageEvent = Omit<CrashEvent, "type" | "isWreck"> & { type: "damage"; total: number };
 export type TrafficHitEvent = {
   type: "traffic-hit";
   carId: number;
@@ -122,6 +124,7 @@ export type RaceEvent =
   | { type: "count"; secondsLeft: number }
   | { type: "go" }
   | CrashEvent
+  | DamageEvent
   | TrafficHitEvent
   | TakedownEvent
   | { type: "scrape"; racerId: number; at: Point & { y: number }; isPlayer: boolean }
@@ -157,4 +160,4 @@ export type RaceView = {
   readonly brokenProps: ReadonlySet<number>;
 };
 
-export type ScoredRaceView = RaceView & { readonly style: StyleView; readonly cleanRun: number };
+export type ScoredRaceView = RaceView & { readonly style: StyleView; readonly cleanRun: number; readonly takesDamage: boolean };

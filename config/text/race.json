@@ -93,6 +93,7 @@
       ["Shift", "boost"],
       ["H", "horn"],
       ["C", "camera"],
+      ["Q / E / B", "look left, right, back"],
       ["Tab", "map"],
       ["R", "respawn"],
       ["Esc", "pause"]
@@ -103,6 +104,7 @@
       ["X / B", "boost"],
       ["LB", "horn"],
       ["Y", "camera"],
+      ["Right stick", "look around"],
       ["D-pad up", "map"],
       ["Back", "respawn"],
       ["Start", "pause"]

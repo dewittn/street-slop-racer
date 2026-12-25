@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import tuning from "../../config/street-signs.json";
 import { hangFor, layOutSigns, type SignShape } from "../../src/render/race/course/sign-layout";
 import { signWords } from "../../src/render/race/course/sign-plate";
-import { streetsToShow } from "../../src/render/race/course/street-signs";
+import { isFacingAhead, streetsToShow } from "../../src/render/race/course/street-signs";
 import type { CrossStreet } from "../../src/world/cross-streets";
 
 const NORTH = { x: 0, z: -1 };
@@ -22,6 +22,13 @@ function onScreen(shapes: SignShape[]) {
     return { middle: (y - driver.y) * scale, across: x * scale, width: width * scale, height: height * scale, away: Math.hypot(x, z), isHeldBack };
   });
 }
+
+test("street signs show while you look down the road, and go when you look to the side or back", () => {
+  const east = Math.PI / 2;
+  expect(isFacingAhead({ x: 1, z: 0.5 }, east)).toBe(true);
+  expect(isFacingAhead({ x: 0, z: -1 }, east)).toBe(false);
+  expect(isFacingAhead({ x: -1, z: 0 }, east)).toBe(false);
+});
 
 describe("street signs over their own streets", () => {
   test("keep a readable size however far away the street is", () => {

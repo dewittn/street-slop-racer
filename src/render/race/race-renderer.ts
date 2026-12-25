@@ -16,6 +16,7 @@ import { CourseFurniture } from "./course/course-furniture";
 import { RaceEffects } from "./effects/race-effects";
 import { SpeedLines } from "./effects/speed-lines";
 import { startShadowsEarly } from "./early-start";
+import type { Look } from "./look-around";
 import { Picture } from "./picture/picture";
 import type { Sharpness } from "./picture/sharpness";
 import { installHaze } from "./stage/haze";
@@ -135,6 +136,10 @@ export class RaceRenderer {
   rehearse(dt: number, events: readonly RaceEvent[]): void {
     this.#fleet.update(this.#race, events, this.#camera, dt);
     this.#effects.update(this.#race, events, this.#fleet, this.#camera, dt);
+  }
+
+  lookAround(look: Look): void {
+    this.#cameraRig.lookAround(look);
   }
 
   cycleCamera(): void {

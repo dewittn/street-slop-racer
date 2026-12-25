@@ -17,6 +17,7 @@
       "mute": ["KeyM"],
       "map": ["Tab"]
     },
+    "look": { "left": ["KeyQ"], "right": ["KeyE"], "behind": ["KeyB"], "sideAngle": 1.4 },
     "steering": { "reach": 0.8, "attackPerSecond": 7, "releasePerSecond": 9, "reversePerSecond": 14 }
   },
   "gamepad": {
@@ -37,6 +38,7 @@
       "pause": [9],
       "map": [12]
     },
+    "look": { "axes": [2, 3], "behind": [11], "fullTurnAt": 0.55 },
     "rumble": { "weakRatio": 0.6 }
   },
   "map": {

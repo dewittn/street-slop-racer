@@ -6,6 +6,7 @@ import type { City, Prop, Wall } from "../../world/city";
 import type { CarRig } from "./cars/car-rig";
 import { highestEye } from "./deck-ceiling";
 import { blend, clamp, wrapAngle } from "./easing";
+import { LOOK_AHEAD, LookAround, type Look } from "./look-around";
 import { prefersCalm } from "./prefers-calm";
 import { TakedownShot } from "./takedown-shot";
 import { WreckShot } from "./wreck-shot";
@@ -25,6 +26,8 @@ export class CameraRig {
   readonly #prefersCalm = prefersCalm();
   readonly #shot = new WreckShot();
   readonly #takedown = new TakedownShot();
+  readonly #look = new LookAround();
+  #wantedLook = LOOK_AHEAD;
   #viewIndex = 0;
   #yaw = 0;
   #slope = 0;
@@ -44,7 +47,7 @@ export class CameraRig {
   #wantedY = 0;
   #openFraction = 1;
   readonly #aim = new THREE.Vector3();
-  readonly #bonnetPoint = [0, tuning.bonnet.height, tuning.bonnet.z];
+  readonly #eye = [0, tuning.bonnet.height, tuning.bonnet.z];
 
   constructor(city: City, aspect: number, watchesTakedowns = true) {
     this.#city = city;
@@ -53,7 +56,11 @@ export class CameraRig {
   }
 
   get isLookingAside(): boolean {
-    return this.#takedown.turn !== 0;
+    return this.#takedown.turn !== 0 || this.#look.turn !== 0;
+  }
+
+  lookAround(look: Look): void {
+    this.#wantedLook = look;
   }
 
   cycle(): void {
@@ -80,6 +87,7 @@ export class CameraRig {
     this.#boost += ((vehicle.isBoosting ? 1 : 0) - this.#boost) * blend(tuning.boostResponse, dt);
     this.#widen(vehicle, jumped ? 1 : blend(tuning.fov.response, dt));
     if (isWrecked) this.#takedown.end();
+    this.#look.update(this.#shot.isOn ? LOOK_AHEAD : this.#wantedLook, dt);
     if (this.#isInside && !isWrecked && !this.#takedown.isOn) this.#rideBonnet(car);
     else this.#chase(vehicle, jumped, dt);
     this.#applyShake(vehicle, dt);
@@ -137,9 +145,13 @@ export class CameraRig {
   }
 
   #rideBonnet(car: CarRig): void {
-    const { aimAhead, aimDrop } = tuning.bonnet;
-    car.bodyPoint(this.#bonnetPoint, this.camera.position);
-    this.#aim.set(0, tuning.bonnet.height - aimDrop, tuning.bonnet.z - aimAhead).applyMatrix4(car.body);
+    const { aimAhead, aimDrop, height, z } = tuning.bonnet;
+    const { besideCarM } = tuning.lookAround;
+    const [sin, cos] = [Math.sin(this.#look.turn), Math.cos(this.#look.turn)];
+    this.#eye[0] = sin * (car.outline.halfWidth + besideCarM);
+    this.#eye[2] = cos * (cos > 0 ? z : -car.outline.rear - besideCarM);
+    car.bodyPoint(this.#eye, this.camera.position);
+    this.#aim.set(this.#eye[0] + sin * aimAhead, height - aimDrop, this.#eye[2] - cos * aimAhead).applyMatrix4(car.body);
     this.camera.up.set(car.body.elements[4], car.body.elements[5], car.body.elements[6]);
     this.camera.lookAt(this.#aim);
   }
@@ -159,7 +171,7 @@ export class CameraRig {
     this.#clearance = jumped ? 1 : this.#clearance;
 
     this.#takedown.update(vehicle, this.#yaw, dt);
-    const { turn } = this.#takedown;
+    const turn = this.#takedown.turn + this.#look.turn * (1 - this.#takedown.amount);
     const forwardX = Math.sin(this.#yaw + turn);
     const forwardZ = -Math.cos(this.#yaw + turn);
     const distance = view.distance * (1 + this.#boost * tuning.boostPullBack);

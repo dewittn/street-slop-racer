@@ -186,6 +186,8 @@ it can still lead you the wrong way down a one-way street.
 | Boost | Shift | X or B |
 | Horn, or siren on and off in the police car | H | LB or left stick press |
 | Camera | C | Y |
+| Look around the car | Q and E | Right stick |
+| Look behind | B | Right stick back, or press it |
 | Back to the course, or the nearest street in a free drive | R | Back |
 | Map | Tab | D-pad up |
 | Pause | Esc or P | Start |

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Controls, type MenuAction } from "../src/input/controls";
 import { applyDeadZone, gamepadDrive, keyboardDrive, padSignature, rampSteer, shapeStick } from "../src/input/drive-mapping";
+import { gamepadLook, keyboardLook } from "../src/input/look-mapping";
 import { menuCommands, stepIndex } from "../src/input/menu-navigation";
 
 function pad(axes: number[] = [0, 0], values: Record<number, number> = {}) {
@@ -69,6 +70,26 @@ describe("mapping", () => {
     expect(gamepadDrive(pad([1, 0]), 2).steer).toBe(1.6);
   });
 
+  test("the right stick looks where it points, and pressing it looks behind", () => {
+    const stick = (x: number, y: number) => gamepadLook(pad([0, 0, x, y]));
+    expect(stick(0.05, 0.05)).toEqual({ turn: 0, isCut: false });
+    expect(stick(0, -1).turn).toBeCloseTo(0);
+    expect(stick(1, 0).turn).toBeCloseTo(Math.PI / 2);
+    expect(stick(-1, 0).turn).toBeCloseTo(-Math.PI / 2);
+    expect(Math.abs(stick(0, 1).turn)).toBeCloseTo(Math.PI);
+    expect(stick(0.3, 0).turn).toBeLessThan(stick(0.5, 0).turn);
+    expect(gamepadLook(pad([0, 0, 0, 0], { 11: 1 }))).toEqual({ turn: Math.PI, isCut: true });
+    expect(gamepadLook(pad([0, 0]))).toEqual({ turn: 0, isCut: false });
+  });
+
+  test("Q and E look to the sides, and B looks behind", () => {
+    const look = (...codes: string[]) => keyboardLook(new Set(codes));
+    expect(look("KeyE").turn).toBeGreaterThan(1);
+    expect(look("KeyQ").turn).toBe(-look("KeyE").turn);
+    expect(look("KeyQ", "KeyE").turn).toBe(0);
+    expect(look("KeyB", "KeyQ")).toEqual({ turn: Math.PI, isCut: true });
+  });
+
   test("menu commands and focus stepping", () => {
     expect([...menuCommands(pad([0, 0.9], { 0: 1 }))].sort()).toEqual(["confirm", "next"]);
     expect([...menuCommands(pad([0, 0], { 14: 1, 1: 1 }))].sort()).toEqual(["back", "previous"]);
@@ -85,6 +106,17 @@ describe("Controls", () => {
     expect(controls.read(0.1, 1).throttle).toBe(1);
     target.dispatchEvent(new Event("blur"));
     expect(controls.read(0.1, 1).throttle).toBe(0);
+  });
+
+  test("a look key turns the view while it's held and leaves the driving alone", () => {
+    const { controls, press, target } = setup();
+    press("KeyW");
+    press("KeyB");
+    expect(controls.read(0.1, 1)).toMatchObject({ throttle: 1, steer: 0 });
+    expect(controls.look.isCut).toBe(true);
+    target.dispatchEvent(Object.assign(new Event("keyup"), { code: "KeyB" }));
+    controls.read(0.1, 1);
+    expect(controls.look.turn).toBe(0);
   });
 
   test("actions fire once, ignoring repeats and browser shortcuts", () => {

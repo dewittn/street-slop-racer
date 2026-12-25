@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import tuning from "../../../../config/street-signs.json";
 import { distance } from "../../../geo/polyline";
+import type { Point } from "../../../geo/projection";
 import type { StreetGuide } from "../../../sim/street-guide";
 import type { Racer } from "../../../sim/types";
 import type { City } from "../../../world/city";
@@ -13,7 +14,7 @@ import { hangFor, layOutSigns, type Hang } from "./sign-layout";
 type Driver = Pick<Racer, "isWrecked" | "finishTime"> & { vehicle: Pick<Racer["vehicle"], "vx" | "vz"> };
 type Board = { plate: SignPlate; key: string; street?: CrossStreet; hang: Hang; y: number; opacity: number; share: number; isWanted: boolean; isHeldBack: boolean };
 
-const { shown, leastShare, response, paint } = tuning;
+const { shown, leastShare, response, leastFacing, paint } = tuning;
 const SPARE_BOARDS = 3;
 const HIDDEN_BELOW = 0.01;
 const LEAST_RUN = 0.01;
@@ -46,6 +47,10 @@ export class StreetSigns {
   }
 
   update(driver: Racer, camera: THREE.PerspectiveCamera, dt: number): void {
+    if (!isFacingAhead(camera.getWorldDirection(this.#forward), driver.vehicle.heading)) {
+      this.#takeDown();
+      return;
+    }
     const wanted = streetsToShow(this.#guide.ahead, driver);
     const byKey = new Map(wanted.map((street) => [keyOf(street), street]));
     for (const board of this.#boards) board.street = byKey.get(board.key) ?? board.street;
@@ -61,6 +66,13 @@ export class StreetSigns {
   dispose(): void {
     this.#geometry.dispose();
     for (const { plate } of this.#boards) plate.dispose();
+  }
+
+  #takeDown(): void {
+    for (const board of this.#boards) {
+      board.opacity = 0;
+      board.plate.mesh.visible = false;
+    }
   }
 
   #putUp(key: string, street: CrossStreet): void {
@@ -115,6 +127,10 @@ export function streetsToShow(ahead: readonly CrossStreet[], { vehicle, isWrecke
   if (isWrecked || finishTime !== undefined) return [];
   const reach = Math.max(shown.leastM, Math.hypot(vehicle.vx, vehicle.vz) * shown.seconds);
   return ahead.filter(({ metres }) => metres > shown.passedM && metres < reach).slice(0, shown.most);
+}
+
+export function isFacingAhead({ x, z }: Point, heading: number): boolean {
+  return x * Math.sin(heading) - z * Math.cos(heading) > leastFacing * Math.hypot(x, z);
 }
 
 function keyOf({ name, side, at, isWanted = false }: CrossStreet): string {

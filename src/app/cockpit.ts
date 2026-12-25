@@ -10,6 +10,7 @@ import { MenuNavigation } from "../input/menu-navigation";
 import { Trip } from "../navigation/trip";
 import { moodFor } from "../render/mood";
 import type { Sharpness } from "../render/race/picture/sharpness";
+import { LOOK_AHEAD } from "../render/race/look-around";
 import { RaceRenderer } from "../render/race/race-renderer";
 import type { SettingsStore } from "../settings/settings-store";
 import { signalFor } from "../sim/horn";
@@ -133,6 +134,7 @@ export class Cockpit {
     this.guide.wanted = route.gates.at(race.player.nextGate)?.corner?.streets ?? [];
     if (!race.player.isWrecked) this.guide.update(race.player.vehicle);
     this.#followTrip(dt);
+    this.renderer.lookAround(this.#isPaused || this.hasResults ? LOOK_AHEAD : this.#controls.look);
     this.renderer.frame(raceDt, events, rivalry?.pose);
     this.hud.update(race, events, dt, rivalry);
     this.audio.update(race, events, dt);

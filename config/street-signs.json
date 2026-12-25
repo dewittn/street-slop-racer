@@ -10,6 +10,7 @@
   "gap": 0.008,
   "roomToReturn": 0.02,
   "response": { "fade": 9, "size": 7 },
+  "leastFacing": 0.35,
   "brightness": 0.95,
   "paint": {
     "width": 1024,

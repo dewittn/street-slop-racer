@@ -85,6 +85,8 @@ use the wheel to zoom. On a gamepad, use the sticks, the triggers and the should
 
 The first visit to a place downloads its map, which takes from a few seconds to a couple of minutes depending on its size
 and on how busy the public OpenStreetMap servers are. After that it loads from `.cache/`, and nothing is downloaded during a race.
+Streets, buildings, hills and trees are all requested the moment you pick an area. The game's server keeps them, so a second player gets
+them from your computer and not from the internet.
 Courses, best times and area names are saved in your browser.
 
 ## Play with other people

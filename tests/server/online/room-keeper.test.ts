@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import settings from "../../../config/online.json";
+import { config } from "../../../server/config";
 import { RoomKeeper, type SeatData } from "../../../server/online/room-keeper";
 import { MAX_IDLE_SECONDS } from "../../../server/world-routes";
+import { Parcels } from "../../../server/parcels";
 import type { WorldSource } from "../../../server/world-source";
 import { Guest } from "./room-parts";
 
@@ -10,7 +12,7 @@ type GuestDoor = { port: number; hostname: string; idleTimeout: number; routes: 
 type GameSocket = Bun.ServerWebSocket<SeatData>;
 
 const AREA = { lat: 37.8022, lon: -122.4175, size: 1200 };
-const world = { streets: () => Promise.resolve(new TextEncoder().encode("{}")) } as unknown as WorldSource;
+const world = { parcels: new Parcels(config.parcels), streets: () => Promise.resolve(new TextEncoder().encode("{}")) } as unknown as WorldSource;
 let doors: GuestDoor[];
 let closed: number;
 let keeper: RoomKeeper;

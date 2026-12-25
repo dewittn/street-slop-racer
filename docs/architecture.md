@@ -52,6 +52,10 @@ The Bun server (`server/`) fetches from OpenStreetMap (Overpass), AWS elevation 
 reply in `.cache/`. An area is downloaded once. Google Maps is not used for the world, because its terms forbid
 extracting roads or collision shapes from its tiles.
 
+`WorldApi.preload` asks for everything about an area as soon as it's picked, since the public street servers are the slowest part and
+the rest can arrive while they work. The server packs each reply once (`server/parcels.ts`) and sends the same compressed parcel to every
+browser. A reply that misses a survey isn't kept, so the next request can still get the whole of it.
+
 Squares over 3 km (`area.detailedMaxM` in `config/services.json`) ask Overpass only for the streets. Their buildings, parks
 and water come from OpenFreeMap vector tiles, because Overpass can't return that much detail for a whole city.
 

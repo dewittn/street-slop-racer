@@ -12,6 +12,7 @@ import { loadDetailedScenery } from "./detailed-scenery";
 import { DiskCache } from "./disk-cache";
 import { Geocoder } from "./geocoder";
 import { OverpassClient } from "./overpass";
+import { Parcels } from "./parcels";
 import { SceneryTiles } from "./scenery-tiles";
 import { Surveyor } from "./survey/surveyor";
 import { TerrainClient } from "./terrain";
@@ -21,6 +22,7 @@ export type Terrain = Awaited<ReturnType<TerrainClient["loadGrid"]>>;
 export class WorldSource {
   readonly geocoder: Geocoder;
   readonly tiles: SceneryTiles;
+  readonly parcels: Parcels;
   readonly #overpass: OverpassClient;
   readonly #terrain: TerrainClient;
   readonly #surveyor: Surveyor;
@@ -28,6 +30,7 @@ export class WorldSource {
 
   constructor(config: ServiceConfig) {
     const cache = new DiskCache(config.cacheDirectory);
+    this.parcels = new Parcels(config.parcels);
     this.#overpass = new OverpassClient(config.overpass, config.userAgent, cache);
     this.tiles = new SceneryTiles(config.sceneryTiles, config.userAgent, cache);
     this.#terrain = new TerrainClient(config.terrain, config.userAgent, cache);

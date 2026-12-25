@@ -286,6 +286,7 @@ export class MapScreen {
     const loaded = this.#desk.networkOf(request.area);
     if (loaded) return this.#open(request, loaded);
     this.#loading = request;
+    this.#options.api.preload(request.area);
     this.#find.size = request.area.size;
     this.#map.showFrame();
     this.#map.frame.pin(request.area);
@@ -334,6 +335,7 @@ export class MapScreen {
   async #loadWorld(session: CourseSession): Promise<void> {
     const { api } = this.#options;
     this.#world = "loading";
+    api.preload(session.area);
     const status = await Promise.all([api.loadScenery(session.area), api.loadTerrain(session.area)]).then(
       () => "ready" as const,
       () => "failed" as const,

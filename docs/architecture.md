@@ -99,10 +99,10 @@ too few are known.
 ## What a place looks like
 
 `regions` in `config/world-look.json` says how each part of the world builds. The first region whose `bounds` hold the middle of the square
-wins, and `elsewhere` is San Francisco's look. A region chooses:
+wins, and `elsewhere` is a plain plastered look for the rest of the world. A region chooses:
 
 - the front for each kind of building (`facades`), and what the ground floor of a home has (`groundFloor`: garages, porches or plain)
-- its pitched roofs: photo, colours, steepness, how many are hipped, and whether rows have them too
+- its pitched roofs: photo, colours, steepness, how many are hipped, whether rows have them too, and the `share` of houses with one
 - a mansard, for the kinds and heights in `mansard`
 - which trees grow there
 

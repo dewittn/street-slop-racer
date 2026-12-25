@@ -3,7 +3,7 @@ import { look } from "./look";
 
 export type Region = {
   facades: Partial<Record<string, string>>;
-  pitchedRoof: { photo: string; tints: string[]; riseShare: number; maxRiseM: number; hipShare: number; coversRows: boolean };
+  pitchedRoof: { photo: string; tints: string[]; share?: number; riseShare: number; maxRiseM: number; hipShare: number; coversRows: boolean };
   mansard?: { insetM: number; riseM: number; heightM: number[]; kinds: string[] };
   groundFloor: string;
   trees: Partial<Record<string, number>>;

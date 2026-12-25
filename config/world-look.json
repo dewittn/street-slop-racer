@@ -221,6 +221,32 @@
       "hasCornice": true,
       "tints": ["#c7bda9", "#b9ad97", "#cbc4b5", "#a8917c", "#b7aa9c", "#9c7f6d"]
     },
+    "brick-terrace": {
+      "photos": ["brick-pale", "brick-old", "brick-red", "brick-dark", "stucco"],
+      "windows": ["sash", "sash", "sash-pair"],
+      "bay": "",
+      "hasCornice": true
+    },
+    "bungalow": {
+      "photos": ["brick-red", "brick-pale", "brick-old", "stucco"],
+      "windows": ["villa", "sash-pair"],
+      "bay": "",
+      "hasCornice": false
+    },
+    "sandstone": {
+      "photos": ["stucco", "concrete"],
+      "windows": ["villa", "apartment"],
+      "bay": "",
+      "hasCornice": false,
+      "tints": ["#cdb898", "#c4ae8d", "#d6c7ab", "#bfae94", "#d2c4b0"]
+    },
+    "plaster": {
+      "photos": ["stucco", "stucco", "concrete"],
+      "windows": ["apartment", "villa"],
+      "bay": "",
+      "hasCornice": false,
+      "tints": ["#cbc0a9", "#bfb7a8", "#c9b08e", "#b9b9b2", "#c7a58c", "#aeb5b0", "#d1cabb"]
+    },
     "tiled": {
       "photos": ["concrete", "stucco", "brick-pale"],
       "windows": ["apartment", "villa"],
@@ -243,19 +269,26 @@
       "mansard": { "insetM": 1.25, "riseM": 3, "heightM": [11, 36], "kinds": ["rowhouse", "apartments", "commercial", "brick", "shop"] },
       "trees": { "plane": 0.8, "elm": 0.17, "conifer": 0.03 }
     },
-    "northeast": {
-      "bounds": [36, -80, 48, -66],
+    "northernStates": {
+      "bounds": [36, -104, 50, -52],
       "facades": { "clapboard": "brownstone", "stucco": "walkup", "cottage": "clapboard-house" },
       "groundFloor": "porches",
       "pitchedRoof": { "photo": "shingle", "tints": ["#5b534c", "#54565a", "#6a5147", "#4e4d4d", "#66625c"], "riseShare": 0.42, "maxRiseM": 3.9, "hipShare": 0.18, "coversRows": false },
       "trees": { "plane": 0.5, "elm": 0.42, "conifer": 0.08 }
     },
-    "southeast": {
-      "bounds": [24, -98, 36, -75],
+    "southernStates": {
+      "bounds": [24, -104, 36, -75],
       "facades": { "clapboard": "villa", "cottage": "villa" },
       "groundFloor": "garages",
       "pitchedRoof": { "photo": "shingle", "tints": ["#8a7d6c", "#7a6f63", "#96897a", "#6b625a", "#a08a72"], "riseShare": 0.26, "maxRiseM": 3, "hipShare": 0.8, "coversRows": true },
       "trees": { "palm": 0.34, "elm": 0.3, "ficus": 0.26, "conifer": 0.1 }
+    },
+    "britain": {
+      "bounds": [49.9, -11, 61, 1.8],
+      "facades": { "clapboard": "brick-terrace", "stucco": "brick-terrace", "cottage": "brick-terrace" },
+      "groundFloor": "plain",
+      "pitchedRoof": { "photo": "shingle", "tints": ["#4f5257", "#575a5d", "#6b4e44", "#5b5552"], "riseShare": 0.46, "maxRiseM": 4, "hipShare": 0.2, "coversRows": true },
+      "trees": { "plane": 0.52, "elm": 0.4, "conifer": 0.08 }
     },
     "mediterranean": {
       "bounds": [34, -10, 45.5, 36],
@@ -265,7 +298,7 @@
       "trees": { "palm": 0.3, "ficus": 0.4, "plane": 0.12, "conifer": 0.18 }
     },
     "westEurope": {
-      "bounds": [45.5, -11, 61, 20],
+      "bounds": [45.5, -25, 72, 45],
       "facades": { "clapboard": "townhouse", "cottage": "townhouse", "stucco": "townhouse" },
       "groundFloor": "plain",
       "pitchedRoof": { "photo": "clay-tile", "tints": ["#8a5a48", "#6b5a52", "#7a4f41", "#5a5a5e"], "riseShare": 0.45, "maxRiseM": 4, "hipShare": 0.25, "coversRows": true },
@@ -278,12 +311,33 @@
       "pitchedRoof": { "photo": "clay-tile", "tints": ["#5c6166", "#4f5358", "#6b6a68"], "riseShare": 0.28, "maxRiseM": 2.4, "hipShare": 0.6, "coversRows": false },
       "trees": { "elm": 0.5, "ficus": 0.24, "plane": 0.1, "conifer": 0.16 }
     },
-    "elsewhere": {
-      "bounds": [-90, -180, 90, 180],
+    "westCoast": {
+      "bounds": [18, -170, 72, -104],
       "facades": {},
       "groundFloor": "garages",
       "pitchedRoof": { "photo": "shingle", "tints": ["#5f554c", "#55585c", "#6e5346"], "riseShare": 0.36, "maxRiseM": 2.8, "hipShare": 0.25, "coversRows": false },
       "trees": { "ficus": 0.38, "plane": 0.24, "elm": 0.2, "conifer": 0.12, "palm": 0.06 }
+    },
+    "australia": {
+      "bounds": [-48, 110, -10, 180],
+      "facades": { "clapboard": "brick-terrace", "stucco": "plaster", "cottage": "bungalow", "brick": "brick-terrace" },
+      "groundFloor": "garages",
+      "pitchedRoof": { "photo": "clay-tile", "tints": ["#8f5846", "#7b5a50", "#5d5f62", "#6f6a66"], "riseShare": 0.32, "maxRiseM": 2.8, "hipShare": 0.65, "coversRows": true },
+      "trees": { "ficus": 0.5, "elm": 0.24, "plane": 0.12, "palm": 0.08, "conifer": 0.06 }
+    },
+    "gulf": {
+      "bounds": [12, 34, 34, 60],
+      "facades": { "clapboard": "sandstone", "stucco": "sandstone", "cottage": "sandstone", "brick": "sandstone" },
+      "groundFloor": "plain",
+      "pitchedRoof": { "photo": "clay-tile", "tints": ["#a87a5c", "#b08a6a"], "share": 0.12, "riseShare": 0.24, "maxRiseM": 2.2, "hipShare": 0.8, "coversRows": false },
+      "trees": { "palm": 0.62, "ficus": 0.3, "conifer": 0.08 }
+    },
+    "elsewhere": {
+      "bounds": [-90, -180, 90, 180],
+      "facades": { "clapboard": "plaster", "stucco": "plaster", "cottage": "plaster" },
+      "groundFloor": "plain",
+      "pitchedRoof": { "photo": "clay-tile", "tints": ["#96624a", "#8a6552", "#7a6a60", "#6c6762"], "share": 0.55, "riseShare": 0.26, "maxRiseM": 2.4, "hipShare": 0.45, "coversRows": true },
+      "trees": { "ficus": 0.46, "elm": 0.24, "palm": 0.18, "conifer": 0.12 }
     }
   },
   "windowStyles": {

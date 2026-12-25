@@ -77,6 +77,38 @@
         { "name": "homes", "lat": 42.3437, "lon": -71.2288, "facing": 60 },
         { "name": "college", "lat": 42.3355, "lon": -71.1685, "facing": 90 }
       ]
+    },
+    {
+      "name": "london",
+      "area": { "lat": 51.5136, "lon": -0.1365, "size": 1500 },
+      "spots": [
+        { "name": "street", "lat": 51.5136, "lon": -0.1365, "facing": 90 },
+        { "name": "homes", "lat": 51.5185, "lon": -0.144, "facing": 0 }
+      ]
+    },
+    {
+      "name": "sydney",
+      "area": { "lat": -33.8785, "lon": 151.214, "size": 1500 },
+      "spots": [
+        { "name": "street", "lat": -33.8785, "lon": 151.21, "facing": 180 },
+        { "name": "homes", "lat": -33.8835, "lon": 151.2165, "facing": 90 }
+      ]
+    },
+    {
+      "name": "saopaulo",
+      "area": { "lat": -23.5617, "lon": -46.656, "size": 1500 },
+      "spots": [
+        { "name": "street", "lat": -23.5617, "lon": -46.656, "facing": 135 },
+        { "name": "homes", "lat": -23.566, "lon": -46.662, "facing": 60 }
+      ]
+    },
+    {
+      "name": "dubai",
+      "area": { "lat": 25.195, "lon": 55.274, "size": 2000 },
+      "spots": [
+        { "name": "street", "lat": 25.19126, "lon": 55.27202, "facing": 120 },
+        { "name": "homes", "lat": 25.19038, "lon": 55.27927, "facing": 231 }
+      ]
     }
   ]
 }

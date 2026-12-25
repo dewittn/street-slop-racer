@@ -131,8 +131,10 @@ function officeCells(columns: number): string[] {
   });
 }
 
-function isPitched({ hasPitchedRoof, isDetached, roofShape, kind }: PlacedBuilding, { coversRows }: Region["pitchedRoof"]): boolean {
-  return hasPitchedRoof && (isDetached || coversRows || kind === "church" || kind === "shed" || PITCHED_SHAPES.includes(roofShape ?? ""));
+function isPitched({ id, hasPitchedRoof, isDetached, roofShape, kind }: PlacedBuilding, { coversRows, share = 1 }: Region["pitchedRoof"]): boolean {
+  if (!hasPitchedRoof) return false;
+  if (kind === "church" || PITCHED_SHAPES.includes(roofShape ?? "")) return true;
+  return (isDetached || coversRows || kind === "shed") && createRandom(id)() < share;
 }
 
 function fitsMansard({ kind, roofShape, raisedBy }: PlacedBuilding, ring: readonly Point[], height: number, mansard: Region["mansard"]): mansard is NonNullable<Region["mansard"]> {

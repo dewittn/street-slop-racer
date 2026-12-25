@@ -7,6 +7,7 @@
     "dev": "bun --hot server/index.ts",
     "play": "bun scripts/play.ts",
     "bench": "bun scripts/bench.ts",
+    "views": "bun scripts/views.ts",
     "start": "NODE_ENV=production bun server/index.ts",
     "test": "bun test",
     "lint": "eslint .",
@@ -16,8 +17,10 @@
   "dependencies": {
     "@fontsource/overpass": "^5.3.1",
     "@mapbox/vector-tile": "3.0.0",
+    "geotiff": "3.0.5",
     "maplibre-gl": "6.23.1",
     "pbf": "5.2.1",
+    "pmtiles": "4.5.0",
     "three": "0.188.0"
   },
   "devDependencies": {

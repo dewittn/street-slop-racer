@@ -7,7 +7,7 @@ import { photoLayer } from "./surface/photo-files";
 import { addLimb } from "./tapers";
 
 export type SpeciesName = keyof typeof look.props.species;
-export type TreeModel = { wood: Detail; leaves: Detail };
+export type TreeModel = { wood: Detail; leaves: Detail; heightM: number; crownM: number };
 type Species = (typeof look.props.species)[SpeciesName];
 type Growth = { wood: MeshBuilder; farWood: MeshBuilder; leaves: Foliage; species: Species; random: Random };
 type Crown = { centre: Vector3; radii: Vector3; lowest: number };
@@ -27,13 +27,26 @@ const LIFT = new Vector3(0, 1, 0);
 
 const HABITS: Record<string, (growth: Growth) => void> = { round: growRound, conifer: growConifer, palm: growPalm };
 
-export function createTreeModel(name: SpeciesName): TreeModel {
-  const species = look.props.species[name];
+export function createTreeModel(name: SpeciesName, isGrown = false): TreeModel {
+  const species = isGrown ? grownUp(look.props.species[name]) : look.props.species[name];
   const bark = { photo: photoLayer(species.bark.photo) };
   const [wood, farWood] = [new MeshBuilder().covered(bark), new MeshBuilder().covered(bark)];
   const leaves = new Foliage(species.cards.farShare);
   HABITS[species.habit]({ wood, farWood, leaves, species, random: createRandom(look.seed + species.seed) });
-  return { wood: { near: wood.toGeometry(), far: farWood.toGeometry() }, leaves: leaves.toDetail() };
+  return { wood: { near: wood.toGeometry(), far: farWood.toGeometry() }, leaves: leaves.toDetail(), heightM: species.crown.y + species.crown.halfHeightM, crownM: species.crown.radiusM };
+}
+
+function grownUp(species: Species): Species {
+  const { size, trunk, trunkHeight, limbs, crownDepth, cards, cardSize, farShare } = look.props.grownTrees;
+  const isRound = species.habit === "round";
+  const halfHeightM = species.crown.halfHeightM * size * (isRound ? crownDepth : 1);
+  const top = (species.crown.y + species.crown.halfHeightM) * size;
+  return {
+    ...species,
+    trunk: { heightM: species.trunk.heightM * size * (isRound ? trunkHeight : 1), radiusM: species.trunk.radiusM * trunk, limbs: species.trunk.limbs === 0 ? 0 : species.trunk.limbs + limbs },
+    crown: { y: top - halfHeightM, radiusM: species.crown.radiusM * size, halfHeightM },
+    cards: { ...species.cards, count: Math.round(species.cards.count * cards), sizeM: species.cards.sizeM * cardSize, farShare: species.cards.farShare * farShare },
+  };
 }
 
 export function createShrubModel(): Detail {

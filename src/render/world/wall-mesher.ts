@@ -38,12 +38,14 @@ export class WallMesher {
     }
   }
 
+  partySides({ rings, building }: BuildingPlan): boolean[][] {
+    return rings.map((ring) => ring.map((a, i) => this.#neighbourBeyond(frameOf(a, ring[(i + 1) % ring.length]), building) !== undefined));
+  }
+
   #addWall(facade: FacadeBuilder, plan: BuildingPlan, a: Point, b: Point): void {
-    const length = distance(a, b);
+    const frame = frameOf(a, b);
+    const { length } = frame;
     if (length < 0.01) return;
-    const alongX = (b.x - a.x) / length;
-    const alongZ = (b.z - a.z) / length;
-    const frame: WallFrame = { a, length, alongX, alongZ, outX: alongZ, outZ: -alongX };
     const neighbour = this.#neighbourBeyond(frame, plan.building);
     if (neighbour) {
       this.#addPartyWall(facade, plan, frame, neighbour.topY);
@@ -67,7 +69,7 @@ export class WallMesher {
     const ground = plan.isRaised ? baseY : this.#groundBefore(frame, 0.5);
     const firstStorey = Math.floor((ground - floorY) / plan.storey + STOREY_SNAP);
     const start = Math.min(plan.eavesY, Math.max(baseY, floorY + firstStorey * plan.storey));
-    if (plan.isRaised) this.#addColumns(facade, plan, frame);
+    if (plan.isRaised && !plan.building.isUpper) this.#addColumns(facade, plan, frame);
     if (plan.isRaised) facade.plainWall(frame, baseY, start);
     else facade.foundation(frame, 0, frame.length, baseY, start);
     if (frame.length < style.minWindowWallM) facade.plainWall(frame, start, plan.eavesY, FOOT_SHADE);
@@ -101,7 +103,7 @@ export class WallMesher {
     const { baseY, floorY } = plan.building;
     const { left, right, design } = column;
     const ground = Math.max(baseY, this.#groundBefore(frame, (left + right) / 2 / frame.length));
-    const doorTop = Math.min(plan.eavesY, ground + style.doorBandM);
+    const doorTop = Math.min(plan.eavesY, ground + plan.doorBand);
     const storeys = Math.ceil((doorTop - floorY) / plan.storey - 0.08);
     const upperY = Math.min(plan.eavesY, floorY + storeys * plan.storey);
     facade.foundation(frame, left, right, baseY, ground);
@@ -144,4 +146,10 @@ export class WallMesher {
     }
     return undefined;
   }
+}
+
+function frameOf(a: Point, b: Point): WallFrame {
+  const length = distance(a, b);
+  const [alongX, alongZ] = [(b.x - a.x) / (length || 1), (b.z - a.z) / (length || 1)];
+  return { a, length, alongX, alongZ, outX: alongZ, outZ: -alongX };
 }

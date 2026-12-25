@@ -1,11 +1,11 @@
 import type { InstancedMesh, Object3D } from "three";
 import type { Point } from "../../geo/projection";
 import { createRandom } from "../../geo/random";
-import type { City, Habitat, Prop } from "../../world/city";
+import type { City, Habitat, Prop, TreeSize } from "../../world/city";
 import type { ChunkLayout } from "./chunk-layout";
 import type { ChunkMaker, MeshLook, Show, Step } from "./chunk-mesh";
 import { look } from "./look";
-import { PropField } from "./prop-field";
+import { PropField, usualFit, type Fit } from "./prop-field";
 import { regionOf } from "./region";
 import type { ResourceBin } from "./resource-bin";
 import { createLeafMaterial, leafTint, type LeafMaterial } from "./surface/leaf-material";
@@ -14,12 +14,15 @@ import type { SurfaceMaterials } from "./surface/surface-material";
 import type { CityLights } from "../lights/city-lights";
 import { createTreeModel, type SpeciesName, type TreeModel } from "./tree-models";
 
-type Species = { name: SpeciesName; model: TreeModel };
+type Species = { name: SpeciesName; isGrown: boolean; model: TreeModel };
+type TreeFit = { mostCrownM: number; mostSpread: number };
 type Trees = { wood: InstancedMesh; crown: InstancedMesh; model: TreeModel };
 type Stand = { gap: number; trees: Trees[] };
 
 const { props: style } = look;
 const SOLID = { castShadow: true, receiveShadow: true };
+const { grownTrees } = style;
+const treeFits = style.treeFits as Partial<Record<SpeciesName, TreeFit>>;
 const GHOST: Prop = { id: -1, kind: "tree", x: 0, y: 0, z: 0, heading: 0, scale: 0, radius: 0 };
 
 export class PlantsMaker implements ChunkMaker {
@@ -44,7 +47,8 @@ export class PlantsMaker implements ChunkMaker {
     this.#wood = { ...SOLID, name: "tree-wood", material: bin.keep(surfaces.create("bark")) };
     this.leaves = { ...SOLID, name: "tree-leaves", material: bin.keep(this.#foliage.material) };
     const shares = Object.entries(regionOf(city.area).trees) as [SpeciesName, number][];
-    this.#species = shares.map(([name]) => ({ name, model: createTreeModel(name) }));
+    const ages = city.props.hasSurveyedTrees ? [false, true] : [false];
+    this.#species = ages.flatMap((isGrown) => shares.map(([name]) => ({ name, isGrown, model: createTreeModel(name, isGrown) })));
     this.#shares = sharesByHabitat(shares);
     this.primers = this.#prime(bin);
   }
@@ -80,7 +84,7 @@ export class PlantsMaker implements ChunkMaker {
   #plantTrees(key: number, { name, model }: Species, trees: readonly Prop[], stand: Stand): InstancedMesh[] {
     if (trees.length === 0) return [];
     const looks = [{ ...this.#wood, geometry: model.wood.near }, { ...this.leaves, geometry: model.leaves.near }];
-    const [wood, crown] = this.#field.plant(key, looks, trees);
+    const [wood, crown] = this.#field.plant(key, looks, trees, (tree) => fitFor(tree, model));
     trees.forEach(({ id }, i) => crown.setColorAt(i, leafTint(style.species[name].leafTints, id)));
     stand.trees.push({ wood, crown, model });
     fitDetail(stand);
@@ -101,11 +105,21 @@ export class PlantsMaker implements ChunkMaker {
     return primers;
   }
 
-  #speciesOf({ id, habitat = "park" }: Prop): Species {
-    let roll = createRandom(id * 31 + look.seed)();
-    const found = this.#shares[habitat].findIndex((share) => (roll -= share) < 0);
-    return this.#species[Math.max(0, found)];
+  #speciesOf({ id, habitat = "park", size }: Prop): Species {
+    const shares = this.#shares[habitat].map((share, i) => (suits(this.#species[i].name, size) ? share : 0));
+    let roll = createRandom(id * 31 + look.seed)() * shares.reduce((sum, share) => sum + share, 0);
+    const found = Math.max(0, shares.findIndex((share) => (roll -= share) < 0));
+    return size && size.crownM >= grownTrees.fromCrownM ? this.#species[found + shares.length] : this.#species[found];
   }
+}
+
+function suits(name: SpeciesName, size: TreeSize | undefined): boolean {
+  const fit = treeFits[name];
+  return !fit || !size || (size.crownM <= fit.mostCrownM && size.crownM / size.heightM <= fit.mostSpread);
+}
+
+function fitFor(tree: Prop, model: TreeModel): Fit {
+  return tree.size ? { across: tree.size.crownM / model.crownM, up: tree.size.heightM / model.heightM } : usualFit(tree);
 }
 
 function fitDetail({ gap, trees }: Stand): void {

@@ -16,6 +16,10 @@ export class CityProps {
     for (const fixture of fixtures) this.#grid.insert(fixture, pointBox(fixture));
   }
 
+  get hasSurveyedTrees(): boolean {
+    return this.#planting.isSurveyed;
+  }
+
   forEachNear(x: number, z: number, radius: number, visit: (prop: Prop) => void): void {
     this.#grid.forEachNear(x, z, radius, visit);
     const box = { minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius };

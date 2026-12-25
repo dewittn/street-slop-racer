@@ -35,7 +35,11 @@ export class Geocoder {
     return results.map(({ lat, lon, display_name }) => ({ lat: Number(lat), lon: Number(lon), name: display_name }));
   }
 
-  async drivingSide({ lat, lon }: LatLon): Promise<DrivingSide> {
+  async drivingSide(place: LatLon): Promise<DrivingSide> {
+    return this.#leftDrivingCountries.has(await this.countryOf(place)) ? "left" : "right";
+  }
+
+  async countryOf({ lat, lon }: LatLon): Promise<string> {
     const parameters = new URLSearchParams({
       lat: lat.toFixed(2),
       lon: lon.toFixed(2),
@@ -43,12 +47,12 @@ export class Geocoder {
       zoom: COUNTRY_ZOOM,
     });
     const place = await this.#load<NominatimReverse>(`${this.#settings.reverseUrl}?${parameters}`);
-    return this.#leftDrivingCountries.has(place.address?.country_code ?? "") ? "left" : "right";
+    return place.address?.country_code ?? "";
   }
 
   async #load<T>(url: string): Promise<T> {
     const data = await this.#cache.getOrFetch("place", url, async () => {
-      const response = await this.#request(url, { headers: { "User-Agent": this.#userAgent } });
+      const response = await this.#request(url, { headers: { "User-Agent": this.#userAgent }, signal: AbortSignal.timeout(this.#settings.requestTimeoutMs) });
       if (!response.ok) throw new HttpError(502, `The place search replied with HTTP ${response.status}.`);
       return new Uint8Array(await response.arrayBuffer());
     });

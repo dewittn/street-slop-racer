@@ -7,7 +7,7 @@ import { BlockMap } from "./blocks";
 import { buildDecks } from "./bridges";
 import { buildBuildings, type Building } from "./buildings";
 import { separateCarriageways } from "./carriageways";
-import type { City, DrivingSide, PlacedBuilding } from "./city";
+import type { City, CitySurvey, DrivingSide, PlacedBuilding } from "./city";
 import { CityProps } from "./city-props";
 import { ZoneMap } from "./districts";
 import { clearDecks, narrowRoads, openPassages } from "./fit-streets";
@@ -16,6 +16,7 @@ import { markHighways } from "./highways";
 import { LandCover } from "./land-cover";
 import { buildLandscape } from "./landscape";
 import type { OsmData } from "./osm";
+import { readPaths } from "./paths";
 import { Planting } from "./planting";
 import { placeFixtures } from "./props";
 import { RoadGrades } from "./road-grades";
@@ -34,9 +35,11 @@ export type CitySources = {
   scenery: OsmData;
   terrain: TerrainData;
   drivingSide: DrivingSide;
+  survey?: CitySurvey;
+  streets?: OsmData;
 };
 
-export function buildCity({ area, network: mapped, scenery, terrain: elevation, drivingSide }: CitySources): City {
+export function buildCity({ area, network: mapped, scenery, terrain: elevation, drivingSide, survey = {}, streets }: CitySources): City {
   const standing = openPassages(buildBuildings(scenery, area), mapped);
   const wide = markHighways(narrowRoads(mapped, standing));
   const contacts = new SurfaceContacts(wide, new RoadIndex(wide), roadsNearBridges(wide), bridges.sampleM);
@@ -54,22 +57,26 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
   const placed = standing.map((building) => placeBuilding(building, terrain));
   const buildings = clearDecks(placed, decks.filter(({ edge }) => edge.isBridge));
   const signals = planSignals(network);
-  const blocks = new BlockMap(network.half, buildings, new ZoneMap(scenery, new Projection(area)));
-  const cover = new LandCover({ ground, landscape, buildings, blocks });
+  const blocks = new BlockMap(terrain.shape.half, buildings, new ZoneMap(scenery, new Projection(area)));
+  const cover = new LandCover({ ground, landscape, buildings, blocks, survey });
+  const paths = readPaths([...(streets?.elements ?? []), ...scenery.elements], area, roads);
   const fixtures = placeFixtures({ network, roads, ground, signals, drivingSide });
   return {
     area,
     half: network.half,
     network,
     roads,
+    paths,
     ground,
     buildings,
+    hasSurroundings: scenery.hasSurroundings ?? false,
+    surveyed: [...(scenery.surveyed ?? []), ...(survey.trees ? ["trees" as const] : [])],
     landscape,
     waterLevels,
     barriers,
     walls: buildWalls(buildings, barriers, network.half),
     cover,
-    props: new CityProps(fixtures, new Planting({ network, roads, buildings, ground, landscape, cover })),
+    props: new CityProps(fixtures, new Planting({ network, roads, buildings, ground, landscape, cover, paths, survey: survey.trees })),
     signals,
     drivingSide,
   };

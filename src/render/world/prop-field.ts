@@ -5,7 +5,9 @@ import type { MeshLook } from "./chunk-mesh";
 import { look } from "./look";
 
 export type PropLook = MeshLook & { geometry: BufferGeometry; locals?: readonly Matrix4[] };
-type Bed = { props: readonly Prop[]; meshes: readonly InstancedMesh[]; locals: readonly (Matrix4 | undefined)[] };
+export type Fit = { across: number; up: number };
+export type FitOf = (prop: Prop) => Fit;
+type Bed = { fitOf: FitOf; props: readonly Prop[]; meshes: readonly InstancedMesh[]; locals: readonly (Matrix4 | undefined)[] };
 type Spot = { bed: Bed; slot: number };
 type Fall = { prop: Prop; axis: Vector3; elapsed: number; spots: Spot[] };
 
@@ -24,14 +26,14 @@ export class PropField {
   readonly #position = new Vector3();
   readonly #scale = new Vector3();
 
-  plant(key: number, looks: readonly PropLook[], props: readonly Prop[]): InstancedMesh[] {
+  plant(key: number, looks: readonly PropLook[], props: readonly Prop[], fitOf: FitOf = usualFit): InstancedMesh[] {
     const locals = looks[0].locals ?? [undefined];
     const meshes = looks.map(({ name, geometry, material, castShadow = false, receiveShadow = false, renderOrder = 0 }) => {
       const mesh = new InstancedMesh(geometry, material, props.length * locals.length);
       return Object.assign(mesh, { name, castShadow, receiveShadow, renderOrder, matrixAutoUpdate: false });
     });
     for (const mesh of meshes) mesh.instanceMatrix = meshes[0].instanceMatrix;
-    const bed = { props, meshes, locals };
+    const bed = { fitOf, props, meshes, locals };
     this.#bedsAt(key).push(bed);
     props.forEach((prop, slot) => {
       if (this.#broken.has(prop.id)) this.#fell(prop, style.toppleSeconds).spots.push({ bed, slot });
@@ -91,9 +93,10 @@ export class PropField {
     }
   }
 
-  #place(prop: Prop, { bed: { meshes, locals }, slot }: Spot): void {
+  #place(prop: Prop, { bed: { fitOf, meshes, locals }, slot }: Spot): void {
     this.#turn.setFromAxisAngle(UP, -prop.heading).premultiply(this.#tiltOf(prop.id));
-    this.#scale.set(prop.scale, prop.scale * stretchOf(prop), prop.scale);
+    const { across, up } = fitOf(prop);
+    this.#scale.set(across, up, across);
     this.#position.set(prop.x, prop.y, prop.z);
     locals.forEach((local, copy) => {
       this.#matrix.compose(this.#position, this.#turn, this.#scale);
@@ -113,6 +116,10 @@ export class PropField {
     this.#beds.set(key, beds);
     return beds;
   }
+}
+
+export function usualFit(prop: Prop): Fit {
+  return { across: prop.scale, up: prop.scale * stretchOf(prop) };
 }
 
 function stretchOf({ id, kind }: Prop): number {

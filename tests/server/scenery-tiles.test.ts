@@ -105,6 +105,22 @@ describe("readTile", () => {
     expect(surfaces.filter(({ kind }) => kind === "water")).toHaveLength(1);
   });
 
+  test("reads footpaths and car parks, but no streets, bridges or tunnels", () => {
+    const roads: Record<string, string>[] = [
+      { class: "path", subclass: "footway", surface: "unpaved" },
+      { class: "service", service: "parking_aisle" },
+      { class: "path", subclass: "steps", brunnel: "tunnel" },
+      { class: "minor" },
+      { class: "service" },
+    ];
+    const transportation = roads.map((tags) => ({ tags, rings: [square(900)] }));
+    const elements = readTile(encodeTile({ transportation }), PLACE);
+    expect(elements.map(({ tags }) => tags)).toEqual([
+      { highway: "footway", surface: "unpaved" },
+      { highway: "service", service: "parking_aisle" },
+    ]);
+  });
+
   test("keeps each kind of green apart", () => {
     const greens = buildLandscape(data, area).surfaces.map(({ kind }) => kind).filter((kind) => kind !== "water");
     expect(greens).toEqual(["park", "scrub", "meadow", "park"]);

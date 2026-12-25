@@ -105,5 +105,5 @@ function sharpestCrest(decks: readonly Deck[]): number {
 
 function block(z: number): Omit<PlacedBuilding, "id" | "floorY" | "baseY" | "topY"> {
   const ring = [{ x: -6, z: z - 6 }, { x: 6, z: z - 6 }, { x: 6, z: z + 6 }, { x: -6, z: z + 6 }];
-  return { ring, holes: [], center: { x: 0, z }, kind: "house", height: 3, raisedBy: 0, tint: "#ffffff", hasPitchedRoof: false };
+  return { ring, holes: [], center: { x: 0, z }, kind: "house", height: 3, raisedBy: 0, tint: "#ffffff", hasPitchedRoof: false, isDetached: false, isUpper: false, hasShops: false };
 }

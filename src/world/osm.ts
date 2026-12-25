@@ -1,5 +1,6 @@
 import { joinRings, openRing, type Polygon } from "../geo/polygon";
 import type { LatLon, Point, Projection } from "../geo/projection";
+import type { SurveySource } from "./survey-sources";
 
 export type Tags = Record<string, string>;
 export type OsmNode = LatLon & { type: "node"; id: number; tags?: Tags };
@@ -7,7 +8,7 @@ export type OsmWay = { type: "way"; id: number; nodes: number[]; geometry: LatLo
 export type OsmMember = { type: string; role: string; geometry?: LatLon[] };
 export type OsmRelation = { type: "relation"; id: number; members: OsmMember[]; tags?: Tags };
 export type OsmElement = OsmNode | OsmWay | OsmRelation;
-export type OsmData = { elements: OsmElement[] };
+export type OsmData = { elements: OsmElement[]; hasSurroundings?: boolean; surveyed?: SurveySource[] };
 
 const MIN_RING_POINTS = 3;
 

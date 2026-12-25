@@ -46,7 +46,7 @@
     "apronDropM": 6,
     "apronM": 2600,
     "lowlandM": 5,
-    "tints": { "grass": "#566b30", "soil": "#7a6c55", "paved": "#8b867c", "sand": "#c2ae88" },
+    "tints": { "grass": "#566b30", "soil": "#7a6c55", "paved": "#7d7c78", "sand": "#c2ae88" },
     "land": {
       "grass": [1, 0.3, 0, 0],
       "park": [1, 0.3, 0, 0],
@@ -59,7 +59,8 @@
       "sand": [0, 0, 0, 1],
       "water": [0, 1, 0, 0],
       "yard": [0.95, 0.5, 0, 0],
-      "urban": [0, 0.5, 1, 0],
+      "urban": [0, 0.3, 1, 0],
+      "bare": [0.2, 1, 0.5, 0],
       "hillside": [0.85, 0.75, 0, 0],
       "shore": [0, 1, 0, 0.7]
     },
@@ -97,6 +98,18 @@
     "crossingReachM": 28,
     "coverMarginM": 0.1,
     "coveredDropM": 0.4
+  },
+  "paths": {
+    "rowM": 1.5,
+    "columnM": 1.6,
+    "spanM": 40,
+    "liftM": 0.035,
+    "surfaces": {
+      "asphalt": { "photo": "asphalt", "tint": "#5c5c5c" },
+      "slabs": { "photo": "pavement", "tint": "#9d978c" },
+      "paving": { "photo": "paving-brick", "tint": "#8c7d70" },
+      "gravel": { "photo": "soil", "tint": "#93836a" }
+    }
   },
   "markings": {
     "yellow": "#d9a326",
@@ -147,7 +160,7 @@
     "projection": { "depthM": 0.85, "baseM": 2.7, "faceM": 1.6, "minSetbackM": 1.5 },
     "cornice": { "depthM": 0.5, "heightM": 0.55 },
     "awning": { "share": 0.55, "depthM": 1.15, "topM": 2.32, "dropM": 0.36, "valanceM": 0.24 },
-    "gable": { "riseShare": 0.36, "maxRiseM": 2.8, "overhangM": 0.35 },
+    "gable": { "overhangM": 0.35 },
     "columns": { "spacingM": 6.5, "insetM": 0.6, "widthM": 0.7, "roadGapM": 0.8 },
     "rooftop": { "minFootprintM2": 95, "share": 0.6, "sizeM": [1.6, 3.2], "heightM": [1.2, 2.6] },
     "roofTints": ["#8f897f", "#6c6863", "#a19888", "#5b5856", "#7f7468"],
@@ -179,31 +192,162 @@
       "hasCornice": true,
       "tints": ["#cdb894", "#c9a681", "#d1c4a8", "#bf9a7a", "#d3cbbb", "#c4ae8b", "#b98f73"]
     },
+    "cottage": { "photos": ["siding", "siding", "stucco"], "windows": ["sash", "sash-pair"], "bay": "", "hasCornice": false },
+    "clapboard-house": {
+      "photos": ["siding"],
+      "windows": ["sash", "sash", "sash-pair"],
+      "bay": "",
+      "hasCornice": false,
+      "tints": ["#d2cfc6", "#c9c5b8", "#b3b1a8", "#9fa6a6", "#8a9492", "#b8ad8c", "#8b9682", "#7b8590", "#84594c", "#cdc7b7", "#948d7e"]
+    },
+    "villa": {
+      "photos": ["stucco"],
+      "windows": ["villa"],
+      "bay": "",
+      "hasCornice": false,
+      "tints": ["#cdc2ab", "#c8baa2", "#d2c9b8", "#c4b296", "#cfbca2", "#c6c1b4", "#d3ccbf"]
+    },
+    "haussmann": {
+      "photos": ["stone", "stone", "stucco"],
+      "windows": ["french"],
+      "bay": "",
+      "hasCornice": true,
+      "tints": ["#cabfa6", "#c3b79d", "#cfc4ad", "#bdb198", "#c6bba5"]
+    },
+    "townhouse": {
+      "photos": ["stucco", "stucco", "brick-pale", "brick-red"],
+      "windows": ["sash", "apartment", "sash-pair"],
+      "bay": "",
+      "hasCornice": true,
+      "tints": ["#c7bda9", "#b9ad97", "#cbc4b5", "#a8917c", "#b7aa9c", "#9c7f6d"]
+    },
+    "brick-terrace": {
+      "photos": ["brick-pale", "brick-old", "brick-red", "brick-dark", "stucco"],
+      "windows": ["sash", "sash", "sash-pair"],
+      "bay": "",
+      "hasCornice": true
+    },
+    "bungalow": {
+      "photos": ["brick-red", "brick-pale", "brick-old", "stucco"],
+      "windows": ["villa", "sash-pair"],
+      "bay": "",
+      "hasCornice": false
+    },
+    "sandstone": {
+      "photos": ["stucco", "concrete"],
+      "windows": ["villa", "apartment"],
+      "bay": "",
+      "hasCornice": false,
+      "tints": ["#cdb898", "#c4ae8d", "#d6c7ab", "#bfae94", "#d2c4b0"]
+    },
+    "plaster": {
+      "photos": ["stucco", "stucco", "concrete"],
+      "windows": ["apartment", "villa"],
+      "bay": "",
+      "hasCornice": false,
+      "tints": ["#cbc0a9", "#bfb7a8", "#c9b08e", "#b9b9b2", "#c7a58c", "#aeb5b0", "#d1cabb"]
+    },
+    "tiled": {
+      "photos": ["concrete", "stucco", "brick-pale"],
+      "windows": ["apartment", "villa"],
+      "bay": "",
+      "hasCornice": false,
+      "tints": ["#c2beb5", "#b2ada3", "#a5a4a1", "#c9c4b9", "#98938c", "#bbb1a1"]
+    },
+    "church": { "photos": ["stone", "brick-red", "brick-old"], "windows": ["lancet"], "bay": "", "hasCornice": false },
+    "parking": { "photos": ["concrete"], "windows": ["deck"], "bay": "", "hasCornice": false },
     "highrise": { "photos": ["concrete", "brick-pale", "stucco"], "windows": ["apartment"], "bay": "", "hasCornice": false },
     "office": { "photos": ["concrete", "concrete", "brick-pale"], "windows": ["ribbon", "grid"], "bay": "", "hasCornice": false },
     "glass": { "photos": ["concrete"], "windows": ["curtain", "curtain-fins"], "bay": "", "hasCornice": false }
   },
   "regions": {
-    "northeast": {
-      "bounds": [36, -80, 48, -66],
-      "facades": { "clapboard": "brownstone", "stucco": "walkup" },
-      "pitchedRoof": { "photo": "shingle", "tints": ["#5b534c", "#54565a", "#6a5147"] },
+    "paris": {
+      "bounds": [48.6, 1.9, 49.1, 2.8],
+      "facades": { "cottage": "townhouse", "clapboard": "haussmann", "stucco": "haussmann", "brick": "haussmann", "office": "haussmann" },
+      "groundFloor": "plain",
+      "pitchedRoof": { "photo": "concrete", "tints": ["#6f767c", "#666c72", "#797e82"], "riseShare": 0.4, "maxRiseM": 3.4, "hipShare": 0.3, "coversRows": true },
+      "mansard": { "insetM": 1.25, "riseM": 3, "heightM": [11, 36], "kinds": ["rowhouse", "apartments", "commercial", "brick", "shop"] },
+      "trees": { "plane": 0.8, "elm": 0.17, "conifer": 0.03 }
+    },
+    "northernStates": {
+      "bounds": [36, -104, 50, -52],
+      "facades": { "clapboard": "brownstone", "stucco": "walkup", "cottage": "clapboard-house" },
+      "groundFloor": "porches",
+      "pitchedRoof": { "photo": "shingle", "tints": ["#5b534c", "#54565a", "#6a5147", "#4e4d4d", "#66625c"], "riseShare": 0.42, "maxRiseM": 3.9, "hipShare": 0.18, "coversRows": false },
       "trees": { "plane": 0.5, "elm": 0.42, "conifer": 0.08 }
+    },
+    "southernStates": {
+      "bounds": [24, -104, 36, -75],
+      "facades": { "clapboard": "villa", "cottage": "villa" },
+      "groundFloor": "garages",
+      "pitchedRoof": { "photo": "shingle", "tints": ["#8a7d6c", "#7a6f63", "#96897a", "#6b625a", "#a08a72"], "riseShare": 0.26, "maxRiseM": 3, "hipShare": 0.8, "coversRows": true },
+      "trees": { "palm": 0.34, "elm": 0.3, "ficus": 0.26, "conifer": 0.1 }
+    },
+    "britain": {
+      "bounds": [49.9, -11, 61, 1.8],
+      "facades": { "clapboard": "brick-terrace", "stucco": "brick-terrace", "cottage": "brick-terrace" },
+      "groundFloor": "plain",
+      "pitchedRoof": { "photo": "shingle", "tints": ["#4f5257", "#575a5d", "#6b4e44", "#5b5552"], "riseShare": 0.46, "maxRiseM": 4, "hipShare": 0.2, "coversRows": true },
+      "trees": { "plane": 0.52, "elm": 0.4, "conifer": 0.08 }
     },
     "mediterranean": {
       "bounds": [34, -10, 45.5, 36],
-      "facades": { "clapboard": "riviera", "stucco": "riviera", "brick": "riviera" },
-      "pitchedRoof": { "photo": "clay-tile", "tints": ["#a8694c", "#9c6450", "#b07a5c"] },
+      "facades": { "clapboard": "riviera", "stucco": "riviera", "brick": "riviera", "cottage": "riviera" },
+      "groundFloor": "plain",
+      "pitchedRoof": { "photo": "clay-tile", "tints": ["#a8694c", "#9c6450", "#b07a5c"], "riseShare": 0.24, "maxRiseM": 2.4, "hipShare": 0.55, "coversRows": true },
       "trees": { "palm": 0.3, "ficus": 0.4, "plane": 0.12, "conifer": 0.18 }
+    },
+    "westEurope": {
+      "bounds": [45.5, -25, 72, 45],
+      "facades": { "clapboard": "townhouse", "cottage": "townhouse", "stucco": "townhouse" },
+      "groundFloor": "plain",
+      "pitchedRoof": { "photo": "clay-tile", "tints": ["#8a5a48", "#6b5a52", "#7a4f41", "#5a5a5e"], "riseShare": 0.45, "maxRiseM": 4, "hipShare": 0.25, "coversRows": true },
+      "trees": { "plane": 0.5, "elm": 0.38, "conifer": 0.12 }
+    },
+    "japan": {
+      "bounds": [24, 128, 46, 147],
+      "facades": { "clapboard": "tiled", "stucco": "tiled", "brick": "tiled", "cottage": "tiled" },
+      "groundFloor": "plain",
+      "pitchedRoof": { "photo": "clay-tile", "tints": ["#5c6166", "#4f5358", "#6b6a68"], "riseShare": 0.28, "maxRiseM": 2.4, "hipShare": 0.6, "coversRows": false },
+      "trees": { "elm": 0.5, "ficus": 0.24, "plane": 0.1, "conifer": 0.16 }
+    },
+    "westCoast": {
+      "bounds": [18, -170, 72, -104],
+      "facades": {},
+      "groundFloor": "garages",
+      "pitchedRoof": { "photo": "shingle", "tints": ["#5f554c", "#55585c", "#6e5346"], "riseShare": 0.36, "maxRiseM": 2.8, "hipShare": 0.25, "coversRows": false },
+      "trees": { "ficus": 0.38, "plane": 0.24, "elm": 0.2, "conifer": 0.12, "palm": 0.06 }
+    },
+    "australia": {
+      "bounds": [-48, 110, -10, 180],
+      "facades": { "clapboard": "brick-terrace", "stucco": "plaster", "cottage": "bungalow", "brick": "brick-terrace" },
+      "groundFloor": "garages",
+      "pitchedRoof": { "photo": "clay-tile", "tints": ["#8f5846", "#7b5a50", "#5d5f62", "#6f6a66"], "riseShare": 0.32, "maxRiseM": 2.8, "hipShare": 0.65, "coversRows": true },
+      "trees": { "ficus": 0.5, "elm": 0.24, "plane": 0.12, "palm": 0.08, "conifer": 0.06 }
+    },
+    "gulf": {
+      "bounds": [12, 34, 34, 60],
+      "facades": { "clapboard": "sandstone", "stucco": "sandstone", "cottage": "sandstone", "brick": "sandstone" },
+      "groundFloor": "plain",
+      "pitchedRoof": { "photo": "clay-tile", "tints": ["#a87a5c", "#b08a6a"], "share": 0.12, "riseShare": 0.24, "maxRiseM": 2.2, "hipShare": 0.8, "coversRows": false },
+      "trees": { "palm": 0.62, "ficus": 0.3, "conifer": 0.08 }
     },
     "elsewhere": {
       "bounds": [-90, -180, 90, 180],
-      "facades": {},
-      "pitchedRoof": { "photo": "shingle", "tints": ["#5f554c", "#55585c", "#6e5346"] },
-      "trees": { "ficus": 0.38, "plane": 0.24, "elm": 0.2, "conifer": 0.12, "palm": 0.06 }
+      "facades": { "clapboard": "plaster", "stucco": "plaster", "cottage": "plaster" },
+      "groundFloor": "plain",
+      "pitchedRoof": { "photo": "clay-tile", "tints": ["#96624a", "#8a6552", "#7a6a60", "#6c6762"], "share": 0.55, "riseShare": 0.26, "maxRiseM": 2.4, "hipShare": 0.45, "coversRows": true },
+      "trees": { "ficus": 0.46, "elm": 0.24, "palm": 0.18, "conifer": 0.12 }
     }
   },
   "windowStyles": {
+    "sash": { "count": 2, "width": 0.86, "height": 1.5, "sill": 0.85, "trim": 0.13, "hood": 0, "columns": 1, "rows": 2, "course": 0, "depth": 0.07, "curtains": 1, "trimColour": "#dcd9d0" },
+    "sash-pair": { "count": 1, "width": 1.75, "height": 1.5, "sill": 0.85, "trim": 0.13, "hood": 0, "columns": 2, "rows": 2, "course": 0, "depth": 0.07, "curtains": 1, "trimColour": "#dcd9d0" },
+    "villa": { "count": 1, "width": 1.9, "height": 1.4, "sill": 0.9, "trim": 0.09, "hood": 0, "columns": 2, "rows": 1, "course": 0, "depth": 0.12, "curtains": 1, "trimColour": "#d9d4c8" },
+    "french": { "count": 2, "width": 1.08, "height": 2.35, "sill": 0.3, "trim": 0.12, "hood": 0.12, "columns": 2, "rows": 3, "course": 0.16, "depth": 0.2, "curtains": 0.8, "trimColour": "#cdc2ab" },
+    "dormer": { "count": 1, "width": 1.1, "height": 1.7, "sill": 0.5, "trim": 0.18, "hood": 0.14, "columns": 2, "rows": 2, "course": 0, "depth": 0.1, "curtains": 0.8, "trimColour": "#b9b3a6" },
+    "lancet": { "count": 1, "width": 1.0, "height": 2.5, "sill": 0.45, "trim": 0.16, "hood": 0.14, "columns": 2, "rows": 4, "course": 0, "depth": 0.24, "curtains": 0, "trimColour": "#b7ae9c" },
+    "deck": { "count": 1, "width": 3.5, "height": 1.55, "sill": 1.2, "trim": 0, "hood": 0, "columns": 1, "rows": 1, "course": 0, "depth": 0.5, "curtains": 0, "trimColour": "#7d7970" },
     "victorian": { "count": 2, "width": 0.92, "height": 1.95, "sill": 0.72, "trim": 0.17, "hood": 0.2, "columns": 1, "rows": 2, "course": 0.12, "depth": 0.09, "curtains": 1, "trimColour": "#d6d0c3" },
     "edwardian": { "count": 1, "width": 1.7, "height": 1.75, "sill": 0.8, "trim": 0.16, "hood": 0.1, "columns": 3, "rows": 1, "course": 0, "depth": 0.1, "curtains": 1, "trimColour": "#d6d0c3" },
     "marina": { "count": 1, "width": 2.05, "height": 1.6, "sill": 0.85, "trim": 0.1, "hood": 0, "columns": 4, "rows": 2, "course": 0, "depth": 0.14, "curtains": 1, "trimColour": "#c9c2b4" },
@@ -236,8 +380,11 @@
       "lamp": "#ffdca6",
       "goods": ["#6d4a35", "#8a7a5c", "#4c5a4a", "#7b3a30", "#a08c68", "#3e4a5a", "#94897a", "#5c4a58", "#2f2c29"]
     },
-    "homes": ["garage", "entry", "garage-entry", "parlour"],
-    "homePatterns": [["garage-entry"], ["garage", "entry"], ["garage", "entry", "parlour"], ["garage", "garage", "entry", "parlour"]],
+    "homes": {
+      "garages": { "big": ["garage", "entry", "garage-entry", "parlour"], "small": [["garage-entry"], ["garage", "entry"], ["garage", "entry", "parlour"], ["garage", "garage", "entry", "parlour"]] },
+      "porches": { "big": ["parlour", "entry", "parlour", "parlour"], "small": [["entry"], ["entry", "parlour"], ["parlour", "entry", "parlour"], ["parlour", "entry", "parlour", "garage"]] },
+      "plain": { "big": ["parlour", "lobby", "parlour", "parlour", "entry"], "small": [["entry"], ["entry", "parlour"], ["parlour", "entry", "parlour"], ["parlour", "entry", "parlour", "parlour"]] }
+    },
     "doorColours": ["#5b2b27", "#2b3a45", "#35463c", "#4d3829", "#8b8578", "#a19a8c", "#5a5a56", "#6e5a44"],
     "shops": [
       { "sign": "MARKET", "colour": "#2e4a3e", "text": "#d8d2c0" },
@@ -290,6 +437,8 @@
     "toppleSeconds": 0.55,
     "toppleAngle": 1.5,
     "treeStretch": [0.85, 1.25],
+    "grownTrees": { "fromCrownM": 3.4, "size": 2.3, "trunk": 2, "trunkHeight": 0.72, "limbs": 1, "crownDepth": 1.32, "cards": 2.4, "cardSize": 1.6, "farShare": 0.62 },
+    "treeFits": { "palm": { "mostCrownM": 3.1, "mostSpread": 0.6 }, "conifer": { "mostCrownM": 5.5, "mostSpread": 0.36 }, "elm": { "mostCrownM": 12, "mostSpread": 0.44 } },
     "foliage": { "roughness": 0.75, "alphaTest": 0.4, "distantFill": 0.22, "swayM": 0.05, "wrap": 0.35, "through": 0.4, "face": 0.55, "gloss": 0.3, "scatter": 0.22, "sky": 1.7, "farFromM": 60, "farToM": 120, "farMarginM": 10, "trunksToM": 400, "hiddenFromM": 800, "hiddenToM": 950, "treesReachM": 1100, "bushesReachM": 450 },
     "species": {
       "plane": {

@@ -23,6 +23,10 @@ export class Projection {
   }
 }
 
+export function widened(area: Area, marginM: number): Area {
+  return { ...area, size: area.size + marginM * 2 };
+}
+
 export function boundsOf(area: Area): Bounds {
   const projection = new Projection(area);
   const half = area.size / 2;

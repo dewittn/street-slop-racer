@@ -111,6 +111,16 @@ describe("starting a race", () => {
     expect(guest.last("room").isRacing).toBe(false);
   });
 
+  test("the host's city is made from the surveys that everyone is told about", async () => {
+    const used: unknown[] = [];
+    const world = { ...hillWorld(city), surveysOf: () => Promise.resolve(["uses" as const]) };
+    const { host, guest } = openRoom({ ...world, city: (area, network, surveyed) => (used.push(surveyed), world.city(area, network, surveyed)) });
+    await say(room, guest, PROFILE);
+    await startRace(host);
+    expect(used).toEqual([["uses"]]);
+    expect(guest.last("prepare").order.stage.surveyed).toEqual(["uses"]);
+  });
+
   test("says why when the city can't be loaded", async () => {
     const { host, guest } = openRoom({ ...hillWorld(city), city: () => Promise.reject(new Error("the map servers are down")) });
     await say(room, guest, PROFILE);

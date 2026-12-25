@@ -4,6 +4,7 @@ import type { LandCover } from "../../world/land-cover";
 import type { Terrain } from "../../world/terrain";
 import type { ChunkLayout } from "./chunk-layout";
 import { inBatches, meshFrom, primerOf, showing, type ChunkMaker, type MeshLook, type Show, type Step } from "./chunk-mesh";
+import { DrawnLand } from "./drawn-land";
 import { LandCuts, put, type LandBuilders, type LandVertex } from "./land-cuts";
 import { linear, look, type Rgb } from "./look";
 import { MeshBuilder, type Surface } from "./mesh-builder";
@@ -18,13 +19,13 @@ type LandRow = { vertices: LandVertex[]; added: number[]; columns: readonly numb
 const { terrain: style } = look;
 const CONCRETE: Surface = { photo: photoLayer("concrete") };
 const SHORE_RISE_M = 1.4;
-const DRY_M = 0.2;
 const TONE_NOISE_M = 60;
 
 export class TerrainMaker implements ChunkMaker {
   readonly primers: readonly Mesh[];
   readonly #cuts: LandCuts;
   readonly #terrain: Terrain;
+  readonly #land: DrawnLand;
   readonly #half: number;
   readonly #layout: ChunkLayout;
   readonly #cover: LandCover;
@@ -35,6 +36,7 @@ export class TerrainMaker implements ChunkMaker {
   constructor(city: City, layout: ChunkLayout, { ground, solid }: Materials) {
     this.#cuts = new LandCuts(city.ground);
     this.#terrain = city.ground.terrain;
+    this.#land = new DrawnLand(this.#terrain);
     this.#half = city.half;
     this.#layout = layout;
     this.#cover = city.cover;
@@ -113,7 +115,7 @@ export class TerrainMaker implements ChunkMaker {
     const x = this.#coordinate(column);
     const z = this.#coordinate(row);
     const { share, tone } = this.#landAt(index, x, z, Math.hypot(slopeX, slopeZ));
-    return { x, y: this.#drawnHeight(index), z, normal: [-slopeX * scale, scale, -slopeZ * scale], share, tone };
+    return { x, y: this.#land.heightOf(index), z, normal: [-slopeX * scale, scale, -slopeZ * scale], share, tone };
   }
 
   #slopeAt(column: number, row: number): [number, number] {
@@ -135,31 +137,11 @@ export class TerrainMaker implements ChunkMaker {
     const tone = 0.86 + layeredNoise(x / TONE_NOISE_M + 40, z / TONE_NOISE_M + 40, 3) * 0.28;
     if (heights[index] < seaLevel + SHORE_RISE_M) return { share: land.shore, tone: [tone * 0.8, tone * 0.8, tone * 0.8] };
     const kind = this.#cover.kindAt(index);
-    if (kind) return { share: land[kind], tone: kind === "wood" ? [tone * 0.7, tone * 0.76, tone * 0.7] : [tone, tone, tone] };
+    const bare = kind ? this.#cover.bareShareAt(index) : 0;
+    if (kind) return { share: mixed(land[kind], land.bare, bare), tone: kind === "wood" ? [tone * 0.7, tone * 0.76, tone * 0.7] : [tone, tone, tone] };
     const yard = this.#cover.greenShareAt({ x, z });
     const steepness = Math.min(1, Math.max(0, (slope - style.steepSlope * 0.6) / (style.steepSlope * 0.4)));
-    const base = land.urban.map((part, i) => part + (land.yard[i] - part) * yard);
-    return { share: base.map((part, i) => part + (land.hillside[i] - part) * steepness), tone: [tone, tone, tone] };
-  }
-
-  #drawnHeight(index: number): number {
-    const height = this.#terrain.heights[index];
-    return Math.max(height - this.#roadDrop(index), Math.min(height, this.#terrain.seaLevel + DRY_M));
-  }
-
-  #roadDrop(index: number): number {
-    const bed = this.#terrain.roadBed[index];
-    if (bed === 0 && !this.#terrain.isByRoad(index)) return 0;
-    const bend = Math.max(0, this.#bendAt(index) - style.freeBendM) * style.bendDropShare;
-    return (bed > 0 ? bed : style.vergeDropM) + Math.min(style.maxBendDropM, bend);
-  }
-
-  #bendAt(index: number): number {
-    const { heights, shape } = this.#terrain;
-    const centre = heights[index] * 2;
-    const across = Math.abs(heights[index - 1] + heights[index + 1] - centre);
-    const down = Math.abs(heights[index - shape.cells] + heights[index + shape.cells] - centre);
-    return Math.max(across, down) || 0;
+    return { share: mixed(mixed(land.urban, land.yard, yard), land.hillside, steepness), tone: [tone, tone, tone] };
   }
 
   #addApronSide(builder: MeshBuilder, side: [column: number, row: number][]): void {
@@ -173,4 +155,8 @@ export class TerrainMaker implements ChunkMaker {
     });
     for (let i = 0; i < pairs.length - 1; i++) builder.quad(pairs[i][0], pairs[i + 1][0], pairs[i + 1][1], pairs[i][1]);
   }
+}
+
+function mixed(from: Share, to: Share, share: number): Share {
+  return share === 0 ? from : from.map((part, i) => part + (to[i] - part) * share);
 }

@@ -49,6 +49,13 @@ describe("fitting streets between buildings", () => {
     expect(openPassages(over("5"), network)).toHaveLength(0);
   });
 
+  test("every part of a building over a street makes way", () => {
+    const part = (id: number, height: string) => block(id, { building: "yes", height }, { x: 100, z: -10 });
+    const opened = openPassages(buildBuildings({ elements: [part(1, "20"), part(2, "35"), part(3, "5")] }, AREA), network);
+    expect(opened).toHaveLength(2);
+    expect(opened.every(({ raisedBy }) => raisedBy > 5)).toBe(true);
+  });
+
   test("a street narrows beside a building that sits on its edge", () => {
     const buildings = buildBuildings({ elements: [block(1, { building: "yes" }, { x: 100, z: 4 })] }, AREA);
     const widthOf = (roads: typeof network) => Math.min(...roads.edges.filter((edge) => edge.name === "West Street").map((edge) => edge.halfWidth));

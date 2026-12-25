@@ -79,7 +79,7 @@ export class ShowRunner {
 
 export async function orderFor(api: WorldApi, area: Area, stage: ReplayStage): Promise<CityOrder> {
   const network = buildRoadNetwork(await api.loadStreets(area), area);
-  return { area, network, route: routeOn(stage), draft: { closedEdges: new Set(stage.closedEdges) } };
+  return { area, network, route: routeOn(stage), draft: { closedEdges: new Set(stage.closedEdges) }, surveyed: stage.surveyed ?? [] };
 }
 
 export function findRoot(id: string): HTMLElement {

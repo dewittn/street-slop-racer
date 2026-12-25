@@ -31,6 +31,7 @@ import type { RushScore } from "./sim/rush-run";
 import { fill } from "./ui/dom";
 import { MapScreen } from "./ui/map/map-screen";
 import { WorldApi } from "./world/api";
+import type { SurveySource } from "./world/survey-sources";
 
 type RerunOptions = Partial<Pick<RaceSessionOptions, "onRestart" | "rush" | "derby">>;
 
@@ -152,7 +153,7 @@ class Game {
         isDemo: IS_DEMO,
         ghost: request.courseId ? this.#ghosts.find({ ...request.setup, courseId: request.courseId, rules: request.rules }) : undefined,
         onFinish: (seconds, run) => this.#recordResult(request, seconds, run),
-        onSaveReplay: (result, film) => this.#saveReplay(request, result, film),
+        onSaveReplay: (result, film) => this.#saveReplay(request, loaded.city.surveyed, result, film),
         onRestart,
         rush,
         derby,
@@ -189,9 +190,9 @@ class Game {
     });
   }
 
-  async #saveReplay(request: RaceRequest, result: ReplayResult, film: Film): Promise<void> {
+  async #saveReplay(request: RaceRequest, surveyed: readonly SurveySource[], result: ReplayResult, film: Film): Promise<void> {
     const { area, setup, courseName: name } = request;
-    await this.#replays.add({ name, area, areaName: this.#areas.find(area)?.name, setup, result, stage: stageOf(request) }, film);
+    await this.#replays.add({ name, area, areaName: this.#areas.find(area)?.name, setup, result, stage: stageOf(request, surveyed) }, film);
   }
 
   #recordResult({ courseId, setup, rules }: RaceRequest, seconds: number, run?: Ghost): BestResult | undefined {

@@ -15,7 +15,7 @@ export function savePicture(canvas: HTMLCanvasElement, credit: string, fileName:
   context.shadowColor = "rgb(0 0 0 / 0.7)";
   context.shadowBlur = size / 3;
   context.fillStyle = "rgb(255 255 255 / 0.85)";
-  context.fillText(credit, copy.width - size, copy.height - size);
+  context.fillText(credit, copy.width - size, copy.height - size, copy.width - 2 * size);
   return new Promise((resolve, reject) => {
     copy.toBlob((blob) => {
       if (!blob) {

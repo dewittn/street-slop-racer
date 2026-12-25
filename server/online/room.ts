@@ -11,12 +11,17 @@ import { fieldOf, type Entrant } from "../../src/sim/starting-grid";
 import { timedRunFor } from "../../src/sim/timed-run";
 import type { City } from "../../src/world/city";
 import type { RoadNetwork } from "../../src/world/road-network";
+import type { SurveySource } from "../../src/world/survey-sources";
 import { fill } from "../../src/ui/dom";
 import { areaOf, requestFor } from "./game-request";
 import { RaceHost } from "./race-host";
 
 export type Socket = { send: (text: string) => number; close: () => void; getBufferedAmount: () => number };
-export type RoomWorld = { network: (area: Area) => Promise<RoadNetwork>; city: (area: Area, network: RoadNetwork) => Promise<City> };
+export type RoomWorld = {
+  network: (area: Area) => Promise<RoadNetwork>;
+  surveysOf: (area: Area) => Promise<SurveySource[]>;
+  city: (area: Area, network: RoadNetwork, surveyed: readonly SurveySource[]) => Promise<City>;
+};
 export type Member = { id: number; socket: Socket; isHost: boolean; profile: Profile; race?: number };
 
 const { mostPlayers, paints, loadSeconds, race: { mostWaitingBytes } } = settings;
@@ -99,17 +104,17 @@ export class Room {
     for (const player of players) player.race = number;
     this.#announce();
     try {
-      const network = await this.#world.network(area);
+      const [network, surveyed] = await Promise.all([this.#world.network(area), this.#world.surveysOf(area)]);
       const planned = requestFor(call, network);
       const { carId, horn } = players[0].profile;
       const setup = { ...planned.setup, carId, horn, rivals: Math.min(planned.setup.rivals, mostPlayers - players.length) };
       const request = { ...planned, setup };
       const entrants = entrantsFrom(players);
       const cast = fieldOf(entrants, setup.rivals).map(({ name, carId: car, paint }, id) => ({ id, name, carId: car, paint, horn: entrants[id]?.horn }));
-      const order: Omit<RaceOrder, "seat"> = { race: number, name: request.courseName, area, stage: stageOf(request), setup, cast, rules: call.rules };
+      const order: Omit<RaceOrder, "seat"> = { race: number, name: request.courseName, area, stage: stageOf(request, surveyed), setup, cast, rules: call.rules };
       if (number !== this.#raceNumber) return;
       players.forEach((player, seat) => tell(player, { type: "prepare", order: { ...order, seat } }));
-      const city = await this.#world.city(area, network);
+      const city = await this.#world.city(area, network, surveyed);
       if (number !== this.#raceNumber) return;
       const race = Object.assign(makeRace(request, city, entrants), call.rules);
       const runs = players.flatMap(() => timedRunFor(request) ?? []);

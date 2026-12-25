@@ -101,6 +101,6 @@ export class TwoComputers {
   #makeOrder(setup: RaceSetup): RaceOrder {
     const { city, route } = this.#course;
     const cast = this.race.racers.map(({ id, name, carId, paint }) => ({ id, name, carId, paint, horn: id < 2 ? ("classic" as const) : undefined }));
-    return { race: 1, seat: 0, name: "Hill", area: city.area, stage: stageOf({ route, draft: { closedEdges: new Set<number>() } as never }), setup, cast, rules: RULES };
+    return { race: 1, seat: 0, name: "Hill", area: city.area, stage: stageOf({ route, draft: { closedEdges: new Set<number>() } as never }, city.surveyed), setup, cast, rules: RULES };
   }
 }

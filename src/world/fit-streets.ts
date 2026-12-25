@@ -18,8 +18,7 @@ export function openPassages(buildings: Building[], network: RoadNetwork): Build
   for (const edge of network.edges) {
     if (edge.isBridge) continue;
     for (const pose of edge.line.resampled(SAMPLE_M)) {
-      const building = index.at(pose);
-      if (building) straddling.add(building);
+      for (const building of index.allAt(pose)) straddling.add(building);
     }
   }
   return buildings.flatMap((building) => {

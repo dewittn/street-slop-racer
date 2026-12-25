@@ -23,15 +23,16 @@ export class ChunkStream {
     return [...this.#chunks.keys()];
   }
 
-  advance(viewer: Point, budgetMs: number): void {
+  advance(viewer: Point, budgetMs: number): boolean {
     const endsAt = this.#now() + budgetMs;
     this.#dropFar(viewer);
     for (const steps of this.#wanted(viewer)) {
       while (steps.length > 0) {
         steps.shift()?.();
-        if (this.#now() >= endsAt) return;
+        if (this.#now() >= endsAt) return false;
       }
     }
+    return true;
   }
 
   fill(viewer: Point): void {

@@ -36,7 +36,13 @@ const play = new OnlinePlay({
   onProblem,
 });
 
+let planned = "";
 room.onChange(() => {
-  if (room.room?.area) api.preload(room.room.area);
+  const area = room.room?.area;
+  const key = JSON.stringify(area);
+  if (!area || key === planned) return;
+  planned = key;
+  api.preload(area);
+  runner.prepareArea(area).catch(() => undefined);
 });
 room.open();

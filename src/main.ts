@@ -71,6 +71,7 @@ class Game {
     room: this.#room,
     player: this.#player,
     onWatch: (replay) => void this.#watch(replay),
+    onPlan: (plan) => this.#runner.prepare(plan),
     onRace: (request) => this.#race(request),
     runs: {
       rush: (choice) => void (this.#playTogether("rush", choice) || this.#startRush(choice)),

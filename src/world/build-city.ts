@@ -4,9 +4,10 @@ import type { TerrainData } from "./api";
 import { rampUpToBridges, roadsNearBridges } from "./approaches";
 import { planBarriers } from "./barriers";
 import { BlockMap } from "./blocks";
-import { buildDecks } from "./bridges";
+import { buildDecks, type Deck } from "./bridges";
 import { BuildingIndex } from "./building-index";
-import { buildBuildings, type Building } from "./buildings";
+import { finish, type Steps } from "../steps";
+import { buildingSteps, type Building } from "./buildings";
 import { separateCarriageways } from "./carriageways";
 import type { City, CitySurvey, DrivingSide, PlacedBuilding } from "./city";
 import { CityProps } from "./city-props";
@@ -18,7 +19,7 @@ import { LandCover } from "./land-cover";
 import { buildLandscape } from "./landscape";
 import type { OsmData } from "./osm";
 import { ParkedCars } from "./parked-cars";
-import { readPaths } from "./paths";
+import { pathSteps } from "./paths";
 import { Planting } from "./planting";
 import { placeFixtures } from "./props";
 import { RoadGrades } from "./road-grades";
@@ -41,28 +42,36 @@ export type CitySources = {
   streets?: OsmData;
 };
 
-export function buildCity({ area, network: mapped, scenery, terrain: elevation, drivingSide, survey = {}, streets }: CitySources): City {
-  const standing = openPassages(buildBuildings(scenery, area), mapped);
-  const wide = markHighways(narrowRoads(mapped, standing));
-  const contacts = new SurfaceContacts(wide, new RoadIndex(wide), roadsNearBridges(wide), bridges.sampleM);
-  const level = separateCarriageways(wide, contacts);
+export function buildCity(sources: CitySources): City {
+  return finish(citySteps(sources));
+}
+
+export function* citySteps({ area, network: mapped, scenery, terrain: elevation, drivingSide, survey = {}, streets }: CitySources): Steps<City> {
+  const { standing, level, contacts } = yield* fitTogether(yield* buildingSteps(scenery, area), mapped);
   const landscape = buildLandscape(scenery, area);
   const terrain = new Terrain(elevation.shape, elevation.elevations);
+  yield;
   const grades = new RoadGrades(level, contacts, ({ x, z }) => terrain.at(x, z));
   terrain.flattenRoads(level, landscape.hasCoastline, grades);
+  yield;
   const waterLevels = terrain.sinkWater(landscape.surfaces);
   const network = rampUpToBridges(level, contacts, terrain);
   const roads = new RoadIndex(network);
   const decks = buildDecks({ network, roads, contacts, terrain, grades, lowest: terrain.lowestRoad(landscape.hasCoastline) });
+  yield;
   const ground = new Ground(terrain, decks);
   const barriers = planBarriers({ network, roads, contacts, terrain, decks });
-  const placed = standing.map((building) => placeBuilding(building, terrain));
-  const buildings = clearDecks(placed, decks.filter(({ edge }) => edge.isBridge));
+  yield;
+  const buildings = placeBuildings(standing, terrain, decks);
+  yield;
   const signals = planSignals(network);
   const blocks = new BlockMap(terrain.shape.half, buildings, new ZoneMap(scenery, new Projection(area)));
   const cover = new LandCover({ ground, landscape, buildings, blocks, survey });
-  const paths = readPaths([...(streets?.elements ?? []), ...scenery.elements], area, roads);
+  yield;
+  const paths = yield* pathSteps([...(streets?.elements ?? []), ...scenery.elements], area, roads);
+  yield;
   const fixtures = placeFixtures({ network, roads, ground, signals, drivingSide });
+  yield;
   const props = new CityProps(fixtures, new Planting({ network, roads, buildings, ground, landscape, cover, paths, survey: survey.trees }));
   const { half } = network;
   return {
@@ -85,6 +94,22 @@ export function buildCity({ area, network: mapped, scenery, terrain: elevation, 
     signals,
     drivingSide,
   };
+}
+
+function* fitTogether(buildings: Building[], mapped: RoadNetwork): Steps<{ standing: Building[]; level: RoadNetwork; contacts: SurfaceContacts }> {
+  const standing = openPassages(buildings, mapped);
+  yield;
+  const wide = markHighways(narrowRoads(mapped, standing));
+  yield;
+  const contacts = new SurfaceContacts(wide, new RoadIndex(wide), roadsNearBridges(wide), bridges.sampleM);
+  const level = separateCarriageways(wide, contacts);
+  yield;
+  return { standing, level, contacts };
+}
+
+function placeBuildings(standing: readonly Building[], terrain: Terrain, decks: readonly Deck[]): PlacedBuilding[] {
+  const placed = standing.map((building) => placeBuilding(building, terrain));
+  return clearDecks(placed, decks.filter(({ edge }) => edge.isBridge));
 }
 
 function placeBuilding(building: Building, terrain: Terrain): PlacedBuilding {

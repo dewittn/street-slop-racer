@@ -4,7 +4,7 @@ import type { Area } from "../geo/projection";
 import { fill } from "../ui/dom";
 import type { WorldApi } from "../world/api";
 import { buildRoadNetwork } from "../world/road-network";
-import { CityLoader, type CityOrder, type LoadedCity } from "./city-loader";
+import { CityLoader, type CityOrder, type CityPlan, type LoadedCity } from "./city-loader";
 import { LoadingScreen } from "./loading-screen";
 
 export type Performance = { start: () => void; dispose: () => void };
@@ -31,6 +31,7 @@ export class ShowRunner {
   readonly #loading: LoadingScreen;
   #current?: Performance;
   #attempt = 0;
+  #isShowing = false;
 
   constructor(options: ShowRunnerOptions) {
     this.#options = options;
@@ -38,9 +39,19 @@ export class ShowRunner {
     this.#loading = new LoadingScreen(options.loadingRoot, options.onCancel, options.cancelLabel);
   }
 
+  prepare(plan: CityPlan): void {
+    if (!this.#isShowing) this.#cities.prepare(plan);
+  }
+
+  async prepareArea(area: Area): Promise<void> {
+    const network = buildRoadNetwork(await this.#options.api.loadStreets(area), area);
+    this.prepare({ area, network });
+  }
+
   async present({ title, failure, order, everyoneIn, stage }: Show): Promise<void> {
     const { onCurtain, onProblem, raceRoot } = this.#options;
     const attempt = ++this.#attempt;
+    this.#isShowing = true;
     this.#endCurrent();
     this.#loading.show(title);
     try {
@@ -65,6 +76,7 @@ export class ShowRunner {
 
   leave(): void {
     this.#attempt++;
+    this.#isShowing = false;
     this.#endCurrent();
     this.#loading.hide();
     this.#options.raceRoot.hidden = true;

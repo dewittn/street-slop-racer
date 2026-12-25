@@ -2,6 +2,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "../../styles/map.css";
 import text from "../../../config/text/map.json";
 import settingsText from "../../../config/text/settings.json";
+import type { CityPlan } from "../../app/city-loader";
 import type { AreaBook, AreaGroup } from "../../course/area-book";
 import type { CourseStore, SavedCourse } from "../../course/course-store";
 import type { DerbyScores } from "../../course/derby-scores";
@@ -53,6 +54,7 @@ export type MapScreenOptions = {
   room: RoomClient;
   player: PlayerMemory;
   onWatch: (replay: SavedReplay) => void;
+  onPlan: (plan: CityPlan) => void;
   onRace: (request: RaceRequest) => void;
   runs: Record<RunId, (choice: RunChoice) => void>;
 };
@@ -389,6 +391,7 @@ export class MapScreen {
     if (this.#step === "setup") this.#race.show(session, this.#world);
     if (this.#page === "courses") this.#showCourses(session);
     this.#hover(this.#hoverPoint);
+    if (this.#world === "ready") this.#options.onPlan({ area: session.area, network: session.network, start: this.#race.startOf(session) });
   }
 
   #drawCourse(session: CourseSession): void {

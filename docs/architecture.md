@@ -166,7 +166,19 @@ the painted bays) and on driveways. A row of cars, one per street or path, is wo
 
 ## Drawing large cities
 
-The whole city model is built while loading, but its meshes are built in 300 m chunks around the car. `ChunkStream` opens the
+The city is built ahead of time, while the player is still on the map or in the lobby:
+
+- `CityLoader.prepare` opens a `BuildingSite` for the area and works on it in `SpareTime`, a few milliseconds at a time, so the map stays
+  smooth. Then it does the meshes around the planned start and the car models. `CityLoader.load` finishes whatever is left when a race starts.
+- Long work is written as `Steps` (`src/steps.ts`): a generator that yields wherever it can stop. `citySteps` is `buildCity` in steps. Put a
+  `yield` after anything new there that takes more than a few milliseconds in a large area.
+- There's one site at a time. Picking another area drops the last one, and a race in the same area uses it again.
+- The server builds its own city for online races the same way, as soon as the host picks an area (`WorldSource.prepare`).
+- Finished meshes aren't sent from the server. Around one start they are 90 to 450 MB, against 1 to 12 MB for the packed data they're made
+  from, and a browser builds them faster than a network brings them.
+- `showroom.ts` keeps finished car models. Every race gets a twin that shares the numbers but has its own per-car values.
+
+The meshes are built in 300 m chunks around the car. `ChunkStream` opens the
 nearest chunks first, spends at most `stream.budgetMs` per frame on them, and frees the ones the car has left behind. Small
 squares use the same path.
 

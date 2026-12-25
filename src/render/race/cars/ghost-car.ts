@@ -1,12 +1,11 @@
 import * as THREE from "three";
-import bodies from "../../../../config/car-bodies.json";
 import settings from "../../../../config/ghost.json";
 import type { GhostPose } from "../../../ghost/ghost-run";
 import { findCar } from "../../../sim/cars";
 import type { VehicleState } from "../../../sim/types";
 import { SEE_THROUGH_ORDER } from "../../draw-order";
 import { bodySpecFor } from "../car-shape/body-spec";
-import { buildCarModel } from "../car-shape/car-geometry";
+import { carModelOf } from "../car-shape/showroom";
 import { buildWheelGeometry } from "../car-shape/wheel-geometry";
 import { blend, clamp } from "../easing";
 import { VEIL } from "../veil";
@@ -77,8 +76,7 @@ export class GhostCar {
       ...VEIL,
       fog: true,
     });
-    const { body, parts } = buildCarModel(spec, bodies.sliceM.traffic);
-    for (const { geometry } of parts.values()) geometry.dispose();
+    const { body } = carModelOf(carId, "traffic");
     const wheel = buildWheelGeometry(spec.wheel.style);
     this.#body = this.#part("ghost-body", body);
     this.#wheels = WHEELS.map(() => this.#part("ghost-wheel", wheel));

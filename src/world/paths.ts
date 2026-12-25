@@ -1,6 +1,7 @@
 import settings from "../../config/scenery.json";
 import { Polyline } from "../geo/polyline";
 import { Projection, type Area } from "../geo/projection";
+import { finish, inSteps, type Steps } from "../steps";
 import { parseMetres, type OsmElement, type OsmWay, type Tags } from "./osm";
 import type { RoadIndex } from "./road-index";
 import { clipToSquare } from "./road-network";
@@ -11,12 +12,17 @@ export type Path = { kind: PathKind; line: Polyline; widthM: number; surface: Pa
 
 const { kinds, surfaces, widestM, besideRoadM, mostBesideRoad, sampleM, leastM } = settings.paths;
 const DRAWN_WITH_THE_ROAD = ["sidewalk", "crossing", "traffic_island"];
+const PER_STEP = 1000;
 const OUT_OF_SIGHT = ["tunnel", "bridge", "indoor", "covered"];
 
 export function readPaths(elements: readonly OsmElement[], area: Area, roads: RoadIndex): Path[] {
+  return finish(pathSteps(elements, area, roads));
+}
+
+export function* pathSteps(elements: readonly OsmElement[], area: Area, roads: RoadIndex): Steps<Path[]> {
   const projection = new Projection(area);
   const ways = elements.filter((element): element is OsmWay => element.type === "way" && element.tags?.highway !== undefined);
-  return ways.flatMap(({ geometry, tags = {} }) => {
+  const paths = yield* inSteps(ways, PER_STEP, ({ geometry, tags = {} }) => {
     const kind = pathKind(tags);
     if (!kind) return [];
     const usual = kinds[kind];
@@ -27,6 +33,7 @@ export function readPaths(elements: readonly OsmElement[], area: Area, roads: Ro
       .map((run) => ({ kind, line: new Polyline(run), widthM, surface }))
       .filter((path) => !followsRoad(path, roads));
   });
+  return paths.flat();
 }
 
 export function pathKind(tags: Tags): PathKind | undefined {

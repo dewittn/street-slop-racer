@@ -34,12 +34,13 @@ export type CityView = {
   lights: CityLights;
   light(look: LightsLook | undefined): void;
   update(moment: CityMoment, dt: number): void;
+  buildAround(point: Point, budgetMs: number): boolean;
   moveTo(point: Point): void;
   setClosedEdges(closedEdges: ReadonlySet<number>): void;
   dispose(): void;
 };
 
-export function buildCityView(city: City, closedEdges: ReadonlySet<number>, start: Point): CityView {
+export function buildCityView(city: City): CityView {
   const bin = new ResourceBin();
   const lights = new CityLights();
   const layout = new ChunkLayout(city.ground.terrain.shape.half);
@@ -54,11 +55,9 @@ export function buildCityView(city: City, closedEdges: ReadonlySet<number>, star
   group.add(...water.meshes, terrain.apron(), boundary.mesh, ...makers.flatMap(({ primers }) => primers));
   bin.keepTree(group);
   group.add(closures.mesh);
-  closures.block(closedEdges);
 
   const depth = bin.keep(createDepthMaterial());
   const stream = new ChunkStream(layout, look.stream, (key) => openChunk(group, makers, depth, key));
-  stream.fill(start);
 
   return {
     group,
@@ -76,6 +75,7 @@ export function buildCityView(city: City, closedEdges: ReadonlySet<number>, star
       plants.update(player.vehicle, brokenProps, dt);
       bushes.update(player.vehicle);
     },
+    buildAround: (point, budgetMs) => stream.advance(point, budgetMs),
     moveTo: (point) => stream.fill(point),
     setClosedEdges: closures.block,
     dispose() {

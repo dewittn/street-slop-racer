@@ -20,6 +20,7 @@ export type Socket = { send: (text: string) => number; close: () => void; getBuf
 export type RoomWorld = {
   network: (area: Area) => Promise<RoadNetwork>;
   surveysOf: (area: Area) => Promise<SurveySource[]>;
+  prepare: (area: Area) => Promise<void>;
   city: (area: Area, network: RoadNetwork, surveyed: readonly SurveySource[]) => Promise<City>;
 };
 export type Member = { id: number; socket: Socket; isHost: boolean; profile: Profile; race?: number };
@@ -90,6 +91,7 @@ export class Room {
     if (message.type === "area") {
       this.area = message.area;
       this.#announce();
+      if (!this.#isRacing) this.#world.prepare(message.area).catch(() => undefined);
     } else if (message.type === "race-off") this.#callOff();
     else await this.#prepare(message);
   }

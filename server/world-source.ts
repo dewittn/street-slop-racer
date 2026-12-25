@@ -1,5 +1,6 @@
 import type { RoadNetwork } from "../src/world/road-network";
-import { buildCity } from "../src/world/build-city";
+import type { Steps } from "../src/steps";
+import { citySteps } from "../src/world/build-city";
 import type { City, DrivingSide } from "../src/world/city";
 import type { OsmData } from "../src/world/osm";
 import { buildRoadNetwork } from "../src/world/road-network";
@@ -26,7 +27,7 @@ export class WorldSource {
   readonly #overpass: OverpassClient;
   readonly #terrain: TerrainClient;
   readonly #surveyor: Surveyor;
-  #built?: { key: string; city: City };
+  #built?: { key: string; surveyed: readonly SurveySource[]; city: Promise<City> };
 
   constructor(config: ServiceConfig) {
     const cache = new DiskCache(config.cacheDirectory);
@@ -69,16 +70,34 @@ export class WorldSource {
   }
 
   async surveysOf(area: Area): Promise<SurveySource[]> {
-    const built = this.#built?.key === areaKey(area) ? this.#built.city.surveyed : [];
-    if (haveSameSources(built, SURVEY_SOURCES)) return built;
+    if (this.#isWholeCityOf(area)) return [...SURVEY_SOURCES];
     const wanted = checkedArea(area);
     const [{ surveyed = [] }, trees] = await Promise.all([this.scenery(wanted), this.trees(wanted).catch(() => undefined)]);
     return trees ? [...surveyed, "trees"] : surveyed;
   }
 
-  async city(area: Area, network: RoadNetwork, surveyed: readonly SurveySource[]): Promise<City> {
+  async prepare(area: Area): Promise<void> {
+    if (this.#isWholeCityOf(area)) return;
+    const [network, surveyed] = await Promise.all([this.network(area), this.surveysOf(area)]);
+    await this.city(area, network, surveyed);
+  }
+
+  city(area: Area, network: RoadNetwork, surveyed: readonly SurveySource[]): Promise<City> {
     const key = areaKey(area);
-    if (this.#built?.key === key && haveSameSources(this.#built.city.surveyed, surveyed)) return this.#built.city;
+    if (this.#built?.key === key && haveSameSources(this.#built.surveyed, surveyed)) return this.#built.city;
+    const built = { key, surveyed, city: this.#buildCity(area, network, surveyed) };
+    this.#built = built;
+    built.city.catch(() => {
+      if (this.#built === built) this.#built = undefined;
+    });
+    return built.city;
+  }
+
+  #isWholeCityOf(area: Area): boolean {
+    return this.#built?.key === areaKey(area) && haveSameSources(this.#built.surveyed, SURVEY_SOURCES);
+  }
+
+  async #buildCity(area: Area, network: RoadNetwork, surveyed: readonly SurveySource[]): Promise<City> {
     const wanted = checkedArea(area);
     const [streets, scenery, { header, heights }, drivingSide, trees] = await Promise.all([
       this.#mappedStreets(wanted),
@@ -88,9 +107,15 @@ export class WorldSource {
       surveyed.includes("trees") ? this.trees(wanted, true) : undefined,
     ]);
     const survey = { trees: trees && new TreeSurvey(new Uint8Array(trees).buffer) };
-    const city = buildCity({ area, network, scenery, terrain: { shape: header, elevations: heights }, drivingSide, survey, streets });
-    this.#built = { key, city };
-    return city;
+    return finishBetweenOtherWork(citySteps({ area, network, scenery, terrain: { shape: header, elevations: heights }, drivingSide, survey, streets }));
+  }
+}
+
+async function finishBetweenOtherWork<T>(steps: Steps<T>): Promise<T> {
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+    await Bun.sleep(0);
   }
 }
 

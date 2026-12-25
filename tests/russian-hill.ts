@@ -5,6 +5,8 @@ import type { OsmData } from "../src/world/osm";
 import { NO_PARKED_CARS } from "../src/world/parked-cars";
 import { buildRoadNetwork, type RoadNetwork } from "../src/world/road-network";
 
+export const areaOfHill = area;
+
 const FOLDER = new URL("../fixtures/russian-hill/", import.meta.url);
 
 async function unzip(name: string): Promise<Uint8Array> {
@@ -19,16 +21,22 @@ export async function loadRussianHillNetwork(): Promise<RoadNetwork> {
   return buildRoadNetwork(await loadOsm("streets.json.gz"), area);
 }
 
-export async function loadRussianHill(): Promise<City> {
-  const [streets, elevations] = await Promise.all([loadOsm("streets.json.gz"), unzip("terrain.bin.gz")]);
-  return buildCity({
+export async function hillSources() {
+  const [streets, scenery, elevations] = await Promise.all([loadOsm("streets.json.gz"), loadOsm("scenery.json.gz"), unzip("terrain.bin.gz")]);
+  return {
     area,
     streets,
     network: buildRoadNetwork(streets, area),
-    scenery: await loadOsm("scenery.json.gz"),
+    scenery,
     terrain: { shape: area.grid, elevations: new Float32Array(elevations.slice().buffer) },
-    drivingSide: "right",
-  });
+    drivingSide: "right" as const,
+  };
+}
+
+export type HillSources = Awaited<ReturnType<typeof hillSources>>;
+
+export async function loadRussianHill(): Promise<City> {
+  return buildCity(await hillSources());
 }
 
 export function emptyKerbs(city: City): City {

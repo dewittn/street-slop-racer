@@ -121,6 +121,22 @@ describe("starting a race", () => {
     expect(guest.last("prepare").order.stage.surveyed).toEqual(["uses"]);
   });
 
+  test("the city is built as soon as the host picks an area, but not during a race", async () => {
+    const prepared: unknown[] = [];
+    const prepare = (area: unknown) => {
+      prepared.push(area);
+      return Promise.reject(new Error("too early"));
+    };
+    const { host, guest } = openRoom({ ...hillWorld(city), prepare });
+    await say(room, guest, { type: "area", area: city.area });
+    expect(prepared).toEqual([]);
+    await say(room, host, { type: "area", area: city.area });
+    expect(prepared).toEqual([{ lat: city.area.lat, lon: city.area.lon, size: city.area.size }]);
+    await startRace(host);
+    await say(room, host, { type: "area", area: city.area });
+    expect(prepared).toHaveLength(1);
+  });
+
   test("says why when the city can't be loaded", async () => {
     const { host, guest } = openRoom({ ...hillWorld(city), city: () => Promise.reject(new Error("the map servers are down")) });
     await say(room, guest, PROFILE);

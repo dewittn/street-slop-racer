@@ -4,6 +4,7 @@ import { Projection, type Area, type Point } from "../geo/projection";
 import { createRandom, pick, rangeOf } from "../geo/random";
 import { Attachment } from "./attachment";
 import { isShed, kindFor, labelOf, looksLikeHome, type BuildingKind, type BuildingLabel } from "./building-kind";
+import { finish, inSteps, type Steps } from "../steps";
 import { Neighbours, ZoneMap, type District, type Lot } from "./districts";
 import { KnownHeights } from "./known-heights";
 import { parseCount, parseMetres, polygonsOf, type OsmData, type OsmRelation, type OsmWay, type Tags } from "./osm";
@@ -39,19 +40,25 @@ const HEX_COLOUR = /^#[0-9a-f]{6}$/i;
 const MIN_FOOTPRINT_M2 = 6;
 const PITCHED_SHAPES = ["gabled", "hipped", "half-hipped", "pyramidal", "gambrel", "cross_gabled", "saltbox"];
 const MOST_CORNERS = 28;
+const PER_STEP = 2000;
 
 export function buildBuildings(data: OsmData, area: Area): Building[] {
+  return finish(buildingSteps(data, area));
+}
+
+export function* buildingSteps(data: OsmData, area: Area): Steps<Building[]> {
   const projection = new Projection(area);
   const zones = new ZoneMap(data, projection);
   const drafts = data.elements.flatMap((element) => {
     if (element.type === "node" || !isStanding(element.tags)) return [];
     return polygonsOf(element, projection).flatMap((polygon) => draftBuilding(polygon, element, zones));
   });
+  yield;
   const attachment = new Attachment(drafts);
-  for (const draft of drafts) draft.isDetached = attachment.isDetached(draft);
+  yield* inSteps(drafts, PER_STEP, (draft) => (draft.isDetached = attachment.isDetached(draft)));
   const neighbours = new Neighbours(drafts.filter((draft) => !isShed(draft)).map(toLot));
   const heights = new KnownHeights(drafts);
-  return drafts.map((draft) => describeBuilding(draft, draft.district ?? neighbours.around(draft.center), heights));
+  return yield* inSteps(drafts, PER_STEP, (draft) => describeBuilding(draft, draft.district ?? neighbours.around(draft.center), heights));
 }
 
 function draftBuilding(polygon: Polygon, element: OsmWay | OsmRelation, zones: ZoneMap): Draft[] {

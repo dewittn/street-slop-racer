@@ -6,9 +6,8 @@ import type { RaceLook } from "../../mood";
 import type { DamageEvent, RaceEvent, RaceView, Racer, TrafficCar } from "../../../sim/types";
 import type { City } from "../../../world/city";
 import type { Ground } from "../../../world/ground";
-import bodies from "../../../../config/car-bodies.json";
 import { bodySpecFor, type WheelStyle } from "../car-shape/body-spec";
-import { buildCarModel } from "../car-shape/car-geometry";
+import { carModelOf, TRAFFIC_KINDS, type Detail } from "../car-shape/showroom";
 import { buildWheelGeometry } from "../car-shape/wheel-geometry";
 import { beaconAt } from "./beacon";
 import { CarBatch, type CarMaterials } from "./car-batch";
@@ -29,7 +28,6 @@ const HAZARD_RATE = 5;
 const SMALLEST_SHARE = 0.02;
 const { traffic: limits, parked: parkedLimits } = look.cars;
 const SPARE_RIGS = 60;
-const TRAFFIC_KINDS: readonly TrafficCar["kind"][] = ["sedan", "suv", "van", "taxi"];
 
 export class CarFleet {
   readonly group = new THREE.Group();
@@ -70,7 +68,7 @@ export class CarFleet {
     if (lights.look) this.#lights = new CarLights(everyCar, lights.look.cars);
     if (this.#lights) this.group.add(this.#lights.group);
     for (const racer of race.racers) this.rigFor(racer);
-    for (const kind of TRAFFIC_KINDS) this.#prepareBody(kind, bodies.sliceM.traffic);
+    for (const kind of TRAFFIC_KINDS) this.#prepareBody(kind, "traffic");
   }
 
   reflect(surroundings: THREE.Texture): void {
@@ -80,7 +78,7 @@ export class CarFleet {
   rigFor({ id, carId, paint }: Racer): CarRig {
     const known = this.#racerRigs.get(id);
     if (known) return known;
-    this.#prepareBody(carId, bodies.sliceM.racer);
+    this.#prepareBody(carId, "racer");
     const rig = new CarRig(bodySpecFor(carId), paint, id);
     this.#racerRigs.set(id, rig);
     return rig;
@@ -178,10 +176,10 @@ export class CarFleet {
     this.#mostRigs = this.#trafficRigs.size + SPARE_RIGS;
   }
 
-  #prepareBody(bodyId: string, sliceM: number): void {
+  #prepareBody(bodyId: string, detail: Detail): void {
     const spec = bodySpecFor(bodyId);
     if (!this.#bodies.has(bodyId)) {
-      const { body, parts } = buildCarModel(spec, sliceM);
+      const { body, parts } = carModelOf(bodyId, detail);
       const batch = new CarBatch(body, this.#materials, this.#capacity, `car-${bodyId}`);
       this.#bodies.set(bodyId, batch);
       this.#lamps.set(bodyId, findLampPlaces(body));

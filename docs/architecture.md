@@ -32,7 +32,7 @@ Three tabs, and each one owns one kind of thing. Before adding a control, ask wh
 - A `CourseSession` has two editors. `editor` holds the race course. `runEditor` holds the start and closed streets of the other games. It copies the
   course until you change it, and nothing done in it touches the course. `RaceTab.editorOf` picks the one the current game uses.
 - Settings that hold for every run, such as units and steering, are in a `MapDialog` on the map and not in a tab. So are the saved replays.
-- `RaceChoices` keeps the game for as long as the page is open, and the car and settings in `streetview-racer.last-setup`. They belong
+- `RaceChoices` keeps the game in `streetview-racer.last-game`, and the car and settings in `streetview-racer.last-setup`. They belong
   to the player and not to the course, so switching courses doesn't change them. Saved courses still store the setup they were saved
   with, and the latest one is the first choice in a browser that has no `last-setup` yet.
 
@@ -424,7 +424,7 @@ to at least half of the area (`freeDrive` in `config/race.json`).
 - `CourseFurniture` only makes the street signs, and the HUD leaves out the clock, position and pointer.
 - Nothing is recorded. The tape has a limit of 0 seconds and there's no ghost recorder, so an hour of driving takes no more memory
   than a minute.
-- Playing it saves nothing: `requestFreeDrive` makes the request from the area and the start. Until Free drive became a game it was a
+- `requestFreeDrive` makes the request from the area and the start, and playing it adds no course to the list. Until Free drive became a game it was a
   course type, and those courses still open and play. They're saved as open courses without a finish, which no other type can be. Copies of the game from before free drives can read
   that, and if one of them saves the list again and drops `isFree`, `CourseStore` still knows what it was.
 
@@ -475,6 +475,12 @@ every time it's asked, so courses are stored exactly as before and nothing had t
   after the part of town nearest the middle, large ones after the city.
 - `CourseDesk` in `src/ui/map/course-desk.ts` holds the course being worked on and every other one with unsaved changes. All
   switching goes through it, so work is never dropped without a trace. It lasts as long as the page.
+- `MapScreen.#keepWork` saves everything that has to survive a reload. It runs on every way into the Race tab and when a run starts, and
+  leaves out a course without a route. An unchanged course is saved again too, because the one saved last is the one a reload opens.
+- `CourseSession.save` updates the course that session made, so saving often doesn't fill the list. It makes a new course if that one has
+  a best time (its times belong to the old route), or if it was renamed or opened from the list since (`keepApart`).
+- `RunPlaces` in `src/course/run-places.ts` keeps the start and closed streets of the games without a course, one per square, as the
+  layout of a free drive. The first session in a square takes them and later ones follow their own course, as they did before the reload.
 
 ## Street Rush
 

@@ -3,6 +3,7 @@
   "sameAreaShare": 0.1,
   "mostRemembered": 60,
   "longestName": 60,
+  "runPlaces": { "storageKey": "streetview-racer.run-places", "mostRemembered": 60 },
   "placeNames": {
     "wideFromM": 4000,
     "wideKinds": ["city", "town", "borough", "suburb", "village", "quarter", "neighbourhood", "hamlet"],

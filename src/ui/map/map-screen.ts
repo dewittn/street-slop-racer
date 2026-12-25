@@ -6,6 +6,7 @@ import type { CityPlan } from "../../app/city-loader";
 import type { AreaBook, AreaGroup } from "../../course/area-book";
 import type { CourseStore, SavedCourse } from "../../course/course-store";
 import type { DerbyScores } from "../../course/derby-scores";
+import { RunPlaces } from "../../course/run-places";
 import type { RushScores } from "../../course/rush-scores";
 import { isSameArea } from "../../course/same-area";
 import type { RaceRequest, RunChoice, RunId } from "../../course/types";
@@ -80,6 +81,7 @@ export class MapScreen {
   readonly #startArea = readLastArea(localStorage);
   #step: StepName = "find";
   #page?: PageName;
+  readonly #runPlaces = new RunPlaces(localStorage);
   readonly #desk: CourseDesk;
   readonly #namer: AreaNamer;
   #group?: AreaGroup;
@@ -91,7 +93,7 @@ export class MapScreen {
 
   constructor(root: HTMLElement, options: MapScreenOptions) {
     this.#options = options;
-    this.#desk = new CourseDesk(options.settings, () => this.#refresh());
+    this.#desk = new CourseDesk(options.settings, this.#runPlaces, () => this.#refresh());
     const settingsPanel = new SettingsPanel(options.settings, ["ghost"]);
     this.#settings = new MapDialog({ id: "map-settings", title: settingsText.title, icon: slidersIcon(), content: settingsPanel.element });
     this.#replays = new SavedReplays(options.replays, options.onWatch);
@@ -197,7 +199,7 @@ export class MapScreen {
       onClear: () => this.#editor?.clear(),
       onRemove: (ref) => this.#editor?.remove(ref),
       onReopen: (edgeId) => this.#editor?.toggleClosure(edgeId),
-      onNext: () => this.#finishBuilding(),
+      onNext: () => this.#goTo("setup"),
       onTurnStart: () => this.#editor?.turnStart(),
     });
   }
@@ -262,11 +264,6 @@ export class MapScreen {
     this.#element.dataset.step = this.#step;
     this.#element.classList.toggle("has-page", this.#page !== undefined);
     this.#panel.showStep(this.#step, this.#openedPage ?? steps[this.#step]);
-  }
-
-  #finishBuilding(): void {
-    if (this.#race.needsCourse && this.#session?.isSaved === false) this.#saveCourse();
-    this.#goTo("setup");
   }
 
   #useArea(area: Area): void {
@@ -365,6 +362,7 @@ export class MapScreen {
   #goTo(step: StepName): void {
     if (this.#loading) this.#endLoading();
     const cameFrom = this.#step;
+    if (step === "setup" && cameFrom !== "setup") this.#keepWork();
     const opener = step === cameFrom ? this.#pageOpener : undefined;
     this.#step = step;
     this.#page = undefined;
@@ -491,11 +489,24 @@ export class MapScreen {
     return Math.min(settings.maxSnapM, settings.snapPx * this.#map.metresPerPixel);
   }
 
-  #saveCourse(): SavedCourse | undefined {
+  #keepWork(): SavedCourse | undefined {
+    const session = this.#session;
+    if (!session) return undefined;
+    this.#store(() => this.#keepRunPlace(session));
+    if (!session.editor.plan.route) return undefined;
+    const saved = this.#store(() => session.save(this.#options.store, this.#race.choices.setup));
+    this.#showAreas();
+    return saved;
+  }
+
+  #keepRunPlace({ area, runPlace }: CourseSession): void {
+    if (runPlace) this.#runPlaces.remember(runPlace);
+    else if (!this.#race.needsCourse) this.#runPlaces.forget(area);
+  }
+
+  #store<T>(save: () => T): T | undefined {
     try {
-      const saved = this.#session?.save(this.#options.store, this.#race.choices.setup);
-      this.#showAreas();
-      return saved;
+      return save();
     } catch (error) {
       this.#notice.show(fill(text.notice.notSaved, { reason: messageOf(error) }));
       return undefined;
@@ -508,17 +519,16 @@ export class MapScreen {
     this.#notice.hide();
     if (this.#world === "failed") void this.#loadWorld(session);
     const { gameId } = this.#race.choices;
-    if (gameId === "race") this.#raceCourse(session);
+    const courseId = this.#keepWork()?.id;
+    if (gameId === "race") this.#raceCourse(session, courseId);
     else this.#options.runs[gameId](this.#race.runChoice(session));
   }
 
-  #raceCourse(session: CourseSession): void {
+  #raceCourse(session: CourseSession, courseId: string | undefined): void {
     const { route } = session.editor.plan;
     if (!route) return;
     const { area, network, name, editor } = session;
     const { setup } = this.#race.choices;
-    const courseId = this.#saveCourse()?.id;
-    this.#refresh();
     this.#options.onRace({ area, network, draft: editor.raced, route, rules: editor.rules, setup, courseId, courseName: name });
   }
 

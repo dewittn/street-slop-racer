@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { CourseStore, type SavedCourse } from "../src/course/course-store";
 import { snapToRoad } from "../src/course/planner";
+import { RunPlaces } from "../src/course/run-places";
 import type { Anchor, RaceSetup } from "../src/course/types";
 import { SettingsStore } from "../src/settings/settings-store";
 import { CourseDesk } from "../src/ui/map/course-desk";
@@ -26,6 +27,7 @@ const nothing: CoursesHandlers = {
 
 let store: CourseStore;
 let desk: CourseDesk;
+let places: RunPlaces;
 
 function place(session: CourseSession, tool: Tool, x: number, z: number): void {
   session.editor.pickTool(tool);
@@ -54,8 +56,13 @@ function rows(): string[] {
 
 beforeEach(() => {
   store = new CourseStore(new MemoryStorage());
-  desk = new CourseDesk(new SettingsStore(new MemoryStorage(), "de-DE"), () => undefined);
+  places = new RunPlaces(new MemoryStorage());
+  desk = openDesk();
 });
+
+function openDesk(): CourseDesk {
+  return new CourseDesk(new SettingsStore(new MemoryStorage(), "de-DE"), places, () => undefined);
+}
 
 describe("switching between courses in an area", () => {
   test("a course that isn't saved waits until you come back, undo steps and all", () => {
@@ -143,15 +150,106 @@ describe("the list of courses", () => {
   });
 
   test("circuits with a different number of laps can be told apart", () => {
-    const session = desk.start(square);
-    session.editor.setShape("circuit");
-    place(session, "start", -250, 0);
-    place(session, "checkpoint", 0, 280);
     for (const laps of [2, 3]) {
+      const session = desk.start(square);
+      session.editor.setShape("circuit");
+      place(session, "start", -250, 0);
+      place(session, "checkpoint", 0, 280);
       session.editor.setLaps(laps);
       session.save(store, SETUP);
     }
     expect(listed().map(({ detail }) => detail)).toEqual([expect.stringContaining("Circuit, 3 laps"), expect.stringContaining("Circuit, 2 laps")]);
+  });
+});
+
+describe("saving a course you're still working on", () => {
+  const saveWithFinishAt = (session: CourseSession, z: number) => {
+    place(session, "finish", 0, z);
+    return session.save(store, SETUP);
+  };
+
+  test("a course you just made is updated, not saved again beside itself", () => {
+    const session = drawCourse(desk.start(square));
+    const first = session.save(store, SETUP);
+    place(session, "start", 0, -250);
+    const second = session.save(store, SETUP);
+    expect(second.id).toBe(first.id);
+    expect(second.name).toBe("North St sprint");
+    expect(store.list()).toHaveLength(1);
+    expect(session.hasUnsavedWork).toBe(false);
+  });
+
+  test("moving a marker along the same streets doesn't number the name", () => {
+    const session = drawCourse(desk.start(square));
+    session.save(store, SETUP);
+    expect(saveWithFinishAt(session, 200).name).toBe("West St to North St");
+  });
+
+  test("once it has a best time, a new layout becomes a course of its own", () => {
+    const session = drawCourse(desk.start(square));
+    const { id } = session.save(store, SETUP);
+    store.recordResult(id, { seconds: 60, traffic: "light", speed: "street", rules: "open" });
+    saveWithFinishAt(session, -200);
+    expect(store.list()).toHaveLength(2);
+    expect(store.bestTime(id, SETUP, "open")).toBe(60);
+  });
+
+  test("a course you renamed, or opened again from the list, is left as it is", () => {
+    const renamed = drawCourse(desk.start(square));
+    desk.noteRenamed(store.rename(renamed.save(store, SETUP).id, "Keep me"));
+    saveWithFinishAt(renamed, 200);
+    expect(store.list().map(({ name }) => name)).toEqual(["West St to North St", "Keep me"]);
+
+    const reopened = drawCourse(desk.start(square), -280);
+    const kept = reopened.save(store, SETUP);
+    place(reopened, "finish", 0, -200);
+    desk.open(kept, network);
+    reopened.save(store, SETUP);
+    expect(store.list()).toHaveLength(4);
+  });
+});
+
+describe("the start and closed streets of the other games", () => {
+  const keep = (session: CourseSession) => session.runPlace && places.remember(session.runPlace);
+
+  test("come back after a reload, and stay while the course changes", () => {
+    const session = drawCourse(desk.start(square));
+    place(session, "start", -250, 0);
+    session.runEditor.place(snapToRoad(network, { x: 200, z: 0 }) as Anchor, 10);
+    session.runEditor.turnStart();
+    const { heading } = session.runEditor.start ?? {};
+    session.runEditor.toggleClosure(2);
+    keep(session);
+    const again = openDesk().start(square);
+    drawCourse(again);
+    expect(again.runEditor.start).toMatchObject({ x: expect.closeTo(200), heading });
+    expect([...again.runEditor.draft.closedEdges]).toEqual([2]);
+    expect(again.editor.draft.closedEdges.size).toBe(0);
+    expect(again.runPlace).toBeDefined();
+  });
+
+  test("streets closed without a start keep the start open", () => {
+    const session = desk.start(square);
+    session.runEditor.toggleClosure(1);
+    keep(session);
+    const { draft } = openDesk().start(square).runEditor;
+    expect(draft.start).toBeUndefined();
+    expect([...draft.closedEdges]).toEqual([1]);
+  });
+
+  test("aren't kept while they only follow the course", () => {
+    const session = drawCourse(desk.start(square));
+    expect(session.runEditor.draft.start).toBeDefined();
+    expect(session.runPlace).toBeUndefined();
+  });
+
+  test("belong to the course you had open, not to every course in the area", () => {
+    desk.start(square).runEditor.toggleClosure(1);
+    keep(desk.current as CourseSession);
+    desk = openDesk();
+    expect(desk.start(square).runEditor.draft.closedEdges.size).toBe(1);
+    expect(desk.start(square).runEditor.draft.closedEdges.size).toBe(0);
+    expect(desk.start({ area: NUDGED, network }).runEditor.draft.closedEdges.size).toBe(0);
   });
 });
 

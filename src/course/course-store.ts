@@ -131,6 +131,10 @@ export function timesFor(course: SavedCourse, rules: RaceRules): BestTimes {
   return course[TIMES_FIELDS[rules]];
 }
 
+export function hasTimes(course: SavedCourse): boolean {
+  return Object.values(TIMES_FIELDS).some((field) => Object.keys(course[field]).length > 0);
+}
+
 function findCourse(courses: SavedCourse[], id: string): SavedCourse {
   const course = courses.find((candidate) => candidate.id === id);
   if (!course) throw new CourseStoreError(text.store.unknown);
@@ -157,14 +161,25 @@ function readCourses(value: unknown): SavedCourse[] {
 
 export function readCourse(value: unknown, path: string): SavedCourse {
   const fields = readFields(value, path);
+  return {
+    ...readLayout(fields, path),
+    id: readText(fields.id, `${path}.id`),
+    savedAt: readText(fields.savedAt, `${path}.savedAt`),
+    setup: readSetup(fields.setup, `${path}.setup`),
+    bestTimes: readBestTimes(fields.bestTimes, `${path}.bestTimes`),
+    openTimes: readBestTimes(fields.openTimes ?? {}, `${path}.openTimes`),
+    directTimes: readBestTimes(fields.directTimes ?? {}, `${path}.directTimes`),
+  };
+}
+
+export function readLayout(value: unknown, path: string): CourseLayout {
+  const fields = readFields(value, path);
   const isCircuit = readFlag(fields.isCircuit, `${path}.isCircuit`);
   const isOpen = fields.isOpen !== undefined && readFlag(fields.isOpen, `${path}.isOpen`);
   if (isCircuit && isOpen) throw new Error(`${path} is both open and a circuit`);
   const isFree = isOpen && fields.finish === undefined;
   return {
-    id: readText(fields.id, `${path}.id`),
     name: readText(fields.name, `${path}.name`),
-    savedAt: readText(fields.savedAt, `${path}.savedAt`),
     area: readArea(fields.area, `${path}.area`),
     isCircuit,
     isOpen,
@@ -177,10 +192,6 @@ export function readCourse(value: unknown, path: string): SavedCourse {
     stops: readList(fields.stops, `${path}.stops`, readPoint),
     closures: readList(fields.closures, `${path}.closures`, readPoint),
     raceLength: readPositive(fields.raceLength, `${path}.raceLength`),
-    setup: readSetup(fields.setup, `${path}.setup`),
-    bestTimes: readBestTimes(fields.bestTimes, `${path}.bestTimes`),
-    openTimes: readBestTimes(fields.openTimes ?? {}, `${path}.openTimes`),
-    directTimes: readBestTimes(fields.directTimes ?? {}, `${path}.directTimes`),
   };
 }
 

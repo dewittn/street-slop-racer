@@ -128,8 +128,11 @@ An area is a square on the map. **Find** lists the ones you've used. Click one t
 you searched for or the part of town it's in, and you can rename it with the **⋯** button.
 
 **Courses** in **Build** opens the list of courses in that area. Pick one to use it, or rename and delete them with the **⋯** button. **New course** starts another one.
-A course marked **Not saved** stays in the list while you work on another, until you close or reload the page. **Use this course**
-saves it.
+A course is saved whenever you go from **Build** to **Race**, and again when you press **Race**. Until then it's marked **Not saved**
+and stays in the list while you work on another, but closing or reloading the page drops it. Changes to a course you just made update
+it. Once it has a best time, or if you picked it from the list, a changed route is saved as a course of its own.
+
+The game you picked, your car and the settings are kept too, and so are the start and closed streets of the other three games.
 
 Free drive used to be a course type. The ones you saved are still in the list and work as before.
 

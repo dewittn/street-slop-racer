@@ -1,4 +1,5 @@
 import type { SavedCourse } from "../../course/course-store";
+import type { RunPlaces } from "../../course/run-places";
 import { isSameArea, isSameSquare } from "../../course/same-area";
 import type { Area } from "../../geo/projection";
 import type { SettingsStore } from "../../settings/settings-store";
@@ -9,12 +10,14 @@ type Square = { area: Area; network: RoadNetwork };
 
 export class CourseDesk {
   readonly #settings: SettingsStore;
+  readonly #runPlaces: RunPlaces;
   readonly #onChange: () => void;
   #current?: CourseSession;
   #sessions: CourseSession[] = [];
 
-  constructor(preferences: SettingsStore, onChange: () => void) {
+  constructor(preferences: SettingsStore, runPlaces: RunPlaces, onChange: () => void) {
     this.#settings = preferences;
+    this.#runPlaces = runPlaces;
     this.#onChange = onChange;
   }
 
@@ -36,6 +39,7 @@ export class CourseDesk {
 
   open(course: SavedCourse, network: RoadNetwork): CourseSession {
     const begun = this.#sessions.find(({ savedId }) => savedId === course.id);
+    if (!begun) for (const session of this.#sessions) session.keepApart(course.id);
     return this.#switchTo(begun ?? this.#createSession({ area: course.area, network }, course));
   }
 
@@ -62,6 +66,7 @@ export class CourseDesk {
   }
 
   #createSession({ area, network }: Square, course?: SavedCourse): CourseSession {
-    return new CourseSession({ area, network, settings: this.#settings, course, onChange: this.#onChange });
+    const runPlace = this.networkOf(area) ? undefined : this.#runPlaces.find(area);
+    return new CourseSession({ area, network, settings: this.#settings, course, runPlace, onChange: this.#onChange });
   }
 }

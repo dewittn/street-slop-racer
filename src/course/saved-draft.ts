@@ -1,4 +1,4 @@
-import type { CourseLayout, SavedCourse } from "./course-store";
+import type { CourseLayout } from "./course-store";
 import { snapToRoad } from "./planner";
 import { facingAlong, headingTowards } from "./start-pose";
 import type { Anchor, CourseDraft, Route } from "./types";
@@ -36,7 +36,7 @@ export function toCourseLayout({ name, area, network, draft, route }: CoursePart
   };
 }
 
-export function restoreDraft(network: RoadNetwork, course: SavedCourse): RestoredDraft {
+export function restoreDraft(network: RoadNetwork, course: CourseLayout): RestoredDraft {
   const snap = (point: Point | undefined): Anchor | undefined => point && snapToRoad(network, point);
   const start = course.isStartAutomatic ? undefined : snap(course.start);
   const finish = snap(course.finish);

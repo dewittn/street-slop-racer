@@ -34,6 +34,23 @@ test("anything unreadable falls back to the usual car and settings", () => {
   }
 });
 
+test("the game you picked is still picked next time, and an unknown one is a race", () => {
+  expect(new RaceChoices(storage, noCourses).gameId).toBe("race");
+  new RaceChoices(storage, noCourses).gameId = "derby";
+  expect(new RaceChoices(storage, noCourses).gameId).toBe("derby");
+  storage.setItem("streetview-racer.last-game", "chess");
+  expect(new RaceChoices(storage, noCourses).gameId).toBe("race");
+});
+
+test("with no room left in the browser, your choices still count until you close the page", () => {
+  const choices = new RaceChoices(storage, noCourses);
+  storage.isFull = true;
+  choices.gameId = "free";
+  choices.change({ carId: "arrow" });
+  expect(choices.gameId).toBe("free");
+  expect(choices.setup.carId).toBe("arrow");
+});
+
 test("a derby always has traffic, and your own choice comes back in the next game", () => {
   const choices = new RaceChoices(storage, noCourses);
   choices.change({ traffic: "none" });

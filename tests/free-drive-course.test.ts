@@ -86,10 +86,10 @@ describe("keeping free drives saved before it was a game", () => {
 
   test("keeps a start marker, as a second free drive in the same area", () => {
     session.editor.setShape("free");
-    session.save(store, SETUP);
-    session.editor.place(at(-250, 0), 10);
-    expect(session.isSaved).toBe(false);
-    session.save(store, SETUP);
+    const again = openSession(session.save(store, SETUP));
+    again.editor.place(at(-250, 0), 10);
+    expect(again.isSaved).toBe(false);
+    again.save(store, SETUP);
     expect(store.list().map(({ name }) => name)).toEqual(["West St free drive", "Free drive"]);
     expect(openSession(store.list()[0]).editor.markers).toHaveLength(1);
   });

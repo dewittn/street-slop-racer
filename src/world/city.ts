@@ -3,6 +3,7 @@ import type { SpatialGrid } from "../geo/spatial-grid";
 import type { Barriers } from "./barriers";
 import type { Building } from "./buildings";
 import type { CityProps } from "./city-props";
+import type { Drives } from "./drives";
 import type { Ground } from "./ground";
 import type { LandCover } from "./land-cover";
 import type { Landscape, Surface } from "./landscape";
@@ -43,6 +44,7 @@ export type City = {
   network: RoadNetwork;
   roads: RoadIndex;
   paths: readonly Path[];
+  drives: Drives;
   ground: Ground;
   buildings: PlacedBuilding[];
   hasSurroundings: boolean;

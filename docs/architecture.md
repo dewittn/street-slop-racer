@@ -151,6 +151,9 @@ Footpaths, driveways and parking lanes are on the map with the streets, but no t
 A parking lane gets marked bays on both sides, except where the photos show green. Pavements and crossings are left out, because the street
 already draws its own. `paths` in `config/scenery.json` holds their widths and surfaces.
 
+`City.drives` (`src/world/drives.ts`) is the paved ground for cars: parking lanes with their bays, and driveways. `RoadFeel` counts it as
+road, so a car keeps its grip and top speed there. A car park that the map only knows as an outline, without lanes, isn't in it.
+
 ### Parked cars
 
 `City.parked` (`src/world/parked-cars.ts`) places cars at kerbs (`kerbs.ts`), in car parks (`stalls.ts`, which `PathMesher` also uses for

@@ -12,6 +12,7 @@ import { separateCarriageways } from "./carriageways";
 import type { City, CitySurvey, DrivingSide, PlacedBuilding } from "./city";
 import { CityProps } from "./city-props";
 import { ZoneMap } from "./districts";
+import { Drives } from "./drives";
 import { clearDecks, narrowRoads, openPassages } from "./fit-streets";
 import { Ground } from "./ground";
 import { markHighways } from "./highways";
@@ -80,6 +81,7 @@ export function* citySteps({ area, network: mapped, scenery, terrain: elevation,
     network,
     roads,
     paths,
+    drives: new Drives(paths),
     ground,
     buildings,
     hasSurroundings: scenery.hasSurroundings ?? false,

@@ -20,10 +20,10 @@ export class RoadFeel {
     this.#steps = firstStep;
   }
 
-  feel(vehicle: VehicleState, { roads, drivingSide }: Pick<City, "roads" | "drivingSide">): void {
+  feel(vehicle: VehicleState, { roads, drives, drivingSide }: Pick<City, "roads" | "drives" | "drivingSide">): void {
     if (this.#steps++ % EVERY_STEPS !== 0) return;
     const hits = roads.hitsNear(vehicle, SEARCH_M);
-    this.isOnRoad = hits.some(({ edge, distance }) => distance <= edge.halfWidth + KERB_M);
+    this.isOnRoad = hits.some(({ edge, distance }) => distance <= edge.halfWidth + KERB_M) || drives.isBeside(vehicle, KERB_M);
     if (hits.length > 0) this.halfWidth = clearHalfWidth(hits[0].edge, drivingSide);
     this.heading = this.#hold?.headingFor(vehicle);
   }

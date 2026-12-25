@@ -224,6 +224,8 @@ In a replay:
 Let go of the steering and the car straightens out along the street. Steer and it does what you tell it. It only lines up with
 the street, so it keeps its place on the road, and it leaves you alone while you turn a corner, drift or drive off the road.
 
+Car parks and driveways drive like the street. Grass, dirt and footpaths slow you down and have less grip.
+
 To drift, turn in and pull the e-brake above about 15 mph (25 km/h). A tap loosens the tail and a hold swings it out. Then let go
 of the e-brake and slide for as long as you like: stay on the gas and keep steering. Steer in further to tighten the slide, ease off to widen
 it, and swing the wheel hard to the other side to take the same drift the other way. Without gas it slows down and fades. To

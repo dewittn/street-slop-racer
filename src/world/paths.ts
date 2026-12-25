@@ -1,6 +1,8 @@
 import settings from "../../config/scenery.json";
+import { pointBox } from "../geo/polygon";
 import { Polyline } from "../geo/polyline";
 import { Projection, type Area } from "../geo/projection";
+import { SpatialGrid } from "../geo/spatial-grid";
 import { finish, inSteps, type Steps } from "../steps";
 import { parseMetres, type OsmElement, type OsmWay, type Tags } from "./osm";
 import type { RoadIndex } from "./road-index";
@@ -13,6 +15,8 @@ export type Path = { kind: PathKind; line: Polyline; widthM: number; surface: Pa
 const { kinds, surfaces, widestM, besideRoadM, mostBesideRoad, sampleM, leastM } = settings.paths;
 const DRAWN_WITH_THE_ROAD = ["sidewalk", "crossing", "traffic_island"];
 const PER_STEP = 1000;
+const GRID_CELL_M = 25;
+const GRID_STEP_M = 4;
 const OUT_OF_SIGHT = ["tunnel", "bridge", "indoor", "covered"];
 
 export function readPaths(elements: readonly OsmElement[], area: Area, roads: RoadIndex): Path[] {
@@ -34,6 +38,14 @@ export function* pathSteps(elements: readonly OsmElement[], area: Area, roads: R
       .filter((path) => !followsRoad(path, roads));
   });
   return paths.flat();
+}
+
+export function gridOfPaths(paths: readonly Path[]): SpatialGrid<Path> {
+  const grid = new SpatialGrid<Path>(GRID_CELL_M);
+  for (const path of paths) {
+    for (const spot of path.line.resampled(GRID_STEP_M)) grid.insert(path, pointBox(spot));
+  }
+  return grid;
 }
 
 export function pathKind(tags: Tags): PathKind | undefined {

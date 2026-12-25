@@ -11,7 +11,7 @@ import type { BuildingIndex } from "./building-index";
 import type { City, DrivingSide, PlacedBuilding } from "./city";
 import type { CityProps } from "./city-props";
 import { kerbParkingOn } from "./kerbs";
-import type { Path } from "./paths";
+import { gridOfPaths, type Path } from "./paths";
 import { junctionRadius, type RoadEdge, type RoadNetwork } from "./road-network";
 import { besidePath, isAisle, stallLines, Stalls, type Lots } from "./stalls";
 
@@ -38,8 +38,6 @@ export const FIRST_PARKED_ID = 2 ** 27;
 const IDS_PER_ROW = 4096;
 const SEED = 60013;
 const SEED_STRIDE = 7919;
-const PATH_CELL_M = 25;
-const PATH_STEP_M = 4;
 const CAR_CELL_M = 20;
 const AXLE_M = 1.3;
 const TRACK_M = 0.8;
@@ -53,7 +51,7 @@ const PARTS_APART_M = 2.1;
 export class ParkedCars {
   readonly #site: ParkingSite;
   readonly #stalls: Stalls;
-  readonly #paths = new SpatialGrid<Path>(PATH_CELL_M);
+  readonly #paths: SpatialGrid<Path>;
   readonly #rowOf: ReadonlyMap<Path, number>;
   readonly #openCells = new Set<string>();
   readonly #filled = new Set<number>();
@@ -63,9 +61,7 @@ export class ParkedCars {
     this.#site = site;
     this.#stalls = new Stalls(site);
     this.#rowOf = new Map(site.paths.map((path, i) => [path, site.network.edges.length + i]));
-    for (const path of site.paths) {
-      for (const spot of path.line.resampled(PATH_STEP_M)) this.#paths.insert(path, pointBox(spot));
-    }
+    this.#paths = gridOfPaths(site.paths);
   }
 
   forEachNear(x: number, z: number, radius: number, visit: (car: ParkedCar) => void): void {

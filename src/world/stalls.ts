@@ -1,27 +1,22 @@
 import settings from "../../config/scenery.json";
-import { pointBox } from "../geo/polygon";
 import type { Pose } from "../geo/polyline";
 import type { Point } from "../geo/projection";
-import { SpatialGrid } from "../geo/spatial-grid";
+import type { SpatialGrid } from "../geo/spatial-grid";
 import type { City } from "./city";
-import type { Path } from "./paths";
+import { gridOfPaths, type Path } from "./paths";
 
 export type Lots = Pick<City, "paths" | "roads" | "ground" | "cover" | "half">;
 
 const { stall } = settings.paths;
 const TURN_REACH_M = 0.8;
-const GRID_CELL_M = 25;
-const GRID_STEP_M = 4;
 
 export class Stalls {
   readonly #lots: Lots;
-  readonly #aisles = new SpatialGrid<Path>(GRID_CELL_M);
+  readonly #aisles: SpatialGrid<Path>;
 
   constructor(lots: Lots) {
     this.#lots = lots;
-    for (const path of lots.paths.filter(isAisle)) {
-      for (const spot of path.line.resampled(GRID_STEP_M)) this.#aisles.insert(path, pointBox(spot));
-    }
+    this.#aisles = gridOfPaths(lots.paths.filter(isAisle));
   }
 
   isFreeAt(path: Path, spot: Point): boolean {

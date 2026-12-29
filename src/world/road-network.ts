@@ -8,6 +8,8 @@ export type RoadClass = keyof typeof roads.classes;
 
 export type RoadNode = Point & { id: number; edges: number[]; isBoundary: boolean };
 
+export type Reach = { step: number; left: readonly number[]; right: readonly number[] };
+
 export type RoadEdge = {
   id: number;
   from: number;
@@ -16,6 +18,7 @@ export type RoadEdge = {
   kind: RoadClass;
   name: string;
   halfWidth: number;
+  reach?: Reach;
   lanesForward: number;
   lanesBackward: number;
   isOneway: boolean;
@@ -205,6 +208,18 @@ export function alongSidewalk(network: RoadNetwork, edge: RoadEdge, spacing: num
 
 export function laneWidth({ halfWidth, lanesForward, lanesBackward }: Pick<RoadEdge, "halfWidth" | "lanesForward" | "lanesBackward">): number {
   return Math.min(roads.laneWidthM, (halfWidth * 2) / (lanesForward + lanesBackward));
+}
+
+export function reachAt({ halfWidth, reach }: RoadEdge, s: number, side: number): number {
+  if (!reach) return halfWidth;
+  const widths = side < 0 ? reach.left : reach.right;
+  const position = Math.min(widths.length - 1, Math.max(0, s / reach.step));
+  const index = Math.min(widths.length - 2, Math.floor(position));
+  return widths[index] + (widths[index + 1] - widths[index]) * (position - index);
+}
+
+export function widestReach({ halfWidth, reach }: RoadEdge): number {
+  return reach ? Math.max(...reach.left, ...reach.right) : halfWidth;
 }
 
 export function junctionRadius(network: RoadNetwork, nodeId: number): number {

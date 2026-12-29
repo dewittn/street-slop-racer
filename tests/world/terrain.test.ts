@@ -30,7 +30,7 @@ describe("Terrain", () => {
 
   test("cuts away ground that would poke through a bridge", () => {
     const terrain = flatTerrain((x) => (Math.abs(x - 60) < 20 ? 9 : 0));
-    terrain.cutBelow(new Polyline([{ x: -100, z: 0 }, { x: 100, z: 0 }]), 5, () => 6);
+    terrain.cutBelow(new Polyline([{ x: -100, z: 0 }, { x: 100, z: 0 }]), () => 5, () => 6);
     expect(terrain.at(60, 0)).toBeLessThan(6);
     expect(terrain.at(-60, 0)).toBeCloseTo(0, 3);
     expect(terrain.at(60, 60)).toBeCloseTo(9, 0);
@@ -40,7 +40,7 @@ describe("Terrain", () => {
     const terrain = flatTerrain();
     const line = new Polyline([{ x: -100, z: 0 }, { x: 100, z: 0 }]);
     const [street] = buildRoadNetwork({ elements: [way(1, { highway: "residential" }, [{ x: -100, z: 14, node: 1 }, { x: 100, z: 14, node: 2 }])] }, AREA).edges;
-    terrain.cutBelow(line, 5, () => -5, terrain.metresToKerb([street]));
+    terrain.cutBelow(line, () => 5, () => -5, terrain.metresToKerb([street]));
     for (const z of [14 - street.halfWidth, 14, 14 + street.halfWidth]) expect(terrain.at(0, z)).toBeGreaterThan(-0.15);
     expect(terrain.at(0, 0)).toBeLessThan(-4.9);
   });

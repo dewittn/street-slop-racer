@@ -2,7 +2,7 @@ import type { Point } from "../geo/projection";
 import { deckHeightAt, type Deck } from "../world/bridges";
 import type { City } from "../world/city";
 import type { RoadHit } from "../world/road-index";
-import type { RoadEdge } from "../world/road-network";
+import { reachAt, type RoadEdge } from "../world/road-network";
 
 export type RoadSpot = { edge: RoadEdge; s: number; gap: number; y: number };
 
@@ -54,8 +54,8 @@ export class RoadLocator {
     return hits.map((hit) => this.#toSpot(hit));
   }
 
-  #toSpot({ edge, s, distance }: RoadHit): RoadSpot {
-    return { edge, s, gap: Math.max(0, distance - edge.halfWidth), y: this.heightOn(edge, s) };
+  #toSpot({ edge, s, side, distance }: RoadHit): RoadSpot {
+    return { edge, s, gap: Math.max(0, distance - reachAt(edge, s, side)), y: this.heightOn(edge, s) };
   }
 }
 

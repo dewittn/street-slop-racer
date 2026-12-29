@@ -2,6 +2,7 @@ import { boxOf } from "../geo/polygon";
 import { SpatialGrid } from "../geo/spatial-grid";
 import { deckHeightAt, type Deck } from "./bridges";
 import { metresPastEnd } from "./deck-ends";
+import { reachAt, widestReach } from "./road-network";
 import type { Terrain } from "./terrain";
 
 const GRID_CELL_M = 25;
@@ -31,7 +32,7 @@ export class Ground {
     let pastEnd = -Infinity;
     this.#deckGrid.forEachNear(x, z, 0, (deck) => {
       const nearest = deck.line.nearest({ x, z });
-      if (nearest.distance > deck.edge.halfWidth + DECK_EDGE_M) return;
+      if (nearest.distance > reachAt(deck.edge, nearest.s, nearest.side) + DECK_EDGE_M) return;
       const past = metresPastEnd(deck.line, nearest, { x, z });
       const height = deckHeightAt(deck, nearest.s) + past * endSlope(deck, nearest.s);
       if (height > currentY + STEP_UP_M) return;
@@ -47,8 +48,8 @@ export class Ground {
     let lowest: Roof | undefined;
     if (this.decks.length === 0) return lowest;
     this.#deckGrid.forEachNear(x, z, 0, (deck) => {
-      const { s, distance, point } = deck.line.nearest({ x, z });
-      if (distance > deck.edge.halfWidth + ROOF_EDGE_M) return;
+      const { s, distance, side, point } = deck.line.nearest({ x, z });
+      if (distance > reachAt(deck.edge, s, side) + ROOF_EDGE_M) return;
       const height = deckHeightAt(deck, s);
       if (height > above && (!lowest || height < lowest.height)) lowest = { height, dirX: point.dirX, dirZ: point.dirZ };
     });
@@ -65,7 +66,7 @@ export class Ground {
 
   #insertDeck(deck: Deck): void {
     const { points } = deck.line;
-    const reach = deck.edge.halfWidth + ROOF_EDGE_M;
+    const reach = widestReach(deck.edge) + ROOF_EDGE_M;
     for (let i = 1; i < points.length; i++) {
       const box = boxOf([points[i - 1], points[i]]);
       this.#deckGrid.insert(deck, { minX: box.minX - reach, maxX: box.maxX + reach, minZ: box.minZ - reach, maxZ: box.maxZ + reach });

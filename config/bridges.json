@@ -9,6 +9,7 @@
   "solidBelowM": 2.6,
   "openHighway": { "leastRunM": 500, "signalReachM": 25 },
   "carriageway": { "leastLaneM": 2.7, "leastWidthM": 5.6, "fitShare": 0.75 },
+  "widths": { "wideM": 12.2, "sampleM": 2, "probeM": 0.5, "besideRoadM": 0.6, "besideWallM": 0.6, "taper": 0.2, "leastJoinM": 14 },
   "ramps": { "openShare": 0.5, "fullShare": 0.85, "leastRise": 0.4, "fullAboveM": 3 },
   "barriers": {
     "sampleM": 4,
@@ -27,6 +28,7 @@
     "overLandM": 1.6,
     "tallestM": 3,
     "tallestInOpenM": 7,
-    "footingM": 0.6
+    "footingM": 0.6,
+    "mouth": { "reachM": 3, "pieces": 5, "mostDropM": 1.4 }
   }
 }

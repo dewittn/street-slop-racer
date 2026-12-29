@@ -3,7 +3,7 @@ import type { Point } from "../geo/projection";
 import { isApart } from "./carriageways";
 import type { Levels } from "./levels";
 import type { RampWalls } from "./ramp-walls";
-import { DIRECTION_REACH_M, type RoadEdge, type RoadNetwork } from "./road-network";
+import { DIRECTION_REACH_M, reachAt, type RoadEdge, type RoadNetwork } from "./road-network";
 import type { Contact, SampledEdge } from "./surface-contacts";
 import { BANK_M } from "./terrain";
 
@@ -92,7 +92,8 @@ export class BarrierSide {
   }
 
   #widthAtNode(nodeId: number): number {
-    const { halfWidth, isHighway } = this.#edge;
+    const { isHighway } = this.#edge;
+    const halfWidth = this.#reachAtNode(this.#edge, nodeId, this.#side);
     const here = this.#directionFrom(this.#edge, nodeId);
     const next = this.#network.nodes[nodeId].edges
       .map((id) => this.#network.edges[id])
@@ -102,7 +103,15 @@ export class BarrierSide {
         return -(here.x * there.x + here.z * there.z) > STRAIGHT_COSINE;
       });
     if (next.length === 0) return halfWidth;
-    return Math.min(halfWidth, Math.max(narrowestOn(this.#edge), ...next.map((edge) => edge.halfWidth)));
+    return Math.min(halfWidth, Math.max(narrowestOn(this.#edge), ...next.map((edge) => this.#reachAtNode(edge, nodeId, this.#sideOn(edge, nodeId)))));
+  }
+
+  #reachAtNode(edge: RoadEdge, nodeId: number, side: number): number {
+    return reachAt(edge, edge.from === nodeId ? 0 : edge.line.length, side);
+  }
+
+  #sideOn(edge: RoadEdge, nodeId: number): number {
+    return (this.#edge.from === nodeId) === (edge.from === nodeId) ? -this.#side : this.#side;
   }
 
   #directionFrom({ from, line }: RoadEdge, nodeId: number): Point {
@@ -114,18 +123,20 @@ export class BarrierSide {
   #offsetAt(s: number): number | undefined {
     const edge = this.#edge;
     const pose = edge.line.at(s);
-    let offset = edge.halfWidth;
+    const reach = reachAt(edge, s, this.#side);
+    let offset = reach;
     for (const contact of this.#contactsAt(s)) {
       const other = this.#network.edges[contact.edge.id];
       const near = nearestOn(other, pose, contact.s);
       const cosine = pose.dirX * near.point.dirX + pose.dirZ * near.point.dirZ;
       if (!isApart(edge, cosine, contact) || !this.#isLevelWith(s, other, near.s)) continue;
       const rightness = (near.point.x - pose.x) * -pose.dirZ + (near.point.z - pose.z) * pose.dirX;
-      const overlap = edge.halfWidth + other.halfWidth - near.distance;
+      const otherReach = reachAt(other, near.s, near.side);
+      const overlap = reach + otherReach - near.distance;
       if (rightness * this.#side <= 0 || overlap <= 0) continue;
       const isAlike = edge.isHighway === other.isHighway;
-      if (isAlike && (edge.id > other.id || other.halfWidth - overlap / 2 < narrowestOn(other))) return undefined;
-      if (isAlike || edge.isHighway) offset = Math.min(offset, edge.halfWidth - (isAlike ? overlap / 2 : overlap + streetGapM));
+      if (isAlike && (edge.id > other.id || otherReach - overlap / 2 < narrowestOn(other))) return undefined;
+      if (isAlike || edge.isHighway) offset = Math.min(offset, reach - (isAlike ? overlap / 2 : overlap + streetGapM));
     }
     return offset < narrowestOn(edge) ? undefined : offset;
   }
@@ -144,7 +155,7 @@ export class BarrierSide {
       const other = edges[contact.edge.id];
       const mouth = edge.isHighway && !other.isHighway ? streetMouthM : -INSIDE_M;
       const near = nearestOn(other, point, contact.s);
-      if (near.distance >= other.halfWidth + mouth || isPastEnd(point, other, near)) return false;
+      if (near.distance >= reachAt(other, near.s, near.side) + mouth || isPastEnd(point, other, near)) return false;
       const cosine = pose.dirX * near.point.dirX + pose.dirZ * near.point.dirZ;
       const height = this.#levels.heightOn(other, near.s);
       return !isApart(edge, cosine, contact) && heights.some((own) => height > own - sameLevelM && height < own + tallestM);

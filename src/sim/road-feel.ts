@@ -1,5 +1,6 @@
 import type { City } from "../world/city";
 import { clearHalfWidth } from "../world/kerbs";
+import { reachAt } from "../world/road-network";
 import type { RoadHold } from "./road-hold";
 import type { VehicleState } from "./types";
 
@@ -23,7 +24,7 @@ export class RoadFeel {
   feel(vehicle: VehicleState, { roads, drives, drivingSide }: Pick<City, "roads" | "drives" | "drivingSide">): void {
     if (this.#steps++ % EVERY_STEPS !== 0) return;
     const hits = roads.hitsNear(vehicle, SEARCH_M);
-    this.isOnRoad = hits.some(({ edge, distance }) => distance <= edge.halfWidth + KERB_M) || drives.isBeside(vehicle, KERB_M);
+    this.isOnRoad = hits.some(({ edge, s, side, distance }) => distance <= reachAt(edge, s, side) + KERB_M) || drives.isBeside(vehicle, KERB_M);
     if (hits.length > 0) this.halfWidth = clearHalfWidth(hits[0].edge, drivingSide);
     this.heading = this.#hold?.headingFor(vehicle);
   }

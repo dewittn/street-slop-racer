@@ -1,7 +1,7 @@
 import { SpatialGrid } from "../geo/spatial-grid";
 import type { Box } from "../geo/polygon";
 import type { Point } from "../geo/projection";
-import type { RoadEdge, RoadNetwork } from "./road-network";
+import { reachAt, type RoadEdge, type RoadNetwork } from "./road-network";
 
 export type RoadHit = { edge: RoadEdge; s: number; distance: number; side: number };
 
@@ -42,10 +42,10 @@ export class RoadIndex {
   }
 
   surfaceAt(point: Point, radius = 14): RoadHit | undefined {
-    return this.hitsNear(point, radius).find(({ edge, distance }) => distance <= edge.halfWidth);
+    return this.hitsNear(point, radius).find(({ edge, s, side, distance }) => distance <= reachAt(edge, s, side));
   }
 
   isClearOfRoads(point: Point, margin: number, reach = 20): boolean {
-    return this.hitsNear(point, reach).every(({ edge, distance }) => distance > edge.halfWidth + margin);
+    return this.hitsNear(point, reach).every(({ edge, s, side, distance }) => distance > reachAt(edge, s, side) + margin);
   }
 }

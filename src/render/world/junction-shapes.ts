@@ -1,5 +1,5 @@
 import type { Point } from "../../geo/projection";
-import { junctionRadius, type RoadEdge, type RoadNetwork } from "../../world/road-network";
+import { junctionRadius, reachAt, type RoadEdge, type RoadNetwork } from "../../world/road-network";
 import { look } from "./look";
 
 export type Arm = { edge: RoadEdge; isStart: boolean; dirX: number; dirZ: number; angle: number; halfWidth: number };
@@ -76,9 +76,14 @@ function armsAt(network: RoadNetwork, nodeId: number): Arm[] {
       const length = Math.hypot(ahead.x - node.x, ahead.z - node.z) || 1;
       const dirX = (ahead.x - node.x) / length;
       const dirZ = (ahead.z - node.z) / length;
-      return { edge, isStart, dirX, dirZ, angle: Math.atan2(dirZ, dirX), halfWidth: edge.halfWidth };
+      return { edge, isStart, dirX, dirZ, angle: Math.atan2(dirZ, dirX), halfWidth: widthAtEnd(edge, isStart) };
     })
     .sort((a, b) => a.angle - b.angle);
+}
+
+function widthAtEnd(edge: RoadEdge, isStart: boolean): number {
+  const s = isStart ? 0 : edge.line.length;
+  return Math.max(reachAt(edge, s, -1), reachAt(edge, s, 1));
 }
 
 function clearanceFrom(self: Arm, other: Arm): number {

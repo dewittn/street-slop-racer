@@ -66,14 +66,14 @@ export class StreetMesher {
       { offset: outer, colour: shade(slab, 0.86) },
       { offset: outer + 0.02, colour: shade(slab, 0.6), drop: style.vergeSkirtM },
     ];
-    const uv: Uv = (_, s, offset) => [Math.abs(offset) - inner, s];
+    const uv: Uv = (_, s, offset) => [Math.abs(offset - frame.widerBy(s, offset)) - inner, s];
     const strip = { from, to, lift, uv, isCovered };
     if (this.#isInsideCrossing(edge)) {
       this.#widenCrossing({ frame, from, to }, outer, builders.asphalt);
       return;
     }
     for (const { columns, paving } of [{ columns: kerbside, paving: KERB }, { columns: surface, paving: SLABS }]) {
-      const right = columns.map((column) => ({ ...column, whenCovered: sunk }));
+      const right = columns.map((column) => ({ ...column, isKerbside: true, whenCovered: sunk }));
       const left = right.map((column) => ({ ...column, offset: -column.offset, lean: -(column.lean ?? 0) })).reverse();
       const surface = { ...paving, seed: edge.id % SEEDS };
       for (const side of [left, right]) layStrip(builders.sidewalk, frame, { ...strip, surface, columns: side });
@@ -217,7 +217,7 @@ function asphaltColumns({ halfWidth, rank }: RoadEdge, colour: Rgb): Column[] {
   if (rank === 0) return spread(-halfWidth, halfWidth, style.columnM, colour);
   const gutter = shade(colour, style.gutterShade);
   const inner = halfWidth - style.gutterM;
-  const kerbside = { colour: gutter, whenCovered: { colour, drop: 0 } };
+  const kerbside = { isKerbside: true, colour: gutter, whenCovered: { colour, drop: 0 } };
   return [{ offset: -halfWidth, ...kerbside }, ...spread(-inner, inner, style.columnM, colour), { offset: halfWidth, ...kerbside }];
 }
 

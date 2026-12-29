@@ -4,7 +4,7 @@ import type { Point } from "../geo/projection";
 import type { DrivingSide, Prop } from "./city";
 import type { Ground } from "./ground";
 import type { RoadIndex } from "./road-index";
-import { alongSidewalk, junctionRadius, type RoadEdge, type RoadNetwork } from "./road-network";
+import { alongSidewalk, junctionRadius, reachAt, type RoadEdge, type RoadNetwork } from "./road-network";
 import { phaseFor, type SignalPlan } from "./signals";
 
 type FixtureSite = {
@@ -77,7 +77,7 @@ class FixturePlacer {
     let side = 1;
     alongSidewalk(this.#site.network, edge, settings.lampSpacingM, (s) => {
       side = -side;
-      const pose = edge.line.offsetAt(s, side * (edge.halfWidth + LAMP_KERB_M));
+      const pose = edge.line.offsetAt(s, side * (reachAt(edge, s, side) + LAMP_KERB_M));
       const facing = Math.atan2(pose.dirZ * side, pose.dirX * side);
       if (this.#site.roads.isClearOfRoads(pose, 0.4)) this.#add("lamp", pose, facing - Math.PI / 2);
     });

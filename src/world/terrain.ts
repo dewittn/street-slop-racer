@@ -157,11 +157,12 @@ export class Terrain {
     return metres;
   }
 
-  cutBelow(line: Polyline, halfWidth: number, heightAt: (s: number) => number, toStreet?: Float32Array): void {
+  cutBelow(line: Polyline, widthAt: (s: number) => number, heightAt: (s: number) => number, toStreet?: Float32Array): void {
     const poses = line.resampled(ROAD_SAMPLE_M);
-    const flat = halfWidth + CUT_MARGIN_M;
     poses.forEach(({ x, z }, i) => {
-      const height = heightAt((i / (poses.length - 1)) * line.length) - CUT_DEPTH_M;
+      const s = (i / (poses.length - 1)) * line.length;
+      const flat = widthAt(s) + CUT_MARGIN_M;
+      const height = heightAt(s) - CUT_DEPTH_M;
       this.#forEachVertexWithin(x, z, flat + ROAD_BLEND_M, (index, gap) => {
         if (toStreet && toStreet[index] < ROAD_BLEND_M) return;
         this.heights[index] = Math.min(this.heights[index], height + Math.max(0, gap - flat));

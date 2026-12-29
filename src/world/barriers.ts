@@ -5,9 +5,10 @@ import { SpatialGrid } from "../geo/spatial-grid";
 import { BarrierSide, type Stand, type Stretch } from "./barrier-side";
 import type { Deck } from "./bridges";
 import { Levels } from "./levels";
+import { roundMouths } from "./rail-mouths";
 import { railRise, RampWalls } from "./ramp-walls";
 import type { RoadIndex } from "./road-index";
-import { DIRECTION_REACH_M, type RoadEdge, type RoadNetwork } from "./road-network";
+import { DIRECTION_REACH_M, reachAt, type RoadEdge, type RoadNetwork } from "./road-network";
 import type { SurfaceContacts } from "./surface-contacts";
 import { BANK_M, type Terrain } from "./terrain";
 
@@ -33,21 +34,18 @@ const TOUCHING_M = 0.05;
 export function planBarriers({ network, roads, contacts, terrain, decks }: Plan): Barriers {
   const levels = new Levels(terrain, decks);
   const surroundings = { network, levels, ramps: new RampWalls(network) };
-  const runs: Barrier[] = [];
-  for (const edge of network.edges) {
+  const barriersOf = (edge: RoadEdge): Barrier[] => {
     const sampled = edge.isHighway || edge.isBridge ? contacts.of(edge.id) : undefined;
-    if (!sampled) continue;
-    for (const side of SIDES) {
-      for (const stretch of new BarrierSide(edge, side, sampled, surroundings).stretches()) {
-        runs.push(barrierAlong(edge, side, stretch, levels));
-      }
-    }
-  }
+    if (!sampled) return [];
+    return SIDES.flatMap((side) => new BarrierSide(edge, side, sampled, surroundings).stretches().map((stretch) => barrierAlong(edge, side, stretch, levels)));
+  };
+  const rails = network.edges.filter(({ isHighway }) => !isHighway).flatMap(barriersOf);
+  const runs = [...network.edges.filter(({ isHighway }) => isHighway).flatMap(barriersOf), ...rails];
   const isRoadBetween = (a: Point, b: Point, y: number, own?: RoadEdge) =>
     [...roads.edgesNear(a, closeGapsM + distance(a, b))].some((edge) => edge !== own && isCrossedAt(edge, a, b, y, levels));
   const gaps = closeGaps(runs, ({ post }, other) => isRoadBetween(post, other.post, post.y));
   const endWalls = decks.flatMap((deck) => endWallsUnder(deck).filter(({ a, b, top }) => !isRoadBetween(a, b, top, deck.edge)));
-  return { runs: [...runs, ...gaps], endWalls };
+  return { runs: [...runs, ...gaps, ...roundMouths(rails, runs, roads, levels)], endWalls };
 }
 
 function barrierAlong(edge: RoadEdge, side: 1 | -1, { stands }: Stretch, levels: Levels): Barrier {
@@ -123,7 +121,7 @@ function endWallsUnder({ edge, line, heights, step, isSolid }: Deck): EndWall[] 
   return isSolid.flatMap((solid, i) => {
     if (i === 0 || solid === isSolid[i - 1]) return [];
     const at = solid ? i : i - 1;
-    const [a, b] = SIDES.map((side) => line.offsetAt(at * step, side * edge.halfWidth));
+    const [a, b] = SIDES.map((side) => line.offsetAt(at * step, side * reachAt(edge, at * step, side)));
     const around = heights.slice(Math.max(0, at - 1), at + 2);
     if (Math.max(...around) - Math.min(...around) > slabM) return [];
     const top = Math.min(...around) - slabM;

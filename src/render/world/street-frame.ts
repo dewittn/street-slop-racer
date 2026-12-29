@@ -1,14 +1,14 @@
 import type { Point } from "../../geo/projection";
 import { deckHeightAt, type Deck } from "../../world/bridges";
 import type { Ground } from "../../world/ground";
-import { DIRECTION_REACH_M, type RoadEdge } from "../../world/road-network";
+import { DIRECTION_REACH_M, reachAt, type RoadEdge } from "../../world/road-network";
 import { look, type Rgb } from "./look";
 import type { MeshBuilder, Surface } from "./mesh-builder";
 
 export type StreetPose = Point & { dirX: number; dirZ: number };
 export type Uv = (at: Point, s: number, offset: number) => readonly [number, number];
 export type Covered = (at: Point, s: number) => boolean;
-export type Column = { offset: number; colour: Rgb; drop?: number; lean?: number; whenCovered?: { colour: Rgb; drop: number } };
+export type Column = { offset: number; isKerbside?: boolean; colour: Rgb; drop?: number; lean?: number; whenCovered?: { colour: Rgb; drop: number } };
 export type Strip = { from: number; to: number; columns: readonly Column[]; lift: number; surface: Surface; uv: Uv; isCovered?: Covered };
 
 export type StreetSpan = { frame: StreetFrame; from: number; to: number };
@@ -40,6 +40,10 @@ export class StreetFrame {
 
   poseAt(s: number): StreetPose {
     return this.edge.line.smoothAt(s, DIRECTION_REACH_M);
+  }
+
+  widerBy(s: number, offset: number): number {
+    return Math.sign(offset) * (reachAt(this.edge, s, offset) - this.edge.halfWidth);
   }
 
   heightAt(point: Point, s: number): number {
@@ -91,7 +95,8 @@ function layRow(builder: MeshBuilder, frame: StreetFrame, { columns, lift, uv, i
   const pose = frame.poseAt(s);
   const normal = frame.normalAt(pose, s);
   let isSunk = true;
-  const vertices = columns.map(({ offset, colour: usual, drop: usualDrop = 0, lean = 0, whenCovered }) => {
+  const vertices = columns.map(({ offset: mapped, isKerbside, colour: usual, drop: usualDrop = 0, lean = 0, whenCovered }) => {
+    const offset = isKerbside ? mapped + frame.widerBy(s, mapped) : mapped;
     const point = { x: pose.x - pose.dirZ * offset, z: pose.z + pose.dirX * offset };
     const covered = whenCovered && isCovered?.(point, s) ? whenCovered : undefined;
     const { colour, drop } = covered ?? { colour: usual, drop: usualDrop };

@@ -4,7 +4,7 @@ import type { Point } from "../geo/projection";
 import { deckHeightAt, hasDeck, type Deck } from "./bridges";
 import { DeckEnds } from "./deck-ends";
 import type { RoadIndex } from "./road-index";
-import type { RoadEdge } from "./road-network";
+import { reachAt, widestReach, type RoadEdge } from "./road-network";
 import type { Terrain } from "./terrain";
 
 type Stretch<T> = { road: T; from: number; to: number };
@@ -42,13 +42,13 @@ export class RoadSlopes {
 
   #findCellsAbove(deck: Deck, found: Set<number>): void {
     const { line, edge } = deck;
-    const furthest = edge.halfWidth + reachM;
+    const furthest = widestReach(edge) + reachM;
     for (let s = 0; s <= line.length; s += ALONG_M) {
       const y = deckHeightAt(deck, s);
       const pose = line.at(s);
       for (let offset = -furthest; offset <= furthest; offset += ACROSS_M) {
         const point = { x: pose.x - pose.dirZ * offset, z: pose.z + pose.dirX * offset };
-        const isAbove = this.#terrain.at(point.x, point.z) > besideRoad(y, Math.abs(offset) - edge.halfWidth) + leastM;
+        const isAbove = this.#terrain.at(point.x, point.z) > besideRoad(y, Math.abs(offset) - reachAt(edge, s, offset)) + leastM;
         if (isAbove) this.#addCellsAround(point, found);
       }
     }
@@ -74,7 +74,7 @@ export class RoadSlopes {
     const beside = { decks: [] as Stretch<Deck>[], streets: [] as Stretch<RoadEdge>[] };
     const cellReach = this.#terrain.shape.cellSize * Math.SQRT1_2;
     for (const { edge, s, distance } of this.#roads.hitsNear(centre, reachM * 3)) {
-      if (distance > edge.halfWidth + pavementM + reachM + cellReach) continue;
+      if (distance > widestReach(edge) + pavementM + reachM + cellReach) continue;
       const deck = this.#decks.get(edge.id);
       const [from, to] = [s - SEARCH_M, s + SEARCH_M];
       if (deck) beside.decks.push({ road: deck, from, to });
@@ -104,8 +104,8 @@ export class RoadSlopes {
   }
 
   #besideStreet(point: Point, { road, from, to }: Stretch<RoadEdge>, outOfDeck: number): number {
-    const { distance, point: middle } = road.line.nearest(point, from, to);
-    const out = Math.max(0, distance - road.halfWidth - (road.hasSidewalk ? pavementM : 0));
+    const { s, side, distance, point: middle } = road.line.nearest(point, from, to);
+    const out = Math.max(0, distance - reachAt(road, s, side) - (road.hasSidewalk ? pavementM : 0));
     if (out > 0 && outOfDeck < -WELL_INSIDE_M) return -Infinity;
     return this.#terrain.at(middle.x, middle.z) + ABOVE_PAVEMENT_M - out * besidePavement;
   }

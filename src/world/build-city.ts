@@ -3,6 +3,7 @@ import { Projection, type Area } from "../geo/projection";
 import { rampUpToBridges, roadsNearBridges } from "./approaches";
 import { planBarriers } from "./barriers";
 import { BlockMap } from "./blocks";
+import { widenBridges } from "./bridge-widths";
 import { buildDecks, type Deck } from "./bridges";
 import { BuildingIndex } from "./building-index";
 import { finish, type Steps } from "../steps";
@@ -56,7 +57,8 @@ export function* citySteps({ area, network: mapped, scenery, terrain: elevation,
   yield* terrain.roadSteps(level, landscape.hasCoastline, grades);
   yield;
   const waterLevels = terrain.sinkWater(landscape.surfaces);
-  const network = rampUpToBridges(level, contacts, terrain);
+  const network = widenBridges(rampUpToBridges(level, contacts, terrain), contacts, standing);
+  yield;
   const roads = new RoadIndex(network);
   const decks = buildDecks({ network, roads, contacts, terrain, grades, lowest: terrain.lowestRoad(landscape.hasCoastline) });
   yield;
@@ -74,10 +76,9 @@ export function* citySteps({ area, network: mapped, scenery, terrain: elevation,
   const fixtures = placeFixtures({ network, roads, ground, signals, drivingSide });
   yield;
   const props = new CityProps(fixtures, new Planting({ network, roads, buildings, ground, landscape, cover, paths, survey: survey.trees }));
-  const { half } = network;
   return {
     area,
-    half,
+    half: network.half,
     network,
     roads,
     paths,
@@ -89,10 +90,10 @@ export function* citySteps({ area, network: mapped, scenery, terrain: elevation,
     landscape,
     waterLevels,
     barriers,
-    walls: buildWalls(buildings, barriers, half),
+    walls: buildWalls(buildings, barriers, network.half),
     cover,
     props,
-    parked: new ParkedCars({ network, roads, paths, ground, cover, half, props, drivingSide, buildings: new BuildingIndex(buildings) }),
+    parked: new ParkedCars({ network, roads, paths, ground, cover, half: network.half, props, drivingSide, buildings: new BuildingIndex(buildings) }),
     signals,
     drivingSide,
   };

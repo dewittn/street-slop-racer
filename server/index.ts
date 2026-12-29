@@ -1,3 +1,4 @@
+import text from "../config/text/app.json";
 import homepage from "../src/index.html";
 import { parseArea } from "./area";
 import { config } from "./config";
@@ -38,4 +39,4 @@ const server = Bun.serve({
   fetch: () => Response.json({ error: "Not found." }, { status: 404 }),
 });
 
-process.stdout.write(`Street View Racer is running at ${server.url}\n`);
+process.stdout.write(`${text.name} is running at ${server.url}\n`);

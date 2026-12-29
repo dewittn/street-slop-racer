@@ -40,7 +40,7 @@
     "leave": "Back to the replay",
     "saved": "Picture saved to your downloads",
     "failed": "The picture couldn't be saved.",
-    "fileName": "Street View Racer {date}.png",
+    "fileName": "Street Slop Racer {date}.png",
     "hints": [
       { "action": "Move", "keyboard": "W A S D", "gamepad": "Left stick" },
       { "action": "Down and up", "keyboard": "Q E", "gamepad": "LT RT" },

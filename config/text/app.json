@@ -1,5 +1,13 @@
 {
+  "name": "Street Slop Racer",
   "playerName": "You",
+  "splash": {
+    "tagline": "Pick a real place. Lay a course. Race it.",
+    "start": "Start",
+    "hint": "or press Enter",
+    "opening": "Opening the map",
+    "failed": "The game couldn't load: {reason}. Reload the page to try again."
+  },
   "loading": {
     "title": "Building {name}",
     "steps": {

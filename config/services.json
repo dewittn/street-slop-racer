@@ -1,6 +1,6 @@
 {
   "port": 5180,
-  "userAgent": "streetview-racer/0.1 (local browser game)",
+  "userAgent": "street-slop-racer/0.1 (local browser game)",
   "cacheDirectory": ".cache",
   "parcels": { "mostKept": 12, "gzipLevel": 1 },
   "overpass": {

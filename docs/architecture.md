@@ -1,6 +1,6 @@
 # Architecture
 
-Street View Racer turns a square of the real world into an arcade race track, in the browser.
+Street Slop Racer turns a square of the real world into an arcade race track, in the browser.
 
 ## Flow
 
@@ -9,7 +9,11 @@ Street View Racer turns a square of the real world into an arcade race track, in
 3. **Race** (`src/sim/`): a fixed-step simulation with no DOM and no Three.js. It runs headless in tests.
 4. **Drawing** (`src/render/`): reads `City` once and `RaceView` every frame. It never changes simulation state.
 
-`src/main.ts` connects the four. Nothing is fetched while a race is running.
+`src/game.ts` connects the four. Nothing is fetched while a race is running.
+
+`src/main.ts` only shows the title screen (`SplashScreen`). It loads the game behind it, and makes it when the player presses **Start**, so the
+picture is there before the map and no map server is asked before then. The picture is `src/splash.svg`. It's in `index.html` itself, so it
+shows before any script has run.
 
 `ShowRunner` in `src/app/` takes any run from the loading screen to the first frame and back. `Cockpit` is everything around a driver that
 doesn't depend on who runs the race: picture, HUD, sound, controls, menu and map. `RaceSession` and `OnlineSession` both sit in one.
@@ -42,7 +46,7 @@ Three tabs, and each one owns one kind of thing. Before adding a control, ask wh
 
 `GAMES` in `src/ui/map/games.ts` has one entry per game: its name, pitch and button, where it starts (`startsOn`), and which dials it
 shows. Both tabs, their signs and the map follow from that. A new game also needs an icon in `game-signs.ts`, a line in `bestLine` and
-a way to start it under `runs` in `src/main.ts`.
+a way to start it under `runs` in `src/game.ts`.
 
 - Something that only one game needs is a dial. Something with a list behind it, such as the players in a multiplayer game, is
   another `PickRow` with its own page.
@@ -394,6 +398,15 @@ Only the e-brake starts a drift, and `Vehicle` then keeps it going without it. T
 - `planBarriers` makes one plan, `city.barriers`, from the outline of all highway and bridge surfaces at the same level.
   Collision walls and the drawing both read it, so they can't drift apart. It opens only where roads really join or cross,
   at tunnel mouths, and next to the edge of the map.
+- A road's `halfWidth` is for its lanes and is the same all along. `reachAt(edge, s, side)` is how far its surface really goes on that side at
+  that place. Anything that asks whether a point is on the road, or where its edge is, must use `reachAt`.
+- `widenBridges` gives street bridges and their ramps room for three cars (`widths` in `config/bridges.json`), but never into a building or onto
+  a street beside them. Where two pieces of different width meet, the narrower one eases out to the wider one. The map cuts a bridge
+  with several ways on into many short pieces, and without this its rails pinch in at every joint. Highways keep their width.
+- Where a bridge splits, each branch eases out only on its outer side. If both did it on the inner side too, each would count as an opening
+  in the other's rail and leave a hole over the road below.
+- `roundMouths` bends a rail away from the road where it begins, if there is land to bend over. So a car that comes in wide slides along the rail
+  and doesn't meet its end.
 - Ramps are open at the street end. `RampWalls` lets the barrier start halfway and build up to full height near the highway, tuned by
   `ramps` in `config/bridges.json`. Where a ramp is off the ground it keeps a rail, which starts low and grows with the ramp. A ramp
   between two highways stays closed all the way.

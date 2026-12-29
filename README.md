@@ -18,11 +18,9 @@ Up to six people can drive together over a link, with one of them hosting. The w
 
 ## Why I Built This
 
-I had wanted to make this game for some time: pick part of a city, erase the streets I didn't need, build a course, and race on it. What I pictured was racing around my own neighborhood.
+I had the idea for this game while driving home from work one day. I was passing through a large intersection and imagined racing through it like I used to do with the arcade-style racing games that I grew up with like Need for Speed and Burnout. Then I started thinking about all the map data that existed and began to wonder if you could use that data to build the 3D world for racing.
 
-Even though I can't remember its name, there was a street racing game on the Nintendo GameCube years ago that was a lot of fun, and that was the feel I wanted. I like arcade games more than dedicated simulations like Gran Turismo.
-
-My first idea was to use a commercial map API. Since its terms don't allow extracting roads or collision shapes, the world is built from open data instead: OpenStreetMap for the streets, and several public surveys for buildings, trees and hills.
+I honestly never thought anyone would build this game, but as AI models got better, the idea came back to me, and I thought I would give it a try. My first idea was to use a commercial map API. Since its terms don't allow extracting roads or collision shapes, the world is built from open data instead: OpenStreetMap for the streets, and several public surveys for buildings, trees and hills.
 
 ## Quick Start
 
@@ -54,7 +52,7 @@ Open <http://127.0.0.1:5180> and press **Start**. The first visit to a place dow
 
 ## AI Usage
 
-This is a vibe coded game, which is where the "Slop" in the name comes from. Claude Code wrote all of the code, the tests and the documentation, this README included. I came up with the idea, played the builds, and reported what felt wrong.
+This is a vibe coded game, which is where the "Slop" in the name comes from. Claude Code wrote all of the code, the tests and the documentation, including most of this README. I came up with the idea, played the builds, and reported what felt wrong.
 
 Even though I didn't write the code, a lot of the game came out of those test drives. The steering wasn't sensitive enough, and then it wasn't sensitive enough at 250 mph. Hitting a car felt like hitting a solid object, so crashes were reworked. The car held whatever angle the stick last pointed, so it now straightens itself along the street. The boost bar only rewarded drifting, so clean driving fills it now too. The first pass parked far too many cars, so that was cut to a few. The bridges were too low, then too narrow with sharp entrances, so they were widened and their entrances rounded. At very high speed the bridges still throw you into the air, which is kind of fun, so I left it in.
 
